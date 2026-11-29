@@ -7,7 +7,12 @@
  */
 import Pager, { NOUN, Paged, usePager } from "../../../ui/Pager";
 import { Fragment, useEffect, useState } from "react";
-import { CaretDownIcon, CaretUpIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import {
+  CaretDownIcon,
+  CaretUpIcon,
+  FilePdfIcon,
+  MagnifyingGlassIcon,
+} from "@phosphor-icons/react";
 import Dropdown from "../../../ui/Dropdown";
 import IconButton from "../../../ui/IconButton";
 import Pill from "../../../ui/Pill";
@@ -30,6 +35,7 @@ import CatatanKhusus, { LabelPill } from "./CatatanKhusus";
 import { CK } from "./catatanStrings";
 import EditedMark from "./EditedMark";
 import { ED, fmtEdit } from "./editedStrings";
+import { unduhLembarPdf } from "./lembarPdf";
 import { SK } from "./slotStrings";
 import Memuat from "./Memuat";
 import "../../recruitment-r4.css";
@@ -46,11 +52,11 @@ const dayLong = (iso: string | number, lang: Lang) =>
     month: "long",
     year: "numeric",
   }).format(new Date(iso));
-const dayShort = (iso: string, lang: Lang) =>
+export const dayShort = (iso: string, lang: Lang) =>
   new Intl.DateTimeFormat(localeOf(lang), { timeZone: "Asia/Jakarta", weekday: "long" }).format(
     new Date(iso),
   );
-const hm = (iso: string | number) =>
+export const hm = (iso: string | number) =>
   new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Jakarta",
     hour: "2-digit",
@@ -58,7 +64,7 @@ const hm = (iso: string | number) =>
     hour12: false,
   }).format(new Date(iso));
 
-const f1 = (v: number | null, lang: Lang) =>
+export const f1 = (v: number | null, lang: Lang) =>
   v === null
     ? "-"
     : v.toLocaleString(localeOf(lang), { maximumFractionDigits: 1, minimumFractionDigits: 1 });
@@ -76,10 +82,10 @@ function useNarrow(px: number): boolean {
   return narrow;
 }
 
-const absent = (r: IvNilaiRow) => r.sheets.length === 0 && !!r.case?.status;
+export const absent = (r: IvNilaiRow) => r.sheets.length === 0 && !!r.case?.status;
 const slotAt = (r: IvNilaiRow) => (r.startsAt ? Date.parse(r.startsAt) : Infinity);
 
-function Verd({ r, lang }: { r: IvNilaiRow; lang: Lang }) {
+export function Verd({ r, lang }: { r: IvNilaiRow; lang: Lang }) {
   const w = IV(lang).nilai;
   if (r.case?.status)
     return (
@@ -90,7 +96,7 @@ function Verd({ r, lang }: { r: IvNilaiRow; lang: Lang }) {
 }
 
 /** The red flag and the Catatan Khusus label beside the verdict (only where the template has them). */
-function Marks({ r, lang }: { r: IvNilaiRow; lang: Lang }) {
+export function Marks({ r, lang }: { r: IvNilaiRow; lang: Lang }) {
   const k = CK[lang];
   return (
     <>
@@ -170,7 +176,7 @@ function Chips({ r, me, lang }: { r: IvNilaiRow; me: string | null; lang: Lang }
 }
 
 /** The five parameters against each examiner, the gap per parameter, the one they disagree on most. */
-function Rincian({
+export function Rincian({
   r,
   d,
   me,
@@ -401,6 +407,8 @@ export default function Penilaian({
   const [f, setF] = useState<Filter>("semua");
   const [sort, setSort] = useState<Sort>("rata");
   const [openK, setOpenK] = useState<number | null>(null);
+  /** The CaAs whose Lembar PDF is being made (one at a time) */
+  const [pdfK, setPdfK] = useState<number | null>(null);
   const d = nilai.data;
   if (!d) return <Memuat lang={lang} poll={nilai} height={240} />;
   if ("mine" in d) return <Lembarku d={d} lang={lang} />;
@@ -444,6 +452,32 @@ export default function Penilaian({
   const toggle = (id: number) => setOpenK(openK === id ? null : id);
   const where = (r: IvNilaiRow) =>
     r.room && r.startsAt ? `${r.room} · ${dayShort(r.startsAt, lang)} ${hm(r.startsAt)}` : "";
+
+  /** A sheet is there to print once at least one examiner has sent theirs. */
+  const unduhLembar = async (r: IvNilaiRow) => {
+    if (pdfK !== null) return;
+    setPdfK(r.id);
+    let ok = false;
+    try {
+      ok = await unduhLembarPdf(r, d, stage, lang);
+    } catch {
+      ok = false;
+    }
+    setPdfK(null);
+    if (!ok) window.Toast?.show(p.pdfFail, "danger");
+  };
+  const pdfButton = (r: IvNilaiRow) =>
+    r.sheets.length > 0 && (
+      <IconButton
+        sm
+        icon={FilePdfIcon}
+        label={p.pdfOf(r.nama.split(" ")[0])}
+        tip={pdfK === r.id ? p.pdfBusy : undefined}
+        disabled={pdfK !== null}
+        aria-busy={pdfK === r.id ? true : undefined}
+        onClick={() => void unduhLembar(r)}
+      />
+    );
 
   const unduh = () =>
     void unduhXlsx(
@@ -606,6 +640,7 @@ export default function Penilaian({
                   <Chips r={r} me={me} lang={lang} />
                   <Verd r={r} lang={lang} />
                   <Marks r={r} lang={lang} />
+                  {pdfButton(r)}
                   {onLihat && r.detail.length > 0 && (
                     <IconButton
                       sm
@@ -713,17 +748,20 @@ export default function Penilaian({
                           </td>
                         )}
                         <td>
-                          {r.detail.length > 0 && (
-                            <IconButton
-                              sm
-                              icon={openK === r.id ? CaretUpIcon : CaretDownIcon}
-                              label={
-                                openK === r.id ? p.hideDetails : p.detailsOf(r.nama.split(" ")[0])
-                              }
-                              pressed={openK === r.id}
-                              onClick={() => toggle(r.id)}
-                            />
-                          )}
+                          <span className="row" style={{ gap: 2, flexWrap: "nowrap" }}>
+                            {pdfButton(r)}
+                            {r.detail.length > 0 && (
+                              <IconButton
+                                sm
+                                icon={openK === r.id ? CaretUpIcon : CaretDownIcon}
+                                label={
+                                  openK === r.id ? p.hideDetails : p.detailsOf(r.nama.split(" ")[0])
+                                }
+                                pressed={openK === r.id}
+                                onClick={() => toggle(r.id)}
+                              />
+                            )}
+                          </span>
                         </td>
                       </tr>
                       {openK === r.id && (

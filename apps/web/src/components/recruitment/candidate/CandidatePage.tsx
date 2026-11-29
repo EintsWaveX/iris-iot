@@ -49,7 +49,7 @@ import {
   type EnvelopeOpenResponse,
   type EnvelopeView,
   type EventLite,
-  type Proposal,
+  type FinalResult,
   type RecEvent,
   type StageKey,
   type WithdrawResponse,
@@ -189,7 +189,7 @@ export default function CandidatePage({ lang }: { lang: Lang }) {
       else document.querySelector<HTMLElement>(".rec-tools button, .b3-page button")?.focus();
     });
   };
-  const dibuka = useRef<{ stage: CutStage; result: Proposal } | null>(null);
+  const dibuka = useRef<{ stage: CutStage; result: FinalResult } | null>(null);
   // While the envelope opens, the page behind it does not refetch: opening it
   // sets off the candidates topic, and a re-render under the reveal stutters
   // the swap on a slow phone. Turning the hooks back on fetches once on close.

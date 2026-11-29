@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useUrlState } from "../../../../lib/recruitment/url-state";
-import { UserSwitchIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, UserSwitchIcon } from "@phosphor-icons/react";
 import Dialog from "../../../ui/Dialog";
 import Disclose from "../../../ui/Disclose";
 import Dropdown from "../../../ui/Dropdown";
@@ -20,6 +20,10 @@ import "../../recruitment-cutting.css";
 import type { Lang } from "../../../../lib/kelas";
 import { useIvMine, type IvMineSlot } from "../../../../lib/recruitment/iv-client";
 import type { IvStage } from "../../../../lib/recruitment/interview";
+import { clearHandoff, forLembar, peekHandoff } from "../../../../lib/recruitment/panel-handoff";
+import { bukaBagian, type PanelTab } from "../../../../lib/recruitment/panel-tab";
+import { REC } from "../../recruitmentStrings";
+import { KS } from "../kandidat/kandidatStrings";
 import type { RecRights } from "../../../../lib/recruitment/types";
 import Lembar from "./Lembar";
 import Penilaian from "./Penilaian";
@@ -502,13 +506,37 @@ export default function IvTab({
     ["lead", "mine", "nilai", "template"],
   );
   const [buka, setBuka] = useState<number | null>(null);
+  // Sent here from Cutting's drawer: land on Penilaian with that CaAs's sheet open, and a way back.
+  const [bawa] = useState(() => forLembar(peekHandoff(), stage));
+  const [dari, setDari] = useState<PanelTab | null>(bawa?.from ?? null);
   /** A sheet opened from Penilaian, to read only */
-  const [lihat, setLihat] = useState<number | null>(null);
+  const [lihat, setLihat] = useState<number | null>(bawa?.cand ?? null);
+  useEffect(() => {
+    if (!bawa) return;
+    clearHandoff();
+    setBag("nilai");
+  }, []);
   const sudahLompat = useRef(false);
   const aktif =
     bag === "template" && !bisaTemplate ? "mine" : bag === "lead" && !lead ? "mine" : bag;
   return (
     <div className="stack">
+      {dari && (
+        <div className="row">
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() => {
+              setDari(null);
+              setLihat(null);
+              bukaBagian(dari);
+            }}
+          >
+            <ArrowLeftIcon size={16} aria-hidden="true" />
+            <span className="btn__label">{KS[lang].backTo(REC[lang].nav[dari])}</span>
+          </button>
+        </div>
+      )}
       <div className="n7-bar">
         <TabLine
           label={w.title[stage]}

@@ -280,7 +280,8 @@ export async function muatAmplop(
   now: Date,
 ): Promise<{ envelopes: EnvelopeView[]; pending: { stage: CutStage; revealAt: string }[] }> {
   const rows = (await muatHasil(db, kandidatId)).filter(
-    (r) => r.locked && r.revealAt && CUT.includes(r.stage),
+    // A Tahan is never locked in; if one ever is, it has no envelope to show.
+    (r) => r.locked && r.revealAt && CUT.includes(r.stage) && r.proposal !== "tahan",
   );
   const envelopes: EnvelopeView[] = [];
   const pending: { stage: CutStage; revealAt: string }[] = [];
@@ -295,7 +296,7 @@ export async function muatAmplop(
       stage,
       opened: buka,
       // A sealed envelope carries nothing about the result.
-      result: buka ? r.proposal : null,
+      result: buka && r.proposal !== "tahan" ? r.proposal : null,
       revealAt: r.revealAt!.toISOString(),
       through: STAGES.slice(0, STAGES.indexOf(stage)),
     });

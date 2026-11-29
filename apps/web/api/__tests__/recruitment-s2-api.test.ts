@@ -541,6 +541,16 @@ describe("locking and the reveal time", () => {
     expect(r.body).toMatchObject({ kode: "belum_lengkap", missing: 1 });
   });
 
+  it("will not lock while anyone is on Tahan, and says how many", async () => {
+    siap("tahan");
+    const r = await panggil("POST", "lock", { body: { stage: "berkas" } });
+    expect(r.code).toBe(409);
+    expect(r.body).toMatchObject({ kode: "ada_tahan", tahan: 1 });
+    expect(tulis.some((w) => w.nilai && (w.nilai as Record<string, unknown>).locked === true)).toBe(
+      false,
+    );
+  });
+
   it("copies the reveal time from the Pengumuman, 12.00 WIB that day", async () => {
     siap();
     pada("2026-11-10T10:00:00");
@@ -1523,6 +1533,12 @@ describe("Cutting and envelopes in practice (free mode)", () => {
     expect((await panggil("POST", "propose", { body })).body.kode).toBe("terkunci");
     const r = await dalam(() => panggil("POST", "propose", { body }));
     expect(r.body).toMatchObject({ ok: true, changed: 1 });
+  });
+
+  it("will not lock on Tahan in free mode either, which fills only what is missing", async () => {
+    siap("tahan");
+    const r = await dalam(() => panggil("POST", "lock", { body: { stage: "berkas" } }));
+    expect(r.body).toMatchObject({ kode: "ada_tahan" });
   });
 
   it("locks with proposals missing, giving the missing one a Lolos first", async () => {

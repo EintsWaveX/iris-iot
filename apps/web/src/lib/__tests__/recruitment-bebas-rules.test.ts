@@ -173,6 +173,10 @@ describe("the Cutting buttons in free mode", () => {
     expect(kunciTertutup({ ...penuh, missing: 2 })).toBe(true);
     expect(kunciTertutup({ ...penuh, adaWaktu: false })).toBe(true);
   });
+  it("kunciTertutup disables the lock for anyone on Tahan", () => {
+    expect(kunciTertutup({ ...penuh, tahan: 0 })).toBe(false);
+    expect(kunciTertutup({ ...penuh, tahan: 3 })).toBe(true);
+  });
   it("kunciTertutup never disables the lock in free mode", () => {
     bebasOn();
     expect(kunciTertutup({ baris: 0, missing: 2, adaWaktu: false })).toBe(false);
@@ -212,10 +216,27 @@ describe("tahapCuttingAktif (which stages the Cutting tab offers)", () => {
 
 describe("lifts the lock rules in free mode", () => {
   it("canLock needs every proposal with the switch off; with it on it is ok and still counts what is missing", () => {
-    expect(canLock([{ proposal: "lolos" }, { proposal: null }])).toEqual({ ok: false, missing: 1 });
+    expect(canLock([{ proposal: "lolos" }, { proposal: null }])).toEqual({
+      ok: false,
+      missing: 1,
+      tahan: 0,
+    });
     bebasOn();
-    expect(canLock([{ proposal: "lolos" }, { proposal: null }])).toEqual({ ok: true, missing: 1 });
-    expect(canLock([])).toEqual({ ok: true, missing: 0 });
+    expect(canLock([{ proposal: "lolos" }, { proposal: null }])).toEqual({
+      ok: true,
+      missing: 1,
+      tahan: 0,
+    });
+    expect(canLock([])).toEqual({ ok: true, missing: 0, tahan: 0 });
+  });
+  it("a Tahan blocks the lock in free mode too: only a person settles it", () => {
+    bebasOn();
+    expect(canLock([{ proposal: "tahan" }, { proposal: "lolos" }])).toEqual({
+      ok: false,
+      missing: 0,
+      tahan: 1,
+    });
+    expect(kunciTertutup({ baris: 4, missing: 0, adaWaktu: true, tahan: 1 })).toBe(true);
   });
   it("canUnlock is only before the reveal with the switch off; with it on any locked row", () => {
     const row = { locked: true, revealAt: wib("2026-11-01T12:00:00") };
