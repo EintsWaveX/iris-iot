@@ -50,6 +50,7 @@ const SEKALI: Record<string, string> = {
   "lib/auth.ts": "sign in and out",
   "lib/pdf.ts": "fetches fonts for a PDF",
   "lib/tp-pdf.ts": "fetches the font and the IRIS mark for a TP paper",
+  "lib/recruitment/iv-lembar-pdf.ts": "fetches the IRIS mark for a Lembar PDF",
   "components/grading/TpTab.tsx": "downloads a group's files when asked; its data is GradingPage's",
   "lib/xlsx.ts": "builds a file on demand",
   "lib/laporan.ts": "builds a file on demand",
