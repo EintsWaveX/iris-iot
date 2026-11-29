@@ -52,11 +52,11 @@ const dayLong = (iso: string | number, lang: Lang) =>
     month: "long",
     year: "numeric",
   }).format(new Date(iso));
-const dayShort = (iso: string, lang: Lang) =>
+export const dayShort = (iso: string, lang: Lang) =>
   new Intl.DateTimeFormat(localeOf(lang), { timeZone: "Asia/Jakarta", weekday: "long" }).format(
     new Date(iso),
   );
-const hm = (iso: string | number) =>
+export const hm = (iso: string | number) =>
   new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Jakarta",
     hour: "2-digit",
@@ -64,7 +64,7 @@ const hm = (iso: string | number) =>
     hour12: false,
   }).format(new Date(iso));
 
-const f1 = (v: number | null, lang: Lang) =>
+export const f1 = (v: number | null, lang: Lang) =>
   v === null
     ? "-"
     : v.toLocaleString(localeOf(lang), { maximumFractionDigits: 1, minimumFractionDigits: 1 });
@@ -82,10 +82,10 @@ function useNarrow(px: number): boolean {
   return narrow;
 }
 
-const absent = (r: IvNilaiRow) => r.sheets.length === 0 && !!r.case?.status;
+export const absent = (r: IvNilaiRow) => r.sheets.length === 0 && !!r.case?.status;
 const slotAt = (r: IvNilaiRow) => (r.startsAt ? Date.parse(r.startsAt) : Infinity);
 
-function Verd({ r, lang }: { r: IvNilaiRow; lang: Lang }) {
+export function Verd({ r, lang }: { r: IvNilaiRow; lang: Lang }) {
   const w = IV(lang).nilai;
   if (r.case?.status)
     return (
@@ -96,7 +96,7 @@ function Verd({ r, lang }: { r: IvNilaiRow; lang: Lang }) {
 }
 
 /** The red flag and the Catatan Khusus label beside the verdict (only where the template has them). */
-function Marks({ r, lang }: { r: IvNilaiRow; lang: Lang }) {
+export function Marks({ r, lang }: { r: IvNilaiRow; lang: Lang }) {
   const k = CK[lang];
   return (
     <>
@@ -176,7 +176,7 @@ function Chips({ r, me, lang }: { r: IvNilaiRow; me: string | null; lang: Lang }
 }
 
 /** The five parameters against each examiner, the gap per parameter, the one they disagree on most. */
-function Rincian({
+export function Rincian({
   r,
   d,
   me,

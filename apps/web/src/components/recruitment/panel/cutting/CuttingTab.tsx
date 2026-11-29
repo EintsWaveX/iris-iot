@@ -15,17 +15,12 @@ import {
   CheckIcon,
   ChatsCircleIcon,
   HandPalmIcon,
-  CpuIcon,
-  SealCheckIcon,
   EnvelopeSimpleOpenIcon,
-  FileTextIcon,
-  GraduationCapIcon,
   ListChecksIcon,
   LockSimpleIcon,
   MagnifyingGlassIcon,
   ScissorsIcon,
   SlidersHorizontalIcon,
-  TimerIcon,
   type IconProps,
 } from "@phosphor-icons/react";
 import type { ComponentType } from "react";
@@ -84,6 +79,8 @@ import { CW } from "./cutWhyStrings";
 import RollbackDialog, { ringkasCounts } from "../rollback/RollbackDialog";
 import { RB } from "../rollback/rollbackStrings";
 import CuttingDrawer from "./CuttingDrawer";
+import { IK_STAGE } from "./stageIcons";
+import WawancaraDrawer from "./WawancaraDrawer";
 import ReasonTags from "./ReasonTags";
 import { AturTitikAwal, UbahTeksAmplop } from "./CutSettings";
 import { Countdown, tgl } from "../../shared";
@@ -421,9 +418,12 @@ export default function CuttingTab({
   const bar = useRef<HTMLDivElement>(null);
   // The candidate whose drawer is open (3 Nov 2026): the reasons, Berkas, attendance and notes in one place.
   const [terbuka, setTerbuka] = useState<number | null>(null);
+  // Wawancara only: the interview drawer of one row (the sheets, the PDF, the sheet itself).
+  const [waw, setWaw] = useState<number | null>(null);
   useEffect(() => setLokal({}), [board.data?.now, pilih]);
   useEffect(() => {
     setTerbuka(null);
+    setWaw(null);
     setF("semua");
   }, [pilih]);
 
@@ -580,6 +580,28 @@ export default function CuttingTab({
     board.refresh();
   }
 
+  /**
+   * Opens this CaAs in another stage's part of the panel, with a way back to Cutting. Berkas goes to Kandidat; the
+   * interview stages open that CaAs's sheet in their Penilaian; Tes Tulis goes to its part.
+   */
+  const jump = (st: CutStage, cand: number) => {
+    if (st === "berkas") giveHandoff({ cand, from: "cutting" });
+    else if (st === "wawancara" || st === "mengajar" || st === "tubes")
+      giveHandoff({ cand, from: "cutting", to: "lembar", stage: st });
+    bukaBagian(st === "berkas" ? "kandidat" : st === "tes_tulis" ? "tes" : st);
+  };
+  const canJump = (st: CutStage) => st !== "berkas" || (rights.documents && rights.approve);
+  const wawBtn = (c: CutRowView) => (
+    <button
+      type="button"
+      className="btn btn--inverse btn--sm"
+      aria-label={CW[lang].waw.open(c.nama.split(" ")[0])}
+      onClick={() => setWaw(c.id)}
+    >
+      <ChatsCircleIcon size={16} aria-hidden="true" />
+      <span className="btn__label">{CW[lang].waw.openShort}</span>
+    </button>
+  );
   const lolosBerkas = pilih === "berkas";
   const pg = usePager(daftar, { id: "cutting", size: 20, reset: [pilih, q, f] });
   const tampak = pg.rows;
@@ -595,14 +617,6 @@ export default function CuttingTab({
     LockSimpleIcon,
     EnvelopeSimpleOpenIcon,
   ];
-  const IK_STAGE: Record<CutStage, ComponentType<IconProps>> = {
-    berkas: FileTextIcon,
-    tes_tulis: TimerIcon,
-    wawancara: ChatsCircleIcon,
-    mengajar: GraduationCapIcon,
-    tubes: CpuIcon,
-    penerimaan: SealCheckIcon,
-  };
 
   const head = (
     <div className="n7-bar">
@@ -1060,6 +1074,7 @@ export default function CuttingTab({
             <span className="r2crow__act">
               {hasilCell(c)}
               <span className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
+                {pilih === "wawancara" && wawBtn(c)}
                 {siapa(c)}
                 <NoteBtn c={c} lang={lang} can={bisaUsul} onNote={note} />
               </span>
@@ -1108,6 +1123,7 @@ export default function CuttingTab({
               )}
               <th>{dikunci ? t.result : t.proposal}</th>
               <th>{t.by}</th>
+              {pilih === "wawancara" && <th>{CW[lang].waw.col}</th>}
               <th>
                 <span className="sr">{t.note}</span>
               </th>
@@ -1281,6 +1297,9 @@ export default function CuttingTab({
                   )}
                   <td onClick={(e) => e.stopPropagation()}>{hasilCell(c)}</td>
                   <td>{siapa(c)}</td>
+                  {pilih === "wawancara" && (
+                    <td onClick={(e) => e.stopPropagation()}>{wawBtn(c)}</td>
+                  )}
                   <td onClick={(e) => e.stopPropagation()}>
                     <NoteBtn c={c} lang={lang} can={bisaUsul} onNote={note} />
                   </td>
@@ -1359,22 +1378,33 @@ export default function CuttingTab({
           skala={skala}
           can={bisaUsul}
           locked={dikunci}
+          paused={waw !== null}
           onId={setTerbuka}
           onClose={() => setTerbuka(null)}
-          onKandidat={
-            rights.documents && rights.approve
-              ? () => {
-                  giveHandoff({ cand: terbuka, from: "cutting" });
-                  bukaBagian("kandidat");
-                }
-              : undefined
-          }
+          onJump={jump}
+          canJump={canJump}
+          onWawancara={pilih === "wawancara" ? setWaw : undefined}
           onPropose={set}
           onNote={note}
           rollback={ketua}
           onRolled={() => board.refresh()}
         />
       )}
+      {waw !== null &&
+        pilih === "wawancara" &&
+        (() => {
+          const c = baris.find((x) => x.id === waw);
+          return c ? (
+            <WawancaraDrawer
+              lang={lang}
+              id={c.id}
+              nama={c.nama}
+              nim={c.nim}
+              onClose={() => setWaw(null)}
+              onGo={() => jump("wawancara", c.id)}
+            />
+          ) : null;
+        })()}
       <Confirm
         open={buka}
         onOpenChange={setBuka}

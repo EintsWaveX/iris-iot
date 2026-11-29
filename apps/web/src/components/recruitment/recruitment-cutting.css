@@ -512,6 +512,7 @@
 .cwd {
   display: grid;
   gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
 .cwd__nav .ctl-stepper {
@@ -684,5 +685,133 @@
   .n7-railhead {
     flex: 1 1 100%;
     margin-bottom: -4px;
+  }
+}
+
+/* The drawer's top: where the candidate stands now, and the menu of sections, stay in view while the body scrolls. */
+.cwd__top {
+  background: var(--surface-1);
+  display: grid;
+  gap: 12px;
+  margin: -18px -24px 0;
+  min-width: 0;
+  padding: 14px 24px 0;
+  position: sticky;
+  top: -18px;
+  z-index: 2;
+}
+.cwd__band {
+  align-items: center;
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  border-left: 4px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 14px;
+}
+.cwd__band[data-p="lolos"] {
+  border-left-color: var(--n7-ok);
+}
+.cwd__band[data-p="gagal"] {
+  border-left-color: var(--n7-bad);
+}
+.cwd__band[data-p="tahan"] {
+  border-left-color: var(--n7-warn);
+}
+.cwd__state,
+.cwd__chips {
+  align-items: center;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cwd__chip {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.cwd__held {
+  color: var(--n7-warn);
+  flex-basis: 100%;
+  font-weight: 600;
+  margin: 0;
+}
+.cwd__top > * {
+  min-width: 0;
+}
+.cwd__tabs {
+  margin: 0 -24px;
+  padding: 0 24px;
+}
+.cwd__top + .cwd__sec,
+.cwd__sec--first {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* Jumps to the other stages' parts of the panel */
+.cwd__jumps {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+.cwd__jump {
+  align-items: center;
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  font-weight: 600;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: left;
+  transition:
+    background 140ms,
+    border-color 140ms;
+}
+.cwd__jump span {
+  flex: 1;
+  min-width: 0;
+}
+.cwd__jump svg:last-child {
+  color: var(--text-faint);
+}
+.cwd__jump[data-here="yes"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--hairline));
+}
+@media (hover: hover) and (pointer: fine) {
+  .cwd__jump:hover {
+    background: var(--surface-3);
+    border-color: var(--accent);
+  }
+}
+.cwd__jump:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The Wawancara drawer's three actions, each with a line of what it does */
+.cwd__acts {
+  display: grid;
+  gap: 12px;
+}
+.cwd__act {
+  align-items: center;
+  display: grid;
+  gap: 4px 14px;
+  grid-template-columns: 250px minmax(0, 1fr);
+}
+.cwd__act .btn {
+  justify-content: center;
+  width: 100%;
+}
+@media (max-width: 640px) {
+  .cwd__act {
+    grid-template-columns: 1fr;
   }
 }

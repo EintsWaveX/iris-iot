@@ -53,7 +53,7 @@ import {
 import { CP } from "../candidate/candidateStrings";
 import { S2 } from "../s2Strings";
 import { REC } from "../recruitmentStrings";
-import { clearHandoff, peekHandoff } from "../../../lib/recruitment/panel-handoff";
+import { clearHandoff, forKandidat, peekHandoff } from "../../../lib/recruitment/panel-handoff";
 import { bukaBagian, type PanelTab } from "../../../lib/recruitment/panel-tab";
 import { useUrlState, useUrlText } from "../../../lib/recruitment/url-state";
 import { StatusPill } from "../shared";
@@ -464,7 +464,7 @@ export default function Kandidat({
   const ns = NS[lang === "id" ? "id" : "en"];
   const rules = useDocRules();
   // Opened from Cutting's drawer: the candidate to show and the part the back button returns to.
-  const [bawa] = useState(() => peekHandoff());
+  const [bawa] = useState(() => forKandidat(peekHandoff()));
   const [sel, setSel] = useState<number | null>(bawa?.cand ?? null);
   const [dari, setDari] = useState<PanelTab | null>(bawa?.from ?? null);
   useEffect(() => clearHandoff(), []);
