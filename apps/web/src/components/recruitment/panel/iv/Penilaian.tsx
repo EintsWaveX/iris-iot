@@ -7,7 +7,12 @@
  */
 import Pager, { NOUN, Paged, usePager } from "../../../ui/Pager";
 import { Fragment, useEffect, useState } from "react";
-import { CaretDownIcon, CaretUpIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import {
+  CaretDownIcon,
+  CaretUpIcon,
+  FilePdfIcon,
+  MagnifyingGlassIcon,
+} from "@phosphor-icons/react";
 import Dropdown from "../../../ui/Dropdown";
 import IconButton from "../../../ui/IconButton";
 import Pill from "../../../ui/Pill";
@@ -30,6 +35,7 @@ import CatatanKhusus, { LabelPill } from "./CatatanKhusus";
 import { CK } from "./catatanStrings";
 import EditedMark from "./EditedMark";
 import { ED, fmtEdit } from "./editedStrings";
+import { unduhLembarPdf } from "./lembarPdf";
 import { SK } from "./slotStrings";
 import Memuat from "./Memuat";
 import "../../recruitment-r4.css";
@@ -401,6 +407,8 @@ export default function Penilaian({
   const [f, setF] = useState<Filter>("semua");
   const [sort, setSort] = useState<Sort>("rata");
   const [openK, setOpenK] = useState<number | null>(null);
+  /** The CaAs whose Lembar PDF is being made (one at a time) */
+  const [pdfK, setPdfK] = useState<number | null>(null);
   const d = nilai.data;
   if (!d) return <Memuat lang={lang} poll={nilai} height={240} />;
   if ("mine" in d) return <Lembarku d={d} lang={lang} />;
@@ -444,6 +452,32 @@ export default function Penilaian({
   const toggle = (id: number) => setOpenK(openK === id ? null : id);
   const where = (r: IvNilaiRow) =>
     r.room && r.startsAt ? `${r.room} · ${dayShort(r.startsAt, lang)} ${hm(r.startsAt)}` : "";
+
+  /** A sheet is there to print once at least one examiner has sent theirs. */
+  const unduhLembar = async (r: IvNilaiRow) => {
+    if (pdfK !== null) return;
+    setPdfK(r.id);
+    let ok = false;
+    try {
+      ok = await unduhLembarPdf(r, d, stage, lang);
+    } catch {
+      ok = false;
+    }
+    setPdfK(null);
+    if (!ok) window.Toast?.show(p.pdfFail, "danger");
+  };
+  const pdfButton = (r: IvNilaiRow) =>
+    r.sheets.length > 0 && (
+      <IconButton
+        sm
+        icon={FilePdfIcon}
+        label={p.pdfOf(r.nama.split(" ")[0])}
+        tip={pdfK === r.id ? p.pdfBusy : undefined}
+        disabled={pdfK !== null}
+        aria-busy={pdfK === r.id ? true : undefined}
+        onClick={() => void unduhLembar(r)}
+      />
+    );
 
   const unduh = () =>
     void unduhXlsx(
@@ -606,6 +640,7 @@ export default function Penilaian({
                   <Chips r={r} me={me} lang={lang} />
                   <Verd r={r} lang={lang} />
                   <Marks r={r} lang={lang} />
+                  {pdfButton(r)}
                   {onLihat && r.detail.length > 0 && (
                     <IconButton
                       sm
@@ -713,17 +748,20 @@ export default function Penilaian({
                           </td>
                         )}
                         <td>
-                          {r.detail.length > 0 && (
-                            <IconButton
-                              sm
-                              icon={openK === r.id ? CaretUpIcon : CaretDownIcon}
-                              label={
-                                openK === r.id ? p.hideDetails : p.detailsOf(r.nama.split(" ")[0])
-                              }
-                              pressed={openK === r.id}
-                              onClick={() => toggle(r.id)}
-                            />
-                          )}
+                          <span className="row" style={{ gap: 2, flexWrap: "nowrap" }}>
+                            {pdfButton(r)}
+                            {r.detail.length > 0 && (
+                              <IconButton
+                                sm
+                                icon={openK === r.id ? CaretUpIcon : CaretDownIcon}
+                                label={
+                                  openK === r.id ? p.hideDetails : p.detailsOf(r.nama.split(" ")[0])
+                                }
+                                pressed={openK === r.id}
+                                onClick={() => toggle(r.id)}
+                              />
+                            )}
+                          </span>
                         </td>
                       </tr>
                       {openK === r.id && (

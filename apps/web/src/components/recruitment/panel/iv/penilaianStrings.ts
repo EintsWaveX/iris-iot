@@ -52,6 +52,10 @@ interface PnWords {
   detailsOf: (n: string) => string;
   hideDetails: string;
   openSheet: (n: string) => string;
+  /** The Lembar PDF button of one CaAs's row */
+  pdfOf: (n: string) => string;
+  pdfBusy: string;
+  pdfFail: string;
   dotsAria: (who: string, mean: string) => string;
   chipTip: (who: string, at: string) => string;
   bd: {
@@ -136,6 +140,9 @@ export const PN = dict<PnWords>({
     detailsOf: (n) => `Rincian ${n}`,
     hideDetails: "Tutup rincian",
     openSheet: (n) => `Lihat lembar ${n}`,
+    pdfOf: (n) => `Unduh lembar ${n} (PDF)`,
+    pdfBusy: "Menyusun PDF...",
+    pdfFail: "Lembar belum bisa dibuat jadi PDF. Coba lagi.",
     dotsAria: (w, m) => `Skor ${w}, rata-rata ${m}`,
     chipTip: (w, a) => (a ? `${w} · ${a}` : w),
     bd: {
@@ -230,6 +237,9 @@ export const PN = dict<PnWords>({
     detailsOf: (n) => `${n}'s details`,
     hideDetails: "Hide details",
     openSheet: (n) => `View ${n}'s sheet`,
+    pdfOf: (n) => `Download ${n}'s sheet (PDF)`,
+    pdfBusy: "Building the PDF...",
+    pdfFail: "The sheet could not be made into a PDF. Try again.",
     dotsAria: (w, m) => `Scores ${w}, average ${m}`,
     chipTip: (w, a) => (a ? `${w} · ${a}` : w),
     bd: {
@@ -323,6 +333,9 @@ export const PN = dict<PnWords>({
     detailsOf: (n) => `${n} 的详情`,
     hideDetails: "收起详情",
     openSheet: (n) => `查看 ${n} 的表格`,
+    pdfOf: (n) => `下载 ${n} 的表格 (PDF)`,
+    pdfBusy: "正在生成 PDF...",
+    pdfFail: "暂时无法生成 PDF，请重试。",
     dotsAria: (w, m) => `分数 ${w}，平均 ${m}`,
     chipTip: (w, a) => (a ? `${w} · ${a}` : w),
     bd: {
