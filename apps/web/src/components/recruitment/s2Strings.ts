@@ -249,7 +249,7 @@ export const S2 = dict({
             ? "Usulkan dari Keputusan Penguji"
             : "Usulkan dari Keputusan Wawancara",
       fromVerdictDone:
-        "Diusulkan dari keputusan pewawancara. Yang Ragu-ragu dan yang belum hadir dibiarkan untuk dibahas di Pleno.",
+        "Diusulkan dari keputusan pewawancara. Yang Ragu-ragu ditahan untuk diputuskan di Pleno, yang belum hadir dibiarkan.",
       lockTitle: (tahap: string) => `Kunci hasil ${tahap}`,
       lockOnly: "Ketua yang mengunci hasilnya",
       lockOpens: (kapan: string) => `Amplop terbuka ${kapan}, dari acara Pengumuman di Kalender.`,
@@ -906,7 +906,7 @@ export const S2 = dict({
             ? "Propose from the Panel Verdicts"
             : "Propose from the Interview Verdicts",
       fromVerdictDone:
-        "Proposed from the interviewers' verdicts. Undecided and absent ones are left for the Pleno.",
+        "Proposed from the interviewers' verdicts. Undecided ones are put on Hold to be settled at the Pleno; absent ones are left alone.",
       lockTitle: (tahap: string) => `Lock the ${tahap} results`,
       lockOnly: "The Ketua locks the results",
       lockOpens: (kapan: string) =>
@@ -1548,7 +1548,7 @@ export const S2 = dict({
           : stage === "mengajar"
             ? "按评审结论建议"
             : "按面试结论建议",
-      fromVerdictDone: "已按面试官的结论建议。犹豫的和缺席的留给全体会议讨论。",
+      fromVerdictDone: "已按面试官的结论建议。犹豫的先「暂缓」，留待全体会议决定；缺席的不处理。",
       lockTitle: (tahap: string) => `锁定${tahap}结果`,
       lockOnly: "由组长锁定结果",
       lockOpens: (kapan: string) => `信封在${kapan}开启，时间来自日历里的公布活动。`,

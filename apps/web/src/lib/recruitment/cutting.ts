@@ -28,6 +28,13 @@ export function tally(rows: readonly { proposal: Proposal | null }[]) {
   return t;
 }
 
+/**
+ * What an examiners' verdict proposes: Fix Lolos is Lolos, Fix Cut is Gagal, and Ragu-ragu is Tahan: it is not
+ * decided yet, and the stage cannot be locked until the Pleno settles it.
+ */
+export const proposalFromVerdict = (v: "lolos" | "ragu" | "cut"): Proposal =>
+  v === "lolos" ? "lolos" : v === "ragu" ? "tahan" : "gagal";
+
 export type Ambang = { mode: "top"; n: number } | { mode: "min"; min: number };
 
 /**

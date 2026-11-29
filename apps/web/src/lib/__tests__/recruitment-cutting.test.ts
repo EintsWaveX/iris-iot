@@ -3,6 +3,7 @@ import {
   canLock,
   canUnlock,
   envelopeVisible,
+  proposalFromVerdict,
   revealAtFor,
   tally,
   thresholdProposals,
@@ -87,6 +88,20 @@ describe("threshold proposals", () => {
   it("top N with N at or above the field passes everyone with a score", () => {
     const r = thresholdProposals(rows(1, 2), { mode: "top", n: 9 }, opsi);
     expect([...r.values()]).toEqual(["lolos", "lolos"]);
+  });
+});
+
+describe("proposing from the examiners' verdict", () => {
+  it("passes Fix Lolos, fails Fix Cut and puts Ragu-ragu on Tahan", () => {
+    expect(proposalFromVerdict("lolos")).toBe("lolos");
+    expect(proposalFromVerdict("cut")).toBe("gagal");
+    expect(proposalFromVerdict("ragu")).toBe("tahan");
+  });
+  it("leaves a lock blocked until the Ragu-ragu ones are decided", () => {
+    const rows = (["lolos", "ragu", "cut"] as const).map((v) => ({
+      proposal: proposalFromVerdict(v),
+    }));
+    expect(canLock(rows)).toMatchObject({ ok: false, tahan: 1 });
   });
 });
 

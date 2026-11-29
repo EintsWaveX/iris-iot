@@ -40,6 +40,7 @@ import {
   bukaKunciTampil,
   kunciTertutup,
   matchesReason,
+  proposalFromVerdict,
   reasonsOf,
   tahapCuttingAktif,
   thresholdProposals,
@@ -543,19 +544,19 @@ export default function CuttingTab({
       }));
     if (items.length) await usul(items, t.fromBerkasDone);
   }
-  /** Wawancara, Tubes and Mengajar: propose from what the examiners' sheets decided. Ragu-ragu and the absent are left for the Pleno. */
+  /**
+   * Wawancara, Tubes and Mengajar: propose from what the examiners' sheets decided. Fix Lolos is proposed Lolos, Fix
+   * Cut Gagal, and Ragu-ragu is put on Tahan, to be settled at the Pleno before the stage can be locked. The absent
+   * (offered a Susulan) are left alone.
+   */
   async function dariKeputusan() {
     const items = baris
       .filter(
-        (c) =>
-          !c.proposal &&
-          c.iv &&
-          c.iv.case?.status !== "susulan" &&
-          (c.iv.verdict === "lolos" || c.iv.verdict === "cut"),
+        (c) => !c.proposal && c.iv && c.iv.case?.status !== "susulan" && c.iv.verdict !== null,
       )
       .map((c) => ({
         id: c.id,
-        proposal: (c.iv?.verdict === "lolos" ? "lolos" : "gagal") as Proposal,
+        proposal: proposalFromVerdict(c.iv!.verdict!),
         note: c.note,
       }));
     if (items.length) await usul(items, t.fromVerdictDone);
