@@ -161,6 +161,7 @@ export const S2 = dict({
         `Cutting ${stage}: ${b ? `${a} sampai ${b}` : a}.`,
       proposedPass: "usul lolos",
       proposedFail: "usul gagal",
+      proposedHold: "ditahan",
       wouldPass: "akan lolos",
       wouldFail: "akan gagal",
       none: "belum diusulkan",
@@ -173,6 +174,7 @@ export const S2 = dict({
       notProposed: "Belum diusulkan",
       proposedLolos: "Usul Lolos",
       proposedGagal: "Usul Gagal",
+      proposedTahan: "Ditahan",
       missed: "Pernah tidak hadir",
       of: (a: number, b: number) => `${a} dari ${b}`,
       threshold: "Usulan Ambang",
@@ -252,6 +254,10 @@ export const S2 = dict({
       lockOnly: "Ketua yang mengunci hasilnya",
       lockOpens: (kapan: string) => `Amplop terbuka ${kapan}, dari acara Pengumuman di Kalender.`,
       lockMissing: (n: number) => `${n} kandidat belum punya usulan.`,
+      lockHeld: (n: number) =>
+        `${n} kandidat masih berstatus Tahan. Putuskan Lolos atau Gagal dulu, baru hasilnya bisa dikunci.`,
+      heldFail: (n: number) =>
+        `Belum bisa dikunci: masih ada ${n} kandidat berstatus Tahan. Putuskan dulu.`,
       show: "Lihat",
       allProposed: "Semua kandidat sudah punya usulan.",
       hold: "Kunci Hasil",
@@ -285,6 +291,7 @@ export const S2 = dict({
       reason: {
         lolos: "Lolos",
         gagal: "Gagal",
+        tahan: "Tahan",
       } as Record<Proposal, string>,
     },
     plot: {
@@ -811,6 +818,7 @@ export const S2 = dict({
         `${stage} Cutting: ${b ? `${a} to ${b}` : a}.`,
       proposedPass: "proposed pass",
       proposedFail: "proposed fail",
+      proposedHold: "on hold",
       wouldPass: "would pass",
       wouldFail: "would fail",
       none: "not proposed yet",
@@ -823,6 +831,7 @@ export const S2 = dict({
       notProposed: "Not proposed",
       proposedLolos: "Proposed pass",
       proposedGagal: "Proposed fail",
+      proposedTahan: "On hold",
       missed: "Missed an event",
       of: (a: number, b: number) => `${a} of ${b}`,
       threshold: "Threshold Proposals",
@@ -903,6 +912,10 @@ export const S2 = dict({
       lockOpens: (kapan: string) =>
         `Envelopes open ${kapan}, from the announcement event in the Calendar.`,
       lockMissing: (n: number) => `${n} candidates have no proposal yet.`,
+      lockHeld: (n: number) =>
+        `${n} candidate${n === 1 ? " is" : "s are"} still on Hold. Decide Pass or Fail first, then the results can be locked.`,
+      heldFail: (n: number) =>
+        `It can't be locked yet: ${n} candidate${n === 1 ? " is" : "s are"} still on Hold. Decide first.`,
       show: "Show",
       allProposed: "Every candidate has a proposal.",
       hold: "Lock Results",
@@ -933,7 +946,7 @@ export const S2 = dict({
         tubes: "Project",
         mengajar: "Teaching",
       } as Record<CutStage, string>,
-      reason: { lolos: "Pass", gagal: "Fail" } as Record<Proposal, string>,
+      reason: { lolos: "Pass", gagal: "Fail", tahan: "Hold" } as Record<Proposal, string>,
     },
     plot: {
       edit: "Edit",
@@ -1450,6 +1463,7 @@ export const S2 = dict({
         `${stage}筛选：${b ? `${a} 至 ${b}` : a}。`,
       proposedPass: "建议通过",
       proposedFail: "建议淘汰",
+      proposedHold: "暂缓",
       wouldPass: "将通过",
       wouldFail: "将淘汰",
       none: "尚未建议",
@@ -1461,6 +1475,7 @@ export const S2 = dict({
       notProposed: "尚未建议",
       proposedLolos: "建议通过",
       proposedGagal: "建议淘汰",
+      proposedTahan: "暂缓",
       missed: "缺席过",
       of: (a: number, b: number) => `${a} / ${b}`,
       threshold: "按分数线建议",
@@ -1538,6 +1553,8 @@ export const S2 = dict({
       lockOnly: "由组长锁定结果",
       lockOpens: (kapan: string) => `信封在${kapan}开启，时间来自日历里的公布活动。`,
       lockMissing: (n: number) => `还有 ${n} 位候选人没有建议。`,
+      lockHeld: (n: number) => `还有 ${n} 位候选人处于「暂缓」。请先决定通过或淘汰，才能锁定结果。`,
+      heldFail: (n: number) => `暂时无法锁定：还有 ${n} 位候选人处于「暂缓」，请先决定。`,
       show: "查看",
       allProposed: "每位候选人都有建议了。",
       hold: "锁定结果",
@@ -1566,7 +1583,7 @@ export const S2 = dict({
         tubes: "项目",
         mengajar: "试讲",
       } as Record<CutStage, string>,
-      reason: { lolos: "通过", gagal: "淘汰" } as Record<Proposal, string>,
+      reason: { lolos: "通过", gagal: "淘汰", tahan: "暂缓" } as Record<Proposal, string>,
     },
     plot: {
       edit: "修改",

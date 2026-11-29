@@ -16,15 +16,16 @@ const rows = (...t: (number | null)[]): CutRow[] =>
   t.map((total, i) => ({ id: i + 1, total, present: true, proposal: null }));
 
 describe("the tally", () => {
-  it("counts Lolos, Gagal and not yet", () => {
+  it("counts Lolos, Gagal, Tahan and not yet", () => {
     expect(
       tally([
         { proposal: "lolos" },
         { proposal: "lolos" },
         { proposal: "gagal" },
+        { proposal: "tahan" },
         { proposal: null },
       ]),
-    ).toEqual({ lolos: 2, gagal: 1, belum: 1, total: 4 });
+    ).toEqual({ lolos: 2, gagal: 1, tahan: 1, belum: 1, total: 5 });
   });
 });
 
@@ -91,14 +92,40 @@ describe("threshold proposals", () => {
 
 describe("locking", () => {
   it("needs a proposal for every candidate", () => {
-    expect(canLock([{ proposal: "lolos" }, { proposal: null }])).toEqual({ ok: false, missing: 1 });
+    expect(canLock([{ proposal: "lolos" }, { proposal: null }])).toEqual({
+      ok: false,
+      missing: 1,
+      tahan: 0,
+    });
     expect(canLock([{ proposal: "lolos" }, { proposal: "gagal" }])).toEqual({
       ok: true,
       missing: 0,
+      tahan: 0,
     });
   });
+  it("refuses while anyone is on Tahan, even with every proposal in", () => {
+    expect(canLock([{ proposal: "lolos" }, { proposal: "tahan" }])).toEqual({
+      ok: false,
+      missing: 0,
+      tahan: 1,
+    });
+    expect(
+      canLock([{ proposal: "tahan" }, { proposal: "tahan" }, { proposal: "gagal" }]),
+    ).toMatchObject({ ok: false, tahan: 2 });
+  });
   it("refuses an empty board", () => {
-    expect(canLock([])).toEqual({ ok: false, missing: 0 });
+    expect(canLock([])).toEqual({ ok: false, missing: 0, tahan: 0 });
+  });
+  it("lets a Tahan stay when a threshold is applied without replacing", () => {
+    const r = rows(900, 3000);
+    r[0].proposal = "tahan";
+    const out = thresholdProposals(
+      r,
+      { mode: "top", n: 1 },
+      { noShowsFail: true, replaceExisting: false },
+    );
+    expect(out.has(1)).toBe(false);
+    expect(out.get(2)).toBe("lolos");
   });
 });
 

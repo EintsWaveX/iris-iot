@@ -228,7 +228,7 @@ export default function CuttingDrawer({
               role="group"
               aria-label={s2.cut.proposalFor(c.nama)}
             >
-              {(["lolos", "gagal"] as const).map((v) => (
+              {(["lolos", "tahan", "gagal"] as const).map((v) => (
                 <button
                   key={v}
                   type="button"
@@ -237,7 +237,7 @@ export default function CuttingDrawer({
                   disabled={!can}
                   onClick={() => onPropose(c, v)}
                 >
-                  {v === "lolos" ? t.proposeLolos : t.proposeGagal}
+                  {v === "lolos" ? t.proposeLolos : v === "tahan" ? t.proposeTahan : t.proposeGagal}
                 </button>
               ))}
             </span>

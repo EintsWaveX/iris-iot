@@ -136,8 +136,15 @@ export const DIVISIONS = [
 ] as const;
 export type CommitteeDivision = (typeof DIVISIONS)[number];
 
-export const PROPOSALS = ["lolos", "gagal"] as const;
+/**
+ * What a Panitia member proposes per candidate. "tahan" is a hold: not decided yet. It is never a result: a stage
+ * cannot be locked while anyone is held, so a locked row, an envelope and the candidate's standing only ever
+ * carry a FinalResult.
+ */
+export const PROPOSALS = ["lolos", "gagal", "tahan"] as const;
 export type Proposal = (typeof PROPOSALS)[number];
+/** What an envelope can hold: the proposals a lock lets through. */
+export type FinalResult = Exclude<Proposal, "tahan">;
 
 /** "uji" is a scan made while the QR wall's test mode was on (before the real window); it is purged, never counted. */
 export const ATTENDANCE_VIA = ["qr", "manual", "uji"] as const;
@@ -308,6 +315,8 @@ export type RecError =
   | "amplop_sudah_dibuka"
   | "belum_ditutup"
   | "belum_lengkap"
+  // A stage with someone still on Tahan cannot be locked
+  | "ada_tahan"
   | "belum_dikunci"
   | "lewat_waktu"
   | "tanpa_pengumuman"
@@ -837,7 +846,7 @@ export interface CutBoardResponse {
   ok: true;
   stage: CutStage;
   rows: CutRowView[];
-  tally: { lolos: number; gagal: number; belum: number; total: number };
+  tally: { lolos: number; gagal: number; tahan: number; belum: number; total: number };
   lock: CutLock;
   /** What the deck aims for, from PRD 3 targets, for the threshold card */
   target: { min: number; max: number } | null;
@@ -958,7 +967,7 @@ export interface EnvelopeView {
   stage: CutStage;
   opened: boolean;
   /** Null until it is opened: a sealed envelope carries nothing about the result */
-  result: Proposal | null;
+  result: FinalResult | null;
   /** When the envelope became available */
   revealAt: string;
   /** What they got through (stages passed), for the Gagal copy; no scores */
@@ -978,7 +987,7 @@ export interface EnvelopesResponse {
 export interface EnvelopeOpenResponse {
   ok: true;
   stage: CutStage;
-  result: Proposal;
+  result: FinalResult;
   openedAt: string;
   /** The next event after a Lolos */
   next: EventLite | null;

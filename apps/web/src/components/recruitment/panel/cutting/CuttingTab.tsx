@@ -14,6 +14,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckIcon,
   ChatsCircleIcon,
+  HandPalmIcon,
   CpuIcon,
   SealCheckIcon,
   EnvelopeSimpleOpenIcon,
@@ -201,7 +202,7 @@ function ProChips({
   const t = S2[lang].cut;
   return (
     <span className="n7-seg" role="group" aria-label={t.proposalFor(c.nama)}>
-      {(["lolos", "gagal"] as const).map((v) => (
+      {(["lolos", "tahan", "gagal"] as const).map((v) => (
         <button
           key={v}
           type="button"
@@ -462,7 +463,8 @@ export default function CuttingTab({
   // The counts are the proposals; the cut line only previews what Terapkan would add.
   const lolosN = baris.filter((c) => c.proposal === "lolos").length;
   const gagalN = baris.filter((c) => c.proposal === "gagal").length;
-  const belum = Math.max(0, baris.length - lolosN - gagalN);
+  const tahanN = baris.filter((c) => c.proposal === "tahan").length;
+  const belum = Math.max(0, baris.length - lolosN - gagalN - tahanN);
   const potongLolos = pratinjau ? [...pratinjau.values()].filter((v) => v === "lolos").length : 0;
   const potongN =
     mode === "top" ? Math.min(n, baris.length) : baris.filter((c) => (c.total ?? 0) >= minS).length;
@@ -480,7 +482,7 @@ export default function CuttingTab({
   const daftar = urut.filter((c) => {
     if (q && !`${c.nama} ${c.nim}`.toLowerCase().includes(q.toLowerCase())) return false;
     if (f === "belum") return !c.proposal;
-    if (f === "lolos" || f === "gagal") return c.proposal === f;
+    if (f === "lolos" || f === "gagal" || f === "tahan") return c.proposal === f;
     if (f === "absen") return !c.tt || !c.fm;
     if (f in CW[lang].filters) return matchesReason(f as ReasonFilter, alasan.get(c.id) ?? [], c);
     return true;
@@ -562,7 +564,16 @@ export default function CuttingTab({
     if (!pilih) return;
     const r = await recPost<LockResponse>("lock", { stage: pilih });
     if (isFail(r)) {
-      window.Toast?.show(r.kode === "tanpa_pengumuman" ? t.noAnnounce : t.lockFail, "danger");
+      // Someone is still on Tahan (the server says how many): the stage cannot be locked yet.
+      window.Toast?.show(
+        r.kode === "ada_tahan"
+          ? t.heldFail(Number((r as { tahan?: unknown }).tahan) || tahanN)
+          : r.kode === "tanpa_pengumuman"
+            ? t.noAnnounce
+            : t.lockFail,
+        "danger",
+      );
+      board.refresh();
       return;
     }
     window.Toast?.show(t.locked(t.stageName[pilih], waktu(r.revealAt ?? "", lang)), "ok");
@@ -696,6 +707,10 @@ export default function CuttingTab({
           <b className="num">{lolosN}</b>
           <small>{t.proposedPass}</small>
         </div>
+        <div data-t="hold">
+          <b className="num">{tahanN}</b>
+          <small>{t.proposedHold}</small>
+        </div>
         <div data-t="bad">
           <b className="num">{gagalN}</b>
           <small>{t.proposedFail}</small>
@@ -707,6 +722,7 @@ export default function CuttingTab({
       </div>
       <div className="n7-stack3" aria-hidden="true">
         <i data-t="ok" style={{ flex: lolosN }} />
+        <i data-t="hold" style={{ flex: tahanN }} />
         <i data-t="bad" style={{ flex: gagalN }} />
         <i data-t="faint" style={{ flex: belum }} />
       </div>
@@ -738,9 +754,21 @@ export default function CuttingTab({
               baris: baris.length,
               missing,
               adaWaktu: !!lock?.defaultRevealAt,
+              tahan: tahanN,
             })}
             onDone={kunci}
           />
+          {tahanN > 0 && (
+            <div className="n7-held" role="status">
+              <HandPalmIcon size={18} aria-hidden="true" />
+              <span>
+                {t.lockHeld(tahanN)}{" "}
+                <button type="button" className="n7-link" onClick={() => setF("tahan")}>
+                  {t.show}
+                </button>
+              </span>
+            </div>
+          )}
           {missing > 0 && baris.length > 0 && (
             <button type="button" className="n7-link" onClick={() => setF("belum")}>
               {t.lockMissing(missing)} {t.show}
@@ -778,6 +806,7 @@ export default function CuttingTab({
           { value: "semua", label: t.all },
           { value: "belum", label: t.notProposed },
           { value: "lolos", label: t.proposedLolos },
+          { value: "tahan", label: `${t.proposedTahan} (${tahanN})` },
           { value: "gagal", label: t.proposedGagal },
           ...(pilih === "tes_tulis" ? [{ value: "absen", label: t.missed }] : []),
           { value: "catatan", label: CW[lang].filters.catatan },
@@ -975,7 +1004,9 @@ export default function CuttingTab({
   const hasilCell = (c: CutRowView) =>
     dikunci ? (
       c.proposal ? (
-        <Pill tone={c.proposal === "lolos" ? "ok" : "danger"}>{t.reason[c.proposal]}</Pill>
+        <Pill tone={c.proposal === "lolos" ? "ok" : c.proposal === "tahan" ? "warn" : "danger"}>
+          {t.reason[c.proposal]}
+        </Pill>
       ) : (
         <span className="hint">{t.noProposal}</span>
       )

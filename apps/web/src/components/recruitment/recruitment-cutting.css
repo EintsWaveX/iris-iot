@@ -118,7 +118,7 @@
 .n7-count3 {
   display: grid;
   gap: 8px;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
 }
 .n7-count3 div {
   display: grid;
@@ -137,6 +137,9 @@
 .n7-count3 [data-t="bad"] b {
   color: var(--n7-bad);
 }
+.n7-count3 [data-t="hold"] b {
+  color: var(--n7-warn);
+}
 .n7-stack3 {
   display: flex;
   gap: 3px;
@@ -152,6 +155,9 @@
 }
 .n7-stack3 [data-t="bad"] {
   background: var(--n7-bad);
+}
+.n7-stack3 [data-t="hold"] {
+  background: var(--n7-warn);
 }
 .n7-stack3 [data-t="faint"] {
   background: var(--surface-4);
@@ -206,6 +212,9 @@
 }
 .n7-crow[data-p="gagal"] td:first-child {
   border-left-color: var(--n7-bad);
+}
+.n7-crow[data-p="tahan"] td:first-child {
+  border-left-color: var(--n7-warn);
 }
 @media (hover: hover) and (pointer: fine) {
   .n7-crow:hover {
@@ -292,6 +301,26 @@
 .n7-seg button[data-v="gagal"][aria-pressed="true"] {
   background: var(--n7-bad);
   color: var(--hex-1a0505);
+}
+.n7-seg button[data-v="tahan"][aria-pressed="true"] {
+  background: var(--n7-warn);
+  color: var(--hex-1a0505);
+}
+/* A hold stands out on the board: the stage cannot be locked until it is settled. */
+.n7-held {
+  align-items: flex-start;
+  background: color-mix(in srgb, var(--n7-warn) 12%, var(--surface-1));
+  border: 1px solid color-mix(in srgb, var(--n7-warn) 50%, var(--hairline));
+  border-radius: var(--radius-md);
+  color: var(--text);
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.n7-held svg {
+  color: var(--n7-warn);
+  flex: none;
+  margin-top: 2px;
 }
 :root[data-theme="light"] .n7-seg button[aria-pressed="true"] {
   color: var(--hex-ffffff);
@@ -601,6 +630,9 @@
 .cwd__list-v[data-v="gagal"] {
   color: var(--n7-bad);
 }
+.cwd__list-v[data-v="tahan"] {
+  color: var(--n7-warn);
+}
 .cwd__list-v[data-v="none"] {
   color: var(--text-muted);
   font-weight: 500;
@@ -636,11 +668,13 @@
 .drawer .n7-seg {
   --n7-ok: var(--ok);
   --n7-bad: var(--danger);
+  --n7-warn: var(--warn);
 }
 :root[data-theme="light"] .cwd,
 :root[data-theme="light"] .drawer .n7-seg {
   --n7-ok: var(--hex-0b6b5f);
   --n7-bad: var(--hex-b42318);
+  --n7-warn: var(--hex-8a5200);
 }
 .cwd__why li::marker {
   color: var(--accent);

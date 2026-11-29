@@ -33,6 +33,13 @@ const hasil = (
 });
 const dasar = (status = "approved", stage = "berkas") => ({ status, stage }) as never;
 
+describe("a Tahan is no result", () => {
+  it("decides nothing about the candidate, even if one were locked and revealed", () => {
+    const s = standing(dasar(), [hasil("berkas", "tahan")], EVENTS, wib("2026-11-11T12:00:01"));
+    expect(s).toEqual({ status: "approved", stage: "berkas" });
+  });
+});
+
 describe("what a candidate's standing is, and when it shows", () => {
   it("shows nothing of a locked result before its reveal time", () => {
     const s = standing(dasar(), [hasil("berkas", "gagal")], EVENTS, wib("2026-11-11T11:59:59"));

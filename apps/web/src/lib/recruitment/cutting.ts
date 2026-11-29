@@ -18,10 +18,11 @@ export interface CutRow {
 }
 
 export function tally(rows: readonly { proposal: Proposal | null }[]) {
-  const t = { lolos: 0, gagal: 0, belum: 0, total: rows.length };
+  const t = { lolos: 0, gagal: 0, tahan: 0, belum: 0, total: rows.length };
   for (const r of rows) {
     if (r.proposal === "lolos") t.lolos++;
     else if (r.proposal === "gagal") t.gagal++;
+    else if (r.proposal === "tahan") t.tahan++;
     else t.belum++;
   }
   return t;
@@ -61,22 +62,32 @@ export function thresholdProposals(
   return out;
 }
 
-/** The lock needs a proposal for everyone on the board. */
+/**
+ * The lock needs a proposal for everyone on the board, and nobody on hold: a Tahan is a decision not yet made,
+ * so the stage cannot go to its announcement while one is left. Free mode (Mode Latihan) fills the missing
+ * proposals itself, but never a Tahan: that one only a person can settle.
+ */
 export function canLock(rows: readonly { proposal: Proposal | null }[]): {
   ok: boolean;
   missing: number;
+  tahan: number;
 } {
   const missing = rows.filter((r) => !r.proposal).length;
-  // Free mode: the lock goes ahead (the handler fills the missing proposals), the count stays true.
-  return { ok: bebas() || (rows.length > 0 && missing === 0), missing };
+  const tahan = rows.filter((r) => r.proposal === "tahan").length;
+  return { ok: tahan === 0 && (bebas() || (rows.length > 0 && missing === 0)), missing, tahan };
 }
 
 /**
- * Whether the Kunci hold button is disabled on the board: nothing on it, a proposal missing, or no Pengumuman to
- * take the reveal time from. Free mode (Mode Latihan) lifts all three; the server fills what is missing.
+ * Whether the Kunci hold button is disabled on the board: someone on Tahan, nothing on it, a proposal missing, or
+ * no Pengumuman to take the reveal time from. Free mode (Mode Latihan) lifts the last three; the server fills what
+ * is missing. A Tahan blocks in every mode.
  */
-export const kunciTertutup = (i: { baris: number; missing: number; adaWaktu: boolean }): boolean =>
-  !bebas() && (i.baris === 0 || i.missing > 0 || !i.adaWaktu);
+export const kunciTertutup = (i: {
+  baris: number;
+  missing: number;
+  adaWaktu: boolean;
+  tahan?: number;
+}): boolean => (i.tahan ?? 0) > 0 || (!bebas() && (i.baris === 0 || i.missing > 0 || !i.adaWaktu));
 
 /** Buka Kunci shows while the envelopes are still sealed; free mode shows it after the reveal too. */
 export const bukaKunciTampil = (dikunci: boolean, dibuka: boolean): boolean =>

@@ -70,7 +70,13 @@ export function standing(
   const nampak = results
     .filter(
       (r) =>
-        r.locked && r.proposal && r.revealAt && r.revealAt <= now && (!opts.seen || !!r.openedAt),
+        r.locked &&
+        r.proposal &&
+        // A hold is no result: even a stray locked Tahan decides nothing about the candidate.
+        r.proposal !== "tahan" &&
+        r.revealAt &&
+        r.revealAt <= now &&
+        (!opts.seen || !!r.openedAt),
     )
     .sort((a, b) => RANK[a.stage] - RANK[b.stage] || (a.stage === "first_meet" ? -1 : 1));
   for (const r of nampak) {

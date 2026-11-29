@@ -632,6 +632,8 @@ export async function handleKunci(req: ApiRequest, res: ApiResponse, s: SessionP
   // Free mode: locking a locked stage locks it again, and a lock with proposals missing fills them first.
   if (pool.some((r) => r.result?.locked) && !bebas()) return void tolak(res, "terkunci", 409);
   const cek = canLock(pool.map((r) => ({ proposal: r.result?.proposal ?? null })));
+  // Someone on Tahan has not been decided yet, so the stage cannot go to its announcement (in every mode).
+  if (cek.tahan > 0) return void tolak(res, "ada_tahan", 409, { tahan: cek.tahan });
   if (!cek.ok) return void tolak(res, "belum_lengkap", 409, { missing: cek.missing });
   if (bebas())
     await lengkapiUsulan(
@@ -738,7 +740,8 @@ export async function handleAmplopBuka(req: ApiRequest, res: ApiResponse, s: Ses
     .where(and(eq(recStageResult.candidateId, k.id), eq(recStageResult.stage, stage)))
     .limit(1);
   // Before the time, or unlocked, it looks exactly like no envelope at all.
-  if (!r || !r.proposal || !envelopeVisible(r, now)) return void tolak(res, "tidak_ditemukan", 404);
+  if (!r || !r.proposal || r.proposal === "tahan" || !envelopeVisible(r, now))
+    return void tolak(res, "tidak_ditemukan", 404);
   const dibuka = r.openedAt ?? now;
   if (!r.openedAt)
     await db.update(recStageResult).set({ openedAt: dibuka }).where(eq(recStageResult.id, r.id));

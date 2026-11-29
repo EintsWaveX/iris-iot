@@ -108,7 +108,7 @@ export const CW = dict({
     trailScore: (s: number, max: number) => `${s} dari ${max}`,
     trailNoScore: "tanpa nilai",
     verdicts: { lolos: "Fix Lolos", ragu: "Ragu-ragu", cut: "Fix Cut" },
-    result: { lolos: "Lolos", gagal: "Gagal" },
+    result: { lolos: "Lolos", gagal: "Gagal", tahan: "Tahan" },
     notProposed: "belum diusulkan",
     // Interview
     iv: "Penilaian penguji",
@@ -136,6 +136,7 @@ export const CW = dict({
     // The decision
     proposeLolos: "Usul Lolos",
     proposeGagal: "Usul Gagal",
+    proposeTahan: "Tahan",
     proposedNow: (p: string, by: string | null) =>
       by ? `Usulan sekarang: ${p} (${by})` : `Usulan sekarang: ${p}`,
     proposalNone: "Usulan sekarang: belum ada",
@@ -274,7 +275,7 @@ export const CW = dict({
     trailScore: (s: number, max: number) => `${s} out of ${max}`,
     trailNoScore: "no score",
     verdicts: { lolos: "Fix Pass", ragu: "Undecided", cut: "Fix Cut" },
-    result: { lolos: "Pass", gagal: "Fail" },
+    result: { lolos: "Pass", gagal: "Fail", tahan: "Hold" },
     notProposed: "not proposed",
     iv: "Examiners' scoring",
     ivSheets: (n: number, of: number) => `${n} of ${of} sheets in`,
@@ -298,6 +299,7 @@ export const CW = dict({
     noEdit: "You can read this but not change it.",
     proposeLolos: "Propose Pass",
     proposeGagal: "Propose Fail",
+    proposeTahan: "Hold",
     proposedNow: (p: string, by: string | null) =>
       by ? `Proposal now: ${p} (${by})` : `Proposal now: ${p}`,
     proposalNone: "Proposal now: none yet",
@@ -431,7 +433,7 @@ export const CW = dict({
     trailScore: (s: number, max: number) => `${s} / ${max}`,
     trailNoScore: "无分数",
     verdicts: { lolos: "确定通过", ragu: "犹豫", cut: "确定淘汰" },
-    result: { lolos: "通过", gagal: "未通过" },
+    result: { lolos: "通过", gagal: "未通过", tahan: "暂缓" },
     notProposed: "尚未提议",
     iv: "考官评分",
     ivSheets: (n: number, of: number) => `已收到 ${n} / ${of} 份评分表`,
@@ -455,6 +457,7 @@ export const CW = dict({
     noEdit: "你可以阅读，但没有修改的权限。",
     proposeLolos: "提议通过",
     proposeGagal: "提议未通过",
+    proposeTahan: "暂缓",
     proposedNow: (p: string, by: string | null) =>
       by ? `当前提议：${p}（${by}）` : `当前提议：${p}`,
     proposalNone: "当前提议：尚无",
