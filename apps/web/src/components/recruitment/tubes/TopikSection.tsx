@@ -1,29 +1,26 @@
 /**
- * Tubes, Topik dan Brief (mockup Topik): the mode (Akademik sets topics, or
- * they are drawn at the Techmeet), the topics and who holds each, the publish
- * switch and the draw screen. Teams are the unit; a CaAs only ever sees their
- * own team's topic. Akademik edits; any Panitia reads.
+ * Tubes, Topik dan Brief: the topics and who holds each, the group size range,
+ * and the roulette screen. Topics are never chosen: at the Techmeet one wheel
+ * picks a group and a second wheel picks its topic, and the members see the
+ * result the moment the wheels stop. Akademik edits; any Panitia reads.
  */
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   DiceFiveIcon,
-  EyeIcon,
   PencilSimpleIcon,
   PlusIcon,
-  ShuffleIcon,
   TrashIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react";
 import Dialog from "../../ui/Dialog";
 import { Stepper } from "../../ui/Controls";
-import HoldButton from "../../ui/HoldButton";
 import IconButton from "../../ui/IconButton";
 import Pill from "../../ui/Pill";
-import type { Lang } from "../../../lib/kelas";
 import { isFail, recPost } from "../../../lib/recruitment/client";
 import { useLatihanMode } from "../../../lib/recruitment/latihan-client";
 import type { TubesBoardTopic } from "../../../lib/recruitment/tubes-api";
-import { kapan, toast, type PanelCtx } from "./panelShared";
+import { STEP, toast, type PanelCtx } from "./panelShared";
+import Wheel from "./Wheel";
 
 /* ------------------------------------------------------------ the topic form */
 
@@ -183,92 +180,53 @@ function WhoDialog({
 
 /* ------------------------------------------------------------ the draw screen */
 
-const ROW = 64;
-
-function Reel({
-  topics,
-  target,
-  runKey,
-  onDone,
-}: {
-  topics: TubesBoardTopic[];
-  target: number | null;
-  runKey: number;
-  onDone: () => void;
-}) {
-  const inner = useRef<HTMLDivElement | null>(null);
-  const reps = 6;
-  const items = Array.from(
-    { length: (reps + 1) * topics.length },
-    (_, i) => topics[i % topics.length],
-  );
-  useEffect(() => {
-    const el = inner.current;
-    if (!el || target === null) return;
-    const to = -((reps * topics.length + target - 1) * ROW);
-    const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (calm) {
-      el.style.transition = "none";
-      el.style.transform = `translateY(${to}px)`;
-      onDone();
-      return;
-    }
-    el.style.transition = "none";
-    el.style.transform = "translateY(0px)";
-    void el.offsetHeight;
-    el.style.transition = "transform 2.2s cubic-bezier(0.12, 0.8, 0.2, 1)";
-    el.style.transform = `translateY(${to}px)`;
-    const t = window.setTimeout(onDone, 2300);
-    return () => window.clearTimeout(t);
-  }, [runKey]);
-  return (
-    <div className="tp-reel" aria-live="polite">
-      <div className="tp-reel__win" aria-hidden="true" />
-      <div className="tp-reel__in" ref={inner} style={{ paddingTop: ROW }}>
-        {items.map((t, i) => (
-          <div key={i} className="tp-reel__r">
-            {t.title}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+type Pick = { teamId: number; topicId: number };
 
 function DrawDialog({ c, onClose }: { c: PanelCtx; onClose: () => void }) {
   const { w, b } = c;
-  const [run, setRun] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [res, setRes] = useState<{ teamId: number; topicId: number; done: boolean } | null>(null);
+  // The groups on the first wheel, kept as they were when the spin began so a live refresh never moves a slice.
+  const [pool, setPool] = useState<{ id: number; name: string }[]>([]);
+  const [pick, setPick] = useState<Pick | null>(null);
+  const [runs, setRuns] = useState({ team: 0, topic: 0 });
+  const [stage, setStage] = useState<"idle" | "team" | "topic" | "done">("idle");
   const waiting = b.teams.filter((t) => !t.drawn && t.size > 0);
-  const next = waiting[0];
   const drawn = b.teams.filter((t) => t.drawn).length;
-  const idx = (id: number) =>
-    Math.max(
-      0,
-      b.topics.findIndex((x) => x.id === id),
-    );
+  const shown = stage === "idle" ? waiting.map((t) => ({ id: t.id, name: t.name })) : pool;
+  const teamAt = pick ? shown.findIndex((x) => x.id === pick.teamId) : -1;
+  const topicAt = pick ? b.topics.findIndex((x) => x.id === pick.topicId) : -1;
+  const topicOf = pick ? b.topics.find((x) => x.id === pick.topicId) : null;
 
   const spin = async () => {
-    if (!next || busy) return;
+    if (busy || waiting.length === 0) return;
     setBusy(true);
-    const r = await recPost<{ ok: true; drawn: { teamId: number; topicId: number }[] }>(
-      "tubes-draw",
-      { teamId: next.id },
-    );
-    if (isFail(r) || !r.drawn[0]) {
+    const r = await recPost<{ ok: true; pick: Pick | null }>("tubes-roulette", {});
+    if (isFail(r) || !r.pick) {
       setBusy(false);
-      return toast(c.say(isFail(r) ? r.kode : "lain"), "danger");
+      return toast(c.say(isFail(r) ? r.kode : "tidak_ada"), "danger");
     }
-    setRes({ ...r.drawn[0], done: false });
-    setRun((x) => x + 1);
+    setPool(waiting.map((t) => ({ id: t.id, name: t.name })));
+    setPick(r.pick);
+    setStage("team");
+    setRuns((x) => ({ ...x, team: x.team + 1 }));
   };
-  const landed = () => {
-    setRes((r) => (r ? { ...r, done: true } : r));
+  const teamLanded = () => {
+    setStage("topic");
+    setRuns((x) => ({ ...x, topic: x.topic + 1 }));
+  };
+  // Only now does the topic go to the members' accounts.
+  const topicLanded = async () => {
+    if (!pick) return;
+    const ok = await c.post("tubes-roulette-reveal", { teamId: pick.teamId });
+    setStage(ok ? "done" : "idle");
     setBusy(false);
   };
-  const teamName = (id: number) => b.teams.find((t) => t.id === id)?.name ?? "";
-  const topicOf = res ? b.topics.find((x) => x.id === res.topicId) : null;
+  const reset = async () => {
+    await c.post("tubes-draw-reset", {});
+    setPick(null);
+    setStage("idle");
+  };
+
   return (
     <Dialog
       open
@@ -276,20 +234,21 @@ function DrawDialog({ c, onClose }: { c: PanelCtx; onClose: () => void }) {
       title={w.drawTitle}
       description={w.drawLede}
       lang={c.lang}
+      size="xl"
       actions={
         <>
           <button
             type="button"
             className="btn btn--ghost"
             disabled={busy}
-            onClick={() => void c.post("tubes-draw-reset", {}).then(() => setRes(null))}
+            onClick={() => void reset()}
           >
             <span className="btn__label">{w.drawRestart}</span>
           </button>
           <button
             type="button"
             className="btn btn--ghost"
-            disabled={busy || !next}
+            disabled={busy || waiting.length === 0}
             onClick={() => void c.post("tubes-draw", {})}
           >
             <span className="btn__label">{w.drawAll}</span>
@@ -304,33 +263,44 @@ function DrawDialog({ c, onClose }: { c: PanelCtx; onClose: () => void }) {
       <div className="tp-draw">
         <div className="stack stack--sm" style={{ textAlign: "center" }}>
           <span className="eyebrow">
-            {res && !res.done ? w.drawNow : next ? w.drawNext : w.drawDone}
+            {stage === "team" || stage === "topic"
+              ? w.drawNow
+              : waiting.length > 0
+                ? w.drawNext
+                : w.drawDone}
           </span>
-          <b style={{ fontSize: "1.6rem" }}>
-            {res ? teamName(res.teamId) : next ? next.name : w.drawDone}
-          </b>
           <span className="hint num">{w.drawn(drawn, b.teams.length)}</span>
         </div>
-        {b.topics.length > 0 && (
-          <Reel
-            topics={b.topics}
-            target={res ? idx(res.topicId) : null}
-            runKey={run}
-            onDone={landed}
+        <div className="tp-wheels">
+          <Wheel
+            title={w.drawGroup}
+            items={shown.map((x) => x.name)}
+            target={teamAt >= 0 ? teamAt : null}
+            runKey={runs.team}
+            active={stage !== "topic" && stage !== "done"}
+            onDone={teamLanded}
           />
-        )}
+          <Wheel
+            title={w.drawTopicLabel}
+            items={b.topics.map((x) => x.title)}
+            target={stage === "topic" || stage === "done" ? topicAt : null}
+            runKey={runs.topic}
+            active={stage === "topic" || stage === "done"}
+            onDone={() => void topicLanded()}
+          />
+        </div>
         <div className="row" style={{ justifyContent: "center" }}>
           <button
             type="button"
             className="btn btn--primary btn--lg"
-            disabled={!next || busy}
+            disabled={waiting.length === 0 || busy || b.topics.length === 0}
             onClick={() => void spin()}
           >
             <DiceFiveIcon size={20} aria-hidden="true" />
             <span className="btn__label">{busy ? w.spinning : w.spin}</span>
           </button>
         </div>
-        {res?.done && topicOf && (
+        {stage === "done" && topicOf && (
           <div className="rec-note" role="status">
             <b>{topicOf.title}</b>
             <span>{topicOf.brief}</span>
@@ -343,12 +313,6 @@ function DrawDialog({ c, onClose }: { c: PanelCtx; onClose: () => void }) {
 
 /* ------------------------------------------------------------ the section */
 
-const STEP: Record<Lang, { less: string; more: string }> = {
-  id: { less: "Kurangi", more: "Tambah" },
-  en: { less: "Less", more: "More" },
-  zh: { less: "减少", more: "增加" },
-};
-
 export default function TopikSection({ c }: { c: PanelCtx }) {
   const { w, b, lang } = c;
   const can = b.rights.topics;
@@ -357,11 +321,6 @@ export default function TopikSection({ c }: { c: PanelCtx }) {
   const [who, setWho] = useState<number | null>(null);
   const [draw, setDraw] = useState(false);
   const [del, setDel] = useState<TubesBoardTopic | null>(null);
-  const mode = b.setting.assign;
-  const pub = b.times.published;
-  const teamsWith = b.teams.filter((t) => t.size > 0);
-  const unas = teamsWith.filter((t) => !t.topicId).length;
-  const over = b.topics.filter((t) => t.used > t.cap).length;
   const drawn = b.teams.filter((t) => t.drawn).length;
 
   const step = { less: STEP[lang].less, more: STEP[lang].more };
@@ -372,24 +331,6 @@ export default function TopikSection({ c }: { c: PanelCtx }) {
     <div className="stack">
       <section className="panel tp-ctl">
         <div className="tp-ctl__g">
-          <div className="stack stack--sm">
-            <span className="hint">{w.mode}</span>
-            <div className="tp-seg" role="radiogroup" aria-label={w.mode}>
-              {(["ditetapkan", "undi"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  role="radio"
-                  aria-checked={mode === m}
-                  className="tp-seg__b"
-                  disabled={!b.rights.config || c.busy}
-                  onClick={() => void setting({ assign: m })}
-                >
-                  {m === "ditetapkan" ? w.modeSet : w.modeDraw}
-                </button>
-              ))}
-            </div>
-          </div>
           <div className="stack stack--sm">
             <span className="hint">{w.teamSize}</span>
             <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
@@ -421,66 +362,28 @@ export default function TopikSection({ c }: { c: PanelCtx }) {
         <div className="tp-ctl__p">
           <div className="stack" style={{ gap: 4, minWidth: 0 }}>
             <div className="row" style={{ gap: 8 }}>
-              <b>{w.publishTitle}</b>
-              <Pill tone={pub || (mode === "undi" && drawn > 0) ? "ok" : "warn"}>
-                {pub ? w.published : w.draft}
+              <b>{w.drawTitle}</b>
+              <Pill tone={drawn > 0 && drawn === b.teams.length ? "ok" : "warn"}>
+                {drawn}/{b.teams.length}
               </Pill>
             </div>
-            <span className="hint">
-              {b.times.techmeetAt ? w.publishBody(kapan(b.times.techmeetAt, lang)) : ""}{" "}
-              {mode === "undi" ? w.publishDrawn : ""}
-            </span>
           </div>
-          {mode === "undi" ? (
-            <button
-              type="button"
-              className="btn btn--primary"
-              disabled={!can}
-              onClick={() => setDraw(true)}
-            >
-              <DiceFiveIcon size={18} aria-hidden="true" />
-              <span className="btn__label">
-                {w.drawScreen} · {drawn}/{b.teams.length}
-              </span>
-            </button>
-          ) : pub ? (
-            <button
-              type="button"
-              className="btn btn--ghost"
-              disabled={!can || c.busy}
-              onClick={() => void c.post("tubes-publish", { publish: false })}
-            >
-              <span className="btn__label">{w.withdraw}</span>
-            </button>
-          ) : (
-            <HoldButton
-              tone="primary"
-              tint="warn"
-              icon={EyeIcon}
-              label={w.publishNow}
-              disabled={!can || unas > 0 || over > 0 || teamsWith.length === 0}
-              onDone={() => void c.post("tubes-publish", { publish: true })}
-            />
-          )}
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={!can || b.topics.length === 0 || b.teams.length === 0}
+            onClick={() => setDraw(true)}
+          >
+            <DiceFiveIcon size={18} aria-hidden="true" />
+            <span className="btn__label">{w.drawScreen}</span>
+          </button>
         </div>
         {!can && <span className="hint">{w.topicsHint}</span>}
-        {mode === "ditetapkan" && !pub && (unas > 0 || over > 0) && (
-          <span className="hint tb-warn">{w.publishWait(unas, over)}</span>
-        )}
       </section>
 
       <div className="tp-bar">
         <span className="hint">{latihan && b.topics.length > 0 ? w.topicExample : ""}</span>
         <span className="row" style={{ gap: 8 }}>
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm"
-            disabled={!can || mode === "undi" || c.busy || b.topics.length === 0}
-            onClick={() => void c.post("tubes-topic-share", {})}
-          >
-            <ShuffleIcon size={16} aria-hidden="true" />
-            <span className="btn__label">{w.shareEvenly}</span>
-          </button>
           <button
             type="button"
             className="btn btn--inverse btn--sm"

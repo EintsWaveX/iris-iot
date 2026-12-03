@@ -280,7 +280,7 @@ export async function handleHasil(req: ApiRequest, res: ApiResponse, s: SessionP
         }
       : null,
     ...(stage === "tubes"
-      ? { tubes: tubes?.get(r.id) ?? { team: null, topic: null, submission: null, attended: null } }
+      ? { tubes: tubes?.get(r.id) ?? { team: null, topic: null, submission: null } }
       : {}),
     // Logika, FITB, Debugging, Live Coding and the total of 4000, from the exam engine.
     parts: nilai?.byCandidate.get(r.id)?.parts ?? [null, null, null, null],

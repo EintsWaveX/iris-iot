@@ -1,42 +1,26 @@
 /**
  * What the Tubes routes answer (R5), shared by the API and the pages.
  *
- * GET  tubes             a CaAs: their team, invites, evenings, topic, submission
+ * GET  tubes             a CaAs: waiting (groups not locked yet), or their team, topic and submission
  * GET  tubes-board       Panitia: everything of the stage
  * GET  tubes-file        a link to read one submitted part (the team, or Panitia)
- * POST tubes-team-make | tubes-team-name | tubes-invite | tubes-invite-cancel | tubes-answer
- *      tubes-leave | tubes-kick | tubes-disband            a CaAs's team
- * POST tubes-session-pick                                   the leader picks the evening
  * POST tubes-file-ticket | tubes-file-save | tubes-file-delete   the submission
- * POST tubes-team-admin | tubes-team-lock                   Panitia edits teams
- * POST tubes-topic-save | tubes-topic-delete | tubes-topic-set | tubes-topic-share
- *      tubes-draw | tubes-draw-reset | tubes-publish        topics
- * POST tubes-session-save | tubes-session-delete | tubes-session-seed | tubes-session-set   evenings
+ * POST tubes-team-admin | tubes-team-auto | tubes-team-lock      Panitia build and lock the groups
+ * POST tubes-topic-save | tubes-topic-delete | tubes-topic-set   topics
+ * POST tubes-roulette | tubes-roulette-reveal | tubes-draw | tubes-draw-reset   the double roulette
  * POST tubes-override | tubes-override-clear               the Ketua lets a late submission in
- * POST tubes-order-deal | tubes-order-set                   the Presentasi order
+ * POST tubes-tables-make | tubes-order-deal | tubes-order-set   the Presentasi order
  */
-import type {
-  PickProblem,
-  SubmissionStatus,
-  SubmitState,
-  TeamProblem,
-  TubesSetting,
-} from "./tubes.js";
+import type { SubmissionStatus, SubmitState, TeamProblem, TubesSetting } from "./tubes.js";
 
 export type TubesGalat =
   | "bukan_tahap"
-  | "terkunci"
   | "sudah_punya_tim"
   | "belum_punya_tim"
   | "bukan_pemimpin"
   | "penuh"
-  | "lewat"
   | "belum_buka"
   | "tutup"
-  | "nim_tidak_ada"
-  | "sudah_diundang"
-  | "tidak_ada_undangan"
-  | "ukuran_tim"
   | "bagian_salah"
   | "ekstensi"
   | "terlalu_besar"
@@ -45,7 +29,6 @@ export type TubesGalat =
   | "berkas_hilang"
   | "berkas_beda"
   | "belum_diatur"
-  | "topik_penuh"
   | "tidak_ada";
 
 export interface TubesMemberView {
@@ -53,7 +36,6 @@ export interface TubesMemberView {
   nim: string;
   nama: string;
   kelas: string;
-  status: "invited" | "joined";
   leader: boolean;
   me: boolean;
 }
@@ -84,30 +66,15 @@ export interface TubesOverrideView {
 
 export interface TubesTimes {
   now: string;
-  lockAt: string | null;
+  /** Panitia locked the groups: a CaAs may see theirs */
   locked: boolean;
-  /** The first work evening starts */
-  workStart: string | null;
-  /** The submission closes (the Presentasi starts) */
+  /** The first day of the Pengerjaan starts: files can be sent */
+  openAt: string | null;
+  /** The submission closes (the last day of the Pengerjaan ends) */
   closeAt: string | null;
   submit: SubmitState;
-  published: boolean;
   techmeetAt: string | null;
   presentasiAt: string | null;
-}
-
-export interface TubesSessionView {
-  id: number;
-  startsAt: string;
-  endsAt: string;
-  place: string;
-  capacity: number;
-  /** People already seated (members of the teams that picked it) */
-  used: number;
-  left: number;
-  mine: boolean;
-  /** Why this team cannot take it now, null when it can */
-  problem: PickProblem;
 }
 
 export interface TubesTeamView {
@@ -115,25 +82,13 @@ export interface TubesTeamView {
   name: string;
   members: TubesMemberView[];
   size: number;
-  problem: TeamProblem;
-  leader: boolean;
+  /** Null until the roulette reveals it */
   topic: TubesTopicView | null;
-  /** The topic exists but is not shown yet (published at Techmeet, or drawn there) */
-  topicPending: boolean;
-  sessionId: number | null;
   files: TubesFileView[];
   status: SubmissionStatus;
   override: TubesOverrideView | null;
   /** The Presentasi turn, once Panitia dealt the order: table name and start */
   turn: { table: string; startsAt: string; place: string } | null;
-}
-
-export interface TubesInvite {
-  teamId: number;
-  teamName: string;
-  leaderNama: string;
-  size: number;
-  max: number;
 }
 
 export interface TubesMine {
@@ -142,11 +97,8 @@ export interface TubesMine {
   eligible: boolean;
   setting: TubesSetting;
   times: TubesTimes;
+  /** Null while the groups are not locked (the CaAs waits) */
   team: TubesTeamView | null;
-  invites: TubesInvite[];
-  sessions: TubesSessionView[];
-  /** The CaAs scanned the QR on their evening */
-  attended: boolean;
 }
 
 /* ------------------------------------------------------------ the Panitia board */
@@ -155,9 +107,7 @@ export interface TubesBoardMember {
   candidateId: number;
   nim: string;
   nama: string;
-  status: "invited" | "joined";
   leader: boolean;
-  attended: boolean;
 }
 
 export interface TubesBoardTeam {
@@ -165,10 +115,12 @@ export interface TubesBoardTeam {
   name: string;
   members: TubesBoardMember[];
   size: number;
+  /** The size Panitia set for this group, null when none */
+  target: number | null;
   problem: TeamProblem;
   topicId: number | null;
+  /** The roulette revealed the topic to the members */
   drawn: boolean;
-  sessionId: number | null;
   files: TubesFileView[];
   status: SubmissionStatus;
   override: TubesOverrideView | null;
@@ -182,7 +134,6 @@ export interface TubesBoardCandidate {
   nama: string;
   kelas: string;
   teamId: number | null;
-  status: "none" | "invited" | "joined";
 }
 
 export interface TubesBoardTopic {
@@ -192,16 +143,6 @@ export interface TubesBoardTopic {
   cap: number;
   /** Teams holding it */
   used: number;
-}
-
-export interface TubesBoardSession {
-  id: number;
-  startsAt: string;
-  endsAt: string;
-  place: string;
-  capacity: number;
-  used: number;
-  teams: number;
 }
 
 export interface TubesBoardTable {
@@ -216,8 +157,6 @@ export interface TubesBoardTable {
 export interface TubesBoardRights {
   topics: boolean;
   teams: boolean;
-  sessions: boolean;
-  attend: boolean;
   override: boolean;
   config: boolean;
   order: boolean;
@@ -232,10 +171,8 @@ export interface TubesBoard {
   candidates: TubesBoardCandidate[];
   teams: TubesBoardTeam[];
   topics: TubesBoardTopic[];
-  sessions: TubesBoardSession[];
   tables: TubesBoardTable[];
-  /** The event ids the QR attendance of the work evenings and the Presentasi hang on */
-  workEventId: number | null;
+  /** The event id the QR attendance of the Presentasi hangs on */
   presentasiEventId: number | null;
   /** Practice edition */
   practice: boolean;

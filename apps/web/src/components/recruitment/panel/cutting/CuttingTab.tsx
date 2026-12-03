@@ -1184,13 +1184,6 @@ export default function CuttingTab({
                               {TUBES[lang].panel.status[c.tubes.submission]}
                             </Pill>
                           )}
-                          {c.tubes.attended !== null && (
-                            <Pill tone={c.tubes.attended ? "ok" : "danger"}>
-                              {c.tubes.attended
-                                ? TUBES[lang].panel.ticked
-                                : TUBES[lang].panel.attend}
-                            </Pill>
-                          )}
                         </span>
                       )}
                       {c.note && (

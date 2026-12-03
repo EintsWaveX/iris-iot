@@ -3,16 +3,19 @@
  * lab evening a team picks, the topics, the submission and its deadline.
  * The pages and the API both call these, so a rule lives in one place.
  *
- * Decided with the user, 1 Nov 2026:
- * - A CaAs works in a team, never alone. The leader makes it, invites
- *   members by NIM, the members accept; the team locks at Techmeet and
- *   Panitia can still change it afterwards.
- * - There is no daily report. A team picks ONE lab evening of the Pengerjaan
- *   (18.30 to 22.00 at Lab IRIS) and its members scan the QR that evening.
+ * Decided with the user, 3 Dec 2026 (replacing the 1 Nov design):
+ * - A CaAs works in a team, never alone, and never makes or joins one: Panitia
+ *   build the groups (each with its own size) and lock them. Until then a CaAs
+ *   waits; after, they see their members.
+ * - The topic is never chosen: at the Techmeet a double roulette (the group,
+ *   then its topic) is played on the panel and each result shows live in the
+ *   members' accounts. Where and when they meet is the calendar's
+ *   (Techmeet, Pengerjaan evenings, the one-day Presentasi), edited by Panitia.
+ * - The Pengerjaan is the days of its event (5 in 2026). The
+ *   submission closes when its last day ends. The Ketua can let a late one
+ *   through, with a note.
  * - One topic, one submission, one Presentasi and one score per team; every
  *   member carries the team's score into the Cutting.
- * - The submission closes when the Presentasi starts. The Ketua can let a
- *   late one through, with a note.
  * Everything a number or a name here can be is a default the Akademik edits
  * (`TubesSetting`, the topics, the interview template of stage "tubes").
  */
@@ -43,37 +46,33 @@ export function eventStart(e: Pick<RecEvent, "startsOn" | "dayStart">, fallback 
 const tubesEvent = (events: readonly RecEvent[], pick: (e: RecEvent) => boolean) =>
   events.find((e) => e.stage === "tubes" && pick(e)) ?? null;
 
-/** The Techmeet: the topics are published here and the teams lock. */
+/** The Techmeet: the roulette is played here. */
 export const techmeetEvent = (events: readonly RecEvent[]) =>
   tubesEvent(events, (e) => e.kind === "meeting");
-/** The work evenings (Pengerjaan). */
+/** The Pengerjaan: the days a team works and collects. */
 export const workEvent = (events: readonly RecEvent[]) =>
   tubesEvent(events, (e) => e.kind === "work");
-/** The Presentasi evening. */
+/** The Presentasi day. */
 export const presentasiEvent = (events: readonly RecEvent[]) =>
   tubesEvent(events, (e) => e.kind === "presentation");
 
-/** The teams lock at the start of the Techmeet unless Panitia forced it open or closed. */
-export function teamsLockAt(events: readonly RecEvent[]): Date | null {
-  const t = techmeetEvent(events);
-  return t ? eventStart(t) : null;
+/**
+ * Whether Panitia locked the groups, the moment each CaAs may see their members. Only Panitia
+ * decide it (never the clock). Free mode (Mode Latihan): always, so practice never waits.
+ */
+export const teamsLocked = (forced: "open" | "closed" | null | undefined): boolean =>
+  bebas() || forced === "closed";
+
+/** The submission opens when the first day of the Pengerjaan starts. */
+export function submissionOpenAt(events: readonly RecEvent[]): Date | null {
+  const w = workEvent(events);
+  return w ? WIB(w.startsOn, "00:00") : null;
 }
 
-export function teamsLocked(
-  events: readonly RecEvent[],
-  forced: "open" | "closed" | null | undefined,
-  now: Date,
-): boolean {
-  // Free mode (Mode Latihan): teams are never locked.
-  if (bebas()) return false;
-  if (forced === "open") return false;
-  if (forced === "closed") return true;
-  const at = teamsLockAt(events);
-  return !!at && now >= at;
-}
-
-/** The submission closes when the Presentasi starts. */
+/** The submission closes when the last day of the Pengerjaan ends (the Presentasi start if the calendar has none). */
 export function submissionCloseAt(events: readonly RecEvent[]): Date | null {
+  const w = workEvent(events);
+  if (w) return new Date(WIB(w.endsOn, "00:00").getTime() + 86_400_000);
   const p = presentasiEvent(events);
   return p ? eventStart(p) : null;
 }
@@ -81,13 +80,6 @@ export function submissionCloseAt(events: readonly RecEvent[]): Date | null {
 /** The WIB date of an instant, "YYYY-MM-DD". */
 export const tanggalDari = (d: Date): string =>
   new Date(d.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
-
-/** A team may pick or change its evening until the end of the day before it (H-1 23.59). */
-export const sessionCutoff = (startsAt: Date): Date => WIB(tanggalDari(startsAt), "00:00");
-
-/** Picking opens when Tubes starts for the CaAs; the server also needs the CaAs to be in the stage. */
-export const sessionChangeOpen = (startsAt: Date, now: Date): boolean =>
-  now < sessionCutoff(startsAt);
 
 /* ------------------------------------------------------------ settings */
 
@@ -102,12 +94,9 @@ export interface TubesPart {
   link: boolean;
 }
 
-export type TubesAssign = "ditetapkan" | "undi";
-
 export interface TubesSetting {
   teamMin: number;
   teamMax: number;
-  assign: TubesAssign;
   parts: TubesPart[];
 }
 
@@ -117,9 +106,8 @@ export const TUBES_MAX_MB = 16;
 const b = (id: string, en: string): Bi => ({ id, en });
 
 export const TUBES_DEFAULT: TubesSetting = {
-  teamMin: 2,
-  teamMax: 3,
-  assign: "ditetapkan",
+  teamMin: 3,
+  teamMax: 4,
   parts: [
     {
       key: "code",
@@ -130,10 +118,10 @@ export const TUBES_DEFAULT: TubesSetting = {
       link: false,
     },
     {
-      key: "report",
-      label: b("Laporan (PDF)", "Report (PDF)"),
-      ext: [".pdf"],
-      mb: 10,
+      key: "ppt",
+      label: b("Presentasi (PPT)", "Slides (PPT)"),
+      ext: [".ppt", ".pptx"],
+      mb: 15,
       required: true,
       link: false,
     },
@@ -159,8 +147,6 @@ export function checkTubes(v: unknown): TubesSetting | null {
   const teamMin = int(v.teamMin, 2, 8);
   const teamMax = int(v.teamMax, 2, 8);
   if (teamMin === null || teamMax === null || teamMin > teamMax) return null;
-  const assign = v.assign === "undi" ? "undi" : v.assign === "ditetapkan" ? "ditetapkan" : null;
-  if (!assign) return null;
   if (!Array.isArray(v.parts) || v.parts.length < 1 || v.parts.length > 6) return null;
   const keys = new Set<string>();
   const parts: TubesPart[] = [];
@@ -185,95 +171,25 @@ export function checkTubes(v: unknown): TubesSetting | null {
       link: raw.link === true,
     });
   }
-  return { teamMin, teamMax, assign, parts };
+  return { teamMin, teamMax, parts };
 }
 
 /* ------------------------------------------------------------ teams */
 
-export interface TeamMemberLite {
-  status: "invited" | "joined";
-}
-
-export const joinedCount = (m: readonly TeamMemberLite[]) =>
-  m.filter((x) => x.status === "joined").length;
-/** Joined plus the ones still being asked: the seats a team will take if everybody says yes. */
-export const asking = (m: readonly TeamMemberLite[]) => m.length;
-
 export type TeamProblem = "kurang" | "lebih" | null;
 
-/** Whether the joined members fit the size the Akademik set. */
+/** Whether the joined members fit the size Panitia set for this group (or, with none, the Akademik's range). */
 export function teamSizeProblem(
   joined: number,
   s: Pick<TubesSetting, "teamMin" | "teamMax">,
+  own?: number | null,
 ): TeamProblem {
   if (bebas()) return null;
-  if (joined < s.teamMin) return "kurang";
-  if (joined > s.teamMax) return "lebih";
+  const lo = own ?? s.teamMin;
+  const hi = own ?? s.teamMax;
+  if (joined < lo) return "kurang";
+  if (joined > hi) return "lebih";
   return null;
-}
-
-/** Whether another invite fits (joined plus waiting never goes past the maximum). */
-export const canInviteMore = (
-  members: readonly TeamMemberLite[],
-  s: Pick<TubesSetting, "teamMax">,
-) => bebas() || asking(members) < s.teamMax;
-
-/** A NIM as people write it: trimmed, upper case. */
-export const nimBersih = (v: unknown): string | null => {
-  if (typeof v !== "string") return null;
-  const n = v.trim().toUpperCase();
-  return /^[0-9A-Z]{4,20}$/.test(n) ? n : null;
-};
-
-/* ------------------------------------------------------------ the lab evenings */
-
-export interface SessionLite {
-  id: number;
-  startsAt: string;
-  endsAt: string;
-  capacity: number;
-}
-
-/** Seats left once `used` people (members of the teams that picked it) sit there. */
-export const seatsLeft = (s: Pick<SessionLite, "capacity">, used: number) =>
-  Math.max(0, s.capacity - used);
-
-export type PickProblem = "penuh" | "lewat" | "terkunci_kurang" | null;
-
-/**
- * Whether a team of `size` people may take a session now: the evening has not
- * passed its H-1 cutoff and has room for all of them. `ownSeats` are the seats
- * the team already holds there (a team changing nothing keeps its own).
- */
-export function sessionPickProblem(
-  s: SessionLite,
-  used: number,
-  size: number,
-  ownSeats: number,
-  now: Date,
-): PickProblem {
-  if (bebas()) return null;
-  if (!sessionChangeOpen(new Date(s.startsAt), now)) return "lewat";
-  if (size > seatsLeft(s, used - ownSeats)) return "penuh";
-  return null;
-}
-
-/** The default evenings for the Pengerjaan event: one per day, with its daily window. */
-export function defaultSessions(
-  work: Pick<RecEvent, "startsOn" | "endsOn" | "dayStart" | "dayEnd">,
-  capacity: number,
-): { startsAt: Date; endsAt: Date; capacity: number }[] {
-  const out: { startsAt: Date; endsAt: Date; capacity: number }[] = [];
-  let d = work.startsOn;
-  for (let i = 0; i < 31 && d <= work.endsOn; i++) {
-    out.push({
-      startsAt: WIB(d, work.dayStart ?? "18:30"),
-      endsAt: WIB(d, work.dayEnd ?? "22:00"),
-      capacity,
-    });
-    d = new Date(Date.parse(`${d}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-  }
-  return out;
 }
 
 /* ------------------------------------------------------------ the submission */
@@ -373,17 +289,6 @@ export function drawTopic(
   const open = topics.filter((t) => (used.get(t.id) ?? 0) < t.cap);
   const pool = open.length ? open : topics;
   return pool[Math.min(pool.length - 1, Math.floor(rnd * pool.length))].id;
-}
-
-/** Topics given out evenly to teams in order (Bagi Rata): team i gets topic i mod n. */
-export function shareEvenly(
-  teamIds: readonly number[],
-  topicIds: readonly number[],
-): Map<number, number> {
-  const out = new Map<number, number>();
-  if (!topicIds.length) return out;
-  teamIds.forEach((t, i) => out.set(t, topicIds[i % topicIds.length]));
-  return out;
 }
 
 /**

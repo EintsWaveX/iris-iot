@@ -3,35 +3,24 @@
  * R5). The rules are in src/lib/recruitment/tubes.ts; the answers' shapes in
  * tubes-api.ts. The Panitia's board and writes are in recruitment-s7-panel.ts.
  *
- * A CaAs works in a team (never alone):
- *   GET  tubes                the CaAs's team, invites, evenings, topic and submission
- *   POST tubes-team-make      start a team (the leader)
- *   POST tubes-team-name      { name }
- *   POST tubes-invite         { nim }          the leader asks another CaAs
- *   POST tubes-invite-cancel  { candidateId }  take an invite back
- *   POST tubes-answer         { teamId, accept }  a CaAs answers an invite
- *   POST tubes-leave          a member leaves
- *   POST tubes-kick           { candidateId }  the leader removes a member
- *   POST tubes-disband        the leader ends the team
- *   POST tubes-session-pick   { sessionId | null }  the leader picks the lab evening
+ * A CaAs never makes, joins or leaves a team and never picks a topic: Panitia
+ * build and lock the groups, and the roulette hands out the topics. The CaAs
+ * only reads and submits:
+ *   GET  tubes                waiting, or the team, its topic and submission
  *   POST tubes-file-ticket    { part, name, size, sha256 }  where to PUT one file
  *   POST tubes-file-save      { part, ticket } or { part, link }
  *   POST tubes-file-delete    { part }
  *   GET  tubes-file           ?team=&part=  a read link (the team's members, or Panitia)
- * Teams lock at the Techmeet; Panitia can still change them (panel file).
  */
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import type { SessionPayload } from "../../src/lib/auth.js";
 import { writeAudit } from "../../src/lib/auth.js";
 import { getDb } from "../../src/lib/db.js";
 import {
-  recAttendance,
   recSlot,
   recSlotAssignment,
   recTeam,
-  recTeamMember,
   recTubesFile,
-  recTubesSession,
   recTubesState,
   recTubesTopic,
   type RecTubesStateRow,
@@ -39,38 +28,29 @@ import {
 import { bacaTanda, tandaiJson } from "../../src/lib/tanda.js";
 import { kunciTubes, TP_MIME } from "../../src/lib/tp-r2.js";
 import {
-  canInviteMore,
   checkFile,
   checkLink,
-  joinedCount,
-  nimBersih,
-  sessionChangeOpen,
-  sessionPickProblem,
+  eventStart,
+  presentasiEvent,
   submissionCloseAt,
+  submissionOpenAt,
   submissionStatus,
   submitAllowed,
   submitState,
-  teamSizeProblem,
   teamsLocked,
-  teamsLockAt,
   techmeetEvent,
-  workEvent,
-  presentasiEvent,
-  eventStart,
   type TubesPart,
   type TubesSetting,
 } from "../../src/lib/recruitment/tubes.js";
 import type {
   TubesFileLink,
-  TubesInvite,
   TubesMine,
-  TubesSessionView,
   TubesTeamView,
   TubesTimes,
 } from "../../src/lib/recruitment/tubes-api.js";
 import type { RecEvent } from "../../src/lib/recruitment/types.js";
 import type { ApiRequest, ApiResponse } from "./http.js";
-import { jsonBody, pgErrorCode } from "./http.js";
+import { jsonBody } from "./http.js";
 import { muatEvents, muatKandidat, tolak, wajibEdisi, type Db } from "./recruitment-data.js";
 import { muatPelaku } from "./recruitment-rights.js";
 import { bacaSetting } from "./recruitment-settings.js";
@@ -78,7 +58,7 @@ import { depNyata } from "./recruitment-unggah.js";
 import { SimpanGalat, simpanSiap, tiketUnggah, urlBaca } from "./tp-simpan.js";
 import { joined, muatKelayakan, muatTim, namaTim, type Tim } from "./recruitment-tim.js";
 import { bebas } from "../../src/lib/recruitment/bebas.js";
-import { lepasTimLama, pastikanTim } from "./recruitment-latihan-contoh.js";
+import { pastikanTim } from "./recruitment-latihan-contoh.js";
 
 export type H = (req: ApiRequest, res: ApiResponse, s: SessionPayload) => unknown;
 
@@ -117,32 +97,19 @@ export async function muatKonteks(res: ApiResponse): Promise<Konteks | null> {
 }
 
 export function waktu(c: Konteks, override: { until: Date | null } | null): TubesTimes {
-  const lock = teamsLockAt(c.events);
-  const work = workEvent(c.events);
   const tm = techmeetEvent(c.events);
   const pres = presentasiEvent(c.events);
+  const open = submissionOpenAt(c.events);
   const close = submissionCloseAt(c.events);
-  const workStart = work ? eventStart(work) : null;
   return {
     now: c.now.toISOString(),
-    lockAt: lock ? lock.toISOString() : null,
-    locked: teamsLocked(c.events, c.state?.teamsLock, c.now),
-    workStart: workStart ? workStart.toISOString() : null,
+    locked: teamsLocked(c.state?.teamsLock),
+    openAt: open ? open.toISOString() : null,
     closeAt: close ? close.toISOString() : null,
-    submit: submitState(close, workStart, c.now, override),
-    published: !!c.state?.topicsPublishedAt,
+    submit: submitState(close, open, c.now, override),
     techmeetAt: tm ? eventStart(tm).toISOString() : null,
     presentasiAt: pres ? eventStart(pres).toISOString() : null,
   };
-}
-
-/** People seated per session: the joined members of the teams that picked it. */
-export function kursiTerpakai(tims: readonly Tim[]): Map<number, number> {
-  const out = new Map<number, number>();
-  for (const t of tims)
-    if (t.team.sessionId !== null)
-      out.set(t.team.sessionId, (out.get(t.team.sessionId) ?? 0) + joined(t).length);
-  return out;
 }
 
 export async function muatFile(db: Db, teamIds: number[]) {
@@ -160,12 +127,13 @@ export const overrideDari = (t: Tim) =>
       }
     : null;
 
-/** The Presentasi turn of a team: its table and the start of its turn. */
+/** The Presentasi turn of a team: its table, the start of its turn and the room the calendar gives the Presentasi. */
 export async function giliranTim(
   db: Db,
   edisiId: number,
   leaderId: number,
   menit: number,
+  place: string,
 ): Promise<{ table: string; startsAt: string; place: string; pos: number; slotId: number } | null> {
   const [a] = await db
     .select({ slotId: recSlotAssignment.slotId, id: recSlotAssignment.id })
@@ -193,15 +161,15 @@ export async function giliranTim(
   return {
     table: slot.room,
     startsAt: new Date(slot.startsAt.getTime() + pos * menit * 60_000).toISOString(),
-    place: "Lab IRIS",
+    place,
     pos,
     slotId: slot.id,
   };
 }
 
 /**
- * What the Tubes Cutting shows beside the Presentasi mean, by candidate id: the team, its topic, how complete its
- * submission is, and whether the CaAs scanned in on the evening their team picked. Earlier stage totals stay context only.
+ * What the Tubes Cutting shows beside the Presentasi mean, by candidate id: the team, its topic and how complete its
+ * submission is. Earlier stage totals stay context only.
  */
 export async function muatTubesCutting(c: Konteks): Promise<
   Map<
@@ -210,7 +178,6 @@ export async function muatTubesCutting(c: Konteks): Promise<
       team: string | null;
       topic: string | null;
       submission: "none" | "partial" | "complete" | "late" | "over" | null;
-      attended: boolean | null;
     }
   >
 > {
@@ -223,22 +190,12 @@ export async function muatTubesCutting(c: Konteks): Promise<
     c.db,
     tims.map((t) => t.team.id),
   );
-  const work = workEvent(c.events);
-  const hadir = new Set<number>();
-  if (work)
-    for (const h of await c.db
-      .select({ id: recAttendance.candidateId })
-      .from(recAttendance)
-      // A test scan (via "uji", from the QR wall's test mode) is never real attendance
-      .where(and(eq(recAttendance.eventId, work.id), ne(recAttendance.via, "uji"))))
-      hadir.add(h.id);
   const out = new Map<
     number,
     {
       team: string | null;
       topic: string | null;
       submission: "none" | "partial" | "complete" | "late" | "over" | null;
-      attended: boolean | null;
     }
   >();
   for (const t of tims) {
@@ -252,157 +209,12 @@ export async function muatTubesCutting(c: Konteks): Promise<
         team: namaTim(t),
         topic,
         submission,
-        attended: t.team.sessionId === null ? null : hadir.has(m.id),
       });
   }
   return out;
 }
 
 /* ------------------------------------------------------------ a CaAs reads */
-
-async function handleMine(_req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const c = await muatKonteks(res);
-  if (!c) return;
-  const k = await muatKandidat(c.db, c.edisiId, s.nim);
-  const kosong = (eligible: boolean): TubesMine => ({
-    ok: true,
-    eligible,
-    setting: c.setting,
-    times: waktu(c, null),
-    team: null,
-    invites: [],
-    sessions: [],
-    attended: false,
-  });
-  if (!k) return void res.status(200).json(kosong(false));
-  const layak = await muatKelayakan(c.db, c.edisiId, c.events, c.now);
-  if (!layak.some((x) => x.id === k.id)) return void res.status(200).json(kosong(false));
-
-  const tims = await muatTim(c.db, c.edisiId);
-  const milik = tims.find((t) => t.members.some((m) => m.id === k.id && m.status === "joined"));
-  const undangan: TubesInvite[] = tims
-    .filter((t) => t.members.some((m) => m.id === k.id && m.status === "invited"))
-    .map((t) => ({
-      teamId: t.team.id,
-      teamName: namaTim(t),
-      leaderNama: t.members.find((m) => m.id === t.team.leaderId)?.nama ?? "",
-      size: joined(t).length,
-      max: c.setting.teamMax,
-    }));
-
-  const sesi = await c.db
-    .select()
-    .from(recTubesSession)
-    .where(eq(recTubesSession.editionId, c.edisiId))
-    .orderBy(asc(recTubesSession.startsAt));
-  const pakai = kursiTerpakai(tims);
-  const ukuran = milik ? joined(milik).length : 0;
-  const sessions: TubesSessionView[] = sesi.map((x) => {
-    const used = pakai.get(x.id) ?? 0;
-    const own = milik?.team.sessionId === x.id ? ukuran : 0;
-    return {
-      id: x.id,
-      startsAt: x.startsAt.toISOString(),
-      endsAt: x.endsAt.toISOString(),
-      place: x.place,
-      capacity: x.capacity,
-      used,
-      left: Math.max(0, x.capacity - used),
-      mine: milik?.team.sessionId === x.id,
-      problem: milik
-        ? sessionPickProblem(
-            {
-              id: x.id,
-              startsAt: x.startsAt.toISOString(),
-              endsAt: x.endsAt.toISOString(),
-              capacity: x.capacity,
-            },
-            used,
-            ukuran,
-            own,
-            c.now,
-          )
-        : null,
-    };
-  });
-
-  let team: TubesTeamView | null = null;
-  let attended = false;
-  let ov: TubesTimes | null = null;
-  if (milik) {
-    const t = milik;
-    const files = await muatFile(c.db, [t.team.id]);
-    const parts = new Set(files.map((f) => f.part));
-    const o = overrideDari(t);
-    const times = waktu(c, o ? { until: o.until ? new Date(o.until) : null } : null);
-    ov = times;
-    const [tp] = t.team.topicId
-      ? await c.db.select().from(recTubesTopic).where(eq(recTubesTopic.id, t.team.topicId))
-      : [];
-    const tampil =
-      !!tp && (c.setting.assign === "undi" ? !!t.team.drawnAt : !!c.state?.topicsPublishedAt);
-    const tmpl = await bacaSetting(c.db, "tubes");
-    const turn = await giliranTim(c.db, c.edisiId, t.team.leaderId, tmpl.minutes);
-    const work = workEvent(c.events);
-    if (work) {
-      const [h] = await c.db
-        .select({ id: recAttendance.id })
-        .from(recAttendance)
-        .where(
-          and(
-            eq(recAttendance.candidateId, k.id),
-            eq(recAttendance.eventId, work.id),
-            ne(recAttendance.via, "uji"),
-          ),
-        )
-        .limit(1);
-      attended = !!h;
-    }
-    team = {
-      id: t.team.id,
-      name: namaTim(t),
-      members: t.members.map((m) => ({
-        candidateId: m.id,
-        nim: m.nim,
-        nama: m.nama,
-        kelas: m.kelas,
-        status: m.status,
-        leader: m.id === t.team.leaderId,
-        me: m.id === k.id,
-      })),
-      size: joined(t).length,
-      problem: teamSizeProblem(joined(t).length, c.setting),
-      leader: t.team.leaderId === k.id,
-      topic: tampil && tp ? { id: tp.id, title: tp.title, brief: tp.brief } : null,
-      topicPending: !!t.team.topicId && !tampil,
-      sessionId: t.team.sessionId,
-      files: files.map((f) => ({
-        part: f.part,
-        kind: f.kind,
-        name: f.name,
-        size: f.size,
-        url: f.kind === "link" ? f.url : null,
-        at: f.at.toISOString(),
-        by: f.by,
-      })),
-      status: submissionStatus(parts, c.setting, times.submit, !!o),
-      override: o,
-      turn: turn ? { table: turn.table, startsAt: turn.startsAt, place: turn.place } : null,
-    };
-  }
-  res.status(200).json({
-    ok: true,
-    eligible: true,
-    setting: c.setting,
-    times: ov ?? waktu(c, null),
-    team,
-    invites: undangan,
-    sessions,
-    attended,
-  } satisfies TubesMine);
-}
-
-/* ------------------------------------------------------------ team writes */
 
 type Dalam = { c: Konteks; k: NonNullable<Awaited<ReturnType<typeof muatKandidat>>>; tims: Tim[] };
 
@@ -420,293 +232,82 @@ async function wajibLayak(res: ApiResponse, s: SessionPayload): Promise<Dalam | 
 const milikKu = (tims: readonly Tim[], id: number) =>
   tims.find((t) => t.members.some((m) => m.id === id && m.status === "joined")) ?? null;
 
-async function handleTimBuat(_req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const d = await wajibLayak(res, s);
-  if (!d) return;
-  if (teamsLocked(d.c.events, d.c.state?.teamsLock, d.c.now))
-    return void tolak(res, "terkunci", 409);
-  // Free mode (Mode Latihan): making a team leaves the one they are in.
-  if (bebas()) await lepasTimLama(d.c.db, d.k.id);
-  else if (milikKu(d.tims, d.k.id)) return void tolak(res, "sudah_punya_tim", 409);
-  try {
-    const id = await d.c.db.transaction(async (tx) => {
-      const [t] = await tx
-        .insert(recTeam)
-        .values({ editionId: d.c.edisiId, leaderId: d.k.id })
-        .returning({ id: recTeam.id });
-      // Their other invites no longer matter: they lead a team now.
-      await tx
-        .delete(recTeamMember)
-        .where(and(eq(recTeamMember.candidateId, d.k.id), eq(recTeamMember.status, "invited")));
-      await tx
-        .insert(recTeamMember)
-        .values({ teamId: t.id, candidateId: d.k.id, status: "joined", by: s.nim });
-      return t.id;
-    });
-    await writeAudit(s.nim, "rec_tim_buat", { team: id });
-    res.status(200).json({ ok: true, teamId: id });
-  } catch (e) {
-    if (pgErrorCode(e) === "23505") return void tolak(res, "sudah_punya_tim", 409);
-    throw e;
-  }
-}
-
-/**
- * The leader's own team, or a refusal written here. Free mode (Mode Latihan): a CaAs with no team gets one
- * to lead, and a member may act as the leader.
- */
-async function wajibPemimpin(res: ApiResponse, d: Dalam): Promise<Tim | null> {
-  if (bebas()) {
-    if (!milikKu(d.tims, d.k.id)) {
-      await pastikanTim(d.c.db, d.c.edisiId, d.k.id, d.k.nim);
-      d.tims = await muatTim(d.c.db, d.c.edisiId);
-    }
-    return milikKu(d.tims, d.k.id);
-  }
-  const t = milikKu(d.tims, d.k.id);
-  if (!t) return (void tolak(res, "belum_punya_tim", 409), null);
-  if (t.team.leaderId !== d.k.id) return (void tolak(res, "bukan_pemimpin", 403), null);
-  return t;
-}
-
-async function handleTimNama(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const d = await wajibLayak(res, s);
-  if (!d) return;
-  const t = await wajibPemimpin(res, d);
-  if (!t) return;
-  const nama = typeof jsonBody(req).name === "string" ? String(jsonBody(req).name).trim() : null;
-  if (nama === null || nama.length > 40)
-    return void tolak(res, "data_salah", 400, { field: "name" });
-  await d.c.db.update(recTeam).set({ name: nama }).where(eq(recTeam.id, t.team.id));
-  res.status(200).json({ ok: true });
-}
-
-async function handleUndang(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const nim = nimBersih(jsonBody(req).nim);
-  if (!nim) return void tolak(res, "data_salah", 400, { field: "nim" });
-  const d = await wajibLayak(res, s);
-  if (!d) return;
-  if (teamsLocked(d.c.events, d.c.state?.teamsLock, d.c.now))
-    return void tolak(res, "terkunci", 409);
-  const t = await wajibPemimpin(res, d);
-  if (!t) return;
-  if (!canInviteMore(t.members, d.c.setting)) return void tolak(res, "penuh", 409);
-  const layak = await muatKelayakan(d.c.db, d.c.edisiId, d.c.events, d.c.now);
-  const target = layak.find((x) => x.nim === nim);
-  // The same answer for a NIM that does not exist and one that is not in Tubes: nothing is leaked.
-  if (!target) return void tolak(res, "nim_tidak_ada", 404);
-  // Free mode: someone who already has a team may still be invited (accepting moves them).
-  if (milikKu(d.tims, target.id) && !bebas()) return void tolak(res, "sudah_punya_tim", 409);
-  if (t.members.some((m) => m.id === target.id)) return void tolak(res, "sudah_diundang", 409);
-  try {
-    await d.c.db
-      .insert(recTeamMember)
-      .values({ teamId: t.team.id, candidateId: target.id, status: "invited", by: s.nim });
-  } catch (e) {
-    if (pgErrorCode(e) === "23505") return void tolak(res, "sudah_diundang", 409);
-    throw e;
-  }
-  await writeAudit(s.nim, "rec_tim_undang", { team: t.team.id, nim });
-  res.status(200).json({ ok: true });
-}
-
-async function handleBatalUndang(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const id = Number(jsonBody(req).candidateId);
-  if (!Number.isInteger(id) || id <= 0)
-    return void tolak(res, "data_salah", 400, { field: "candidateId" });
-  const d = await wajibLayak(res, s);
-  if (!d) return;
-  if (teamsLocked(d.c.events, d.c.state?.teamsLock, d.c.now))
-    return void tolak(res, "terkunci", 409);
-  const t = await wajibPemimpin(res, d);
-  if (!t) return;
-  await d.c.db
-    .delete(recTeamMember)
-    .where(
-      and(
-        eq(recTeamMember.teamId, t.team.id),
-        eq(recTeamMember.candidateId, id),
-        eq(recTeamMember.status, "invited"),
-      ),
-    );
-  res.status(200).json({ ok: true });
-}
-
-async function handleJawab(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const b = jsonBody(req);
-  const teamId = Number(b.teamId);
-  if (!Number.isInteger(teamId) || teamId <= 0 || typeof b.accept !== "boolean")
-    return void tolak(res, "data_salah", 400);
-  const d = await wajibLayak(res, s);
-  if (!d) return;
-  const undangan = d.tims
-    .find((t) => t.team.id === teamId)
-    ?.members.find((m) => m.id === d.k.id && m.status === "invited");
-  if (!undangan) return void tolak(res, "tidak_ada_undangan", 404);
-  if (!b.accept) {
-    await d.c.db
-      .delete(recTeamMember)
-      .where(and(eq(recTeamMember.teamId, teamId), eq(recTeamMember.candidateId, d.k.id)));
-    return void res.status(200).json({ ok: true });
-  }
-  if (teamsLocked(d.c.events, d.c.state?.teamsLock, d.c.now))
-    return void tolak(res, "terkunci", 409);
-  // Free mode: joining another team leaves the one they are in.
-  if (bebas()) await lepasTimLama(d.c.db, d.k.id);
-  else if (milikKu(d.tims, d.k.id)) return void tolak(res, "sudah_punya_tim", 409);
-  let kode = "ok";
-  try {
-    await d.c.db.transaction(async (tx) => {
-      // The team row lock makes the count below true for this answer alone.
-      await tx.select({ id: recTeam.id }).from(recTeam).where(eq(recTeam.id, teamId)).for("update");
-      const rows = await tx
-        .select({ candidateId: recTeamMember.candidateId, status: recTeamMember.status })
-        .from(recTeamMember)
-        .where(eq(recTeamMember.teamId, teamId));
-      if (joinedCount(rows) >= d.c.setting.teamMax) {
-        kode = "penuh";
-        return;
-      }
-      await tx
-        .update(recTeamMember)
-        .set({ status: "joined", at: new Date() })
-        .where(and(eq(recTeamMember.teamId, teamId), eq(recTeamMember.candidateId, d.k.id)));
-      await tx
-        .delete(recTeamMember)
-        .where(and(eq(recTeamMember.candidateId, d.k.id), eq(recTeamMember.status, "invited")));
-    });
-  } catch (e) {
-    if (pgErrorCode(e) === "23505") return void tolak(res, "sudah_punya_tim", 409);
-    throw e;
-  }
-  if (kode !== "ok") return void tolak(res, kode, 409);
-  await writeAudit(s.nim, "rec_tim_gabung", { team: teamId });
-  res.status(200).json({ ok: true });
-}
-
-async function handleKeluar(_req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const d = await wajibLayak(res, s);
-  if (!d) return;
-  if (teamsLocked(d.c.events, d.c.state?.teamsLock, d.c.now))
-    return void tolak(res, "terkunci", 409);
-  const t = milikKu(d.tims, d.k.id);
-  if (!t) return void tolak(res, "belum_punya_tim", 409);
-  if (t.team.leaderId === d.k.id) return void tolak(res, "bukan_pemimpin", 403);
-  await d.c.db
-    .delete(recTeamMember)
-    .where(and(eq(recTeamMember.teamId, t.team.id), eq(recTeamMember.candidateId, d.k.id)));
-  await writeAudit(s.nim, "rec_tim_keluar", { team: t.team.id });
-  res.status(200).json({ ok: true });
-}
-
-async function handleKeluarkan(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const id = Number(jsonBody(req).candidateId);
-  if (!Number.isInteger(id) || id <= 0)
-    return void tolak(res, "data_salah", 400, { field: "candidateId" });
-  const d = await wajibLayak(res, s);
-  if (!d) return;
-  if (teamsLocked(d.c.events, d.c.state?.teamsLock, d.c.now))
-    return void tolak(res, "terkunci", 409);
-  const t = await wajibPemimpin(res, d);
-  if (!t) return;
-  if (id === d.k.id) return void tolak(res, "data_salah", 400, { field: "candidateId" });
-  await d.c.db
-    .delete(recTeamMember)
-    .where(and(eq(recTeamMember.teamId, t.team.id), eq(recTeamMember.candidateId, id)));
-  await writeAudit(s.nim, "rec_tim_keluarkan", { team: t.team.id, id });
-  res.status(200).json({ ok: true });
-}
-
-async function handleBubar(_req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const d = await wajibLayak(res, s);
-  if (!d) return;
-  if (teamsLocked(d.c.events, d.c.state?.teamsLock, d.c.now))
-    return void tolak(res, "terkunci", 409);
-  const t = await wajibPemimpin(res, d);
-  if (!t) return;
-  await d.c.db.delete(recTeam).where(eq(recTeam.id, t.team.id));
-  await writeAudit(s.nim, "rec_tim_bubar", { team: t.team.id });
-  res.status(200).json({ ok: true });
-}
-
-/* ------------------------------------------------------------ the lab evening */
-
-async function handlePilihSesi(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const b = jsonBody(req);
-  const sessionId = b.sessionId === null ? null : Number(b.sessionId);
-  if (sessionId !== null && (!Number.isInteger(sessionId) || sessionId <= 0))
-    return void tolak(res, "data_salah", 400, { field: "sessionId" });
-  const d = await wajibLayak(res, s);
-  if (!d) return;
-  const t = await wajibPemimpin(res, d);
-  if (!t) return;
-  const ukuran = joined(t).length;
-  if (teamSizeProblem(ukuran, d.c.setting)) return void tolak(res, "ukuran_tim", 409);
-  let kode = "ok";
-  await d.c.db.transaction(async (tx) => {
-    if (sessionId === null) {
-      // Giving the evening up is allowed until the evening's own cutoff (H-1 23.59).
-      if (t.team.sessionId) {
-        const [lama] = await tx
-          .select()
-          .from(recTubesSession)
-          .where(eq(recTubesSession.id, t.team.sessionId));
-        if (lama && !sessionChangeOpen(lama.startsAt, d.c.now)) {
-          kode = "lewat";
-          return;
-        }
-      }
-      await tx.update(recTeam).set({ sessionId: null }).where(eq(recTeam.id, t.team.id));
-      return;
-    }
-    // The evening's row lock makes the seat count true for this team alone.
-    const [x] = await tx
-      .select()
-      .from(recTubesSession)
-      .where(and(eq(recTubesSession.id, sessionId), eq(recTubesSession.editionId, d.c.edisiId)))
-      .for("update");
-    if (!x) {
-      kode = "tidak_ada";
-      return;
-    }
-    const [{ n }] = await tx
-      .select({ n: sql<number>`count(*)::int` })
-      .from(recTeamMember)
-      .innerJoin(recTeam, eq(recTeam.id, recTeamMember.teamId))
-      .where(and(eq(recTeam.sessionId, x.id), eq(recTeamMember.status, "joined")));
-    const own = t.team.sessionId === x.id ? ukuran : 0;
-    // A team that already holds an evening may only change before that evening's own cutoff too.
-    if (t.team.sessionId && t.team.sessionId !== x.id) {
-      const [lama] = await tx
-        .select()
-        .from(recTubesSession)
-        .where(eq(recTubesSession.id, t.team.sessionId));
-      if (lama && !sessionChangeOpen(lama.startsAt, d.c.now)) {
-        kode = "lewat";
-        return;
-      }
-    }
-    const problem = sessionPickProblem(
-      {
-        id: x.id,
-        startsAt: x.startsAt.toISOString(),
-        endsAt: x.endsAt.toISOString(),
-        capacity: x.capacity,
-      },
-      n,
-      ukuran,
-      own,
-      d.c.now,
-    );
-    if (problem) {
-      kode = problem === "penuh" ? "penuh" : "lewat";
-      return;
-    }
-    await tx.update(recTeam).set({ sessionId: x.id }).where(eq(recTeam.id, t.team.id));
+/** Until Panitia lock the groups a CaAs gets no team, only the news that they are waiting. */
+async function handleMine(_req: ApiRequest, res: ApiResponse, s: SessionPayload) {
+  const c = await muatKonteks(res);
+  if (!c) return;
+  const k = await muatKandidat(c.db, c.edisiId, s.nim);
+  const kosong = (eligible: boolean): TubesMine => ({
+    ok: true,
+    eligible,
+    setting: c.setting,
+    times: waktu(c, null),
+    team: null,
   });
-  if (kode !== "ok") return void tolak(res, kode, kode === "tidak_ada" ? 404 : 409);
-  await writeAudit(s.nim, "rec_tim_sesi", { team: t.team.id, sessionId });
-  res.status(200).json({ ok: true, sessionId });
+  if (!k) return void res.status(200).json(kosong(false));
+  const layak = await muatKelayakan(c.db, c.edisiId, c.events, c.now);
+  if (!layak.some((x) => x.id === k.id)) return void res.status(200).json(kosong(false));
+  if (!teamsLocked(c.state?.teamsLock)) return void res.status(200).json(kosong(true));
+
+  let tims = await muatTim(c.db, c.edisiId);
+  // Free mode (Mode Latihan): a practicing CaAs with no team gets one, so there is always something to try.
+  if (bebas() && !milikKu(tims, k.id)) {
+    await pastikanTim(c.db, c.edisiId, k.id, k.nim);
+    tims = await muatTim(c.db, c.edisiId);
+  }
+  const t = milikKu(tims, k.id);
+  if (!t) return void res.status(200).json(kosong(true));
+
+  const files = await muatFile(c.db, [t.team.id]);
+  const parts = new Set(files.map((f) => f.part));
+  const o = overrideDari(t);
+  const times = waktu(c, o ? { until: o.until ? new Date(o.until) : null } : null);
+  const [tp] = t.team.topicId
+    ? await c.db.select().from(recTubesTopic).where(eq(recTubesTopic.id, t.team.topicId))
+    : [];
+  // The roulette reveals a topic by setting drawnAt: before that the team knows nothing of it.
+  const tampil = !!tp && !!t.team.drawnAt;
+  const tmpl = await bacaSetting(c.db, "tubes");
+  const turn = await giliranTim(
+    c.db,
+    c.edisiId,
+    t.team.leaderId,
+    tmpl.minutes,
+    presentasiEvent(c.events)?.place ?? "",
+  );
+  const team: TubesTeamView = {
+    id: t.team.id,
+    name: namaTim(t),
+    members: joined(t).map((m) => ({
+      candidateId: m.id,
+      nim: m.nim,
+      nama: m.nama,
+      kelas: m.kelas,
+      leader: m.id === t.team.leaderId,
+      me: m.id === k.id,
+    })),
+    size: joined(t).length,
+    topic: tampil && tp ? { id: tp.id, title: tp.title, brief: tp.brief } : null,
+    files: files.map((f) => ({
+      part: f.part,
+      kind: f.kind,
+      name: f.name,
+      size: f.size,
+      url: f.kind === "link" ? f.url : null,
+      at: f.at.toISOString(),
+      by: f.by,
+    })),
+    status: submissionStatus(parts, c.setting, times.submit, !!o),
+    override: o,
+    turn: turn ? { table: turn.table, startsAt: turn.startsAt, place: turn.place } : null,
+  };
+  res.status(200).json({
+    ok: true,
+    eligible: true,
+    setting: c.setting,
+    times,
+    team,
+  } satisfies TubesMine);
 }
 
 /* ------------------------------------------------------------ the submission */
@@ -758,7 +359,7 @@ async function wajibKirim(
     await pastikanTim(d.c.db, d.c.edisiId, d.k.id, d.k.nim);
     d.tims = await muatTim(d.c.db, d.c.edisiId);
   }
-  const t = milikKu(d.tims, d.k.id);
+  const t = teamsLocked(d.c.state?.teamsLock) ? milikKu(d.tims, d.k.id) : null;
   if (!t) return (void tolak(res, "belum_punya_tim", 409), null);
   const o = overrideDari(t);
   const state = waktu(d.c, o ? { until: o.until ? new Date(o.until) : null } : null).submit;
@@ -956,15 +557,6 @@ export async function handleBacaFile(req: ApiRequest, res: ApiResponse, s: Sessi
 
 export const S7_OPREC_GET: Record<string, H> = { tubes: handleMine };
 export const S7_OPREC_POST: Record<string, H> = {
-  "tubes-team-make": handleTimBuat,
-  "tubes-team-name": handleTimNama,
-  "tubes-invite": handleUndang,
-  "tubes-invite-cancel": handleBatalUndang,
-  "tubes-answer": handleJawab,
-  "tubes-leave": handleKeluar,
-  "tubes-kick": handleKeluarkan,
-  "tubes-disband": handleBubar,
-  "tubes-session-pick": handlePilihSesi,
   "tubes-file-ticket": handleTiketFile,
   "tubes-file-save": handleSimpanFile,
   "tubes-file-delete": handleHapusFile,

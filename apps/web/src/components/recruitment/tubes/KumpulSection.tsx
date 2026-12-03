@@ -265,10 +265,7 @@ function TeamDialog({
       open
       onOpenChange={(o) => !o && onClose()}
       title={team.name}
-      description={team.members
-        .filter((m) => m.status === "joined")
-        .map((m) => m.nama)
-        .join(", ")}
+      description={team.members.map((m) => m.nama).join(", ")}
       lang={c.lang}
       actions={
         <>
