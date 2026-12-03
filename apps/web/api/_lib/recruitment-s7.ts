@@ -160,7 +160,7 @@ export async function giliranTim(
   return {
     table: slot.room,
     startsAt: new Date(slot.startsAt.getTime() + pos * menit * 60_000).toISOString(),
-    place: "Ruangan P313",
+    place: "Lab IRIS",
     pos,
     slotId: slot.id,
   };

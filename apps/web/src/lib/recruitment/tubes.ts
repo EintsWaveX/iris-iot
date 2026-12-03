@@ -9,8 +9,9 @@
  *   waits; after, they see their members.
  * - The topic is never chosen: at the Techmeet a double roulette (the group,
  *   then its topic) is played on the panel and each result shows live in the
- *   members' accounts. The room is Ruangan P313 (Techmeet and the one-day Presentasi).
- * - The Pengerjaan is the 5 days of its event, with no lab evenings. The
+ *   members' accounts. Where and when they meet is the calendar's
+ *   (Techmeet, Pengerjaan evenings, the one-day Presentasi), edited by Panitia.
+ * - The Pengerjaan is the days of its event (5 in 2026). The
  *   submission closes when its last day ends. The Ketua can let a late one
  *   through, with a note.
  * - One topic, one submission, one Presentasi and one score per team; every
