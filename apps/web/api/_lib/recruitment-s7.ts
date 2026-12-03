@@ -127,12 +127,13 @@ export const overrideDari = (t: Tim) =>
       }
     : null;
 
-/** The Presentasi turn of a team: its table and the start of its turn. */
+/** The Presentasi turn of a team: its table, the start of its turn and the room the calendar gives the Presentasi. */
 export async function giliranTim(
   db: Db,
   edisiId: number,
   leaderId: number,
   menit: number,
+  place: string,
 ): Promise<{ table: string; startsAt: string; place: string; pos: number; slotId: number } | null> {
   const [a] = await db
     .select({ slotId: recSlotAssignment.slotId, id: recSlotAssignment.id })
@@ -160,7 +161,7 @@ export async function giliranTim(
   return {
     table: slot.room,
     startsAt: new Date(slot.startsAt.getTime() + pos * menit * 60_000).toISOString(),
-    place: "Lab IRIS",
+    place,
     pos,
     slotId: slot.id,
   };
@@ -267,7 +268,13 @@ async function handleMine(_req: ApiRequest, res: ApiResponse, s: SessionPayload)
   // The roulette reveals a topic by setting drawnAt: before that the team knows nothing of it.
   const tampil = !!tp && !!t.team.drawnAt;
   const tmpl = await bacaSetting(c.db, "tubes");
-  const turn = await giliranTim(c.db, c.edisiId, t.team.leaderId, tmpl.minutes);
+  const turn = await giliranTim(
+    c.db,
+    c.edisiId,
+    t.team.leaderId,
+    tmpl.minutes,
+    presentasiEvent(c.events)?.place ?? "",
+  );
   const team: TubesTeamView = {
     id: t.team.id,
     name: namaTim(t),
