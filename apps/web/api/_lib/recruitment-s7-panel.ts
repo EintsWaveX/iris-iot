@@ -1,39 +1,35 @@
 /**
- * Tubes, the Panitia's side (Open Recruitment R5): the board, edits to teams,
- * topics (set, share, draw, publish), the lab evenings, the Ketua's override
- * and the Presentasi order. The CaAs's side is recruitment-s7.ts.
+ * Tubes, the Panitia's side (Open Recruitment R5): the board, building and
+ * locking the groups (each with its own size), topics and the double roulette
+ * (the group, then its topic), the Ketua's override and the Presentasi order.
+ * The CaAs's side is recruitment-s7.ts.
  *
- * Rights (no new ones): topics follow `bank` (Ketua, Akademik), teams,
- * evenings and the order follow `plotting` (Ketua, Akademik, Admin), the
+ * Rights (no new ones): topics and the roulette follow `bank` (Ketua, Akademik),
+ * teams and the order follow `plotting` (Ketua, Akademik, Admin), the
  * override is the Ketua's (`cuttingLock`). Anyone on the committee reads the
  * board. Examiners of the Presentasi tables are set with iv-crew-set (stage
  * "tubes"), the rubric in the Template tab, the scores through the interview
  * engine.
  */
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { SessionPayload } from "../../src/lib/auth.js";
 import { writeAudit } from "../../src/lib/auth.js";
 import {
-  recAttendance,
   recSlot,
   recSlotAssignment,
   recTeam,
   recTeamMember,
-  recTubesSession,
   recTubesState,
   recTubesTopic,
 } from "../../src/lib/schema.js";
 import {
   dealTeams,
-  defaultSessions,
   drawTopic,
   eventStart,
   groupLeftovers,
   presentasiEvent,
-  shareEvenly,
   submissionStatus,
   teamSizeProblem,
-  workEvent,
 } from "../../src/lib/recruitment/tubes.js";
 import type {
   TubesBoard,
@@ -51,7 +47,6 @@ import { bacaSetting } from "./recruitment-settings.js";
 import { joined, muatKelayakan, muatTim, namaTim, type Tim } from "./recruitment-tim.js";
 import {
   handleBacaFile,
-  kursiTerpakai,
   muatFile,
   muatKonteks,
   overrideDari,
@@ -64,6 +59,14 @@ const nomor = (v: unknown): number | null => {
   const n = Number(v);
   return Number.isInteger(n) && n > 0 ? n : null;
 };
+
+/** A group size Panitia set: 1 to 8, or null to follow the Akademik's range; undefined when it is not a size. */
+const ukuran = (v: unknown): number | null | undefined =>
+  v === undefined || v === null
+    ? null
+    : typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 8
+      ? v
+      : undefined;
 
 const teks = (v: unknown, max: number): string | null =>
   typeof v === "string" && v.trim().length > 0 && v.trim().length <= max ? v.trim() : null;
@@ -115,14 +118,9 @@ async function handleBoard(_req: ApiRequest, res: ApiResponse, s: SessionPayload
   if (!c) return;
   const p = await muatPelaku(c.db, c.edisiId, s.nim);
   if (!anggotaPanitia(p)) return void tolak(res, "tanpa_hak", 403);
-  const [layak, tims, sesi, topik] = await Promise.all([
+  const [layak, tims, topik] = await Promise.all([
     muatKelayakan(c.db, c.edisiId, c.events, c.now),
     muatTim(c.db, c.edisiId),
-    c.db
-      .select()
-      .from(recTubesSession)
-      .where(eq(recTubesSession.editionId, c.edisiId))
-      .orderBy(asc(recTubesSession.startsAt)),
     c.db
       .select()
       .from(recTubesTopic)
@@ -133,19 +131,9 @@ async function handleBoard(_req: ApiRequest, res: ApiResponse, s: SessionPayload
     c.db,
     tims.map((t) => t.team.id),
   );
-  const work = workEvent(c.events);
-  const hadir = new Set<number>();
-  if (work)
-    for (const h of await c.db
-      .select({ id: recAttendance.candidateId })
-      .from(recAttendance)
-      // A test scan (via "uji", from the QR wall's test mode) is never real attendance
-      .where(and(eq(recAttendance.eventId, work.id), ne(recAttendance.via, "uji"))))
-      hadir.add(h.id);
   const meja = await muatMeja(c, tims);
   const letak = new Map<number, { slotId: number; pos: number }>();
   for (const m of meja) m.ids.forEach((id, pos) => letak.set(id, { slotId: m.slotId, pos }));
-  const pakai = kursiTerpakai(tims);
   const teamsBoard: TubesBoardTeam[] = tims.map((t) => {
     const berkas = files.filter((f) => f.teamId === t.team.id);
     const ov = overrideDari(t);
@@ -153,19 +141,17 @@ async function handleBoard(_req: ApiRequest, res: ApiResponse, s: SessionPayload
     return {
       id: t.team.id,
       name: namaTim(t),
-      members: t.members.map((m) => ({
+      members: joined(t).map((m) => ({
         candidateId: m.id,
         nim: m.nim,
         nama: m.nama,
-        status: m.status,
         leader: m.id === t.team.leaderId,
-        attended: hadir.has(m.id),
       })),
       size: joined(t).length,
-      problem: teamSizeProblem(joined(t).length, c.setting),
+      target: t.team.size,
+      problem: teamSizeProblem(joined(t).length, c.setting, t.team.size),
       topicId: t.team.topicId,
       drawn: !!t.team.drawnAt,
-      sessionId: t.team.sessionId,
       files: berkas.map((f) => ({
         part: f.part,
         kind: f.kind,
@@ -180,13 +166,8 @@ async function handleBoard(_req: ApiRequest, res: ApiResponse, s: SessionPayload
       table: letak.get(t.team.id) ?? null,
     };
   });
-  const dalamTim = new Map<number, { teamId: number; status: "invited" | "joined" }>();
-  for (const t of tims)
-    for (const m of t.members) {
-      const lama = dalamTim.get(m.id);
-      if (!lama || m.status === "joined")
-        dalamTim.set(m.id, { teamId: t.team.id, status: m.status });
-    }
+  const dalamTim = new Map<number, number>();
+  for (const t of tims) for (const m of joined(t)) dalamTim.set(m.id, t.team.id);
   const pres = presentasiEvent(c.events);
   const body: TubesBoard = {
     ok: true,
@@ -196,8 +177,6 @@ async function handleBoard(_req: ApiRequest, res: ApiResponse, s: SessionPayload
     rights: {
       topics: !!p?.hak.bank,
       teams: !!p?.hak.plotting,
-      sessions: !!p?.hak.plotting,
-      attend: !!p?.hak.attendance,
       override: !!p?.hak.cuttingLock,
       config: !!p && (p.penuh || ["ketua", "akademik"].includes(p.kursi?.division ?? "")),
       order: !!p?.hak.plotting,
@@ -207,8 +186,7 @@ async function handleBoard(_req: ApiRequest, res: ApiResponse, s: SessionPayload
       nim: x.nim,
       nama: x.nama,
       kelas: x.kelas,
-      teamId: dalamTim.get(x.id)?.teamId ?? null,
-      status: dalamTim.get(x.id)?.status ?? "none",
+      teamId: dalamTim.get(x.id) ?? null,
     })),
     teams: teamsBoard,
     topics: topik.map((x) => ({
@@ -218,17 +196,7 @@ async function handleBoard(_req: ApiRequest, res: ApiResponse, s: SessionPayload
       cap: x.cap,
       used: tims.filter((t) => t.team.topicId === x.id).length,
     })),
-    sessions: sesi.map((x) => ({
-      id: x.id,
-      startsAt: x.startsAt.toISOString(),
-      endsAt: x.endsAt.toISOString(),
-      place: x.place,
-      capacity: x.capacity,
-      used: pakai.get(x.id) ?? 0,
-      teams: tims.filter((t) => t.team.sessionId === x.id).length,
-    })),
     tables: meja.map(({ ids: _ids, ...m }) => m),
-    workEventId: work?.id ?? null,
     presentasiEventId: pres?.id ?? null,
     practice: !!konteksLatihan(),
   };
@@ -268,13 +236,15 @@ async function handleTimAdmin(req: ApiRequest, res: ApiResponse, s: SessionPaylo
   if (op === "make") {
     const o = orang(b.candidateId);
     if (!o) return void tolak(res, "tidak_ada", 404);
+    const size = ukuran(b.size);
+    if (size === undefined) return void tolak(res, "data_salah", 400, { field: "size" });
     // Free mode (Mode Latihan): a CaAs with a team leaves it to lead a new one.
     if (bebas()) await lepasTimLama(c.db, o.id);
     else if (sudah(o.id)) return void tolak(res, "sudah_punya_tim", 409);
     const id = await c.db.transaction(async (tx) => {
       const [t] = await tx
         .insert(recTeam)
-        .values({ editionId: c.edisiId, leaderId: o.id })
+        .values({ editionId: c.edisiId, leaderId: o.id, size })
         .returning({ id: recTeam.id });
       await tx
         .delete(recTeamMember)
@@ -294,6 +264,10 @@ async function handleTimAdmin(req: ApiRequest, res: ApiResponse, s: SessionPaylo
     if (nama === null || nama.length > 40)
       return void tolak(res, "data_salah", 400, { field: "name" });
     await c.db.update(recTeam).set({ name: nama }).where(eq(recTeam.id, t.team.id));
+  } else if (op === "size") {
+    const size = ukuran(b.size);
+    if (size === undefined) return void tolak(res, "data_salah", 400, { field: "size" });
+    await c.db.update(recTeam).set({ size }).where(eq(recTeam.id, t.team.id));
   } else if (op === "add") {
     const o = orang(b.candidateId);
     if (!o) return void tolak(res, "tidak_ada", 404);
@@ -339,7 +313,7 @@ async function handleTimAdmin(req: ApiRequest, res: ApiResponse, s: SessionPaylo
   res.status(200).json({ ok: true });
 }
 
-/** Everyone in Tubes without a team is grouped into teams of the size the Akademik set. */
+/** Everyone in Tubes without a team is grouped into teams of the size the Akademik set (each group keeps the size it got). */
 async function handleTimOtomatis(_req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const c = await wajibHakPlot(res, s);
   if (!c) return;
@@ -363,7 +337,7 @@ async function handleTimOtomatis(_req: ApiRequest, res: ApiResponse, s: SessionP
     for (const g of grup) {
       const [t] = await tx
         .insert(recTeam)
-        .values({ editionId: c.edisiId, leaderId: g[0] })
+        .values({ editionId: c.edisiId, leaderId: g[0], size: g.length })
         .returning({ id: recTeam.id });
       await tx
         .delete(recTeamMember)
@@ -379,6 +353,7 @@ async function handleTimOtomatis(_req: ApiRequest, res: ApiResponse, s: SessionP
   res.status(200).json({ ok: true, made: grup.length });
 }
 
+/** Lock (closed) the groups so every CaAs sees theirs, or open them again (open) / hand the choice back (null). */
 async function handleKunciTim(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const b = jsonBody(req);
   const mode =
@@ -464,7 +439,8 @@ async function handleTopikAtur(req: ApiRequest, res: ApiResponse, s: SessionPayl
   }
   const r = await c.db
     .update(recTeam)
-    .set({ topicId, drawnAt: null })
+    // Panitia's own hand shows at once: it is an exception to the roulette, so nothing waits for a reveal.
+    .set({ topicId, drawnAt: topicId ? new Date() : null })
     .where(and(eq(recTeam.id, teamId), eq(recTeam.editionId, c.edisiId)))
     .returning({ id: recTeam.id });
   if (!r.length) return void tolak(res, "tidak_ada", 404);
@@ -472,8 +448,20 @@ async function handleTopikAtur(req: ApiRequest, res: ApiResponse, s: SessionPayl
   res.status(200).json({ ok: true });
 }
 
-/** Bagi Rata: teams without a topic take the topics in turn, the emptiest first. */
-async function handleTopikBagi(_req: ApiRequest, res: ApiResponse, s: SessionPayload) {
+/** Teams per topic, counting the ones the roulette picked but did not reveal yet (they hold a seat too). */
+const dipakaiTopik = (tims: readonly Tim[]) => {
+  const out = new Map<number, number>();
+  for (const t of tims)
+    if (t.team.topicId) out.set(t.team.topicId, (out.get(t.team.topicId) ?? 0) + 1);
+  return out;
+};
+
+/**
+ * The double roulette, one spin: the server picks the group, then its topic (never the page). The topic stays
+ * hidden from the members (drawnAt unset) until the reveal, so the wheels can finish before anyone sees it.
+ * A pick that was never revealed (a closed tab) is handed back instead of re-rolled.
+ */
+async function handleRoulette(_req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const c = await wajibHakTopik(res, s);
   if (!c) return;
   const [tims, topik] = await Promise.all([
@@ -485,21 +473,55 @@ async function handleTopikBagi(_req: ApiRequest, res: ApiResponse, s: SessionPay
       .orderBy(asc(recTubesTopic.sort)),
   ]);
   if (!topik.length) return void tolak(res, "tidak_ada", 404);
-  const peta = shareEvenly(
-    tims.filter((t) => joined(t).length > 0).map((t) => t.team.id),
-    topik.map((t) => t.id),
-  );
-  await c.db.transaction(async (tx) => {
-    for (const [teamId, topicId] of peta)
-      await tx.update(recTeam).set({ topicId, drawnAt: null }).where(eq(recTeam.id, teamId));
+  const ada = new Set(tims.filter((t) => joined(t).length > 0).map((t) => t.team.id));
+  const pick = await c.db.transaction(async (tx) => {
+    // The lock on the rows makes two panels spinning at once get the same pick.
+    const baris = (
+      await tx
+        .select()
+        .from(recTeam)
+        .where(and(eq(recTeam.editionId, c.edisiId), isNull(recTeam.drawnAt)))
+        .orderBy(asc(recTeam.id))
+        .for("update")
+    ).filter((t) => ada.has(t.id));
+    if (!baris.length) return null;
+    const tertunda = baris.find((t) => t.topicId);
+    if (tertunda) return { teamId: tertunda.id, topicId: tertunda.topicId!, left: baris.length };
+    const t = baris[Math.floor(Math.random() * baris.length)];
+    const topicId = drawTopic(topik, dipakaiTopik(tims), Math.random());
+    if (topicId === null) return null;
+    await tx.update(recTeam).set({ topicId }).where(eq(recTeam.id, t.id));
+    return { teamId: t.id, topicId, left: baris.length };
   });
-  await writeAudit(s.nim, "rec_tubes_bagi", { teams: peta.size });
-  res.status(200).json({ ok: true, teams: peta.size });
+  if (pick) await writeAudit(s.nim, "rec_tubes_roulette", pick);
+  res.status(200).json({ ok: true, pick });
 }
 
-/** Undi: the server picks (never the page), one team or every team still waiting. */
-async function handleUndi(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const b = jsonBody(req);
+/** The wheels stopped: the topic now shows to the group's members. */
+async function handleRouletteReveal(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
+  const teamId = nomor(jsonBody(req).teamId);
+  if (!teamId) return void tolak(res, "data_salah", 400, { field: "teamId" });
+  const c = await wajibHakTopik(res, s);
+  if (!c) return;
+  const r = await c.db
+    .update(recTeam)
+    .set({ drawnAt: new Date() })
+    .where(
+      and(
+        eq(recTeam.id, teamId),
+        eq(recTeam.editionId, c.edisiId),
+        isNull(recTeam.drawnAt),
+        sql`${recTeam.topicId} is not null`,
+      ),
+    )
+    .returning({ id: recTeam.id });
+  if (!r.length) return void tolak(res, "tidak_ada", 404);
+  await writeAudit(s.nim, "rec_tubes_roulette_reveal", { teamId });
+  res.status(200).json({ ok: true });
+}
+
+/** The quick way out: every group still waiting gets its topic and the reveal in one go, with no wheels. */
+async function handleUndi(_req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const c = await wajibHakTopik(res, s);
   if (!c) return;
   const [tims, topik] = await Promise.all([
@@ -511,20 +533,13 @@ async function handleUndi(req: ApiRequest, res: ApiResponse, s: SessionPayload) 
       .orderBy(asc(recTubesTopic.sort)),
   ]);
   if (!topik.length) return void tolak(res, "tidak_ada", 404);
-  const target =
-    b.teamId === undefined
-      ? tims.filter((t) => !t.team.drawnAt)
-      : tims.filter((t) => t.team.id === nomor(b.teamId));
-  if (!target.length) return void res.status(200).json({ ok: true, drawn: [] });
-  const dipakai = new Map<number, number>();
-  for (const t of tims)
-    if (t.team.topicId && t.team.drawnAt)
-      dipakai.set(t.team.topicId, (dipakai.get(t.team.topicId) ?? 0) + 1);
+  const target = tims.filter((t) => !t.team.drawnAt && joined(t).length > 0);
+  const dipakai = dipakaiTopik(tims);
   const hasil: { teamId: number; topicId: number }[] = [];
   for (const t of target) {
-    const id = drawTopic(topik, dipakai, Math.random());
+    const id = t.team.topicId ?? drawTopic(topik, dipakai, Math.random());
     if (id === null) continue;
-    dipakai.set(id, (dipakai.get(id) ?? 0) + 1);
+    if (!t.team.topicId) dipakai.set(id, (dipakai.get(id) ?? 0) + 1);
     hasil.push({ teamId: t.team.id, topicId: id });
   }
   await c.db.transaction(async (tx) => {
@@ -549,144 +564,11 @@ async function handleUndiUlang(_req: ApiRequest, res: ApiResponse, s: SessionPay
   res.status(200).json({ ok: true });
 }
 
-async function handleTerbit(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const b = jsonBody(req);
-  if (typeof b.publish !== "boolean")
-    return void tolak(res, "data_salah", 400, { field: "publish" });
-  const c = await wajibHakTopik(res, s);
-  if (!c) return;
-  if (b.publish) {
-    const tims = await muatTim(c.db, c.edisiId);
-    const topik = await c.db
-      .select()
-      .from(recTubesTopic)
-      .where(eq(recTubesTopic.editionId, c.edisiId));
-    const tanpa = tims.filter((t) => joined(t).length > 0 && !t.team.topicId).length;
-    const lebih = topik.filter(
-      (x) => tims.filter((t) => t.team.topicId === x.id).length > x.cap,
-    ).length;
-    // Free mode: the topics go out even when a team has none or a topic is over its cap.
-    if ((tanpa > 0 || lebih > 0) && !bebas())
-      return void tolak(res, "topik_penuh", 409, { tanpa, lebih });
-  }
-  await c.db
-    .insert(recTubesState)
-    .values({
-      editionId: c.edisiId,
-      topicsPublishedAt: b.publish ? new Date() : null,
-      topicsPublishedBy: b.publish ? s.nim : null,
-    })
-    .onConflictDoUpdate({
-      target: recTubesState.editionId,
-      set: {
-        topicsPublishedAt: b.publish ? new Date() : null,
-        topicsPublishedBy: b.publish ? s.nim : null,
-      },
-    });
-  await writeAudit(s.nim, "rec_tubes_terbit", { publish: b.publish });
-  res.status(200).json({ ok: true });
-}
-
-/* ------------------------------------------------------------ the lab evenings */
-
 const waktuIso = (v: unknown): Date | null => {
   if (typeof v !== "string") return null;
   const d = new Date(v);
   return Number.isFinite(d.getTime()) ? d : null;
 };
-
-async function handleSesiSimpan(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const b = jsonBody(req);
-  const startsAt = waktuIso(b.startsAt);
-  const endsAt = waktuIso(b.endsAt);
-  const capacity = Number(b.capacity);
-  const place = teks(b.place ?? "Lab IRIS", 60);
-  if (!startsAt || !endsAt || endsAt <= startsAt)
-    return void tolak(res, "data_salah", 400, { field: "startsAt" });
-  if (!Number.isInteger(capacity) || capacity < 0 || capacity > 500)
-    return void tolak(res, "data_salah", 400, { field: "capacity" });
-  if (!place) return void tolak(res, "data_salah", 400, { field: "place" });
-  const c = await wajibHakPlot(res, s);
-  if (!c) return;
-  const id = b.id === undefined ? null : nomor(b.id);
-  if (id) {
-    const r = await c.db
-      .update(recTubesSession)
-      .set({ startsAt, endsAt, capacity, place })
-      .where(and(eq(recTubesSession.id, id), eq(recTubesSession.editionId, c.edisiId)))
-      .returning({ id: recTubesSession.id });
-    if (!r.length) return void tolak(res, "tidak_ada", 404);
-  } else {
-    await c.db
-      .insert(recTubesSession)
-      .values({ editionId: c.edisiId, startsAt, endsAt, capacity, place });
-  }
-  await writeAudit(s.nim, "rec_tubes_sesi", { id, capacity });
-  res.status(200).json({ ok: true });
-}
-
-async function handleSesiHapus(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const id = nomor(jsonBody(req).id);
-  if (!id) return void tolak(res, "data_salah", 400, { field: "id" });
-  const c = await wajibHakPlot(res, s);
-  if (!c) return;
-  await c.db
-    .delete(recTubesSession)
-    .where(and(eq(recTubesSession.id, id), eq(recTubesSession.editionId, c.edisiId)));
-  await writeAudit(s.nim, "rec_tubes_sesi_hapus", { id });
-  res.status(200).json({ ok: true });
-}
-
-/** One evening per day of the Pengerjaan, from the calendar, when none exist yet. */
-async function handleSesiBibit(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const capacity = Number(jsonBody(req).capacity ?? 12);
-  if (!Number.isInteger(capacity) || capacity < 1 || capacity > 500)
-    return void tolak(res, "data_salah", 400, { field: "capacity" });
-  const c = await wajibHakPlot(res, s);
-  if (!c) return;
-  const work = workEvent(c.events);
-  if (!work) return void tolak(res, "tidak_ada", 404);
-  const [ada] = await c.db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(recTubesSession)
-    .where(eq(recTubesSession.editionId, c.edisiId));
-  if ((ada?.n ?? 0) > 0) return void tolak(res, "sudah_ada", 409);
-  const rows = defaultSessions(work, capacity).map((x) => ({
-    editionId: c.edisiId,
-    ...x,
-    place: work.place ?? "Lab IRIS",
-  }));
-  if (rows.length) await c.db.insert(recTubesSession).values(rows);
-  await writeAudit(s.nim, "rec_tubes_sesi_bibit", { n: rows.length, capacity });
-  res.status(200).json({ ok: true, made: rows.length });
-}
-
-/** Panitia moves a team to an evening, past the CaAs's own cutoff; a full evening needs `force`. */
-async function handleSesiAtur(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const b = jsonBody(req);
-  const teamId = nomor(b.teamId);
-  const sessionId = b.sessionId === null ? null : nomor(b.sessionId);
-  if (!teamId || (b.sessionId !== null && !sessionId)) return void tolak(res, "data_salah", 400);
-  const c = await wajibHakPlot(res, s);
-  if (!c) return;
-  const tims = await muatTim(c.db, c.edisiId);
-  const t = tims.find((x) => x.team.id === teamId);
-  if (!t) return void tolak(res, "tidak_ada", 404);
-  if (sessionId) {
-    const [x] = await c.db
-      .select()
-      .from(recTubesSession)
-      .where(and(eq(recTubesSession.id, sessionId), eq(recTubesSession.editionId, c.edisiId)));
-    if (!x) return void tolak(res, "tidak_ada", 404);
-    const used =
-      (kursiTerpakai(tims).get(x.id) ?? 0) - (t.team.sessionId === x.id ? joined(t).length : 0);
-    if (used + joined(t).length > x.capacity && b.force !== true)
-      return void tolak(res, "penuh", 409, { left: Math.max(0, x.capacity - used) });
-  }
-  await c.db.update(recTeam).set({ sessionId }).where(eq(recTeam.id, teamId));
-  await writeAudit(s.nim, "rec_tubes_sesi_atur", { teamId, sessionId });
-  res.status(200).json({ ok: true });
-}
 
 /* ------------------------------------------------------------ the Ketua's override */
 
@@ -863,14 +745,10 @@ export const S7_POST: Record<string, H> = {
   "tubes-topic-save": handleTopikSimpan,
   "tubes-topic-delete": handleTopikHapus,
   "tubes-topic-set": handleTopikAtur,
-  "tubes-topic-share": handleTopikBagi,
+  "tubes-roulette": handleRoulette,
+  "tubes-roulette-reveal": handleRouletteReveal,
   "tubes-draw": handleUndi,
   "tubes-draw-reset": handleUndiUlang,
-  "tubes-publish": handleTerbit,
-  "tubes-session-save": handleSesiSimpan,
-  "tubes-session-delete": handleSesiHapus,
-  "tubes-session-seed": handleSesiBibit,
-  "tubes-session-set": handleSesiAtur,
   "tubes-override": handleOverride,
   "tubes-override-clear": handleOverrideHapus,
   "tubes-tables-make": handleMejaBuat,

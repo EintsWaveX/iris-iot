@@ -3276,8 +3276,8 @@ export const TEAM_LOCK = ["open", "closed"] as const;
 export const TUBES_FILE_KIND = ["file", "link"] as const;
 
 /**
- * The topics of Tubes (Akademik edits them). A team gets one, assigned by
- * Akademik or drawn at Techmeet; `cap` is the most teams it may go to.
+ * The topics of Tubes (Akademik edits them). A team gets one from the roulette
+ * at Techmeet; `cap` is the most teams it may go to.
  */
 export const recTubesTopic = pgTable(
   "rec_tubes_topic",
@@ -3337,8 +3337,10 @@ export const recTeam = pgTable(
       .notNull()
       .references(() => recCandidate.id, { onDelete: "cascade" }),
     name: text("name").notNull().default(""),
+    /** How many CaAs Panitia want in this group; null follows the Akademik's range */
+    size: integer("size"),
     topicId: integer("topic_id").references(() => recTubesTopic.id, { onDelete: "set null" }),
-    /** Drawn at Techmeet: the topic only shows to the team once it was drawn (or published) */
+    /** Revealed by the roulette at Techmeet: the topic only shows to the team once it was revealed */
     drawnAt: timestamp("drawn_at", { withTimezone: true }),
     sessionId: integer("session_id").references(() => recTubesSession.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -3348,7 +3350,10 @@ export const recTeam = pgTable(
     overrideUntil: timestamp("override_until", { withTimezone: true }),
     overrideAt: timestamp("override_at", { withTimezone: true }),
   },
-  (t) => [unique("rec_team_pemimpin_unik").on(t.editionId, t.leaderId)],
+  (t) => [
+    unique("rec_team_pemimpin_unik").on(t.editionId, t.leaderId),
+    check("rec_team_ukuran", sql`${t.size} is null or ${t.size} between 1 and 8`),
+  ],
 );
 
 /** The leader is a member too (status joined). An invited candidate is not yet in the team. */

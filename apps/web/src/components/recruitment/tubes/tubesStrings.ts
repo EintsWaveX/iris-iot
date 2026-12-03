@@ -25,61 +25,10 @@ export interface TubesWords {
   caas: {
     title: string;
     lede: string;
-    step: { team: string; evening: string; topic: string; submit: string; turn: string };
-    // team
-    noTeam: string;
-    noTeamBody: (min: number, max: number) => string;
-    make: string;
-    invitesTitle: string;
-    inviteFrom: (leader: string, size: number, max: number) => string;
-    accept: string;
-    decline: string;
-    members: (n: number, min: number, max: number) => string;
-    leader: string;
+    step: { team: string; topic: string; submit: string; turn: string };
     you: string;
-    waiting: string;
-    invite: string;
-    inviteTitle: string;
-    inviteBody: string;
-    nim: string;
-    nimHint: string;
-    send: string;
-    cancelInvite: string;
-    kick: string;
-    leave: string;
-    leaveAsk: string;
-    disband: string;
-    disbandAsk: string;
-    rename: string;
-    renameTitle: string;
-    teamName: string;
-    save: string;
     cancel: string;
     close: string;
-    tooFew: (min: number) => string;
-    tooMany: (max: number) => string;
-    locked: string;
-    lockedAt: (when: string) => string;
-    lockSoon: (when: string) => string;
-    // evening
-    eveningNone: string;
-    eveningBody: string;
-    eveningPick: string;
-    eveningChange: string;
-    eveningTitle: string;
-    eveningLede: string;
-    eveningSeats: (left: number, cap: number) => string;
-    eveningFull: string;
-    eveningPast: string;
-    eveningMine: string;
-    eveningMembersWait: string;
-    eveningNeedTeam: string;
-    eveningCutoff: string;
-    eveningQr: string;
-    eveningCame: string;
-    eveningNotYet: string;
-    confirm: string;
-    noEvenings: string;
     // topic
     topicSoon: (when: string) => string;
     topicWait: string;
@@ -116,16 +65,17 @@ export interface TubesWords {
     turnTitle: string;
     turnNone: string;
     turnBody: (table: string, at: string) => string;
-    // misc
     next: {
       team: string;
-      evening: string;
       topic: string;
       submit: string;
       turn: string;
       done: string;
     };
     loading: string;
+    waitTitle: string;
+    waitBody: string;
+    memberCount: (n: number) => string;
   };
   panel: {
     title: string;
@@ -133,24 +83,11 @@ export interface TubesWords {
     sub: { order: string; mine: string; nilai: string; template: string };
     locked: string;
     open: string;
-    // topics
-    mode: string;
-    modeSet: string;
-    modeDraw: string;
     teamSize: string;
     teamMin: string;
     teamMax: string;
-    publishTitle: string;
-    published: string;
-    draft: string;
-    publishBody: (when: string) => string;
-    publishDrawn: string;
-    publishNow: string;
-    withdraw: string;
-    publishWait: (unassigned: number, over: number) => string;
     addTopic: string;
     editTopic: string;
-    shareEvenly: string;
     topicExample: string;
     topicExampleTag: string;
     topicTitle: string;
@@ -181,14 +118,11 @@ export interface TubesWords {
     unteamed: (n: number) => string;
     sumIn: string;
     sumFree: string;
-    sumNext: string;
     sumNone: string;
     makeTeams: string;
     makeTeamsBody: (n: number, min: number, max: number) => string;
     lockTeams: string;
     unlockTeams: string;
-    lockAuto: string;
-    lockForced: (mode: string) => string;
     addMember: string;
     removeMember: string;
     makeLeader: string;
@@ -200,29 +134,6 @@ export interface TubesWords {
     tooFew: string;
     tooMany: string;
     noTeamYet: string;
-    evenings: string;
-    eveningAdd: string;
-    eveningEdit: string;
-    eveningSeed: string;
-    eveningSeedBody: string;
-    eveningDate: string;
-    eveningFrom: string;
-    eveningTo: string;
-    eveningCap: string;
-    eveningPlace: string;
-    eveningSeats: (used: number, cap: number) => string;
-    eveningTeams: (n: number) => string;
-    eveningNoTeam: string;
-    move: string;
-    moveFull: string;
-    force: string;
-    attend: string;
-    attendHere: (n: number, of: number) => string;
-    tick: string;
-    ticked: string;
-    qrOpen: string;
-    qrNote: string;
-    noEvenings: string;
     // submissions
     kumpul: string;
     parts: string;
@@ -277,24 +188,24 @@ export interface TubesWords {
     cancel: string;
     close: string;
     done: string;
+    lockInfo: string;
+    lockedNow: string;
+    groupSize: string;
+    groupSizeAuto: string;
+    drawGroup: string;
+    drawTopicLabel: string;
   };
 }
 
 const ID: TubesWords = {
   err: {
     bukan_tahap: "Kamu belum sampai tahap Tubes.",
-    terkunci: "Tim sudah dikunci. Hubungi Panitia kalau perlu diubah.",
     sudah_punya_tim: "Orang ini sudah punya tim.",
-    belum_punya_tim: "Kamu belum punya tim.",
+    belum_punya_tim: "Grupmu belum ditetapkan oleh asisten.",
     bukan_pemimpin: "Cuma pemimpin tim yang bisa.",
     penuh: "Sudah penuh.",
-    lewat: "Sudah lewat batas. Perubahan malam ini sampai H-1 pukul 23.59.",
-    belum_buka: "Belum dibuka. Pengumpulan mulai di malam pengerjaan pertama.",
+    belum_buka: "Belum dibuka. Pengumpulan mulai di hari pertama pengerjaan.",
     tutup: "Pengumpulan sudah ditutup.",
-    nim_tidak_ada: "NIM ini tidak ada di Tubes.",
-    sudah_diundang: "Sudah diundang atau sudah di tim ini.",
-    tidak_ada_undangan: "Undangannya sudah tidak ada.",
-    ukuran_tim: "Jumlah anggota tim belum sesuai.",
     bagian_salah: "Bagian ini tidak ada.",
     ekstensi: "Jenis file ini tidak diterima untuk bagian ini.",
     terlalu_besar: "File terlalu besar.",
@@ -303,7 +214,6 @@ const ID: TubesWords = {
     berkas_hilang: "File belum sampai di server. Coba kirim lagi.",
     berkas_beda: "File yang sampai tidak sama. Coba kirim lagi.",
     belum_diatur: "Penyimpanan file belum diatur. Hubungi Panitia.",
-    topik_penuh: "Topik belum bisa diterbitkan.",
     tidak_ada: "Tidak ditemukan.",
     offline: "Tidak tersambung. Coba lagi.",
     lain: "Gagal. Coba lagi.",
@@ -315,78 +225,20 @@ const ID: TubesWords = {
   },
   caas: {
     title: "Tubes",
-    lede: "Kerjakan satu proyek bersama timmu, kumpulkan, lalu presentasikan.",
-    step: {
-      team: "Tim",
-      evening: "Malam pengerjaan",
-      topic: "Topik",
-      submit: "Pengumpulan",
-      turn: "Presentasi",
-    },
-    noTeam: "Kamu belum punya tim",
-    noTeamBody: (min, max) =>
-      `Tubes dikerjakan berkelompok, ${min} sampai ${max} orang. Buat tim lalu undang temanmu lewat NIM, atau terima undangan kalau ada.`,
-    make: "Buat Tim",
-    invitesTitle: "Undangan untukmu",
-    inviteFrom: (l, s, m) => `${l} mengajakmu · ${s} dari ${m} anggota`,
-    accept: "Terima",
-    decline: "Tolak",
-    members: (n, min, max) => `${n} anggota · minimal ${min}, paling banyak ${max}`,
-    leader: "Pemimpin",
+    lede: "Kerjakan satu proyek bersama grupmu, kumpulkan dalam lima hari, lalu presentasikan.",
+    step: { team: "Grup", topic: "Topik", submit: "Pengumpulan", turn: "Presentasi" },
     you: "Kamu",
-    waiting: "Menunggu jawaban",
-    invite: "Undang Teman",
-    inviteTitle: "Undang Teman ke Timmu",
-    inviteBody:
-      "Tulis NIM temanmu. Hanya CaAs yang sudah sampai Tubes dan belum punya tim yang bisa diundang.",
-    nim: "NIM",
-    nimHint: "Contoh: 1301234567",
-    send: "Kirim Undangan",
-    cancelInvite: "Batalkan",
-    kick: "Keluarkan",
-    leave: "Keluar dari Tim",
-    leaveAsk: "Keluar dari tim ini? Kamu bisa diundang lagi selama tim belum dikunci.",
-    disband: "Bubarkan Tim",
-    disbandAsk: "Bubarkan tim? Semua anggota jadi tanpa tim.",
-    rename: "Ganti Nama",
-    renameTitle: "Nama Tim",
-    teamName: "Nama tim",
-    save: "Simpan",
     cancel: "Batal",
     close: "Tutup",
-    tooFew: (min) => `Tim masih kurang. Minimal ${min} orang supaya bisa memilih malam.`,
-    tooMany: (max) => `Tim melebihi ${max} orang. Panitia akan mengaturnya.`,
-    locked: "Tim sudah dikunci",
-    lockedAt: (w) => `Dikunci sejak ${w}. Hubungi Panitia kalau ada yang perlu diubah.`,
-    lockSoon: (w) => `Tim dikunci saat Techmeet, ${w}. Pastikan timmu sudah lengkap.`,
-    eveningNone: "Belum memilih malam",
-    eveningBody:
-      "Pilih satu malam untuk mengerjakan Tubes di Lab IRIS bersama timmu. Di malam itu kalian absen lewat QR di pintu.",
-    eveningPick: "Pilih Malam",
-    eveningChange: "Ganti Malam",
-    eveningTitle: "Pilih Malam Pengerjaan",
-    eveningLede: "Satu malam untuk seluruh timmu. Kursi dihitung per orang.",
-    eveningSeats: (l, c) => `${l} kursi tersisa dari ${c}`,
-    eveningFull: "Penuh untuk timmu",
-    eveningPast: "Sudah lewat batas",
-    eveningMine: "Malam timmu",
-    eveningMembersWait: "Pemimpin tim yang memilih malamnya. Kamu akan melihatnya di sini.",
-    eveningNeedTeam: "Lengkapi tim dulu, baru pilih malam.",
-    eveningCutoff: "Bisa diganti sampai H-1 pukul 23.59.",
-    eveningQr: "Di malam ini, scan QR di Lab IRIS untuk absen.",
-    eveningCame: "Kamu sudah tercatat hadir.",
-    eveningNotYet: "Kehadiran dicatat di malam itu lewat QR.",
-    confirm: "Pilih Malam Ini",
-    noEvenings: "Panitia belum membuka malam pengerjaan.",
-    topicSoon: (w) => `Topik terbit saat Techmeet, ${w}.`,
-    topicWait: "Topik timmu sudah ditentukan, tapi belum terbit. Kamu akan melihatnya di sini.",
-    topicNone: "Belum ada topik untuk timmu.",
+    topicSoon: (w) => `Topik dibagikan lewat roulette saat Techmeet, ${w}.`,
+    topicWait: "Roulette belum sampai ke grupmu. Topiknya muncul di sini begitu keluar.",
+    topicNone: "Belum ada topik untuk grupmu.",
     topicBrief: "Brief",
     submitTitle: "Pengumpulan",
     submitBody:
       "Satu pengumpulan untuk seluruh tim. Siapa saja di tim boleh mengirim atau mengganti.",
-    submitNotYet: (w) => `Pengumpulan dibuka di malam pengerjaan pertama, ${w}.`,
-    closesIn: "Ditutup saat presentasi mulai",
+    submitNotYet: (w) => `Pengumpulan dibuka di hari pertama pengerjaan, ${w}.`,
+    closesIn: "Ditutup di akhir hari kelima pengerjaan",
     closedLate: "Pengumpulan sudah ditutup. Yang telat tidak diterima, kecuali Ketua mengizinkan.",
     overridden: (u) => `Ketua mengizinkan tim ini mengirim${u ? ` sampai ${u}` : ""}.`,
     overrideNote: "Catatan Ketua",
@@ -419,44 +271,34 @@ const ID: TubesWords = {
     turnNone: "Giliran presentasi timmu belum diatur. Panitia akan membagikannya.",
     turnBody: (t, a) => `${t}, mulai sekitar ${a}`,
     next: {
-      team: "Buat atau gabung ke satu tim.",
-      evening: "Pilih malam pengerjaan timmu.",
-      topic: "Tunggu topik timmu terbit.",
-      submit: "Kerjakan dan kumpulkan sebelum presentasi.",
-      turn: "Siapkan presentasimu.",
+      team: "Tunggu asisten menetapkan grupmu.",
+      topic: "Tunggu roulette di Techmeet membagikan topik grupmu.",
+      submit: "Kerjakan dan kumpulkan sebelum batas lima hari.",
+      turn: "Siapkan presentasimu di Ruangan P313.",
       done: "Semua sudah beres. Tinggal presentasi.",
     },
     loading: "Memuat",
+    waitTitle: "Menunggu grupmu ditetapkan",
+    waitBody:
+      "Asisten yang membagi grup Tubes, kamu tidak perlu memilih apa pun. Begitu grup ditetapkan, anggotanya muncul di sini.",
+    memberCount: (n) => `${n} anggota`,
   },
   panel: {
     title: "Tubes",
     sections: {
       topik: "Topik dan Brief",
-      tim: "Tim dan Malam",
+      tim: "Grup",
       kumpul: "Pengumpulan",
       presentasi: "Presentasi",
     },
     sub: { order: "Urutan", mine: "Mejaku", nilai: "Penilaian", template: "Rubrik" },
     locked: "Dikunci",
     open: "Terbuka",
-    mode: "Cara membagi topik",
-    modeSet: "Ditetapkan Akademik",
-    modeDraw: "Diundi saat Techmeet",
     teamSize: "Anggota per tim",
     teamMin: "Minimal",
     teamMax: "Paling banyak",
-    publishTitle: "Terbit di Techmeet",
-    published: "Sudah terbit",
-    draft: "Draf",
-    publishBody: (w) => `${w}. Setelah terbit, tiap tim hanya melihat topiknya sendiri.`,
-    publishDrawn: "Topik muncul di halaman tiap tim begitu timnya diundi.",
-    publishNow: "Terbitkan Sekarang",
-    withdraw: "Tarik Kembali",
-    publishWait: (u, o) =>
-      `${u > 0 ? `${u} tim belum dapat topik. ` : ""}${o > 0 ? `${o} topik melebihi kapasitas. ` : ""}Tombol terbit menunggu sampai itu beres.`,
     addTopic: "Tambah Topik",
     editTopic: "Ubah Topik",
-    shareEvenly: "Bagi Rata",
     topicExample: "Topik di bawah adalah contoh bila belum kamu ganti.",
     topicExampleTag: "Contoh",
     topicTitle: "Judul",
@@ -468,18 +310,18 @@ const ID: TubesWords = {
     topicWho: "Siapa yang Mendapat",
     topicNone: "Tanpa topik",
     topicSet: "Topik",
-    drawScreen: "Layar Undian",
-    drawTitle: "Layar Undian Topik",
+    drawScreen: "Layar Roulette",
+    drawTitle: "Roulette Penugasan Tubes",
     drawLede:
-      "Dipakai di Techmeet. Tiap tim diundi satu per satu; topiknya baru muncul di halamannya setelah diundi.",
+      "Dipakai di Techmeet. Roda pertama memilih grup, roda kedua memilih penugasannya. Penugasan baru muncul di akun anggota setelah kedua roda berhenti.",
     drawNext: "Giliran berikutnya",
     drawNow: "Sedang diundi",
-    drawDone: "Semua tim sudah diundi",
+    drawDone: "Semua grup sudah diundi",
     spin: "Putar",
     spinning: "Berputar",
     drawAll: "Undi Semua Sekaligus",
     drawRestart: "Ulangi Undian",
-    drawn: (n, t) => `${n} dari ${t} tim sudah diundi`,
+    drawn: (n, t) => `${n} dari ${t} grup sudah diundi`,
     noTopics: "Belum ada topik. Tambahkan dulu.",
     topicsHint: "Hanya Akademik yang mengubah topik. Kamu bisa membacanya.",
     teams: "Tim",
@@ -487,15 +329,12 @@ const ID: TubesWords = {
     unteamed: (n) => `${n} CaAs belum punya tim`,
     sumIn: "CaAs di dalam tim",
     sumFree: "Belum punya tim",
-    sumNext: "Malam berikutnya",
     sumNone: "Belum ada",
     makeTeams: "Bagi Otomatis",
     makeTeamsBody: (n, min, max) =>
       `${n} CaAs yang belum punya tim dikelompokkan acak menjadi tim ${min} sampai ${max} orang.`,
-    lockTeams: "Kunci Tim Sekarang",
-    unlockTeams: "Buka Kunci",
-    lockAuto: "Mengikuti jam: dikunci saat Techmeet",
-    lockForced: (m) => `Diatur Panitia: ${m}`,
+    lockTeams: "Tetapkan Grup",
+    unlockTeams: "Buka Kembali",
     addMember: "Tambah Anggota",
     removeMember: "Keluarkan",
     makeLeader: "Jadikan Pemimpin",
@@ -507,29 +346,6 @@ const ID: TubesWords = {
     tooFew: "Kurang dari minimal",
     tooMany: "Melebihi batas",
     noTeamYet: "Belum ada tim.",
-    evenings: "Malam pengerjaan",
-    eveningAdd: "Tambah Malam",
-    eveningEdit: "Ubah Malam",
-    eveningSeed: "Buat dari Kalender",
-    eveningSeedBody: "Satu malam untuk tiap hari acara Pengerjaan. Isi kursi per malam.",
-    eveningDate: "Tanggal",
-    eveningFrom: "Mulai",
-    eveningTo: "Selesai",
-    eveningCap: "Kursi (orang)",
-    eveningPlace: "Tempat",
-    eveningSeats: (u, c) => `${u} dari ${c} kursi`,
-    eveningTeams: (n) => `${n} tim`,
-    eveningNoTeam: "Belum ada tim di malam ini.",
-    move: "Pindahkan ke malam",
-    moveFull: "Malam ini penuh untuk tim itu. Tetap pindahkan?",
-    force: "Tetap pindahkan",
-    attend: "Kehadiran",
-    attendHere: (n, o) => `${n} dari ${o} hadir`,
-    tick: "Tandai Hadir",
-    ticked: "Hadir",
-    qrOpen: "Buka Layar QR",
-    qrNote: "QR dipindai di pintu pada malam tim itu memilih.",
-    noEvenings: "Belum ada malam. Buat dari Kalender atau tambah satu.",
     kumpul: "Pengumpulan",
     parts: "Bagian pengumpulan",
     partsEdit: "Atur Bagian",
@@ -589,24 +405,25 @@ const ID: TubesWords = {
     cancel: "Batal",
     close: "Tutup",
     done: "Selesai",
+    lockInfo:
+      'Sebelum ditetapkan, CaAs hanya melihat "menunggu". Sesudahnya tiap CaAs melihat anggota grupnya.',
+    lockedNow: "Grup sudah ditetapkan",
+    groupSize: "Anggota grup ini",
+    groupSizeAuto: "Ikut rentang umum",
+    drawGroup: "Grup",
+    drawTopicLabel: "Penugasan",
   },
 };
 
 const EN: TubesWords = {
   err: {
     bukan_tahap: "You have not reached the Tubes stage.",
-    terkunci: "The teams are locked. Ask Panitia if something needs to change.",
     sudah_punya_tim: "That person already has a team.",
-    belum_punya_tim: "You have no team yet.",
+    belum_punya_tim: "The assistants have not set your group yet.",
     bukan_pemimpin: "Only the team leader can do this.",
     penuh: "It is full.",
-    lewat: "Too late. An evening can change until 23.59 the day before.",
-    belum_buka: "Not open yet. Submitting starts on the first work evening.",
+    belum_buka: "Not open yet. Submissions start on the first day of the Pengerjaan.",
     tutup: "The submission is closed.",
-    nim_tidak_ada: "That NIM is not in Tubes.",
-    sudah_diundang: "Already invited, or already in this team.",
-    tidak_ada_undangan: "That invite is gone.",
-    ukuran_tim: "The team size is not right yet.",
     bagian_salah: "There is no such part.",
     ekstensi: "This kind of file is not accepted for this part.",
     terlalu_besar: "The file is too big.",
@@ -615,7 +432,6 @@ const EN: TubesWords = {
     berkas_hilang: "The file did not reach the server. Send it again.",
     berkas_beda: "The file that arrived is not the same. Send it again.",
     belum_diatur: "File storage is not set up. Ask Panitia.",
-    topik_penuh: "The topics can't be published yet.",
     tidak_ada: "Not found.",
     offline: "No connection. Try again.",
     lain: "Failed. Try again.",
@@ -627,78 +443,19 @@ const EN: TubesWords = {
   },
   caas: {
     title: "Tubes",
-    lede: "Build one project with your team, hand it in, then present it.",
-    step: {
-      team: "Team",
-      evening: "Work evening",
-      topic: "Topic",
-      submit: "Submission",
-      turn: "Presentation",
-    },
-    noTeam: "You have no team yet",
-    noTeamBody: (min, max) =>
-      `Tubes is done in a team of ${min} to ${max}. Make a team and invite friends by NIM, or accept an invite if you have one.`,
-    make: "Make a Team",
-    invitesTitle: "Invites for you",
-    inviteFrom: (l, s, m) => `${l} invited you · ${s} of ${m} members`,
-    accept: "Accept",
-    decline: "Decline",
-    members: (n, min, max) => `${n} members · at least ${min}, at most ${max}`,
-    leader: "Leader",
+    lede: "Do one project with your group, hand it in within five days, then present it.",
+    step: { team: "Group", topic: "Topic", submit: "Submission", turn: "Presentation" },
     you: "You",
-    waiting: "Waiting for an answer",
-    invite: "Invite a Friend",
-    inviteTitle: "Invite a Friend to Your Team",
-    inviteBody:
-      "Write your friend's NIM. Only CaAs who have reached Tubes and have no team yet can be invited.",
-    nim: "NIM",
-    nimHint: "E.g. 1301234567",
-    send: "Send Invite",
-    cancelInvite: "Cancel",
-    kick: "Remove",
-    leave: "Leave the Team",
-    leaveAsk: "Leave this team? You can be invited again while teams are open.",
-    disband: "Disband the Team",
-    disbandAsk: "Disband the team? Everyone ends up without a team.",
-    rename: "Rename",
-    renameTitle: "Team Name",
-    teamName: "Team name",
-    save: "Save",
     cancel: "Cancel",
     close: "Close",
-    tooFew: (min) =>
-      `The team is short. It needs at least ${min} people before it can pick an evening.`,
-    tooMany: (max) => `The team has more than ${max}. Panitia will sort it out.`,
-    locked: "The team is locked",
-    lockedAt: (w) => `Locked since ${w}. Ask Panitia if something needs to change.`,
-    lockSoon: (w) => `Teams lock at the Techmeet, ${w}. Make sure your team is complete.`,
-    eveningNone: "No evening picked yet",
-    eveningBody:
-      "Pick one evening to work on Tubes at Lab IRIS with your team. That evening you check in by QR at the door.",
-    eveningPick: "Pick an Evening",
-    eveningChange: "Change Evening",
-    eveningTitle: "Pick a Work Evening",
-    eveningLede: "One evening for your whole team. Seats are counted per person.",
-    eveningSeats: (l, c) => `${l} seats left of ${c}`,
-    eveningFull: "Full for your team",
-    eveningPast: "Past the cutoff",
-    eveningMine: "Your team's evening",
-    eveningMembersWait: "The team leader picks the evening. You will see it here.",
-    eveningNeedTeam: "Complete the team first, then pick an evening.",
-    eveningCutoff: "It can change until 23.59 the day before.",
-    eveningQr: "That evening, scan the QR at Lab IRIS to check in.",
-    eveningCame: "You are marked present.",
-    eveningNotYet: "Attendance is taken that evening by QR.",
-    confirm: "Pick This Evening",
-    noEvenings: "Panitia has not opened the work evenings yet.",
-    topicSoon: (w) => `Topics are published at the Techmeet, ${w}.`,
-    topicWait: "Your team's topic is set but not published. You will see it here.",
-    topicNone: "No topic for your team yet.",
+    topicSoon: (w) => `Topics are handed out by roulette at the Techmeet, ${w}.`,
+    topicWait: "The roulette has not reached your group yet. The topic shows up here once it does.",
+    topicNone: "No topic for your group yet.",
     topicBrief: "Brief",
     submitTitle: "Submission",
     submitBody: "One submission for the whole team. Anyone on the team may send or replace a part.",
-    submitNotYet: (w) => `Submitting opens on the first work evening, ${w}.`,
-    closesIn: "Closes when the presentation starts",
+    submitNotYet: (w) => `Submissions open on the first day of the Pengerjaan, ${w}.`,
+    closesIn: "Closes at the end of the fifth day",
     closedLate: "The submission is closed. Late files are refused unless the Ketua allows it.",
     overridden: (u) => `The Ketua lets this team send${u ? ` until ${u}` : ""}.`,
     overrideNote: "The Ketua's note",
@@ -731,44 +488,34 @@ const EN: TubesWords = {
     turnNone: "Your team's presentation turn is not set yet. Panitia will hand them out.",
     turnBody: (t, a) => `${t}, starting around ${a}`,
     next: {
-      team: "Make or join a team.",
-      evening: "Pick your team's work evening.",
-      topic: "Wait for your team's topic.",
-      submit: "Build it and hand it in before the presentation.",
-      turn: "Get your presentation ready.",
-      done: "Everything is in place. Only the presentation is left.",
+      team: "Wait for the assistants to set your group.",
+      topic: "Wait for the Techmeet roulette to hand out your group's topic.",
+      submit: "Work on it and hand it in before the five-day limit.",
+      turn: "Get your presentation ready for Ruangan P313.",
+      done: "All set. Only the presentation is left.",
     },
     loading: "Loading",
+    waitTitle: "Waiting for your group to be set",
+    waitBody:
+      "The assistants form the Tubes groups, so you pick nothing. Once the groups are final, your members show up here.",
+    memberCount: (n) => `${n} ${n === 1 ? "member" : "members"}`,
   },
   panel: {
     title: "Tubes",
     sections: {
       topik: "Topics and Brief",
-      tim: "Teams and Evenings",
+      tim: "Groups",
       kumpul: "Submissions",
       presentasi: "Presentation",
     },
     sub: { order: "Order", mine: "My Table", nilai: "Scoring", template: "Rubric" },
     locked: "Locked",
     open: "Open",
-    mode: "How topics are given out",
-    modeSet: "Set by Akademik",
-    modeDraw: "Drawn at the Techmeet",
     teamSize: "Members per team",
     teamMin: "At least",
     teamMax: "At most",
-    publishTitle: "Published at the Techmeet",
-    published: "Published",
-    draft: "Draft",
-    publishBody: (w) => `${w}. Once published, each team sees only its own topic.`,
-    publishDrawn: "A topic shows on a team's page as soon as the team is drawn.",
-    publishNow: "Publish Now",
-    withdraw: "Withdraw",
-    publishWait: (u, o) =>
-      `${u > 0 ? `${u} teams have no topic. ` : ""}${o > 0 ? `${o} topics are over capacity. ` : ""}Publishing waits until that is settled.`,
     addTopic: "Add Topic",
     editTopic: "Edit Topic",
-    shareEvenly: "Share Out Evenly",
     topicExample: "The topics below are examples until you replace them.",
     topicExampleTag: "Example",
     topicTitle: "Title",
@@ -780,18 +527,18 @@ const EN: TubesWords = {
     topicWho: "Who Gets It",
     topicNone: "No topic",
     topicSet: "Topic",
-    drawScreen: "Draw Screen",
-    drawTitle: "Topic Draw Screen",
+    drawScreen: "Roulette Screen",
+    drawTitle: "Tubes Assignment Roulette",
     drawLede:
-      "Used at the Techmeet. Each team is drawn in turn; its topic only shows on its page once drawn.",
+      "Used at the Techmeet. The first wheel picks a group, the second picks its assignment. Members only see it once both wheels stop.",
     drawNext: "Up next",
     drawNow: "Drawing now",
-    drawDone: "Every team is drawn",
+    drawDone: "Every group has been drawn",
     spin: "Spin",
     spinning: "Spinning",
     drawAll: "Draw Everyone at Once",
     drawRestart: "Restart the Draw",
-    drawn: (n, t) => `${n} of ${t} teams drawn`,
+    drawn: (n, t) => `${n} of ${t} groups drawn`,
     noTopics: "No topics yet. Add some first.",
     topicsHint: "Only Akademik edits topics. You can read them.",
     teams: "Teams",
@@ -799,15 +546,12 @@ const EN: TubesWords = {
     unteamed: (n) => `${n} CaAs have no team`,
     sumIn: "CaAs in a team",
     sumFree: "Without a team",
-    sumNext: "Next evening",
     sumNone: "None yet",
     makeTeams: "Group Automatically",
     makeTeamsBody: (n, min, max) =>
       `The ${n} CaAs with no team are grouped at random into teams of ${min} to ${max}.`,
-    lockTeams: "Lock Teams Now",
-    unlockTeams: "Unlock",
-    lockAuto: "Follows the clock: locks at the Techmeet",
-    lockForced: (m) => `Set by Panitia: ${m}`,
+    lockTeams: "Finalize Groups",
+    unlockTeams: "Reopen",
     addMember: "Add Member",
     removeMember: "Remove",
     makeLeader: "Make Leader",
@@ -819,29 +563,6 @@ const EN: TubesWords = {
     tooFew: "Below the minimum",
     tooMany: "Over the limit",
     noTeamYet: "No teams yet.",
-    evenings: "Work evenings",
-    eveningAdd: "Add Evening",
-    eveningEdit: "Edit Evening",
-    eveningSeed: "Make from the Calendar",
-    eveningSeedBody: "One evening for each day of the Pengerjaan event. Set the seats per evening.",
-    eveningDate: "Date",
-    eveningFrom: "Starts",
-    eveningTo: "Ends",
-    eveningCap: "Seats (people)",
-    eveningPlace: "Place",
-    eveningSeats: (u, c) => `${u} of ${c} seats`,
-    eveningTeams: (n) => `${n} teams`,
-    eveningNoTeam: "No team on this evening yet.",
-    move: "Move to evening",
-    moveFull: "That evening is full for that team. Move it anyway?",
-    force: "Move Anyway",
-    attend: "Attendance",
-    attendHere: (n, o) => `${n} of ${o} present`,
-    tick: "Mark Present",
-    ticked: "Present",
-    qrOpen: "Open the QR Screen",
-    qrNote: "The QR is scanned at the door on the evening that team picked.",
-    noEvenings: "No evenings yet. Make them from the Calendar or add one.",
     kumpul: "Submissions",
     parts: "Parts of the submission",
     partsEdit: "Edit Parts",
@@ -901,24 +622,24 @@ const EN: TubesWords = {
     cancel: "Cancel",
     close: "Close",
     done: "Done",
+    lockInfo: 'Before this, CaAs only see "waiting". After, each CaAs sees their group\'s members.',
+    lockedNow: "Groups are final",
+    groupSize: "Members in this group",
+    groupSizeAuto: "Follow the general range",
+    drawGroup: "Group",
+    drawTopicLabel: "Assignment",
   },
 };
 
 const ZH: TubesWords = {
   err: {
     bukan_tahap: "你还没有进入 Tubes 阶段。",
-    terkunci: "小组已锁定。需要修改请联系 Panitia。",
     sudah_punya_tim: "这个人已经有小组了。",
-    belum_punya_tim: "你还没有小组。",
+    belum_punya_tim: "助教还没有确定你的小组。",
     bukan_pemimpin: "只有组长可以这样做。",
     penuh: "已满。",
-    lewat: "已过期限。晚次可在前一天 23:59 之前更改。",
-    belum_buka: "还没开放。第一个工作晚上开始提交。",
+    belum_buka: "尚未开放。提交从开发期第一天开始。",
     tutup: "提交已截止。",
-    nim_tidak_ada: "这个 NIM 不在 Tubes。",
-    sudah_diundang: "已经邀请过，或已在这个小组。",
-    tidak_ada_undangan: "邀请已经不在了。",
-    ukuran_tim: "小组人数还不符合要求。",
     bagian_salah: "没有这个部分。",
     ekstensi: "这个部分不接受这种文件。",
     terlalu_besar: "文件太大。",
@@ -927,7 +648,6 @@ const ZH: TubesWords = {
     berkas_hilang: "文件没有到达服务器，请重新发送。",
     berkas_beda: "到达的文件不一致，请重新发送。",
     belum_diatur: "文件存储尚未设置，请联系 Panitia。",
-    topik_penuh: "题目还不能发布。",
     tidak_ada: "找不到。",
     offline: "没有连接，请重试。",
     lain: "失败，请重试。",
@@ -939,69 +659,19 @@ const ZH: TubesWords = {
   },
   caas: {
     title: "Tubes",
-    lede: "和小组一起完成一个项目，提交后进行答辩。",
-    step: { team: "小组", evening: "工作晚次", topic: "题目", submit: "提交", turn: "答辩" },
-    noTeam: "你还没有小组",
-    noTeamBody: (min, max) =>
-      `Tubes 以 ${min} 到 ${max} 人的小组完成。建立小组并用 NIM 邀请朋友，或接受别人的邀请。`,
-    make: "建立小组",
-    invitesTitle: "给你的邀请",
-    inviteFrom: (l, s, m) => `${l} 邀请了你 · ${s}/${m} 人`,
-    accept: "接受",
-    decline: "拒绝",
-    members: (n, min, max) => `${n} 人 · 至少 ${min}，最多 ${max}`,
-    leader: "组长",
+    lede: "和你的小组一起完成一个项目，五天内提交，然后答辩。",
+    step: { team: "小组", topic: "题目", submit: "提交", turn: "答辩" },
     you: "你",
-    waiting: "等待回复",
-    invite: "邀请朋友",
-    inviteTitle: "邀请朋友加入小组",
-    inviteBody: "填写朋友的 NIM。只有已进入 Tubes 且没有小组的 CaAs 可以被邀请。",
-    nim: "NIM",
-    nimHint: "例如 1301234567",
-    send: "发送邀请",
-    cancelInvite: "取消",
-    kick: "移出",
-    leave: "退出小组",
-    leaveAsk: "退出这个小组？小组未锁定前你还可以被再次邀请。",
-    disband: "解散小组",
-    disbandAsk: "解散小组？所有成员都会变成没有小组。",
-    rename: "改名",
-    renameTitle: "小组名称",
-    teamName: "小组名称",
-    save: "保存",
     cancel: "取消",
     close: "关闭",
-    tooFew: (min) => `人数不足。至少需要 ${min} 人才能选择晚次。`,
-    tooMany: (max) => `小组超过 ${max} 人，Panitia 会处理。`,
-    locked: "小组已锁定",
-    lockedAt: (w) => `自 ${w} 起锁定。需要修改请联系 Panitia。`,
-    lockSoon: (w) => `小组将在 Techmeet（${w}）锁定，请确认人员已齐。`,
-    eveningNone: "还没选晚次",
-    eveningBody: "为小组选一个晚上在 Lab IRIS 做 Tubes。当晚在门口扫 QR 签到。",
-    eveningPick: "选择晚次",
-    eveningChange: "更换晚次",
-    eveningTitle: "选择工作晚次",
-    eveningLede: "整个小组一个晚上。座位按人数计算。",
-    eveningSeats: (l, c) => `剩 ${l} 个座位，共 ${c}`,
-    eveningFull: "对你的小组已满",
-    eveningPast: "已过期限",
-    eveningMine: "你们小组的晚次",
-    eveningMembersWait: "由组长选择晚次，你会在这里看到。",
-    eveningNeedTeam: "先把小组凑齐，再选晚次。",
-    eveningCutoff: "可更改到前一天 23:59。",
-    eveningQr: "当晚在 Lab IRIS 扫 QR 签到。",
-    eveningCame: "你已记录出席。",
-    eveningNotYet: "出席在当晚通过 QR 记录。",
-    confirm: "选这一晚",
-    noEvenings: "Panitia 还没有开放工作晚次。",
-    topicSoon: (w) => `题目将在 Techmeet（${w}）发布。`,
-    topicWait: "你们小组的题目已定但尚未发布，发布后会在这里显示。",
-    topicNone: "你们小组还没有题目。",
+    topicSoon: (w) => `题目将在 Techmeet（${w}）通过轮盘抽取。`,
+    topicWait: "轮盘还没有抽到你的小组。抽到后题目会显示在这里。",
+    topicNone: "你的小组还没有题目。",
     topicBrief: "说明",
     submitTitle: "提交",
     submitBody: "整个小组共用一份提交。小组任何人都可以发送或替换。",
-    submitNotYet: (w) => `提交在第一个工作晚上（${w}）开放。`,
-    closesIn: "答辩开始时截止",
+    submitNotYet: (w) => `提交从开发期第一天（${w}）开放。`,
+    closesIn: "第五天结束时截止",
     closedLate: "提交已截止。逾期文件不接受，除非 Ketua 允许。",
     overridden: (u) => `Ketua 允许这个小组提交${u ? `，直到 ${u}` : ""}。`,
     overrideNote: "Ketua 的备注",
@@ -1034,39 +704,28 @@ const ZH: TubesWords = {
     turnNone: "你们小组的答辩顺序还没有安排，Panitia 会分配。",
     turnBody: (t, a) => `${t}，大约 ${a} 开始`,
     next: {
-      team: "建立或加入一个小组。",
-      evening: "选择小组的工作晚次。",
-      topic: "等待你们小组的题目发布。",
-      submit: "完成项目并在答辩前提交。",
-      turn: "准备好你的答辩。",
-      done: "都准备好了，只剩答辩。",
+      team: "等待助教确定你的小组。",
+      topic: "等待 Techmeet 轮盘抽出你们小组的题目。",
+      submit: "在五天期限内完成并提交。",
+      turn: "准备在 Ruangan P313 答辩。",
+      done: "全部完成，只剩答辩。",
     },
     loading: "加载中",
+    waitTitle: "等待你的小组确定",
+    waitBody: "Tubes 的小组由助教分配，你不需要选择任何东西。小组确定后，成员会显示在这里。",
+    memberCount: (n) => `${n} 人`,
   },
   panel: {
     title: "Tubes",
-    sections: { topik: "题目与说明", tim: "小组与晚次", kumpul: "提交", presentasi: "答辩" },
+    sections: { topik: "题目与说明", tim: "小组", kumpul: "提交", presentasi: "答辩" },
     sub: { order: "顺序", mine: "我的桌", nilai: "成绩", template: "评分标准" },
     locked: "已锁定",
     open: "开放",
-    mode: "题目分配方式",
-    modeSet: "由 Akademik 指定",
-    modeDraw: "Techmeet 当场抽签",
     teamSize: "每组人数",
     teamMin: "至少",
     teamMax: "最多",
-    publishTitle: "在 Techmeet 发布",
-    published: "已发布",
-    draft: "草稿",
-    publishBody: (w) => `${w}。发布后每个小组只看到自己的题目。`,
-    publishDrawn: "小组被抽到后，题目立即显示在该组页面。",
-    publishNow: "立即发布",
-    withdraw: "撤回",
-    publishWait: (u, o) =>
-      `${u > 0 ? `${u} 个小组没有题目。` : ""}${o > 0 ? `${o} 个题目超出名额。` : ""}解决后才能发布。`,
     addTopic: "添加题目",
     editTopic: "修改题目",
-    shareEvenly: "平均分配",
     topicExample: "未替换前，下面的题目只是示例。",
     topicExampleTag: "示例",
     topicTitle: "标题",
@@ -1078,17 +737,18 @@ const ZH: TubesWords = {
     topicWho: "谁得到这个题目",
     topicNone: "没有题目",
     topicSet: "题目",
-    drawScreen: "抽签屏幕",
-    drawTitle: "题目抽签屏幕",
-    drawLede: "在 Techmeet 使用。小组依次抽签，抽到后题目才显示在该组页面。",
+    drawScreen: "轮盘界面",
+    drawTitle: "Tubes 任务轮盘",
+    drawLede:
+      "在 Techmeet 使用。第一个轮盘抽小组，第二个轮盘抽任务。两个轮盘停下后，成员才会看到。",
     drawNext: "下一个",
     drawNow: "正在抽签",
-    drawDone: "所有小组都已抽签",
+    drawDone: "所有小组已抽完",
     spin: "转动",
     spinning: "转动中",
     drawAll: "一次全部抽完",
     drawRestart: "重新抽签",
-    drawn: (n, t) => `已抽 ${n}/${t} 组`,
+    drawn: (n, t) => `已抽 ${n}/${t} 个小组`,
     noTopics: "还没有题目，请先添加。",
     topicsHint: "只有 Akademik 能修改题目，你可以阅读。",
     teams: "小组",
@@ -1096,15 +756,12 @@ const ZH: TubesWords = {
     unteamed: (n) => `${n} 位 CaAs 没有小组`,
     sumIn: "已入组的 CaAs",
     sumFree: "未分组",
-    sumNext: "下一个晚次",
     sumNone: "暂无",
     makeTeams: "自动分组",
     makeTeamsBody: (n, min, max) =>
       `把 ${n} 位没有小组的 CaAs 随机分成 ${min} 到 ${max} 人的小组。`,
-    lockTeams: "立即锁定小组",
-    unlockTeams: "解除锁定",
-    lockAuto: "按时间：Techmeet 时锁定",
-    lockForced: (m) => `Panitia 设定：${m}`,
+    lockTeams: "确定分组",
+    unlockTeams: "重新开放",
     addMember: "添加成员",
     removeMember: "移出",
     makeLeader: "设为组长",
@@ -1116,29 +773,6 @@ const ZH: TubesWords = {
     tooFew: "低于最低人数",
     tooMany: "超过上限",
     noTeamYet: "还没有小组。",
-    evenings: "工作晚次",
-    eveningAdd: "添加晚次",
-    eveningEdit: "修改晚次",
-    eveningSeed: "按日历生成",
-    eveningSeedBody: "为 Pengerjaan 活动的每一天生成一个晚次，设定每晚座位数。",
-    eveningDate: "日期",
-    eveningFrom: "开始",
-    eveningTo: "结束",
-    eveningCap: "座位（人）",
-    eveningPlace: "地点",
-    eveningSeats: (u, c) => `${u}/${c} 个座位`,
-    eveningTeams: (n) => `${n} 组`,
-    eveningNoTeam: "这一晚还没有小组。",
-    move: "移到晚次",
-    moveFull: "那一晚对该小组已满，仍要移动吗？",
-    force: "仍然移动",
-    attend: "出席",
-    attendHere: (n, o) => `${n}/${o} 已到`,
-    tick: "标记出席",
-    ticked: "已到",
-    qrOpen: "打开 QR 屏幕",
-    qrNote: "QR 在小组所选的那个晚上于门口扫描。",
-    noEvenings: "还没有晚次。请按日历生成或添加一个。",
     kumpul: "提交",
     parts: "提交的部分",
     partsEdit: "设置部分",
@@ -1197,6 +831,12 @@ const ZH: TubesWords = {
     cancel: "取消",
     close: "关闭",
     done: "完成",
+    lockInfo: "确定前，CaAs 只会看到“等待中”。确定后，每位 CaAs 都能看到自己小组的成员。",
+    lockedNow: "分组已确定",
+    groupSize: "本组人数",
+    groupSizeAuto: "沿用通用范围",
+    drawGroup: "小组",
+    drawTopicLabel: "任务",
   },
 };
 

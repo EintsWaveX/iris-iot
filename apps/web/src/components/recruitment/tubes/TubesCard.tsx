@@ -1,22 +1,21 @@
 /**
- * Tubes on the CaAs's own page (R5, mockup N7.R5.CaasTubes): the team, the work
- * evening, the topic, the submission and the Presentasi turn, as five cards
- * under one head that says what to do next. The server decides every state
- * (src/lib/recruitment/tubes.ts); this only shows it and sends the answers.
- * Everything refetches live on the `rectubes` topic.
+ * Tubes on the CaAs's own page (R5): the group, the topic, the submission and
+ * the Presentasi turn, as four cards under one head that says what to do next.
+ * A CaAs only waits and reads: Panitia build the groups and the roulette hands
+ * out the topic, so the only thing sent from here is the submission. The server
+ * decides every state (src/lib/recruitment/tubes.ts). Everything refetches live
+ * on the `rectubes` topic, so a roulette result shows the moment its wheels stop.
  */
 import { useRef, useState, type ReactNode } from "react";
 import {
   ArrowSquareOutIcon,
   CheckCircleIcon,
   CircleIcon,
-  ClockCountdownIcon,
-  CrownSimpleIcon,
   FileArchiveIcon,
   FilePdfIcon,
+  FilePptIcon,
   LinkIcon,
   PlayIcon,
-  UserPlusIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react";
 import Dialog from "../../ui/Dialog";
@@ -25,11 +24,7 @@ import type { Lang } from "../../../lib/kelas";
 import { isFail, recPost } from "../../../lib/recruitment/client";
 import { tanggalWib } from "../../../lib/recruitment/gates";
 import { bacaFileTubes, kirimFileTubes, useTubes } from "../../../lib/recruitment/tubes-client";
-import type {
-  TubesFileView,
-  TubesMine,
-  TubesSessionView,
-} from "../../../lib/recruitment/tubes-api";
+import type { TubesFileView, TubesMine } from "../../../lib/recruitment/tubes-api";
 import type { TubesPart } from "../../../lib/recruitment/tubes";
 import { Countdown, tgl } from "../shared";
 import { TUBES } from "./tubesStrings";
@@ -85,615 +80,44 @@ function Section({
   );
 }
 
-/* ------------------------------------------------------------ team */
+/* ------------------------------------------------------------ the group */
 
-function InviteDialog({
-  lang,
-  say,
-  onClose,
-  onDone,
-}: {
-  lang: Lang;
-  say: Say;
-  onClose: () => void;
-  onDone: () => void;
-}) {
+function TeamCard({ lang, d }: { lang: Lang; d: TubesMine }) {
   const t = TUBES[lang].caas;
-  const [nim, setNim] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const go = async () => {
-    if (!nim.trim()) return setErr(t.nimHint);
-    setBusy(true);
-    const r = await recPost<{ ok: true }>("tubes-invite", { nim });
-    setBusy(false);
-    if (isFail(r)) return setErr(say(r.kode));
-    toast(t.send);
-    onDone();
-    onClose();
-  };
-  return (
-    <Dialog
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title={t.inviteTitle}
-      description={t.inviteBody}
-      lang={lang}
-      size="sm"
-      actions={
-        <>
-          <button type="button" className="btn btn--ghost" onClick={onClose}>
-            <span className="btn__label">{t.cancel}</span>
-          </button>
-          <button
-            type="button"
-            className="btn btn--primary"
-            disabled={busy}
-            onClick={() => void go()}
-          >
-            <span className="btn__label">{t.send}</span>
-          </button>
-        </>
-      }
-    >
-      <label className="field">
-        <span className="field__label">{t.nim}</span>
-        <input
-          className="field__input"
-          value={nim}
-          inputMode="text"
-          autoComplete="off"
-          autoCapitalize="characters"
-          placeholder={t.nimHint}
-          maxLength={20}
-          onChange={(e) => {
-            setNim(e.target.value);
-            setErr(null);
-          }}
-          onKeyDown={(e) => e.key === "Enter" && void go()}
-          aria-invalid={err ? true : undefined}
-        />
-        {err && (
-          <span className="field__error" role="alert">
-            {err}
-          </span>
-        )}
-      </label>
-    </Dialog>
-  );
-}
-
-function RenameDialog({
-  lang,
-  say,
-  name,
-  onClose,
-  onDone,
-}: {
-  lang: Lang;
-  say: Say;
-  name: string;
-  onClose: () => void;
-  onDone: () => void;
-}) {
-  const t = TUBES[lang].caas;
-  const [v, setV] = useState(name);
-  const [err, setErr] = useState<string | null>(null);
-  const go = async () => {
-    const r = await recPost<{ ok: true }>("tubes-team-name", { name: v });
-    if (isFail(r)) return setErr(say(r.kode));
-    onDone();
-    onClose();
-  };
-  return (
-    <Dialog
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title={t.renameTitle}
-      lang={lang}
-      size="sm"
-      actions={
-        <>
-          <button type="button" className="btn btn--ghost" onClick={onClose}>
-            <span className="btn__label">{t.cancel}</span>
-          </button>
-          <button type="button" className="btn btn--primary" onClick={() => void go()}>
-            <span className="btn__label">{t.save}</span>
-          </button>
-        </>
-      }
-    >
-      <label className="field">
-        <span className="field__label">{t.teamName}</span>
-        <input
-          className="field__input"
-          value={v}
-          maxLength={40}
-          onChange={(e) => setV(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && void go()}
-        />
-        {err && (
-          <span className="field__error" role="alert">
-            {err}
-          </span>
-        )}
-      </label>
-    </Dialog>
-  );
-}
-
-function TeamCard({
-  lang,
-  d,
-  say,
-  refresh,
-}: {
-  lang: Lang;
-  d: TubesMine;
-  say: Say;
-  refresh: () => void;
-}) {
-  const t = TUBES[lang].caas;
-  const [dlg, setDlg] = useState<null | "invite" | "rename" | "leave" | "disband">(null);
-  const [busy, setBusy] = useState(false);
   const team = d.team;
-  const min = d.setting.teamMin;
-  const max = d.setting.teamMax;
-
-  const post = async (aksi: string, body: unknown = {}, ok?: string) => {
-    setBusy(true);
-    const r = await recPost<{ ok: true }>(aksi, body);
-    setBusy(false);
-    if (isFail(r)) toast(say(r.kode), "danger");
-    else if (ok) toast(ok);
-    refresh();
-    return !isFail(r);
-  };
-
-  const lockNote = d.times.locked ? (
-    <p className="rec-note" data-t="warn">
-      <b>{t.locked}</b>
-      <span>{d.times.lockAt ? t.lockedAt(kapan(d.times.lockAt, lang)) : ""}</span>
-    </p>
-  ) : d.times.lockAt ? (
-    <p className="hint">{t.lockSoon(kapan(d.times.lockAt, lang))}</p>
-  ) : null;
-
   if (!team)
     return (
       <Section icon={<UsersThreeIcon size={22} />} title={t.step.team}>
-        <div className="stack">
-          <div className="stack stack--sm">
-            <b>{t.noTeam}</b>
-            <span className="hint">{t.noTeamBody(min, max)}</span>
-          </div>
-          {d.invites.length > 0 && (
-            <div className="stack stack--sm">
-              <span className="eyebrow">{t.invitesTitle}</span>
-              {d.invites.map((v) => (
-                <div className="tb-row" key={v.teamId}>
-                  <span className="stack" style={{ gap: 0, minWidth: 0 }}>
-                    <b>{v.teamName}</b>
-                    <span className="hint">{t.inviteFrom(v.leaderNama, v.size, v.max)}</span>
-                  </span>
-                  <span className="row" style={{ gap: 8 }}>
-                    <button
-                      type="button"
-                      className="btn btn--ghost btn--sm"
-                      disabled={busy}
-                      onClick={() => void post("tubes-answer", { teamId: v.teamId, accept: false })}
-                    >
-                      <span className="btn__label">{t.decline}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn--primary btn--sm"
-                      disabled={busy || d.times.locked}
-                      onClick={() => void post("tubes-answer", { teamId: v.teamId, accept: true })}
-                    >
-                      <span className="btn__label">{t.accept}</span>
-                    </button>
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-          {lockNote}
-          <div>
-            <button
-              type="button"
-              className="btn btn--primary"
-              disabled={busy || d.times.locked}
-              onClick={() => void post("tubes-team-make")}
-            >
-              <span className="btn__label">{t.make}</span>
-            </button>
-          </div>
+        <div className="stack stack--sm">
+          <b>{t.waitTitle}</b>
+          <span className="hint">{t.waitBody}</span>
         </div>
       </Section>
     );
-
   return (
     <Section
       icon={<UsersThreeIcon size={22} />}
       title={team.name}
-      aside={<Pill tone={team.problem ? "warn" : "ok"}>{t.members(team.size, min, max)}</Pill>}
+      aside={<Pill tone="ok">{t.memberCount(team.size)}</Pill>}
     >
-      <div className="stack">
-        <ul className="tb-members">
-          {team.members.map((m) => (
-            <li
-              className="tb-member"
-              key={m.candidateId}
-              data-wait={m.status === "invited" ? "yes" : undefined}
-            >
-              <span className="tb-member__av" aria-hidden="true">
-                {m.leader ? <CrownSimpleIcon size={16} weight="fill" /> : m.nama.slice(0, 1)}
-              </span>
-              <span className="stack" style={{ gap: 0, minWidth: 0 }}>
-                <b>
-                  {m.nama}
-                  {m.me ? ` (${t.you})` : ""}
-                </b>
-                <span className="hint num">
-                  {m.nim} · {m.kelas}
-                </span>
-              </span>
-              <span className="tb-member__s">
-                {m.leader ? (
-                  <Pill>{t.leader}</Pill>
-                ) : m.status === "invited" ? (
-                  <Pill tone="warn">{t.waiting}</Pill>
-                ) : null}
-                {team.leader && !m.me && !d.times.locked && (
-                  <button
-                    type="button"
-                    className="btn btn--ghost btn--sm"
-                    disabled={busy}
-                    onClick={() =>
-                      void post(m.status === "invited" ? "tubes-invite-cancel" : "tubes-kick", {
-                        candidateId: m.candidateId,
-                      })
-                    }
-                  >
-                    <span className="btn__label">
-                      {m.status === "invited" ? t.cancelInvite : t.kick}
-                    </span>
-                  </button>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-        {team.problem === "kurang" && <p className="hint tb-warn">{t.tooFew(min)}</p>}
-        {team.problem === "lebih" && <p className="hint tb-warn">{t.tooMany(max)}</p>}
-        {lockNote}
-        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-          {team.leader && !d.times.locked && team.members.length < max && (
-            <button
-              type="button"
-              className="btn btn--primary btn--sm"
-              onClick={() => setDlg("invite")}
-            >
-              <UserPlusIcon size={16} aria-hidden="true" />
-              <span className="btn__label">{t.invite}</span>
-            </button>
-          )}
-          {team.leader && (
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              onClick={() => setDlg("rename")}
-            >
-              <span className="btn__label">{t.rename}</span>
-            </button>
-          )}
-          {!team.leader && !d.times.locked && (
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              onClick={() => setDlg("leave")}
-            >
-              <span className="btn__label">{t.leave}</span>
-            </button>
-          )}
-          {team.leader && !d.times.locked && (
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              onClick={() => setDlg("disband")}
-            >
-              <span className="btn__label">{t.disband}</span>
-            </button>
-          )}
-        </div>
-      </div>
-      {dlg === "invite" && (
-        <InviteDialog lang={lang} say={say} onClose={() => setDlg(null)} onDone={refresh} />
-      )}
-      {dlg === "rename" && (
-        <RenameDialog
-          lang={lang}
-          say={say}
-          name={team.name}
-          onClose={() => setDlg(null)}
-          onDone={refresh}
-        />
-      )}
-      {dlg === "leave" && (
-        <ConfirmAsk
-          lang={lang}
-          title={t.leave}
-          body={t.leaveAsk}
-          go={t.leave}
-          onClose={() => setDlg(null)}
-          run={() => post("tubes-leave")}
-        />
-      )}
-      {dlg === "disband" && (
-        <ConfirmAsk
-          lang={lang}
-          title={t.disband}
-          body={t.disbandAsk}
-          go={t.disband}
-          danger
-          onClose={() => setDlg(null)}
-          run={() => post("tubes-disband")}
-        />
-      )}
-    </Section>
-  );
-}
-
-/** A small confirm with its own run, so the dialog closes after the answer. */
-function ConfirmAsk({
-  lang,
-  title,
-  body,
-  go,
-  danger,
-  run,
-  onClose,
-}: {
-  lang: Lang;
-  title: string;
-  body: string;
-  go: string;
-  danger?: boolean;
-  run: () => Promise<unknown>;
-  onClose: () => void;
-}) {
-  const t = TUBES[lang].caas;
-  const [busy, setBusy] = useState(false);
-  return (
-    <Dialog
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title={title}
-      description={body}
-      lang={lang}
-      size="sm"
-      blocking
-      actions={
-        <>
-          <button type="button" className="btn btn--ghost" onClick={onClose}>
-            <span className="btn__label">{t.cancel}</span>
-          </button>
-          <button
-            type="button"
-            className={`btn btn--${danger ? "danger" : "primary"}`}
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              await run();
-              setBusy(false);
-              onClose();
-            }}
-          >
-            <span className="btn__label">{go}</span>
-          </button>
-        </>
-      }
-    />
-  );
-}
-
-/* ------------------------------------------------------------ the work evening */
-
-function EveningRow({
-  lang,
-  s,
-  picked,
-  onPick,
-}: {
-  lang: Lang;
-  s: TubesSessionView;
-  picked: boolean;
-  onPick: () => void;
-}) {
-  const t = TUBES[lang].caas;
-  const a = wib(s.startsAt);
-  const b = wib(s.endsAt);
-  const blocked = s.problem !== null && !s.mine;
-  return (
-    <button
-      type="button"
-      className="tb-eve"
-      role="radio"
-      aria-checked={picked}
-      data-mine={s.mine ? "yes" : undefined}
-      disabled={blocked}
-      onClick={onPick}
-    >
-      <span className="stack" style={{ gap: 2, textAlign: "left" }}>
-        <b>{tgl(a.tanggal, lang)}</b>
-        <span className="hint num">
-          {a.jam} - {b.jam} · {s.place}
-        </span>
-      </span>
-      <span className="stack" style={{ gap: 4, alignItems: "flex-end" }}>
-        <span className="tb-pips" aria-hidden="true">
-          {Array.from({ length: Math.min(s.capacity, 40) }, (_, i) => (
-            <i key={i} data-on={i < s.used ? "yes" : undefined} />
-          ))}
-        </span>
-        <span className="hint">
-          {s.mine
-            ? t.eveningMine
-            : s.problem === "penuh"
-              ? t.eveningFull
-              : s.problem === "lewat"
-                ? t.eveningPast
-                : t.eveningSeats(s.left, s.capacity)}
-        </span>
-      </span>
-    </button>
-  );
-}
-
-function EveningDialog({
-  lang,
-  d,
-  say,
-  onClose,
-  onDone,
-}: {
-  lang: Lang;
-  d: TubesMine;
-  say: Say;
-  onClose: () => void;
-  onDone: () => void;
-}) {
-  const t = TUBES[lang].caas;
-  const [pick, setPick] = useState<number | null>(d.sessions.find((x) => x.mine)?.id ?? null);
-  const [busy, setBusy] = useState(false);
-  const go = async () => {
-    if (pick === null) return;
-    setBusy(true);
-    const r = await recPost<{ ok: true }>("tubes-session-pick", { sessionId: pick });
-    setBusy(false);
-    if (isFail(r)) toast(say(r.kode), "danger");
-    else toast(t.confirm);
-    onDone();
-    if (!isFail(r)) onClose();
-  };
-  return (
-    <Dialog
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title={t.eveningTitle}
-      description={`${t.eveningLede} ${t.eveningCutoff}`}
-      lang={lang}
-      actions={
-        <>
-          <button type="button" className="btn btn--ghost" onClick={onClose}>
-            <span className="btn__label">{t.cancel}</span>
-          </button>
-          <button
-            type="button"
-            className="btn btn--primary"
-            disabled={busy || pick === null || pick === d.sessions.find((x) => x.mine)?.id}
-            onClick={() => void go()}
-          >
-            <span className="btn__label">{t.confirm}</span>
-          </button>
-        </>
-      }
-    >
-      {d.sessions.length === 0 ? (
-        <p className="empty-note">{t.noEvenings}</p>
-      ) : (
-        <div className="tb-eves" role="radiogroup" aria-label={t.eveningTitle}>
-          {d.sessions.map((s) => (
-            <EveningRow
-              key={s.id}
-              lang={lang}
-              s={s}
-              picked={pick === s.id}
-              onPick={() => setPick(s.id)}
-            />
-          ))}
-        </div>
-      )}
-    </Dialog>
-  );
-}
-
-function EveningCard({
-  lang,
-  d,
-  say,
-  refresh,
-}: {
-  lang: Lang;
-  d: TubesMine;
-  say: Say;
-  refresh: () => void;
-}) {
-  const t = TUBES[lang].caas;
-  const [open, setOpen] = useState(false);
-  const team = d.team;
-  const mine = d.sessions.find((x) => x.mine) ?? null;
-  const canPick = !!team?.leader && team.problem === null;
-  return (
-    <Section
-      icon={<ClockCountdownIcon size={22} />}
-      title={t.step.evening}
-      tone={mine ? "ok" : undefined}
-      aside={mine && d.attended ? <Pill tone="ok">{t.eveningCame}</Pill> : undefined}
-    >
-      {!team ? (
-        <p className="hint">{t.eveningNeedTeam}</p>
-      ) : mine ? (
-        <div className="stack">
-          <div className="tb-big">
-            <b>{tgl(wib(mine.startsAt).tanggal, lang)}</b>
-            <span className="num">
-              {wib(mine.startsAt).jam} - {wib(mine.endsAt).jam} · {mine.place}
+      <ul className="tb-members">
+        {team.members.map((m) => (
+          <li className="tb-member" key={m.candidateId}>
+            <span className="tb-member__av" aria-hidden="true">
+              {m.nama.slice(0, 1)}
             </span>
-          </div>
-          <span className="hint">{d.attended ? t.eveningCame : t.eveningQr}</span>
-          {team.leader ? (
-            <div>
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm"
-                onClick={() => setOpen(true)}
-              >
-                <span className="btn__label">{t.eveningChange}</span>
-              </button>
-              <span className="hint" style={{ marginLeft: 10 }}>
-                {t.eveningCutoff}
+            <span className="stack" style={{ gap: 0, minWidth: 0 }}>
+              <b>
+                {m.nama}
+                {m.me ? ` (${t.you})` : ""}
+              </b>
+              <span className="hint num">
+                {m.nim} · {m.kelas}
               </span>
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <div className="stack">
-          <b>{t.eveningNone}</b>
-          <span className="hint">{t.eveningBody}</span>
-          {team.problem === "kurang" ? (
-            <span className="hint tb-warn">{t.tooFew(d.setting.teamMin)}</span>
-          ) : team.leader ? (
-            <div>
-              <button type="button" className="btn btn--primary" onClick={() => setOpen(true)}>
-                <span className="btn__label">{t.eveningPick}</span>
-              </button>
-            </div>
-          ) : (
-            <span className="hint">{t.eveningMembersWait}</span>
-          )}
-        </div>
-      )}
-      {open && canPick && (
-        <EveningDialog
-          lang={lang}
-          d={d}
-          say={say}
-          onClose={() => setOpen(false)}
-          onDone={refresh}
-        />
-      )}
+            </span>
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }
@@ -713,19 +137,11 @@ function TopicCard({ lang, d }: { lang: Lang; d: TubesMine }) {
           <p className="tb-brief">{tt.brief}</p>
         </div>
       ) : !team ? (
-        <p className="hint">{t.eveningNeedTeam}</p>
-      ) : team.topicPending ? (
-        <p className="hint">{t.topicWait}</p>
+        <p className="hint">
+          {d.times.techmeetAt ? t.topicSoon(kapan(d.times.techmeetAt, lang)) : t.topicNone}
+        </p>
       ) : (
-        <div className="stack stack--sm">
-          <p className="hint">
-            {d.times.published
-              ? t.topicNone
-              : d.times.techmeetAt
-                ? t.topicSoon(kapan(d.times.techmeetAt, lang))
-                : t.topicNone}
-          </p>
-        </div>
+        <p className="hint">{t.topicWait}</p>
       )}
     </Section>
   );
@@ -735,7 +151,7 @@ function TopicCard({ lang, d }: { lang: Lang; d: TubesMine }) {
 
 const PART_ICON: Record<string, ReactNode> = {
   code: <FileArchiveIcon size={20} />,
-  report: <FilePdfIcon size={20} />,
+  ppt: <FilePptIcon size={20} />,
   demo: <PlayIcon size={20} />,
 };
 
@@ -931,12 +347,12 @@ function SubmitCard({
       }
     >
       {!team ? (
-        <p className="hint">{t.eveningNeedTeam}</p>
+        <p className="hint">{t.waitTitle}</p>
       ) : (
         <div className="stack">
           <span className="hint">{t.submitBody}</span>
-          {state === "belum" && d.times.workStart && (
-            <p className="hint">{t.submitNotYet(kapan(d.times.workStart, lang))}</p>
+          {state === "belum" && d.times.openAt && (
+            <p className="hint">{t.submitNotYet(kapan(d.times.openAt, lang))}</p>
           )}
           {d.times.closeAt && state !== "belum" && state !== "tutup" && (
             <div className="row tb-close" style={{ gap: 10, flexWrap: "wrap" }}>
@@ -1065,23 +481,20 @@ export default function TubesCard({ lang, enabled }: { lang: Lang; enabled: bool
 
   const team = d.team;
   const done = {
-    team: !!team && team.problem === null,
-    evening: !!team?.sessionId,
+    team: !!team,
     topic: !!team?.topic,
     submit: team?.status === "complete" || team?.status === "over",
     turn: !!team?.turn,
   };
   const next = !done.team
     ? t.next.team
-    : !done.evening
-      ? t.next.evening
-      : !done.topic
-        ? t.next.topic
-        : !done.submit
-          ? t.next.submit
-          : !done.turn
-            ? t.next.turn
-            : t.next.done;
+    : !done.topic
+      ? t.next.topic
+      : !done.submit
+        ? t.next.submit
+        : !done.turn
+          ? t.next.turn
+          : t.next.done;
 
   return (
     <div className="tb" aria-label={t.title}>
@@ -1095,20 +508,18 @@ export default function TubesCard({ lang, enabled }: { lang: Lang; enabled: bool
         </div>
         <ol className="tb-steps">
           <Step n={1} label={t.step.team} done={done.team} />
-          <Step n={2} label={t.step.evening} done={done.evening} />
-          <Step n={3} label={t.step.topic} done={done.topic} />
-          <Step n={4} label={t.step.submit} done={done.submit} />
-          <Step n={5} label={t.step.turn} done={done.turn} />
+          <Step n={2} label={t.step.topic} done={done.topic} />
+          <Step n={3} label={t.step.submit} done={done.submit} />
+          <Step n={4} label={t.step.turn} done={done.turn} />
         </ol>
       </section>
-      {/* Two columns of stacked cards, so a tall card never leaves a hole beside it. On a phone they read Tim, Malam, Topik, Presentasi. */}
+      {/* Two columns of stacked cards, so a tall card never leaves a hole beside it. On a phone they read Grup, Topik, Presentasi. */}
       <div className="tb-grid">
         <div className="tb-col" data-col="a">
-          <TeamCard lang={lang} d={d} say={say} refresh={q.refresh} />
+          <TeamCard lang={lang} d={d} />
           <TopicCard lang={lang} d={d} />
         </div>
         <div className="tb-col" data-col="b">
-          <EveningCard lang={lang} d={d} say={say} refresh={q.refresh} />
           <TurnCard lang={lang} d={d} />
         </div>
         <div className="tb-wide">

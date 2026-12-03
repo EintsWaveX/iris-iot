@@ -68,4 +68,11 @@ export function StatusPill({ s, w }: { s: SubmissionStatus; w: TubesWords["panel
   );
 }
 
+/** The Less / More labels of a Stepper, per language. */
+export const STEP: Record<Lang, { less: string; more: string }> = {
+  id: { less: "Kurangi", more: "Tambah" },
+  en: { less: "Less", more: "More" },
+  zh: { less: "减少", more: "增加" },
+};
+
 export const depan = (nama: string) => nama.trim().split(/\s+/)[0] ?? nama;
