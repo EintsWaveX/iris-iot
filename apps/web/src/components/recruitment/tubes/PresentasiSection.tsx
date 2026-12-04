@@ -117,8 +117,6 @@ function PlaceDialog({
   );
 }
 
-const TURN_MIN = 12;
-
 const PX: Record<
   Lang,
   {
@@ -243,7 +241,7 @@ function TableCard({
     void c.post("tubes-order-set", { slotId: t.slotId, teamIds: ids });
   };
   const start = new Date(t.startsAt).getTime();
-  const end = new Date(start + t.teamIds.length * TURN_MIN * 60_000).toISOString();
+  const end = new Date(start + t.teamIds.length * b.turnMinutes * 60_000).toISOString();
   return (
     <section className="panel tp-tbl">
       <div className="stack" style={{ gap: 2 }}>
@@ -261,7 +259,7 @@ function TableCard({
           {t.teamIds.map((id, i) => {
             const y = team(id);
             if (!y) return null;
-            const at = new Date(start + i * TURN_MIN * 60_000).toISOString();
+            const at = new Date(start + i * b.turnMinutes * 60_000).toISOString();
             return (
               <li className="tp-turn" key={id}>
                 <span className="tp-turn__n num">{i + 1}</span>
@@ -377,7 +375,7 @@ function Urutan({ c, rights }: { c: PanelCtx; rights: RecRights | null }) {
           </div>
           <div className="tp-fmt__p">
             <span className="hint num">
-              {x.placedOf(teamsIn - free.length, teamsIn)} · {x.perTurn(TURN_MIN)}
+              {x.placedOf(teamsIn - free.length, teamsIn)} · {x.perTurn(b.turnMinutes)}
             </span>
             <button
               type="button"

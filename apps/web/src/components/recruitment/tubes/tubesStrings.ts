@@ -22,6 +22,8 @@ type Err = Partial<
 
 export interface TubesWords {
   err: Err;
+  /** The Techmeet rundown, shown to the CaAs and to Panitia (the step lengths are in tubes.ts) */
+  run: { title: string; overtime: string; steps: { t: string; n: string }[] };
   caas: {
     title: string;
     lede: string;
@@ -76,6 +78,15 @@ export interface TubesWords {
     waitTitle: string;
     waitBody: string;
     memberCount: (n: number) => string;
+    mentor: (m: string) => string;
+    rules: {
+      title: string;
+      iotTitle: string;
+      iot: string[];
+      slidesTitle: string;
+      slides: string[];
+      format: string;
+    };
   };
   panel: {
     title: string;
@@ -130,6 +141,8 @@ export interface TubesWords {
     disbandAsk: string;
     newTeam: string;
     renameTeam: string;
+    mentorSet: string;
+    mentorNone: string;
     size: (n: number) => string;
     tooFew: string;
     tooMany: string;
@@ -198,6 +211,31 @@ export interface TubesWords {
 }
 
 const ID: TubesWords = {
+  run: {
+    title: "Susunan Techmeet",
+    overtime: "Jika molor",
+    steps: [
+      { t: "Open Gate", n: "Peserta dan asisten masuk ruangan dan registrasi kehadiran." },
+      { t: "Pembukaan", n: "Sambutan MC dan pengenalan singkat agenda Techmeet Tubes." },
+      {
+        t: "Penjelasan Aturan dan Pengerjaan Tubes",
+        n: "Tata tertib, etika, mekanisme Techmeet, ketentuan Tubes, alur pengerjaan, milestone, kriteria penilaian, dan tanya jawab.",
+      },
+      {
+        t: "Pembagian Kelompok, Mentor, dan Judul",
+        n: "Pengumuman kelompok dan mentor, penentuan ketua, pemilihan judul atau topik.",
+      },
+      {
+        t: "Diskusi Pengerjaan Tubes",
+        n: "Diskusi kelompok bersama mentor: konsep dan pembagian tugas awal.",
+      },
+      {
+        t: "Presentasi Hasil Diskusi",
+        n: "Pemaparan singkat hasil diskusi tentang topik atau judul, dengan umpan balik mentor.",
+      },
+      { t: "Penutup", n: "Kesimpulan, pengingat jadwal berikutnya, doa, dan foto bersama." },
+    ],
+  },
   err: {
     bukan_tahap: "Kamu belum sampai tahap Tubes.",
     sudah_punya_tim: "Orang ini sudah punya tim.",
@@ -282,6 +320,28 @@ const ID: TubesWords = {
     waitBody:
       "Asisten yang membagi grup Tubes, kamu tidak perlu memilih apa pun. Begitu grup ditetapkan, anggotanya muncul di sini.",
     memberCount: (n) => `${n} anggota`,
+    mentor: (m) => `Mentor: ${m}`,
+    rules: {
+      title: "Ketentuan",
+      iotTitle: "Internet of Things",
+      iot: [
+        "Membuat prototype berdasarkan solusi yang telah dirancang.",
+        "Platform IoT lain tidak dibatasi, misalnya Firebase atau Antares.",
+        "Protokol komunikasi lain tidak dibatasi, misalnya HTTP, MQTT, atau WiFi.",
+        "Interface boleh berupa aplikasi mobile (Kodular, MIT App Inventor, Flutter, Kotlin, dan sebagainya) atau website.",
+        "Dilarang memakai Blynk dan Thingsboard sebagai interface.",
+        "Penggunaan AI boleh untuk membantu pekerjaan, tetapi CaAs harus bisa mempertanggungjawabkan hasilnya.",
+      ],
+      slidesTitle: "Isi Slide PPT",
+      slides: [
+        "Penjelasan sistem IoT dan SOI yang telah dibuat",
+        "Penjelasan komponen yang digunakan untuk setiap sistem",
+        "Blok diagram IoT",
+        "Flowchart IoT",
+        "Wiring komponen IoT",
+      ],
+      format: "Presentasi 5 menit, lalu demo alat dan tanya jawab 15 menit.",
+    },
   },
   panel: {
     title: "Tubes",
@@ -342,6 +402,8 @@ const ID: TubesWords = {
     disbandAsk: "Bubarkan tim ini? Anggotanya jadi tanpa tim.",
     newTeam: "Tim Baru",
     renameTeam: "Ganti Nama",
+    mentorSet: "Atur Mentor",
+    mentorNone: "Belum ada mentor",
     size: (n) => `${n} orang`,
     tooFew: "Kurang dari minimal",
     tooMany: "Melebihi batas",
@@ -416,6 +478,31 @@ const ID: TubesWords = {
 };
 
 const EN: TubesWords = {
+  run: {
+    title: "Techmeet Rundown",
+    overtime: "If it runs over",
+    steps: [
+      { t: "Open Gate", n: "Participants and assistants enter and register their attendance." },
+      { t: "Opening", n: "The MC's welcome and a short intro to the Techmeet agenda." },
+      {
+        t: "Tubes Rules and How to Work on It",
+        n: "House rules, etiquette, how the Techmeet runs, the Tubes rules, workflow, milestones, grading criteria and Q&A.",
+      },
+      {
+        t: "Groups, Mentors and Titles",
+        n: "Groups and mentors announced, group leaders chosen, titles or topics picked.",
+      },
+      {
+        t: "Tubes Discussion",
+        n: "Each group talks with its mentor: the concept and the first split of tasks.",
+      },
+      {
+        t: "Presenting the Discussion",
+        n: "A short talk on the chosen topic or title, with feedback from the mentor.",
+      },
+      { t: "Closing", n: "Summary, reminder of the next dates, prayer and a group photo." },
+    ],
+  },
   err: {
     bukan_tahap: "You have not reached the Tubes stage.",
     sudah_punya_tim: "That person already has a team.",
@@ -499,6 +586,28 @@ const EN: TubesWords = {
     waitBody:
       "The assistants form the Tubes groups, so you pick nothing. Once the groups are final, your members show up here.",
     memberCount: (n) => `${n} ${n === 1 ? "member" : "members"}`,
+    mentor: (m) => `Mentor: ${m}`,
+    rules: {
+      title: "Rules",
+      iotTitle: "Internet of Things",
+      iot: [
+        "Build a prototype based on the solution you designed.",
+        "Other IoT platforms are allowed, such as Firebase or Antares.",
+        "Other communication protocols are allowed, such as HTTP, MQTT or WiFi.",
+        "The interface can be a mobile app (Kodular, MIT App Inventor, Flutter, Kotlin and so on) or a website.",
+        "Blynk and Thingsboard are not allowed as the interface.",
+        "You may use AI to help, but you must be able to answer for the result.",
+      ],
+      slidesTitle: "What the slides cover",
+      slides: [
+        "The IoT system you built and its SOI",
+        "The components used in each system",
+        "The IoT block diagram",
+        "The IoT flowchart",
+        "The IoT component wiring",
+      ],
+      format: "5 minutes of presentation, then 15 minutes of device demo and Q&A.",
+    },
   },
   panel: {
     title: "Tubes",
@@ -559,6 +668,8 @@ const EN: TubesWords = {
     disbandAsk: "Disband this team? Its members end up without a team.",
     newTeam: "New Team",
     renameTeam: "Rename",
+    mentorSet: "Set Mentor",
+    mentorNone: "No mentor yet",
     size: (n) => `${n} people`,
     tooFew: "Below the minimum",
     tooMany: "Over the limit",
@@ -632,6 +743,22 @@ const EN: TubesWords = {
 };
 
 const ZH: TubesWords = {
+  run: {
+    title: "Techmeet 流程",
+    overtime: "若超时",
+    steps: [
+      { t: "入场", n: "参与者和助理入场并登记出席。" },
+      { t: "开场", n: "主持人致辞并简要介绍 Techmeet Tubes 的议程。" },
+      {
+        t: "Tubes 规则与做法说明",
+        n: "总体纪律、礼仪、Techmeet 进行方式、Tubes 要求、工作流程、里程碑、评分标准与问答。",
+      },
+      { t: "分组、导师与题目", n: "公布分组与导师，确定组长，选定题目或主题。" },
+      { t: "Tubes 讨论", n: "各组与导师讨论：构思与最初的任务分工。" },
+      { t: "讨论成果展示", n: "简要展示所选主题或题目的讨论成果，并听取导师反馈。" },
+      { t: "闭幕", n: "总结、提醒后续日程、祈祷与合影。" },
+    ],
+  },
   err: {
     bukan_tahap: "你还没有进入 Tubes 阶段。",
     sudah_punya_tim: "这个人已经有小组了。",
@@ -714,6 +841,28 @@ const ZH: TubesWords = {
     waitTitle: "等待你的小组确定",
     waitBody: "Tubes 的小组由助教分配，你不需要选择任何东西。小组确定后，成员会显示在这里。",
     memberCount: (n) => `${n} 人`,
+    mentor: (m) => `导师：${m}`,
+    rules: {
+      title: "规则",
+      iotTitle: "物联网 (IoT)",
+      iot: [
+        "根据已设计的方案制作原型。",
+        "不限制使用其他 IoT 平台，例如 Firebase 或 Antares。",
+        "不限制使用其他通信协议，例如 HTTP、MQTT 或 WiFi。",
+        "界面可以是手机应用（Kodular、MIT App Inventor、Flutter、Kotlin 等）或网站。",
+        "禁止使用 Blynk 和 Thingsboard 作为界面。",
+        "可以使用 AI 辅助，但 CaAs 必须能为成果负责。",
+      ],
+      slidesTitle: "幻灯片内容",
+      slides: [
+        "所做 IoT 系统及 SOI 的说明",
+        "每个系统所用组件的说明",
+        "IoT 框图",
+        "IoT 流程图",
+        "IoT 组件接线",
+      ],
+      format: "演示 5 分钟，之后 15 分钟设备演示与问答。",
+    },
   },
   panel: {
     title: "Tubes",
@@ -769,6 +918,8 @@ const ZH: TubesWords = {
     disbandAsk: "解散这个小组？成员会变成没有小组。",
     newTeam: "新小组",
     renameTeam: "改名",
+    mentorSet: "设置导师",
+    mentorNone: "尚无导师",
     size: (n) => `${n} 人`,
     tooFew: "低于最低人数",
     tooMany: "超过上限",

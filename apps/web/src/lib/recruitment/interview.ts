@@ -776,7 +776,7 @@ export const IV_DEFAULT: Record<IvStage, IvTemplate> = {
     tags: null,
     rev: 0,
   },
-  // Presentasi: a table of two examiners sits every turn of its team (12 minutes); no Susulan, the Ketua decides in the Cutting.
+  // Presentasi: a table of two examiners sits every turn of its team (20 minutes: 5 present, 15 demo and Q&A; 22 with overtime); no Susulan, the Ketua decides in the Cutting.
   tubes: {
     mode: "panel",
     params: TUBES_PARAMS,
@@ -788,8 +788,8 @@ export const IV_DEFAULT: Record<IvStage, IvTemplate> = {
     per: 2,
     pjOut: 0,
     pjIn: 1,
-    minutes: 12,
-    maxMinutes: 15,
+    minutes: 20,
+    maxMinutes: 22,
     gap: 0,
     late: 10,
     excuse: 30,
@@ -799,7 +799,7 @@ export const IV_DEFAULT: Record<IvStage, IvTemplate> = {
     floor: "min",
     flag: null,
     tags: null,
-    rev: 0,
+    rev: 1,
   },
 };
 

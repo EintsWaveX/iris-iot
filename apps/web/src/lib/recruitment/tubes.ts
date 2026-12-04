@@ -81,6 +81,37 @@ export function submissionCloseAt(events: readonly RecEvent[]): Date | null {
 export const tanggalDari = (d: Date): string =>
   new Date(d.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
 
+/**
+ * The Techmeet's seven steps as the committee's rundown has them (4 Dec 2026): minutes of the normal run and of the
+ * overtime run. Only the lengths live here; the clock follows the calendar's Techmeet start.
+ */
+const TECHMEET_STEPS = [
+  [10, 15],
+  [10, 15],
+  [40, 45],
+  [20, 25],
+  [20, 30],
+  [80, 80],
+  [10, 10],
+] as const;
+
+/** Each Techmeet step's start and end, for the normal run and the overtime run, from the Techmeet start. */
+export function techmeetRundown(start: Date) {
+  let n = start.getTime();
+  let o = n;
+  return TECHMEET_STEPS.map(([a, b]) => {
+    const row = {
+      from: new Date(n),
+      to: new Date(n + a * 60_000),
+      otFrom: new Date(o),
+      otTo: new Date(o + b * 60_000),
+    };
+    n += a * 60_000;
+    o += b * 60_000;
+    return row;
+  });
+}
+
 /* ------------------------------------------------------------ settings */
 
 export interface TubesPart {

@@ -80,6 +80,8 @@ export interface TubesTimes {
 export interface TubesTeamView {
   id: number;
   name: string;
+  /** The assistant mentoring this group, "" until Panitia set one */
+  mentor: string;
   members: TubesMemberView[];
   size: number;
   /** Null until the roulette reveals it */
@@ -113,6 +115,7 @@ export interface TubesBoardMember {
 export interface TubesBoardTeam {
   id: number;
   name: string;
+  mentor: string;
   members: TubesBoardMember[];
   size: number;
   /** The size Panitia set for this group, null when none */
@@ -174,6 +177,8 @@ export interface TubesBoard {
   tables: TubesBoardTable[];
   /** The event id the QR attendance of the Presentasi hangs on */
   presentasiEventId: number | null;
+  /** Minutes one team gets at its Presentasi table (the template's, which Akademik edit) */
+  turnMinutes: number;
   /** Practice edition */
   practice: boolean;
 }

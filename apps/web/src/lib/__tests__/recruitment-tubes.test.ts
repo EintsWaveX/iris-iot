@@ -15,6 +15,7 @@ import {
   submitState,
   teamSizeProblem,
   teamsLocked,
+  techmeetRundown,
 } from "../recruitment/tubes";
 import type { RecEvent } from "../recruitment/types";
 
@@ -178,5 +179,16 @@ describe("topics and the order", () => {
     expect(groupLeftovers([1, 2, 3, 4, 5, 6], 2, 3).map((g) => g.length)).toEqual([3, 3]);
     expect(groupLeftovers([1], 2, 3).map((g) => g.length)).toEqual([1]);
     expect(groupLeftovers([], 2, 3)).toEqual([]);
+  });
+});
+
+describe("techmeetRundown", () => {
+  it("runs 18:15 to 21:25 normally and to 21:55 with overtime, step after step", () => {
+    const r = techmeetRundown(new Date("2026-12-05T18:15:00+07:00"));
+    expect(r).toHaveLength(7);
+    expect(r[3].from.toISOString()).toBe(new Date("2026-12-05T19:15:00+07:00").toISOString());
+    expect(r[6].to.toISOString()).toBe(new Date("2026-12-05T21:25:00+07:00").toISOString());
+    expect(r[6].otTo.toISOString()).toBe(new Date("2026-12-05T21:55:00+07:00").toISOString());
+    r.slice(1).forEach((x, i) => expect(x.from).toEqual(r[i].to));
   });
 });

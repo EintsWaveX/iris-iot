@@ -278,6 +278,7 @@ async function handleMine(_req: ApiRequest, res: ApiResponse, s: SessionPayload)
   const team: TubesTeamView = {
     id: t.team.id,
     name: namaTim(t),
+    mentor: t.team.mentor,
     members: joined(t).map((m) => ({
       candidateId: m.id,
       nim: m.nim,

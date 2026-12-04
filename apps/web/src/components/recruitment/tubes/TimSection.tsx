@@ -11,6 +11,7 @@ import {
   CrownSimpleIcon,
   PencilSimpleIcon,
   TrashIcon,
+  UserCircleIcon,
   UserMinusIcon,
   UserPlusIcon,
 } from "@phosphor-icons/react";
@@ -73,21 +74,25 @@ function Ask({
   );
 }
 
+/** One short text of a group: its name, or its mentor. */
 function NameDialog({
   c,
   team,
+  field,
   onClose,
 }: {
   c: PanelCtx;
   team: TubesBoardTeam;
+  field: "name" | "mentor";
   onClose: () => void;
 }) {
-  const [v, setV] = useState(team.name);
+  const [v, setV] = useState(team[field]);
+  const title = field === "name" ? c.w.renameTeam : c.w.mentorSet;
   return (
     <Dialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={c.w.renameTeam}
+      title={title}
       lang={c.lang}
       size="sm"
       actions={
@@ -100,7 +105,11 @@ function NameDialog({
             className="btn btn--primary"
             onClick={() =>
               void c
-                .post("tubes-team-admin", { op: "rename", teamId: team.id, name: v })
+                .post("tubes-team-admin", {
+                  op: field === "name" ? "rename" : "mentor",
+                  teamId: team.id,
+                  [field]: v,
+                })
                 .then((ok) => ok && onClose())
             }
           >
@@ -111,9 +120,9 @@ function NameDialog({
     >
       <input
         className="field__input"
-        aria-label={c.w.renameTeam}
+        aria-label={title}
         value={v}
-        maxLength={40}
+        maxLength={field === "name" ? 40 : 24}
         onChange={(e) => setV(e.target.value)}
       />
     </Dialog>
@@ -180,12 +189,14 @@ function TeamCard({
   c,
   t,
   onName,
+  onMentor,
   onAdd,
   onDisband,
 }: {
   c: PanelCtx;
   t: TubesBoardTeam;
   onName: () => void;
+  onMentor: () => void;
   onAdd: () => void;
   onDisband: () => void;
 }) {
@@ -207,6 +218,7 @@ function TeamCard({
               {w.size(t.size)}
               {t.problem ? ` · ${t.problem === "kurang" ? w.tooFew : w.tooMany}` : ""}
             </span>
+            <span className="tp-chip">{t.mentor || w.mentorNone}</span>
             {t.table && (
               <span className="tp-chip">
                 {b.tables.find((x) => x.slotId === t.table!.slotId)?.room}
@@ -217,6 +229,7 @@ function TeamCard({
         {can && (
           <span className="row" style={{ gap: 2 }}>
             <IconButton sm icon={PencilSimpleIcon} label={w.renameTeam} onClick={onName} />
+            <IconButton sm icon={UserCircleIcon} label={w.mentorSet} onClick={onMentor} />
             <IconButton sm icon={UserPlusIcon} label={w.addMember} onClick={onAdd} />
             <IconButton sm kind="danger" icon={TrashIcon} label={w.disband} onClick={onDisband} />
           </span>
@@ -304,7 +317,7 @@ function TeamCard({
 export default function TimSection({ c }: { c: PanelCtx }) {
   const { w, b } = c;
   const can = b.rights.teams;
-  const [name, setName] = useState<TubesBoardTeam | null>(null);
+  const [name, setName] = useState<{ team: TubesBoardTeam; field: "name" | "mentor" } | null>(null);
   const [add, setAdd] = useState<TubesBoardTeam | null>(null);
   const [off, setOff] = useState<TubesBoardTeam | null>(null);
   const [auto, setAuto] = useState(false);
@@ -378,7 +391,8 @@ export default function TimSection({ c }: { c: PanelCtx }) {
                   key={t.id}
                   c={c}
                   t={t}
-                  onName={() => setName(t)}
+                  onName={() => setName({ team: t, field: "name" })}
+                  onMentor={() => setName({ team: t, field: "mentor" })}
                   onAdd={() => setAdd(t)}
                   onDisband={() => setOff(t)}
                 />
@@ -420,7 +434,9 @@ export default function TimSection({ c }: { c: PanelCtx }) {
         </section>
       )}
 
-      {name && <NameDialog c={c} team={name} onClose={() => setName(null)} />}
+      {name && (
+        <NameDialog c={c} team={name.team} field={name.field} onClose={() => setName(null)} />
+      )}
       {add && <AddMember c={c} team={add} onClose={() => setAdd(null)} />}
       {off && (
         <Ask

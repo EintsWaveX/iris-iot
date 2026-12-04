@@ -141,6 +141,7 @@ async function handleBoard(_req: ApiRequest, res: ApiResponse, s: SessionPayload
     return {
       id: t.team.id,
       name: namaTim(t),
+      mentor: t.team.mentor,
       members: joined(t).map((m) => ({
         candidateId: m.id,
         nim: m.nim,
@@ -198,6 +199,7 @@ async function handleBoard(_req: ApiRequest, res: ApiResponse, s: SessionPayload
     })),
     tables: meja.map(({ ids: _ids, ...m }) => m),
     presentasiEventId: pres?.id ?? null,
+    turnMinutes: (await bacaSetting(c.db, "tubes")).minutes,
     practice: !!konteksLatihan(),
   };
   res.status(200).json(body);
@@ -264,6 +266,11 @@ async function handleTimAdmin(req: ApiRequest, res: ApiResponse, s: SessionPaylo
     if (nama === null || nama.length > 40)
       return void tolak(res, "data_salah", 400, { field: "name" });
     await c.db.update(recTeam).set({ name: nama }).where(eq(recTeam.id, t.team.id));
+  } else if (op === "mentor") {
+    const mentor = typeof b.mentor === "string" ? b.mentor.trim() : null;
+    if (mentor === null || mentor.length > 24)
+      return void tolak(res, "data_salah", 400, { field: "mentor" });
+    await c.db.update(recTeam).set({ mentor }).where(eq(recTeam.id, t.team.id));
   } else if (op === "size") {
     const size = ukuran(b.size);
     if (size === undefined) return void tolak(res, "data_salah", 400, { field: "size" });
