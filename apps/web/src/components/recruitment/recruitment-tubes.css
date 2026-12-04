@@ -187,6 +187,34 @@
 .tb-big span {
   color: var(--text-muted);
 }
+.tb-rules {
+  display: grid;
+  gap: 4px;
+  line-height: 1.5;
+  margin: 0;
+  padding-left: 1.2em;
+}
+.tb-run {
+  display: grid;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tb-run li {
+  border-top: 1px solid var(--hairline-faint);
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 92px minmax(0, 1fr);
+  padding: 8px 0;
+}
+.tb-run li:first-child {
+  border-top: 0;
+}
+.tb-run__t {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  padding-top: 2px;
+}
 .tb-topic {
   font-size: 1.15rem;
   margin: 0;

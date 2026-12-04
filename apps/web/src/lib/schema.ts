@@ -3339,6 +3339,8 @@ export const recTeam = pgTable(
     name: text("name").notNull().default(""),
     /** How many CaAs Panitia want in this group; null follows the Akademik's range */
     size: integer("size"),
+    /** The assistant who mentors this group through the Pengerjaan ("" until Panitia set one) */
+    mentor: text("mentor").notNull().default(""),
     topicId: integer("topic_id").references(() => recTubesTopic.id, { onDelete: "set null" }),
     /** Revealed by the roulette at Techmeet: the topic only shows to the team once it was revealed */
     drawnAt: timestamp("drawn_at", { withTimezone: true }),

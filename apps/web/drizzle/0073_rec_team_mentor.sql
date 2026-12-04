@@ -1,0 +1,1 @@
+ALTER TABLE "rec_team" ADD COLUMN "mentor" text DEFAULT '' NOT NULL;

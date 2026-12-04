@@ -19,6 +19,7 @@ import Pill from "../../ui/Pill";
 import { isFail, recPost } from "../../../lib/recruitment/client";
 import { useLatihanMode } from "../../../lib/recruitment/latihan-client";
 import type { TubesBoardTopic } from "../../../lib/recruitment/tubes-api";
+import Rundown from "./Rundown";
 import { STEP, toast, type PanelCtx } from "./panelShared";
 import Wheel from "./Wheel";
 
@@ -329,6 +330,12 @@ export default function TopikSection({ c }: { c: PanelCtx }) {
 
   return (
     <div className="stack">
+      {b.times.techmeetAt && (
+        <details className="panel">
+          <summary className="h4">{c.all.run.title}</summary>
+          <Rundown lang={lang} start={b.times.techmeetAt} />
+        </details>
+      )}
       <section className="panel tp-ctl">
         <div className="tp-ctl__g">
           <div className="stack stack--sm">

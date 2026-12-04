@@ -15,7 +15,9 @@ import {
   FilePdfIcon,
   FilePptIcon,
   LinkIcon,
+  ListChecksIcon,
   PlayIcon,
+  ScrollIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react";
 import Dialog from "../../ui/Dialog";
@@ -27,6 +29,7 @@ import { bacaFileTubes, kirimFileTubes, useTubes } from "../../../lib/recruitmen
 import type { TubesFileView, TubesMine } from "../../../lib/recruitment/tubes-api";
 import type { TubesPart } from "../../../lib/recruitment/tubes";
 import { Countdown, tgl } from "../shared";
+import Rundown from "./Rundown";
 import { TUBES } from "./tubesStrings";
 import "../recruitment-tubes.css";
 
@@ -100,6 +103,7 @@ function TeamCard({ lang, d }: { lang: Lang; d: TubesMine }) {
       title={team.name}
       aside={<Pill tone="ok">{t.memberCount(team.size)}</Pill>}
     >
+      {team.mentor && <span className="hint">{t.mentor(team.mentor)}</span>}
       <ul className="tb-members">
         {team.members.map((m) => (
           <li className="tb-member" key={m.candidateId}>
@@ -469,6 +473,31 @@ function TurnCard({ lang, d }: { lang: Lang; d: TubesMine }) {
   );
 }
 
+/* ------------------------------------------------------------ the rules and the Techmeet */
+
+function RulesCard({ lang }: { lang: Lang }) {
+  const r = TUBES[lang].caas.rules;
+  return (
+    <Section icon={<ScrollIcon size={22} />} title={r.title}>
+      <div className="stack stack--sm">
+        <b>{r.iotTitle}</b>
+        <ul className="tb-rules">
+          {r.iot.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+        <b>{r.slidesTitle}</b>
+        <ul className="tb-rules">
+          {r.slides.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+        <span className="hint">{r.format}</span>
+      </div>
+    </Section>
+  );
+}
+
 /* ------------------------------------------------------------ the whole */
 
 export default function TubesCard({ lang, enabled }: { lang: Lang; enabled: boolean }) {
@@ -518,9 +547,15 @@ export default function TubesCard({ lang, enabled }: { lang: Lang; enabled: bool
         <div className="tb-col" data-col="a">
           <TeamCard lang={lang} d={d} />
           <TopicCard lang={lang} d={d} />
+          {d.times.techmeetAt && (
+            <Section icon={<ListChecksIcon size={22} />} title={w.run.title}>
+              <Rundown lang={lang} start={d.times.techmeetAt} />
+            </Section>
+          )}
         </div>
         <div className="tb-col" data-col="b">
           <TurnCard lang={lang} d={d} />
+          <RulesCard lang={lang} />
         </div>
         <div className="tb-wide">
           <SubmitCard lang={lang} d={d} say={say} refresh={q.refresh} />
