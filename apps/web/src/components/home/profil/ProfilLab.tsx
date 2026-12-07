@@ -41,7 +41,7 @@ import { Avatar, Gambar, Hitung, Kepala, miring, useGerakProfil, useMuncul } fro
 import { P } from "./profilStrings";
 import { FilosofiLogo, TentangLab } from "./Tentang";
 import RecBanner from "../../recruitment/home-banner/RecBanner";
-import type { PollState } from "../../../lib/hooks";
+import { useMinWidth, type PollState } from "../../../lib/hooks";
 import type { BannerResponse } from "../../../lib/recruitment/types";
 import "./profil.css";
 // After profil.css on purpose: the glass readouts and spacing of the Nov 2026 hero override its rules.
@@ -387,7 +387,9 @@ function DialogAcara({ lang, a, onClose }: { lang: Lang; a: Acara; onClose: () =
 
 /* ============================================================ Prestasi */
 
+// Six on a screen wide enough for two or three columns, three on a phone's single column.
 const PRESTASI_AWAL = 6;
+const PRESTASI_AWAL_HP = 3;
 
 /** Competition results, newest first: a card grid (the first six, then "show all") that opens the same edition dialog as the events. */
 function BlokPrestasi({
@@ -403,9 +405,11 @@ function BlokPrestasi({
 }) {
   const t = P[lang];
   const [semua, setSemua] = useState(false);
+  const lebar = useMinWidth(640);
+  const awal = lebar ? PRESTASI_AWAL : PRESTASI_AWAL_HP;
   if (!list.length && !editor) return null;
   const baru = [...list].reverse();
-  const tampil = semua ? baru : baru.slice(0, PRESTASI_AWAL);
+  const tampil = semua ? baru : baru.slice(0, awal);
   return (
     <section className="pl-sec" aria-labelledby="pl-prestasi">
       <Kepala
@@ -422,7 +426,7 @@ function BlokPrestasi({
               <KartuAcara key={a.id} lang={lang} a={a} onOpen={() => onOpen(a)} />
             ))}
           </div>
-          {list.length > PRESTASI_AWAL && (
+          {list.length > awal && (
             <button
               type="button"
               className="btn btn--ghost pl-prestasi__more"
