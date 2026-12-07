@@ -33,6 +33,7 @@ import {
   type ProfilData,
 } from "../../../lib/profil";
 import Dialog from "../../ui/Dialog";
+import KartuAcara from "./KartuAcara";
 import LihatGrup, { type Grup } from "./LihatGrup";
 import Lightbox, { type FotoLihat } from "./Lightbox";
 import SectionBand from "../../ui/SectionBand";
@@ -75,7 +76,7 @@ export function HeroLab({ lang, data }: { lang: Lang; data: ProfilData | null | 
   const asisten = data
     ? [...data.inti, ...data.divisi.flatMap((d) => d.anggota)].filter((o) => !o.nonaktif).length
     : null;
-  const acara = data ? data.acara.length : null;
+  const acara = data ? data.acara.filter((a) => a.jenis !== "prestasi").length : null;
   // Once a line is sharp it drops its filter, so no blur layer stays.
   const set = (e: AnimationEvent<HTMLElement>) =>
     (e.target as HTMLElement).classList.contains("pl-blend") &&
@@ -384,6 +385,68 @@ function DialogAcara({ lang, a, onClose }: { lang: Lang; a: Acara; onClose: () =
   );
 }
 
+/* ============================================================ Prestasi */
+
+const PRESTASI_AWAL = 6;
+
+/** Competition results, newest first: a card grid (the first six, then "show all") that opens the same edition dialog as the events. */
+function BlokPrestasi({
+  lang,
+  list,
+  editor,
+  onOpen,
+}: {
+  lang: Lang;
+  list: Acara[];
+  editor: string | null;
+  onOpen: (a: Acara) => void;
+}) {
+  const t = P[lang];
+  const [semua, setSemua] = useState(false);
+  if (!list.length && !editor) return null;
+  const baru = [...list].reverse();
+  const tampil = semua ? baru : baru.slice(0, PRESTASI_AWAL);
+  return (
+    <section className="pl-sec" aria-labelledby="pl-prestasi">
+      <Kepala
+        id="pl-prestasi"
+        eyebrow={t.prestasiEyebrow}
+        title={t.prestasiTitle}
+        lede={t.prestasiLede}
+        ubah={editor ? { href: `${editor}?tab=acara&jenis=prestasi`, label: t.ubah } : undefined}
+      />
+      {list.length ? (
+        <>
+          <div className="pl-prestasi" data-rv>
+            {tampil.map((a) => (
+              <KartuAcara key={a.id} lang={lang} a={a} onOpen={() => onOpen(a)} />
+            ))}
+          </div>
+          {list.length > PRESTASI_AWAL && (
+            <button
+              type="button"
+              className="btn btn--ghost pl-prestasi__more"
+              aria-expanded={semua}
+              onClick={() => setSemua(!semua)}
+            >
+              <span className="btn__label">
+                {semua ? t.ringkasPrestasi : t.semuaPrestasi(list.length)}
+              </span>
+            </button>
+          )}
+        </>
+      ) : (
+        <div className="panel pl-emptyed" data-rv>
+          <span className="hint">{t.prestasiKosong}</span>
+          <a className="btn btn--ghost btn--sm" href={`${editor}?tab=acara&jenis=prestasi`}>
+            <span className="btn__label">{t.tambahPrestasi}</span>
+          </a>
+        </div>
+      )}
+    </section>
+  );
+}
+
 /* ============================================================ closing */
 
 /** A visitor's last section: the two ways in again, and the next event if one is coming. */
@@ -391,7 +454,7 @@ function PenutupLab({ lang, data }: { lang: Lang; data: ProfilData }) {
   const t = P[lang];
   const hariIni = hariIniWib();
   const next = data.acara
-    .filter((a) => a.tanggal.slice(0, 10) >= hariIni)
+    .filter((a) => a.jenis !== "prestasi" && a.tanggal.slice(0, 10) >= hariIni)
     .sort((a, b) => a.tanggal.localeCompare(b.tanggal))[0];
   const lede = next
     ? t.closeNext(teksDi(next.judul, lang), tanggalPanjang(next.tanggal, lang))
@@ -446,7 +509,10 @@ export default function ProfilLab({
     editor ? { href: `${editor}?tab=${tab}`, label: t.ubah } : undefined;
 
   const perJenis = useMemo(
-    () => JENIS_ACARA.map((j) => [j, (data?.acara ?? []).filter((a) => a.jenis === j)] as const),
+    () =>
+      JENIS_ACARA.filter((j) => j !== "prestasi").map(
+        (j) => [j, (data?.acara ?? []).filter((a) => a.jenis === j)] as const,
+      ),
     [data],
   );
   const grup = useMemo(() => (data ? grupDari(data, lang) : null), [data, lang]);
@@ -455,6 +521,7 @@ export default function ProfilLab({
   const divNow = div && grup ? [grup.inti, ...grup.divisi].find((g) => g.kunci === div) : null;
   const evNow = ev && data ? (data.acara.find((a) => a.id === ev.id) ?? null) : ev;
   const adaAcara = perJenis.some(([, l]) => l.length > 0);
+  const prestasi = (data?.acara ?? []).filter((a) => a.jenis === "prestasi");
 
   return (
     <div className={`pl${tier === 0 ? " pl--still" : ""}`} ref={ref} data-tier={tier}>
@@ -530,6 +597,8 @@ export default function ProfilLab({
               </Suspense>
             </section>
           )}
+
+          <BlokPrestasi lang={lang} list={prestasi} editor={editor} onOpen={setEv} />
 
           {hero && <PenutupLab lang={lang} data={data} />}
         </>

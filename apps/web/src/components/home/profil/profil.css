@@ -1169,14 +1169,19 @@
   overflow: hidden;
 }
 
+/* 16:9 shows a typical group photo whole; `contain` never crops heads or feet. */
 @media (min-width: 768px) {
   .pl-group__frame {
-    aspect-ratio: 21 / 9;
+    aspect-ratio: 16 / 9;
   }
 }
 
 .pl-group__frame .pl-img {
   height: 100%;
+}
+
+.pl-group__frame .pl-img img {
+  object-fit: contain;
 }
 
 .pl:not(.pl--still) .pl-group__frame img {
@@ -1331,6 +1336,29 @@
 
 .pl-flow__btns {
   gap: 8px;
+}
+
+/* Prestasi: a card grid; three columns keeps the first six as two full rows. */
+.pl-prestasi {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 640px) {
+  .pl-prestasi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1000px) {
+  .pl-prestasi {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.pl-prestasi__more {
+  justify-self: center;
+  margin-top: 16px;
 }
 
 /* edition dialog */

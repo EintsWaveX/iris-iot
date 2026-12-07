@@ -12,37 +12,17 @@ import type { Swiper as SwiperT } from "swiper";
 import "./swiper-core.css";
 import { CaretLeftIcon, CaretRightIcon, CaretRightIcon as Caret } from "@phosphor-icons/react";
 import IconButton from "../../ui/IconButton";
-import { tanggalPanjang } from "../../../lib/app";
 import type { Lang } from "../../../lib/kelas";
-import { sampulAcara, teksDi, type Acara, type JenisAcara } from "../../../lib/profil";
-import { Gambar } from "./parts";
+import type { Acara, JenisAcara } from "../../../lib/profil";
+import KartuAcara from "./KartuAcara";
 import { P } from "./profilStrings";
 
 const WARNA: Record<JenisAcara, string> = {
   workshop: "#40b0ff",
   tot: "#a78bfa",
   rekrutasi: "#f5b544",
+  prestasi: "#34d399",
 };
-
-function Kartu({ lang, a, onOpen }: { lang: Lang; a: Acara; onOpen: () => void }) {
-  const t = P[lang];
-  const sampul = sampulAcara(a);
-  const judul = teksDi(a.judul, lang);
-  return (
-    <button type="button" className="pl-ev sweep-hover" onClick={onOpen}>
-      <span className="pl-ev__photo">
-        {sampul && <Gambar foto={sampul} alt={judul} sizes="(max-width: 640px) 80vw, 400px" />}
-      </span>
-      <span className="pl-ev__body">
-        <span className="hint mono">{tanggalPanjang(a.tanggal, lang)}</span>
-        <b>{judul}</b>
-        <span className="hint">
-          {teksDi(a.tempat, lang)} · {t.nFoto(a.foto.length)}
-        </span>
-      </span>
-    </button>
-  );
-}
 
 export function BlokAcara({
   lang,
@@ -121,7 +101,7 @@ export function BlokAcara({
         <div className="pl-flow pl-flow--row">
           {list.map((a) => (
             <div className="pl-slide" key={a.id}>
-              <Kartu lang={lang} a={a} onOpen={() => onOpen(a)} />
+              <KartuAcara lang={lang} a={a} onOpen={() => onOpen(a)} />
             </div>
           ))}
         </div>
@@ -149,7 +129,7 @@ export function BlokAcara({
         >
           {list.map((a) => (
             <SwiperSlide className="pl-slide" key={a.id}>
-              <Kartu lang={lang} a={a} onOpen={() => onOpen(a)} />
+              <KartuAcara lang={lang} a={a} onOpen={() => onOpen(a)} />
             </SwiperSlide>
           ))}
         </Swiper>
