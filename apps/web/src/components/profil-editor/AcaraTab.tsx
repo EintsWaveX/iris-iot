@@ -139,7 +139,7 @@ function Formulir({
   }, [kunci]);
 
   const ubah = JSON.stringify(d) !== JSON.stringify(awal);
-  const judulNow = teksDi(d.judul, lang) || t.edisiBaru;
+  const judulNow = teksDi(d.judul, lang) || (jenis === "prestasi" ? t.prestasiBaru : t.edisiBaru);
 
   async function tambah(files: FileList | null) {
     const list = [...(files ?? [])].slice(0, FOTO_PER_ACARA - d.foto.length);
@@ -431,14 +431,16 @@ export default function AcaraTab({
               <span className="hint">{tanggalPanjang(a.tanggal, lang)}</span>
             </button>
           ))}
-          {!list.length && <p className="hint">{t.belumEdisi}</p>}
+          {!list.length && (
+            <p className="hint">{jenis === "prestasi" ? t.belumPrestasi : t.belumEdisi}</p>
+          )}
           <button
             type="button"
             className="btn btn--inverse"
             aria-pressed={sel === "baru"}
             onClick={() => setSel("baru")}
           >
-            {t.tambahEdisi}
+            {jenis === "prestasi" ? t.tambahPrestasi : t.tambahEdisi}
           </button>
         </div>
         {sel !== null && (
