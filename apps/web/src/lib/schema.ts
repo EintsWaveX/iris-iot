@@ -2118,7 +2118,7 @@ export const profilAcara = pgTable(
   "profil_acara",
   {
     id: serial("id").primaryKey(),
-    jenis: text("jenis", { enum: ["workshop", "tot", "rekrutasi"] }).notNull(),
+    jenis: text("jenis", { enum: ["workshop", "tot", "rekrutasi", "prestasi"] }).notNull(),
     judul: jsonb("judul").$type<TeksTiga>().notNull(),
     tempat: jsonb("tempat").$type<TeksTiga>().notNull(),
     ringkasan: jsonb("ringkasan").$type<TeksTiga>().notNull(),

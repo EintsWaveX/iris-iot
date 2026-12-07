@@ -5,6 +5,7 @@ import {
   bacaTeks,
   bacaTeksOpsional,
   bahasaKosong,
+  isJenisAcara,
   sampulAcara,
   tahunValid,
   tanggalValid,
@@ -54,6 +55,14 @@ describe("a Lab Profile text", () => {
     expect(teksDi(t, "en")).toBe("One");
     expect(teksDi(t, "zh")).toBe("Satu");
     expect(teksDi(null, "id")).toBe("");
+  });
+});
+
+describe("event kinds", () => {
+  it("takes the three events and Prestasi, nothing else", () => {
+    for (const j of ["workshop", "tot", "rekrutasi", "prestasi"])
+      expect(isJenisAcara(j)).toBe(true);
+    expect(isJenisAcara("lomba")).toBe(false);
   });
 });
 

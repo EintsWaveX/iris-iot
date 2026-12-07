@@ -15,7 +15,7 @@ export type TeksTiga = { id: string; en: string; zh: string };
 
 export const BAHASA_TEKS = ["id", "en", "zh"] as const;
 
-export const JENIS_ACARA = ["workshop", "tot", "rekrutasi"] as const;
+export const JENIS_ACARA = ["workshop", "tot", "rekrutasi", "prestasi"] as const;
 export type JenisAcara = (typeof JENIS_ACARA)[number];
 
 /** Longest text per field, in characters. */
