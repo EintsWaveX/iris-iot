@@ -14,6 +14,8 @@ import {
   submitAllowed,
   submitState,
   teamSizeProblem,
+  zipName,
+  zipPath,
   teamsLocked,
   techmeetRundown,
 } from "../recruitment/tubes";
@@ -201,5 +203,25 @@ describe("techmeetRundown", () => {
     expect(r[6].to.toISOString()).toBe(new Date("2026-12-05T21:25:00+07:00").toISOString());
     expect(r[6].otTo.toISOString()).toBe(new Date("2026-12-05T21:55:00+07:00").toISOString());
     r.slice(1).forEach((x, i) => expect(x.from).toEqual(r[i].to));
+  });
+});
+
+describe("zipName", () => {
+  it("keeps a plain name and swaps what a zip path or a file system dislikes", () => {
+    expect(zipName("Tim Eko")).toBe("Tim Eko");
+    expect(zipName('Tim A/B: "C"?')).toBe("Tim A_B_ _C__");
+    expect(zipName("..")).toBe("_");
+    expect(zipName("   ")).toBe("_");
+  });
+});
+
+describe("zipPath", () => {
+  it("keeps a safe path, makes an unsafe one safe and leaves out node_modules and .git", () => {
+    expect(zipPath("src/app/main.py")).toBe("src/app/main.py");
+    expect(zipPath("../../etc/passwd")).toBe("etc/passwd");
+    expect(zipPath("/abs/./x.txt")).toBe("abs/x.txt");
+    expect(zipPath("node_modules/a/b.js")).toBeNull();
+    expect(zipPath("proj/.git/config")).toBeNull();
+    expect(zipPath("..")).toBeNull();
   });
 });
