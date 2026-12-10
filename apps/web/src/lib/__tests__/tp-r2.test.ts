@@ -6,9 +6,11 @@
 import { describe, expect, it } from "vitest";
 import {
   TP_KUNCI_RE,
+  awalOk,
   awalanSemester,
   bacaTiketTp,
   extTp,
+  kunciTubes,
   kunciTp,
   relayHttps,
   sha256Hex,
@@ -94,5 +96,22 @@ describe("helpers", () => {
   it("turn the relay's socket address into its https one", () => {
     expect(relayHttps("wss://konsol.irisiotlab.com/")).toBe("https://konsol.irisiotlab.com");
     expect(relayHttps("ws://127.0.0.1:8788")).toBe("http://127.0.0.1:8788");
+  });
+});
+
+describe("Tubes keys", () => {
+  it("take every extension the default parts offer", () => {
+    for (const ext of ["zip", "pdf", "mp4", "ppt", "pptx"])
+      expect(kunciTubes(1, 2, "ppt", SHA, ext)).toBe(`recruitment/1/tubes/2/ppt/${SHA}.${ext}`);
+    expect(() => kunciTubes(1, 2, "ppt", SHA, "exe")).toThrow();
+  });
+
+  it("check the first bytes of a PPT: an old one is an OLE file, a new one a zip", () => {
+    const ole = Uint8Array.of(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1);
+    const zip = Uint8Array.of(0x50, 0x4b, 0x03, 0x04);
+    expect(awalOk("x/a.ppt", ole)).toBe(true);
+    expect(awalOk("x/a.ppt", zip)).toBe(false);
+    expect(awalOk("x/a.pptx", zip)).toBe(true);
+    expect(awalOk("x/a.pptx", ole)).toBe(false);
   });
 });
