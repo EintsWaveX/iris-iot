@@ -74,6 +74,10 @@ describe("the submission", () => {
     expect(submissionOpenAt([work, pres])?.toISOString()).toBe(open.toISOString());
     expect(submissionCloseAt([work, pres])?.toISOString()).toBe(close.toISOString());
   });
+  it("closes at the Pengerjaan's end hour on its last day when the event has hours", () => {
+    const timed = ev({ kind: "work", startsOn: "2026-12-13", endsOn: "2026-12-17", dayEnd: "18:00" });
+    expect(submissionCloseAt([timed, pres])?.toISOString()).toBe(WIB("2026-12-17", "18:00").toISOString());
+  });
   it("closes at the Presentasi start when the calendar has no Pengerjaan", () => {
     expect(submissionCloseAt([pres])?.toISOString()).toBe(WIB("2026-12-18", "18:30").toISOString());
     expect(submissionCloseAt([])).toBeNull();
