@@ -496,7 +496,7 @@ const KX: Record<
     closesIn: (d) => `Tutup dalam ${d}`,
     closedTitle: "Pengumpulan sudah ditutup",
     closeNote: (when) =>
-      `Tutup saat Presentasi mulai: ${when}. Diambil dari Kalender. Yang telat ditolak; hanya Ketua, Akademik, dan Admin yang bisa membukanya lagi, dengan catatan.`,
+      `Tutup: ${when}. Diambil dari akhir Pengerjaan di Kalender. Yang telat ditolak; hanya Ketua, Akademik, dan Admin yang bisa membukanya lagi, dengan catatan.`,
     partsLong: "Atur Isi Pengumpulan",
     search: "Cari nama",
     searchAria: "Cari tim",
@@ -521,7 +521,7 @@ const KX: Record<
     closesIn: (d) => `Closes in ${d}`,
     closedTitle: "The submission is closed",
     closeNote: (when) =>
-      `Closes when Presentasi starts: ${when}. Taken from the Calendar. Late ones are refused; only the Ketua, Akademik and Admin can reopen one, with a note.`,
+      `Closes: ${when}. Taken from the end of the Pengerjaan in the Calendar. Late ones are refused; only the Ketua, Akademik and Admin can reopen one, with a note.`,
     partsLong: "Set What Is Submitted",
     search: "Search name",
     searchAria: "Search teams",
@@ -546,7 +546,7 @@ const KX: Record<
     closesIn: (d) => `${d}后截止`,
     closedTitle: "提交已截止",
     closeNote: (when) =>
-      `答辩开始时截止：${when}。取自日历。迟交会被拒绝；只有组长可以备注后重新开放。`,
+      `截止时间：${when}。取自日历中工作期的结束时间。迟交会被拒绝；只有组长可以备注后重新开放。`,
     partsLong: "设置提交内容",
     search: "搜索名称",
     searchAria: "搜索小组",

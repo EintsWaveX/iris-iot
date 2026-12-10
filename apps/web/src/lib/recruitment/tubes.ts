@@ -69,10 +69,16 @@ export function submissionOpenAt(events: readonly RecEvent[]): Date | null {
   return w ? WIB(w.startsOn, "00:00") : null;
 }
 
-/** The submission closes when the last day of the Pengerjaan ends (the Presentasi start if the calendar has none). */
+/**
+ * The submission closes at the end hour of the Pengerjaan's last day, or when that day ends if the event has no hours
+ * (the Presentasi start if the calendar has no Pengerjaan).
+ */
 export function submissionCloseAt(events: readonly RecEvent[]): Date | null {
   const w = workEvent(events);
-  if (w) return new Date(WIB(w.endsOn, "00:00").getTime() + 86_400_000);
+  if (w)
+    return w.dayEnd
+      ? WIB(w.endsOn, w.dayEnd)
+      : new Date(WIB(w.endsOn, "00:00").getTime() + 86_400_000);
   const p = presentasiEvent(events);
   return p ? eventStart(p) : null;
 }
