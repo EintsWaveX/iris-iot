@@ -104,8 +104,12 @@ export function awalOk(kunci: string, b: Uint8Array): boolean {
         b[10] === 0x42 &&
         b[11] === 0x50
       );
+    case "ppt":
+      // An old PowerPoint is an OLE compound file.
+      return at(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1);
     case "zip":
-      // A zip starts with a local file header (an empty archive starts with its end record).
+    case "pptx":
+      // A zip (a .pptx is one) starts with a local file header (an empty archive starts with its end record).
       return at(0x50, 0x4b, 0x03, 0x04) || at(0x50, 0x4b, 0x05, 0x06);
     case "mp4":
       // An ISO media file: a box size, then "ftyp".
@@ -120,14 +124,14 @@ export function awalOk(kunci: string, b: Uint8Array): boolean {
 }
 
 /**
- * Tubes submissions (2026-11-01): a team's code zip, report PDF and demo mp4,
+ * Tubes submissions (2026-11-01): a team's code zip, slides (PPT), report PDF and demo mp4,
  * under `recruitment/<edition>/tubes/<team>/<part>/<sha256>.<ext>`, content
  * addressed like the rest. The part is the Akademik's own key (letters,
  * digits, underscore).
  */
-export const TUBES_EKS = ["zip", "pdf", "mp4"] as const;
+export const TUBES_EKS = ["zip", "pdf", "mp4", "ppt", "pptx"] as const;
 export const REK_TUBES_RE =
-  /^recruitment\/\d{1,6}\/tubes\/\d{1,9}\/[a-z][a-z0-9_]{1,15}\/[0-9a-f]{64}\.(zip|pdf|mp4)$/;
+  /^recruitment\/\d{1,6}\/tubes\/\d{1,9}\/[a-z][a-z0-9_]{1,15}\/[0-9a-f]{64}\.(zip|pdf|mp4|ppt|pptx)$/;
 
 export function kunciTubes(
   edisi: number,
