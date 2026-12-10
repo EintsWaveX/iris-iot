@@ -259,6 +259,26 @@ export const submitAllowed = (s: SubmitState) => s === "buka" || s === "izin";
 
 export type FileProblem = "ekstensi" | "terlalu_besar" | "kosong" | "bagian_salah";
 
+/** A team or file name as one zip path part: the characters a path or a file system dislikes become "_". */
+export const zipName = (name: string) => {
+  const n = name.replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").trim();
+  return /^\.*$/.test(n) ? "_" : n;
+};
+
+/**
+ * Where a file of an unpacked code zip lands in the download: its path made safe (no "..", no empty parts), or null
+ * for what is left out (node_modules and .git, which can run to thousands of files).
+ */
+export function zipPath(nama: string): string | null {
+  if (/(^|\/)(node_modules|\.git)\//.test(nama)) return null;
+  const p = nama
+    .split("/")
+    .filter((x) => x && x !== "." && x !== "..")
+    .map(zipName)
+    .join("/");
+  return p || null;
+}
+
 /** The quick check of a file for a part: its extension, then its size. */
 export function checkFile(
   part: TubesPart | undefined,

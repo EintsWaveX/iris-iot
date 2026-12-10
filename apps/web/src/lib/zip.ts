@@ -68,6 +68,53 @@ export function buatZip(berkas: { nama: string; isi: Uint8Array<ArrayBuffer> }[]
   return new Blob([...bagian, ...pusat, akhir.buffer], { type: "application/zip" });
 }
 
+/**
+ * The files of a .zip (stored or deflated; folders are left out). Throws on a zip64, an encrypted or an odd one.
+ * Deflate goes through the browser's own DecompressionStream, so no dependency.
+ */
+export async function bukaZip(z: Uint8Array<ArrayBuffer>) {
+  const v = new DataView(z.buffer, z.byteOffset, z.byteLength);
+  let e = z.length - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--; // the end record (a comment may follow it)
+  if (e < 0) throw new Error("not a zip");
+  const dec = new TextDecoder();
+  const out: { nama: string; isi: Uint8Array<ArrayBuffer> }[] = [];
+  let p = v.getUint32(e + 16, true);
+  for (let i = v.getUint16(e + 10, true); i > 0; i--) {
+    if (v.getUint32(p, true) !== 0x02014b50) throw new Error("bad zip");
+    const [flag, metode] = [v.getUint16(p + 8, true), v.getUint16(p + 10, true)];
+    const [packed, size, off] = [
+      v.getUint32(p + 20, true),
+      v.getUint32(p + 24, true),
+      v.getUint32(p + 42, true),
+    ];
+    const [nl, el, cl] = [
+      v.getUint16(p + 28, true),
+      v.getUint16(p + 30, true),
+      v.getUint16(p + 32, true),
+    ];
+    const nama = dec.decode(z.subarray(p + 46, p + 46 + nl));
+    p += 46 + nl + el + cl;
+    if (nama.endsWith("/")) continue;
+    if (flag & 1 || packed === 0xffffffff || off === 0xffffffff) throw new Error("unsupported zip");
+    const from = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true);
+    const raw = z.slice(from, from + packed);
+    const isi =
+      metode === 0
+        ? raw
+        : metode === 8
+          ? new Uint8Array(
+              await new Response(
+                new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw")),
+              ).arrayBuffer(),
+            )
+          : null;
+    if (!isi || isi.length !== size) throw new Error("unsupported zip");
+    out.push({ nama, isi });
+  }
+  return out;
+}
+
 export function simpanBlob(blob: Blob, nama: string): void {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);

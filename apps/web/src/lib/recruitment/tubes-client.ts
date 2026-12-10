@@ -6,8 +6,15 @@
 import { usePoll } from "../hooks";
 import { sha256Hex } from "../tp-r2";
 import { isFail, recGet, recPost } from "./client";
-import { checkFile, type TubesPart } from "./tubes";
-import type { TubesBoard, TubesFileLink, TubesMine, TubesTicket } from "./tubes-api";
+import { bukaZip, buatZip } from "../zip";
+import { checkFile, zipName, zipPath, type TubesPart } from "./tubes";
+import type {
+  TubesBoard,
+  TubesBoardTeam,
+  TubesFileLink,
+  TubesMine,
+  TubesTicket,
+} from "./tubes-api";
 
 async function leaf<T extends { ok: true }>(p: ReturnType<typeof recGet<T>>): Promise<T | null> {
   const r = await p;
@@ -41,6 +48,59 @@ export function useTubesBoard(enabled = true) {
 /** A read link for one submitted part (the team, or Panitia); the page opens it. */
 export const bacaFileTubes = (team: number, part: string) =>
   recGet<TubesFileLink>("tubes-file", { team: String(team), part });
+
+/** The most entries one zip can hold (its end record counts them in 16 bits). */
+const ZIP_MAKS = 65535;
+
+/**
+ * Every team's submission in one zip: a folder per team with its files, a code `.zip` unpacked into a folder of its
+ * own name, and a link as a text file (`<part>-link.txt`). A zip that cannot be opened stays as it is (`kept`).
+ * shortcut: the whole zip is built in the browser's memory, move it to the server if the total passes a few hundred MB.
+ */
+export async function zipSemuaTubes(
+  teams: readonly TubesBoardTeam[],
+  onTeam: (n: number, of: number) => void,
+): Promise<{ blob: Blob | null; failed: number; kept: number; tooMany: boolean }> {
+  const isi: { nama: string; isi: Uint8Array<ArrayBuffer> }[] = [];
+  const ada = teams.filter((t) => t.files.length);
+  let failed = 0;
+  let kept = 0;
+  for (const [i, t] of ada.entries()) {
+    onTeam(i + 1, ada.length);
+    const dir = zipName(t.name);
+    for (const f of t.files) {
+      if (f.kind === "link") {
+        isi.push({
+          nama: `${dir}/${f.part}-link.txt`,
+          isi: new TextEncoder().encode(`${f.url}\n`),
+        });
+        continue;
+      }
+      const l = await bacaFileTubes(t.id, f.part);
+      const r = isFail(l) ? null : await fetch(l.url).catch(() => null);
+      if (!r?.ok) {
+        failed++;
+        continue;
+      }
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      const name = zipName(f.name);
+      if (name.toLowerCase().endsWith(".zip")) {
+        try {
+          for (const x of await bukaZip(bytes)) {
+            const path = zipPath(x.nama);
+            if (path) isi.push({ nama: `${dir}/${name.slice(0, -4)}/${path}`, isi: x.isi });
+          }
+          continue;
+        } catch {
+          kept++;
+        }
+      }
+      isi.push({ nama: `${dir}/${name}`, isi: bytes });
+    }
+  }
+  if (isi.length > ZIP_MAKS) return { blob: null, failed, kept, tooMany: true };
+  return { blob: isi.length ? buatZip(isi) : null, failed, kept, tooMany: false };
+}
 
 export type KirimGagal =
   | "ekstensi"

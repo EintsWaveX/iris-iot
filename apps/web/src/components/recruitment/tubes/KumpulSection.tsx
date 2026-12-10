@@ -9,6 +9,7 @@ import { useState } from "react";
 import type { Lang } from "../../../lib/kelas";
 import {
   ArrowSquareOutIcon,
+  DownloadSimpleIcon,
   FileArchiveIcon,
   FilePdfIcon,
   LinkIcon,
@@ -30,7 +31,8 @@ import {
   type TubesPart,
 } from "../../../lib/recruitment/tubes";
 import type { TubesBoardTeam, TubesFileView } from "../../../lib/recruitment/tubes-api";
-import { bacaFileTubes } from "../../../lib/recruitment/tubes-client";
+import { bacaFileTubes, zipSemuaTubes } from "../../../lib/recruitment/tubes-client";
+import { simpanBlob } from "../../../lib/zip";
 import { dariLokal, kapan, keLokal, StatusPill, toast, type PanelCtx } from "./panelShared";
 import { leaveRow } from "../../ui/leaveRow";
 import { useRevealAdded } from "../ui/useRevealAdded";
@@ -473,6 +475,12 @@ const KX: Record<
     closedTitle: string;
     closeNote: (when: string) => string;
     partsLong: string;
+    zipAll: string;
+    zipBusy: (n: number, of: number) => string;
+    zipNone: string;
+    zipSome: (n: number) => string;
+    zipKept: (n: number) => string;
+    zipMany: string;
     search: string;
     searchAria: string;
     filterAria: string;
@@ -498,6 +506,12 @@ const KX: Record<
     closeNote: (when) =>
       `Tutup: ${when}. Diambil dari akhir Pengerjaan di Kalender. Yang telat ditolak; hanya Ketua, Akademik, dan Admin yang bisa membukanya lagi, dengan catatan.`,
     partsLong: "Atur Isi Pengumpulan",
+    zipAll: "Unduh Semua (zip)",
+    zipBusy: (n, of) => `Mengunduh tim ${n} dari ${of}`,
+    zipNone: "Belum ada berkas atau link untuk diunduh.",
+    zipSome: (n) => `${n} berkas gagal diunduh dan tidak masuk zip.`,
+    zipKept: (n) => `${n} zip tidak bisa dibuka dan dibiarkan dalam bentuk zip.`,
+    zipMany: "Terlalu banyak berkas untuk satu zip (lebih dari 65.535).",
     search: "Cari nama",
     searchAria: "Cari tim",
     filterAria: "Saring menurut status",
@@ -523,6 +537,12 @@ const KX: Record<
     closeNote: (when) =>
       `Closes: ${when}. Taken from the end of the Pengerjaan in the Calendar. Late ones are refused; only the Ketua, Akademik and Admin can reopen one, with a note.`,
     partsLong: "Set What Is Submitted",
+    zipAll: "Download All (zip)",
+    zipBusy: (n, of) => `Downloading team ${n} of ${of}`,
+    zipNone: "No files or links to download yet.",
+    zipSome: (n) => `${n} file(s) failed to download and are not in the zip.`,
+    zipKept: (n) => `${n} zip(s) could not be opened and stay packed.`,
+    zipMany: "Too many files for one zip (over 65,535).",
     search: "Search name",
     searchAria: "Search teams",
     filterAria: "Filter by status",
@@ -548,6 +568,12 @@ const KX: Record<
     closeNote: (when) =>
       `截止时间：${when}。取自日历中工作期的结束时间。迟交会被拒绝；只有组长可以备注后重新开放。`,
     partsLong: "设置提交内容",
+    zipAll: "全部下载 (zip)",
+    zipBusy: (n, of) => `正在下载第 ${n} / ${of} 组`,
+    zipNone: "还没有可下载的文件或链接。",
+    zipSome: (n) => `${n} 个文件下载失败，未放入 zip。`,
+    zipKept: (n) => `${n} 个 zip 无法打开，保持压缩状态。`,
+    zipMany: "文件太多，一个 zip 放不下（超过 65,535 个）。",
     search: "搜索名称",
     searchAria: "搜索小组",
     filterAria: "按状态筛选",
@@ -615,6 +641,7 @@ export default function KumpulSection({ c }: { c: PanelCtx }) {
   const k = KX[lang];
   const [view, setView] = useState<{ t: TubesBoardTeam; ov: boolean } | null>(null);
   const [parts, setParts] = useState(false);
+  const [zip, setZip] = useState<string | null>(null);
   const [f, setF] = useState<"semua" | SubmissionStatus>("semua");
   const [q, setQ] = useState("");
   const live = view ? (b.teams.find((t) => t.id === view.t.id) ?? view.t) : null;
@@ -628,6 +655,15 @@ export default function KumpulSection({ c }: { c: PanelCtx }) {
     const h = Math.floor((m % 1440) / 60);
     const mi = m % 60;
     return d ? `${d} ${k.d} ${h} ${k.h}` : h ? `${h} ${k.h} ${mi} ${k.m}` : `${mi} ${k.m}`;
+  };
+  const zipAll = async () => {
+    const r = await zipSemuaTubes(b.teams, (n, of) => setZip(k.zipBusy(n, of)));
+    setZip(null);
+    if (r.tooMany) return toast(k.zipMany, "danger");
+    if (!r.blob) return toast(k.zipNone, "warn");
+    simpanBlob(r.blob, "Tubes-Pengumpulan.zip");
+    if (r.failed) toast(k.zipSome(r.failed), "warn");
+    if (r.kept) toast(k.zipKept(r.kept), "warn");
   };
   const STS: SubmissionStatus[] = ["complete", "partial", "none", "late", "over"];
   const cnt = (s: SubmissionStatus) => b.teams.filter((t) => t.status === s).length;
@@ -652,6 +688,15 @@ export default function KumpulSection({ c }: { c: PanelCtx }) {
             {b.times.closeAt ? k.closeNote(kapan(b.times.closeAt, lang)) : ""}
           </span>
         </div>
+        <button
+          type="button"
+          className="btn btn--ghost"
+          disabled={zip !== null}
+          onClick={() => void zipAll()}
+        >
+          <DownloadSimpleIcon size={18} aria-hidden="true" />
+          <span className="btn__label">{zip ?? k.zipAll}</span>
+        </button>
         <button
           type="button"
           className="btn btn--ghost"
