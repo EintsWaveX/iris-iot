@@ -75,7 +75,10 @@ export function submissionOpenAt(events: readonly RecEvent[]): Date | null {
  */
 export function submissionCloseAt(events: readonly RecEvent[]): Date | null {
   const w = workEvent(events);
-  if (w) return w.dayEnd ? WIB(w.endsOn, w.dayEnd) : new Date(WIB(w.endsOn, "00:00").getTime() + 86_400_000);
+  if (w)
+    return w.dayEnd
+      ? WIB(w.endsOn, w.dayEnd)
+      : new Date(WIB(w.endsOn, "00:00").getTime() + 86_400_000);
   const p = presentasiEvent(events);
   return p ? eventStart(p) : null;
 }
