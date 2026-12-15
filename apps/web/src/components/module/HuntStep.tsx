@@ -24,6 +24,7 @@ import SegmentedControl from "../ui/SegmentedControl";
 import { H } from "./huntStrings";
 import "./hunt.css";
 import Nil from "../ui/Nil";
+import { tampil } from "../../lib/nomor-tampil";
 
 export interface PerburuanData {
   ok: boolean;
@@ -215,7 +216,7 @@ export default function HuntStep({
         </div>
         <div className="row hunt-team__tags">
           <Pill group={k.nomor}>
-            {kelompokLabel(k.nomor, lang)} · {KELOMPOK_NAMA[k.nomor] ?? ""}
+            {kelompokLabel(k.nomor, lang)} · {KELOMPOK_NAMA[tampil(k.nomor)] ?? ""}
           </Pill>
           {keadaan === "main" && k.heat && t.heat[k.heat] && (
             <Pill tone="warn">{t.heat[k.heat]}</Pill>

@@ -3,6 +3,7 @@
  * while sessions run. One chip per running session when two or more run; the pick rides along on every
  * request as X-Sesi (lib/app.ts aturSesiPilihan), so the whole Konsol follows it.
  */
+import SegmentedControl from "../ui/SegmentedControl";
 import { dict } from "../../lib/app";
 import { modulLabel } from "../../lib/labels";
 import type { Lang } from "../../lib/kelas";
@@ -54,21 +55,17 @@ export default function PilihSesi({
   return (
     <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
       {berjalan.length > 1 && (
-        <div className="row" role="group" aria-label={p.judul} style={{ gap: 6, flexWrap: "wrap" }}>
-          {berjalan.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              className="btn btn--sm"
-              aria-pressed={s.id === aktif}
-              onClick={() => s.id !== aktif && onPilih(s.id)}
-            >
-              {p.chip(modulLabel(s.modul, lang), s.mulai, s.jumlahKelompok)}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          aria-label={p.judul}
+          value={String(aktif)}
+          onValueChange={(v) => Number(v) !== aktif && onPilih(Number(v))}
+          options={berjalan.map((s) => ({
+            value: String(s.id),
+            label: p.chip(modulLabel(s.modul, lang), s.mulai, s.jumlahKelompok),
+          }))}
+        />
       )}
-      <button type="button" className="btn btn--sm btn--ghost" onClick={onLain}>
+      <button type="button" className="btn btn--sm" onClick={onLain}>
         {p.lain}
       </button>
     </div>
