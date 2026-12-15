@@ -107,8 +107,10 @@ import {
   caraLanjut,
   dalamRentang,
   dalamSaring,
+  pulihkanRoster,
   rentangKelompok,
 } from "../../src/lib/sesi-paralel.js";
+import { KUNCI_MULAI } from "../_lib/mulai-sesi.js";
 import { rentangSesi } from "../_lib/rentang-sesi.js";
 import { salinRosterKeSesi } from "../_lib/roster.js";
 import {
@@ -1535,6 +1537,7 @@ async function handleLanjutkan(req: ApiRequest, res: ApiResponse, session: Sessi
 
   await sesiBerjalanSemua(); // closes sessions already past their length first
   const hasil = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(${KUNCI_MULAI})`); // one start at a time
     // Parallel sessions (src/lib/sesi-paralel.ts): it comes back next to the running ones when it can.
     const berjalan = await tx
       .select({
@@ -1570,14 +1573,18 @@ async function handleLanjutkan(req: ApiRequest, res: ApiResponse, session: Sessi
         ...(habis ? { durasiMenit: SESI_CAP_MENIT } : {}),
       })
       .where(eq(sesi.id, sesiId));
-    // Its groups may have been cleared while it was ended: back from its own snapshot.
-    if (cara === "paralel") {
+    // Its groups may have been cleared or switched off while it was ended: back from its own snapshot.
+    if (pulihkanRoster(cara, row.kelompokDari)) {
       await salinRosterKeSesi(
         tx,
         sesiId,
         { jenis: "sesi", sesiId, dari: row.kelompokDari },
         row.jumlahKelompok,
-        { dari: row.kelompokDari, lain: berjalan.map(rentangKelompok), lewatiBentrok: true },
+        {
+          dari: row.kelompokDari,
+          lain: cara === "paralel" ? berjalan.map(rentangKelompok) : [],
+          lewatiBentrok: true,
+        },
       );
     }
     return demotedRows;

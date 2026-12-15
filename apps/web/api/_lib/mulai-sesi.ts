@@ -46,6 +46,7 @@ import {
   bolehParalel,
   cukupNomor,
   kelompokDariBaru,
+  kelompokTerpakai,
   rentangKelompok,
 } from "../../src/lib/sesi-paralel.js";
 
@@ -59,6 +60,9 @@ class NimBentrok extends Error {
     super("nim_bentrok");
   }
 }
+
+/** The advisory lock every session start (and Lanjutkan) takes first: one at a time picks a group range. */
+export const KUNCI_MULAI = 715_2026;
 
 /** Thrown inside the start's transaction: the lab has `sisa` group numbers left next to the running ones. */
 class KelompokPenuh extends Error {
@@ -202,6 +206,9 @@ export async function mulaiSesi(
     await sesiBerjalanSemua();
     const jenis = tot ? ("tot" as const) : susulan ? ("susulan" as const) : ("reguler" as const);
     const hasil = await db.transaction(async (tx) => {
+      // One start at a time: two starts in the same moment would read the same running sessions and
+      // take the same group range (src/lib/sesi-paralel.ts).
+      await tx.execute(sql`select pg_advisory_xact_lock(${KUNCI_MULAI})`);
       // Parallel sessions (src/lib/sesi-paralel.ts): next to running reguler/susulan sessions this one runs
       // alongside, its groups after theirs; otherwise it ends every running session, as before.
       const berjalan = await tx
@@ -217,7 +224,7 @@ export async function mulaiSesi(
       const paralel = bolehParalel({ jenis, modul }, berjalan);
       // One lab: at most KELOMPOK_MAKS groups across every running session.
       if (paralel && !cukupNomor(berjalan, jumlahKelompok, KELOMPOK_MAKS))
-        throw new KelompokPenuh(KELOMPOK_MAKS - kelompokDariBaru(berjalan));
+        throw new KelompokPenuh(KELOMPOK_MAKS - kelompokTerpakai(berjalan));
       const demotedRows = paralel
         ? []
         : await tx
@@ -229,7 +236,7 @@ export async function mulaiSesi(
             })
             .where(eq(sesi.status, "berjalan"))
             .returning({ id: sesi.id, modul: sesi.modul });
-      const kelompokDari = paralel ? kelompokDariBaru(berjalan) : 0;
+      const kelompokDari = paralel ? kelompokDariBaru(berjalan, jumlahKelompok) : 0;
       const nilai = {
         modul,
         butuhAp,

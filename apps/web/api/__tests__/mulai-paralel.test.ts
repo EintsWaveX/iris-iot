@@ -60,8 +60,15 @@ function rantai(hasil: () => unknown) {
   return p;
 }
 
+const urutanTx: string[] = [];
 const tx = {
-  select: () => rantai(() => berjalan),
+  execute: async () => {
+    urutanTx.push("kunci");
+  },
+  select: () => {
+    urutanTx.push("baca");
+    return rantai(() => berjalan);
+  },
   update: () => {
     const p = rantai(() => {
       diakhiri += berjalan.length;
@@ -101,6 +108,7 @@ beforeEach(() => {
   paralelDiminta = undefined;
   hasilSalin = { disalin: 0, dilewati: [] };
   kejadian.length = 0;
+  urutanTx.length = 0;
   berjalan = [{ id: 10, jenis: "susulan", modul: 2, kelompokDari: 0, jumlahKelompok: 3 }];
 });
 
@@ -154,5 +162,21 @@ describe("one lab holds ten groups", () => {
     const r = await mulaiSesi(db, masukan("susulan", 3), "103");
     expect(r).toEqual({ ok: false, kode: "kelompok_penuh", extra: { sisa: 1 } });
     expect(diakhiri).toBe(0);
+  });
+});
+
+describe("two starts at the same moment (review M3)", () => {
+  it("take the start lock before reading what runs", async () => {
+    await mulaiSesi(db, masukan("susulan", 3), "103");
+    expect(urutanTx.slice(0, 2)).toEqual(["kunci", "baca"]);
+  });
+});
+
+describe("a freed range is used again (review I1)", () => {
+  it("the next session takes the gap an ended one left", async () => {
+    berjalan = [{ id: 12, jenis: "susulan", modul: 2, kelompokDari: 5, jumlahKelompok: 3 }];
+    const r = await mulaiSesi(db, { ...masukan("susulan", 3), jumlahKelompok: 5 }, "103");
+    expect(r.ok).toBe(true);
+    expect(disimpan?.kelompokDari).toBe(0);
   });
 });

@@ -11,6 +11,7 @@ import {
   kelompokDariBaru,
   nomorTampil,
   perluSaring,
+  pulihkanRoster,
   pilihUntukNomor,
   pilihSesi,
   rentangKelompok,
@@ -41,9 +42,14 @@ describe("parallel session rules", () => {
     expect(nomorTampil(2, { kelompokDari: 0 })).toBe(2);
   });
 
-  it("offset is past every running range", () => {
-    expect(kelompokDariBaru([])).toBe(0);
-    expect(kelompokDariBaru([s(1, "susulan", 2, 0, 3), s(2, "susulan", 3, 3, 2)])).toBe(5);
+  it("offset is the first free gap that fits (review I1)", () => {
+    expect(kelompokDariBaru([], 5)).toBe(0);
+    expect(kelompokDariBaru([s(1, "susulan", 2, 0, 3), s(2, "susulan", 3, 3, 2)], 2)).toBe(5);
+    // Slot 1 (1-5) ended, a susulan holds 6-8: the next slot's 5 groups take 1-5 again.
+    expect(kelompokDariBaru([s(2, "susulan", 3, 5, 3)], 5)).toBe(0);
+    // A gap too small is skipped.
+    expect(kelompokDariBaru([s(1, "reguler", 2, 0, 2), s(2, "susulan", 3, 3, 2)], 2)).toBe(5);
+    expect(kelompokDariBaru([s(1, "reguler", 2, 0, 2), s(2, "susulan", 3, 3, 2)], 1)).toBe(2);
   });
 
   it("range is inclusive", () => {
@@ -169,5 +175,18 @@ describe("cukupNomor: one lab, at most ten groups across every running session",
   });
   it("refuses past ten", () => {
     expect(cukupNomor([A], 5, 10)).toBe(false);
+  });
+  it("counts a freed gap as free (review I1)", () => {
+    expect(cukupNomor([{ kelompokDari: 5, jumlahKelompok: 3 }], 5, 10)).toBe(true);
+  });
+});
+
+describe("pulihkanRoster: Lanjutkan brings a session's own groups back (review I2)", () => {
+  it("alongside others, or whenever its groups were stored after others", () => {
+    expect(pulihkanRoster("paralel", 0)).toBe(true);
+    expect(pulihkanRoster("akhiri", 3)).toBe(true);
+  });
+  it("not for a session from 0 that ends the others, as before", () => {
+    expect(pulihkanRoster("akhiri", 0)).toBe(false);
   });
 });

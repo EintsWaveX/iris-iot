@@ -33,7 +33,7 @@ import {
 import { terapkanPin } from "../../src/lib/pin-kode.js";
 import { getDb } from "../../src/lib/db.js";
 import { asisten, kodeVersi } from "../../src/lib/schema.js";
-import { currentSesi } from "../../src/lib/sesi.js";
+import { sesiBerjalanSemua } from "../../src/lib/sesi.js";
 import { writeAudit } from "../../src/lib/auth.js";
 import { personalize, personalizeJaringan } from "../../src/lib/group-identity.js";
 import {
@@ -221,9 +221,9 @@ async function namaPer(nims: string[]): Promise<Map<string, string>> {
   return new Map(rows.map((r) => [r.nim, r.kode ? `${r.nama} (${r.kode.toUpperCase()})` : r.nama]));
 }
 
-async function sesiModulBerjalan(modul: number): Promise<boolean> {
-  const s = await currentSesi();
-  return !!s && s.modul === modul;
+/** Is the module taught right now? Any running session counts (several may run, src/lib/sesi-paralel.ts). */
+export async function sesiModulBerjalan(modul: number): Promise<boolean> {
+  return (await sesiBerjalanSemua()).some((s) => s.modul === modul);
 }
 
 export async function handleKodeEdit(req: ApiRequest, res: ApiResponse, session: SessionPayload) {

@@ -34,7 +34,14 @@ import { namaKelompok } from "./kelompok-nama.js";
 import { bacaPerburuanSesi, perburuanBerjalan } from "./perburuan.js";
 import { cacheTunggal } from "./cache-tunggal.js";
 import { konteksSesi } from "./sesi-konteks.js";
-import { dalamRentang, pilihSesi, pilihUntukNomor, rentangKelompok } from "./sesi-paralel.js";
+import {
+  dalamRentang,
+  dalamSaring,
+  pilihSesi,
+  pilihUntukNomor,
+  rentangKelompok,
+  saringNomor,
+} from "./sesi-paralel.js";
 
 export interface ResolvedPraktikan {
   nim: string;
@@ -376,9 +383,18 @@ export async function jadwalModul4Hari(tanggal: string): Promise<JadwalModul4 | 
   const db = getDb();
 
   const slots = await db
-    .select({ id: sesi.id, slot: sesi.slot, mulai: sesi.mulai, status: sesi.status })
+    .select({
+      id: sesi.id,
+      slot: sesi.slot,
+      mulai: sesi.mulai,
+      status: sesi.status,
+      kelompokDari: sesi.kelompokDari,
+      jumlahKelompok: sesi.jumlahKelompok,
+    })
     .from(sesi)
     .where(and(eq(sesi.tanggal, tanggal), eq(sesi.modul, 4), ne(sesi.status, "batal")));
+  // Next to another running session the live roster holds its groups too (src/lib/sesi-paralel.ts).
+  const jumlahBerjalan = (await sesiBerjalanSemua()).length;
 
   type Baris = (typeof slots)[number];
   const withSlot = slots.filter((s): s is Baris & { slot: number } => s.slot !== null);
@@ -439,13 +455,16 @@ export async function jadwalModul4Hari(tanggal: string): Promise<JadwalModul4 | 
         and(eq(sesiKelompok.kelompokId, kelompok.id), eq(sesiKelompok.sesiId, s.id)),
       );
 
+    const rentang = s.status === "berjalan" ? saringNomor(s, jumlahBerjalan) : null;
     for (const row of rows) {
+      if (!dalamSaring(row.nomor, rentang)) continue;
       const key = String(row.nomor);
       if (!kelompokSesi[key]) {
         kelompokSesi[key] = {
           // The star name when the roster left "Kelompok N" (the hunt's
-          // reveal and headings show it, like the web does).
-          nama: namaKelompok(row.nomor, row.nama),
+          // reveal and headings show it, like the web does), by the
+          // session's own number from 1.
+          nama: namaKelompok(row.nomor - s.kelompokDari, row.nama),
           aktif: row.kelompokAktif && (row.sesiAktif ?? true),
           anggota: [],
         };

@@ -205,6 +205,17 @@ export async function salinRosterKeSesi(
   return { disalin: dipakai.length, dilewati: [] };
 }
 
+/** Of the live groups, those whose members a parallel start keeps: the other running sessions' only. A
+ *  range used again after its session ended is cleared, so its old members don't sit in the new groups. */
+export function anggotaDisimpan(
+  grup: { id: number; nomor: number }[],
+  lain: { dari: number; sampai: number }[],
+): number[] {
+  return grup
+    .filter((g) => lain.some((r) => g.nomor >= r.dari && g.nomor <= r.sampai))
+    .map((g) => g.id);
+}
+
 /**
  * The parallel start: the running sessions' groups and members stay as they are; this session's groups are
  * written after them, members left from sessions no longer running are cleared, and only this session's
@@ -250,7 +261,12 @@ async function salinParalel(
     (k) => k.id,
   );
   await tx.update(kelompok).set({ aktif: false }).where(notInArray(kelompok.id, simpan));
-  await tx.delete(anggota).where(notInArray(anggota.kelompokId, simpan));
+  // Members: only the other running sessions' stay (this range may be one an ended session left).
+  const tetap = anggotaDisimpan(
+    await tx.select({ id: kelompok.id, nomor: kelompok.nomor }).from(kelompok),
+    p.lain,
+  );
+  await tx.delete(anggota).where(tetap.length ? notInArray(anggota.kelompokId, tetap) : undefined);
   if (r.anggota.length) {
     const ids = new Map(
       (

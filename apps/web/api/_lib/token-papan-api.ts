@@ -6,13 +6,14 @@
  * The token is handed out only while a Module 4 session is running, and never cached by anyone.
  */
 import type { ApiRequest, ApiResponse } from "./http.js";
-import { currentSesi } from "../../src/lib/sesi.js";
+import { sesiModul4 } from "../../src/lib/sesi.js";
 import { tokenAsisten } from "./perburuan-api.js";
 
 export async function handleTokenPapanGet(_req: ApiRequest, res: ApiResponse): Promise<void> {
   res.setHeader("Cache-Control", "no-store");
-  const running = await currentSesi();
-  if (!running || running.modul !== 4) {
+  // The Module 4 session, whichever other sessions run too (src/lib/sesi-paralel.ts).
+  const running = await sesiModul4();
+  if (!running) {
     res.status(200).json({ ok: true, token: null, sesiModul4: false });
     return;
   }

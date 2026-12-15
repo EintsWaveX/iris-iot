@@ -3,7 +3,7 @@
  * never touches their members; a praktikan of any running session keeps working.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { rencanaParalel } from "../_lib/roster";
+import { anggotaDisimpan, rencanaParalel } from "../_lib/roster";
 
 describe("rencanaParalel: the roster merge of a parallel start", () => {
   const orang = [
@@ -50,6 +50,16 @@ describe("rencanaParalel: the roster merge of a parallel start", () => {
     const r = rencanaParalel(orang, new Map(), 2, p, new Map([["n2", 7]]));
     expect(r.bentrok).toEqual([]);
     expect(r.anggota.map((a) => a.nim)).toEqual(["n1", "n2", "n3"]);
+  });
+});
+
+describe("anggotaDisimpan: whose members a parallel start keeps (review C1)", () => {
+  const grup = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ id: 100 + n, nomor: n }));
+  it("only the running sessions' groups: a reused range of an ended session is cleared", () => {
+    expect(anggotaDisimpan(grup, [{ dari: 1, sampai: 5 }])).toEqual([101, 102, 103, 104, 105]);
+  });
+  it("nothing when no other session runs", () => {
+    expect(anggotaDisimpan(grup, [])).toEqual([]);
   });
 });
 

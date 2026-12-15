@@ -26,11 +26,23 @@ export function bolehParalel(
   return modul4 <= 1;
 }
 
-/** Where a new parallel session's groups start: past every running range. */
+/**
+ * Where a new parallel session of `jumlah` groups starts: the first free gap that fits, from 0 up, so a
+ * range freed by a session that ended is used again (a susulan holding 6-8 leaves 1-5 to the next slot).
+ */
 export function kelompokDariBaru(
   berjalan: Pick<SesiRingkas, "kelompokDari" | "jumlahKelompok">[],
+  jumlah: number,
 ): number {
-  return Math.max(0, ...berjalan.map((s) => s.kelompokDari + s.jumlahKelompok));
+  const calon = [0, ...berjalan.map((s) => s.kelompokDari + s.jumlahKelompok)].sort(
+    (a, b) => a - b,
+  );
+  const bebas = (dari: number) =>
+    berjalan.every((s) => {
+      const r = rentangKelompok(s);
+      return dari + jumlah < r.dari || dari + 1 > r.sampai;
+    });
+  return calon.find(bebas) ?? Math.max(...calon);
 }
 
 /** The stored group numbers a session owns, both ends included. */
@@ -151,5 +163,22 @@ export function cukupNomor(
   jumlah: number,
   maks: number,
 ): boolean {
-  return kelompokDariBaru(berjalan) + jumlah <= maks;
+  return kelompokDariBaru(berjalan, jumlah) + jumlah <= maks;
+}
+
+/** Group numbers the running sessions use together (what a refused start is told is taken). */
+export function kelompokTerpakai(berjalan: Pick<SesiRingkas, "jumlahKelompok">[]): number {
+  return berjalan.reduce((n, s) => n + s.jumlahKelompok, 0);
+}
+
+/**
+ * Does Lanjutkan bring the session's roster back from its own snapshot? Alongside others, and whenever its
+ * groups were stored after others (they were switched off when it ended); a session from 0 that ends the
+ * running ones comes back on the roster as it stands, as before.
+ */
+export function pulihkanRoster(
+  cara: "paralel" | "akhiri" | "bentrok",
+  kelompokDari: number,
+): boolean {
+  return cara === "paralel" || (cara === "akhiri" && kelompokDari > 0);
 }

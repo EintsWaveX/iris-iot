@@ -32,6 +32,8 @@ function chain(tabel?: unknown): unknown {
  *  meets the unique index (Review Focus 1). */
 function tx() {
   return {
+    // The start lock (one start at a time).
+    execute: async () => {},
     // No session running: the start runs alone (parallel sessions, src/lib/sesi-paralel.ts).
     select: () => {
       const p = chain();
