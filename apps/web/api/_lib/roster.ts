@@ -69,7 +69,12 @@ export function rencanaParalel(
 } {
   const grup = Array.from({ length: jumlah }, (_, i) => {
     const g = grupInfo.get(i + 1);
-    return { nomor: p.dari + i + 1, nama: `Kelompok ${i + 1}`, aktif: g?.aktif ?? true, klp: g?.klp ?? null };
+    return {
+      nomor: p.dari + i + 1,
+      nama: `Kelompok ${i + 1}`,
+      aktif: g?.aktif ?? true,
+      klp: g?.klp ?? null,
+    };
   });
   const sibuk = (nim: string) => {
     const n = sudahDi.get(nim);

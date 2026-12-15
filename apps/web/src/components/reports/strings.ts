@@ -2,6 +2,7 @@
  *  r-builder). No dashes; title case for headers, tabs, buttons and menu
  *  items; sentence case for hints and toasts. */
 import { dict } from "../../lib/app";
+import { tampil } from "../../lib/nomor-tampil";
 
 const id = {
   eyebrow: "Laporan",
@@ -353,7 +354,7 @@ const id = {
   progress: "Blank benar",
   average: "rata-rata",
   swap: (a: string, b: string) => `${a} tukar dengan ${b}`,
-  unitLine: (k: number, tgl: string) => `Kelompok ${k} · ${tgl}`,
+  unitLine: (k: number, tgl: string) => `Kelompok ${tampil(k)} · ${tgl}`,
   transferLine: (jenis: string, periode: string) => `${jenis} · ${periode}`,
   kotor: "Kotor",
   balik: "Transfer balik",
@@ -693,7 +694,7 @@ const en: Strings = {
   progress: "Blanks correct",
   average: "average",
   swap: (a, b) => `${a} swaps with ${b}`,
-  unitLine: (k, tgl) => `Group ${k} · ${tgl}`,
+  unitLine: (k, tgl) => `Group ${tampil(k)} · ${tgl}`,
   transferLine: (jenis, periode) => `${jenis} · ${periode}`,
   kotor: "Gross",
   balik: "Transfer back",
@@ -1027,7 +1028,7 @@ const zh: Strings = {
   progress: "答对的填空",
   average: "平均",
   swap: (a, b) => `${a} 和 ${b} 换课`,
-  unitLine: (k, tgl) => `第 ${k} 组 · ${tgl}`,
+  unitLine: (k, tgl) => `第 ${tampil(k)} 组 · ${tgl}`,
   transferLine: (jenis, periode) => `${jenis} · ${periode}`,
   kotor: "总额",
   balik: "转回",

@@ -1,6 +1,7 @@
 /** The SeeLabs read-back's words (2026-10-17): what the robot found when it
  *  read SeeLabs back. No dashes in copy; SeeLabs' own names stay. */
 import { dict } from "../../../lib/app";
+import { tampil } from "../../../lib/nomor-tampil";
 
 export const BC = dict({
   id: {
@@ -27,9 +28,9 @@ export const BC = dict({
     kolSeelabs: "SeeLabs",
     praktikum: "Praktikum",
     jurnal: "Jurnal",
-    inbox: (n: number) => `Kelompok ${n} beda di SeeLabs`,
-    inboxHilang: (n: number) => `Kelompok ${n} tidak ada di SeeLabs`,
-    inboxHanya: (n: number) => `Kelompok ${n} hanya ada di SeeLabs`,
+    inbox: (n: number) => `Kelompok ${tampil(n)} beda di SeeLabs`,
+    inboxHilang: (n: number) => `Kelompok ${tampil(n)} tidak ada di SeeLabs`,
+    inboxHanya: (n: number) => `Kelompok ${tampil(n)} hanya ada di SeeLabs`,
     bapIris: (tgl: string, s: number) => `Rekap BAP ${tgl} Shift ${s}: belum tercatat di SeeLabs`,
     bapSeelabs: (tgl: string, s: number) => `Rekap BAP ${tgl} Shift ${s}: tidak ada di IRIS`,
     bapH: "Selisih Rekap BAP",
@@ -76,9 +77,9 @@ export const BC = dict({
     kolSeelabs: "SeeLabs",
     praktikum: "Praktikum",
     jurnal: "Jurnal",
-    inbox: (n) => `Group ${n} differs in SeeLabs`,
-    inboxHilang: (n) => `Group ${n} is not in SeeLabs`,
-    inboxHanya: (n) => `Group ${n} is only in SeeLabs`,
+    inbox: (n) => `Group ${tampil(n)} differs in SeeLabs`,
+    inboxHilang: (n) => `Group ${tampil(n)} is not in SeeLabs`,
+    inboxHanya: (n) => `Group ${tampil(n)} is only in SeeLabs`,
     bapIris: (tgl, s) => `Rekap BAP ${tgl} Shift ${s}: not recorded in SeeLabs`,
     bapSeelabs: (tgl, s) => `Rekap BAP ${tgl} Shift ${s}: not in IRIS`,
     bapH: "Rekap BAP Differences",
@@ -125,9 +126,9 @@ export const BC = dict({
     kolSeelabs: "SeeLabs",
     praktikum: "实验",
     jurnal: "报告",
-    inbox: (n) => `第 ${n} 组在 SeeLabs 中不同`,
-    inboxHilang: (n) => `第 ${n} 组不在 SeeLabs 中`,
-    inboxHanya: (n) => `第 ${n} 组只在 SeeLabs 中`,
+    inbox: (n) => `第 ${tampil(n)} 组在 SeeLabs 中不同`,
+    inboxHilang: (n) => `第 ${tampil(n)} 组不在 SeeLabs 中`,
+    inboxHanya: (n) => `第 ${tampil(n)} 组只在 SeeLabs 中`,
     bapIris: (tgl, s) => `Rekap BAP ${tgl} 第 ${s} 班：SeeLabs 中未记录`,
     bapSeelabs: (tgl, s) => `Rekap BAP ${tgl} 第 ${s} 班：IRIS 中没有`,
     bapH: "Rekap BAP 差异",

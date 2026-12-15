@@ -44,13 +44,15 @@ beforeAll(async () => {
       r.berkas === "api/upgrade/[aksi].ts"
         ? (_req, res) => {
             const k = konteksSesi();
-            res.status(200).json({ ada: !!k, diminta: k?.diminta ?? null, siapa: k?.siapa() ?? null });
+            res
+              .status(200)
+              .json({ ada: !!k, diminta: k?.diminta ?? null, siapa: k?.siapa() ?? null });
           }
         : r.berkas === "api/server/index.ts"
-        ? () => {
-            throw new Error("boom");
-          }
-        : gema,
+          ? () => {
+              throw new Error("boom");
+            }
+          : gema,
     periksaDb: async () => {
       if (!dbHidup) throw new Error("down");
     },

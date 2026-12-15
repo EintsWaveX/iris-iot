@@ -47,6 +47,7 @@ import HadirSesi, { type HadirSesiData, type InputNilaiData } from "./HadirSesi"
 import { type Format, ekspor, jamWib, kirim, tanggalWib } from "./data";
 import type { Tx } from "./strings";
 import { useSiaran } from "../../lib/siaran";
+import { aturKelompokDari, tampil } from "../../lib/nomor-tampil";
 
 type Skor = Partial<Record<NilaiKomponen, number>>;
 
@@ -73,6 +74,7 @@ interface Rekap {
     status: string;
     jenis: string;
     durasiDetik: number | null;
+    kelompokDari?: number;
   };
   hadir: [number, number];
   kelompok: KelompokRekap[];
@@ -145,6 +147,7 @@ export default function SessionPage({
         `/api/session/rekap?sesiId=${sesiId}`,
       );
       if (!d.ok) return setErr(d.kode === "sesi_tidak_ada" ? "gone" : "fail");
+      aturKelompokDari(d.sesi.kelompokDari); // its groups from 1 (src/lib/nomor-tampil.ts)
       setData(d);
       setErr("none");
     } catch {
@@ -315,7 +318,7 @@ export default function SessionPage({
           <section
             key={g.nomor}
             className="panel rp-gcard"
-            style={{ "--g": `var(--group-${g.nomor})` } as CSSProperties}
+            style={{ "--g": `var(--group-${tampil(g.nomor)})` } as CSSProperties}
           >
             <Pill group={g.nomor}>{namaKelompok(g.nomor, g.nama)}</Pill>
             <span className="hint">{t.holder}</span>
@@ -396,7 +399,7 @@ export default function SessionPage({
                     style={
                       {
                         "--meter": v * 100,
-                        "--meter-hue": `var(--group-${g.nomor})`,
+                        "--meter-hue": `var(--group-${tampil(g.nomor)})`,
                       } as CSSProperties
                     }
                   />

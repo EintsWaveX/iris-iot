@@ -34,7 +34,13 @@ describe("rencanaParalel: the roster merge of a parallel start", () => {
   });
 
   it("the lab clock skips the clashing NIM instead of refusing", () => {
-    const r = rencanaParalel(orang, new Map(), 2, { ...p, lewatiBentrok: true }, new Map([["n2", 2]]));
+    const r = rencanaParalel(
+      orang,
+      new Map(),
+      2,
+      { ...p, lewatiBentrok: true },
+      new Map([["n2", 2]]),
+    );
     expect(r.bentrok).toEqual([]);
     expect(r.dilewati).toEqual(["n2"]);
     expect(r.anggota.map((a) => a.nim)).toEqual(["n1", "n3"]);

@@ -66,6 +66,7 @@ import { useSiaran } from "../../lib/siaran";
 import { useBelumSimpan } from "../../lib/belum-simpan";
 import Lalu from "../ui/Lalu";
 import { mengajarDi, type MingguSlot } from "../../lib/penugasan-minggu";
+import { tampil } from "../../lib/nomor-tampil";
 
 interface JadwalRow {
   id: number;
@@ -909,10 +910,10 @@ function AssignmentPanel({
             <li
               key={g.id}
               className="assign__row"
-              style={{ "--g": `var(--group-${g.nomor})` } as CSSProperties}
+              style={{ "--g": `var(--group-${tampil(g.nomor)})` } as CSSProperties}
             >
               <span className="assign__group">
-                <span className="assign__num">{g.nomor}</span>
+                <span className="assign__num">{tampil(g.nomor)}</span>
                 <span className="stack" style={{ gap: 0 }}>
                   <b>{namaKelompok(g.nomor, g.nama)}</b>
                   <span className="hint truncate">

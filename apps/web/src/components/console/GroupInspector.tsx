@@ -63,6 +63,8 @@ import BlankPanel, { type BlankRingkas } from "./BlankPanel";
 import { pesan, type Strings } from "./strings";
 import type { NilaiLive } from "./data";
 import type { AsistenRef, GroupRow, Stuck } from "./types";
+import { tampil } from "../../lib/nomor-tampil";
+import KlpBadge from "./KlpBadge";
 
 export interface InspectorProps {
   t: Strings;
@@ -146,7 +148,7 @@ export default function GroupInspector(p: InspectorProps) {
   return (
     <article
       className="panel inspector work"
-      style={{ "--g": `var(--group-${g.nomor})` } as CSSProperties}
+      style={{ "--g": `var(--group-${tampil(g.nomor)})` } as CSSProperties}
       aria-label={t.groupFull(g.nomor)}
       data-area="work"
     >
@@ -162,7 +164,9 @@ export default function GroupInspector(p: InspectorProps) {
           <h2>
             {t.group(g.nomor)} · {namaKelompok(g.nomor, g.nama)}
           </h2>
-          <span className="hint">{r.workSub(ownerName, g.hadir, g.anggotaTotal)}</span>
+          <span className="hint">
+            {r.workSub(ownerName, g.hadir, g.anggotaTotal)} <KlpBadge klp={g.klp} />
+          </span>
         </div>
         <div className="work__acts">
           <button type="button" className="btn btn--sm" onClick={() => p.onAsPraktikan(g.id)}>

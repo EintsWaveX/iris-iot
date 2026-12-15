@@ -9,6 +9,7 @@ import { RAILS, describeLayers, type Reading } from "../../lib/telemetry-sim";
 import { dict } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
 import "./layer-view.css";
+import { tampil } from "../../lib/nomor-tampil";
 
 interface LayerCaption {
   nama: string;
@@ -100,7 +101,7 @@ export default function LayerView({
   return (
     <section
       className="panel lapis"
-      style={{ "--tile-hue": `var(--group-${group})` } as CSSProperties}
+      style={{ "--tile-hue": `var(--group-${tampil(group)})` } as CSSProperties}
     >
       <div className="lapis__grid">
         <div className="lapis__side">

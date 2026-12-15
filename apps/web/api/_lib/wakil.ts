@@ -44,13 +44,11 @@ export async function wakilKelompok(
   // running one.
   // The session that holds this group (several may run, src/lib/sesi-paralel.ts).
   const berjalan = (await sesiBerjalanSemua()).length > 0;
-  const running = berjalan
-    ? await sesiUntukNomor(nomor)
-    : tulis
-      ? null
-      : await sesiBaruSelesai();
+  const running = berjalan ? await sesiUntukNomor(nomor) : tulis ? null : await sesiBaruSelesai();
   if (!running) {
-    res.status(200).json({ ok: false, kode: berjalan ? "kelompok_tidak_diketahui" : "tidak_ada_sesi" });
+    res
+      .status(200)
+      .json({ ok: false, kode: berjalan ? "kelompok_tidak_diketahui" : "tidak_ada_sesi" });
     return null;
   }
   if (!dalamRentang(nomor, running)) {

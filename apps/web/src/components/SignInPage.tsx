@@ -47,6 +47,7 @@ import { sesiSekarang } from "../lib/sesi-sekarang";
 import { namaAsisten } from "../lib/people";
 import { isSignInPath } from "../lib/signin";
 import "./SignIn.css";
+import { aturKelompokDari, tampil } from "../lib/nomor-tampil";
 
 type Role = "praktikan" | "asisten";
 type Stage = "login" | "set-password" | "welcome";
@@ -109,7 +110,7 @@ const T = dict({
     noSession:
       "Belum ada sesi berjalan. Kamu tetap bisa melihat nilai dan jurnal yang sudah kamu kerjakan.",
     modul: (m: number) => `Modul ${m}`,
-    group: (n: number, nama?: string) => `Kelompok ${n}${nama ? ` · ${nama}` : ""}`,
+    group: (n: number, nama?: string) => `Kelompok ${tampil(n)}${nama ? ` · ${nama}` : ""}`,
     asistenL: (n: string) => `Asisten: ${n}`,
     belumAda: "belum ada",
     go: "Masuk ke Praktikum",
@@ -188,7 +189,7 @@ const T = dict({
     noSession:
       "No session is running. You can still see your scores and the journals you have done.",
     modul: (m: number) => `Module ${m}`,
-    group: (n: number, nama?: string) => `Group ${n}${nama ? ` · ${nama}` : ""}`,
+    group: (n: number, nama?: string) => `Group ${tampil(n)}${nama ? ` · ${nama}` : ""}`,
     asistenL: (n: string) => `Assistant: ${n}`,
     belumAda: "not yet",
     go: "Go to the Practicum",
@@ -263,7 +264,7 @@ const T = dict({
     inSession: "你正在上课",
     noSession: "现在没有课。你仍然可以看你的分数和做过的实验报告。",
     modul: (m: number) => `模块 ${m}`,
-    group: (n: number, nama?: string) => `第 ${n} 组${nama ? ` · ${nama}` : ""}`,
+    group: (n: number, nama?: string) => `第 ${tampil(n)} 组${nama ? ` · ${nama}` : ""}`,
     asistenL: (n: string) => `助教：${n}`,
     belumAda: "还没有",
     go: "去实验页",
@@ -464,6 +465,7 @@ export default function SignInPage({ lang = "id" }: { lang?: Lang }) {
         ).catch(() => ({ ok: false, asisten: null })),
       ]);
       const mine = now.sesi && now.sesi.milikSaya !== false ? now.sesi : null;
+      aturKelompokDari(mine?.kelompokDari); // their group's number from 1 (src/lib/nomor-tampil.ts)
       setWelcome({
         nama: data.nama ?? n,
         kelompok: data.kelompok,
@@ -712,11 +714,13 @@ export default function SignInPage({ lang = "id" }: { lang?: Lang }) {
               <div className="stat">
                 <b
                   style={
-                    welcome.kelompok ? { color: `var(--group-${welcome.kelompok})` } : undefined
+                    welcome.kelompok
+                      ? { color: `var(--group-${tampil(welcome.kelompok)})` }
+                      : undefined
                   }
                 >
                   {welcome.kelompok
-                    ? t.group(welcome.kelompok, KELOMPOK_NAMA[welcome.kelompok])
+                    ? t.group(welcome.kelompok, KELOMPOK_NAMA[tampil(welcome.kelompok)])
                     : "-"}
                 </b>
                 <span className="stat__label">

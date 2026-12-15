@@ -253,7 +253,12 @@ export async function mulaiSesi(
       );
       // A NIM already in a running session: nothing of this start is kept.
       if ("bentrok" in salin) throw new NimBentrok(salin.bentrok);
-      return { created: row, demoted: demotedRows, disalin: salin.disalin, dilewati: salin.dilewati };
+      return {
+        created: row,
+        demoted: demotedRows,
+        disalin: salin.disalin,
+        dilewati: salin.dilewati,
+      };
     });
     const { created, demoted, disalin, dilewati } = hasil;
     if (dilewati.length) await catatKejadian(created.id, "nim_bentrok", { nim: dilewati }, aktor);
@@ -330,7 +335,8 @@ export async function mulaiSesi(
 
     return { ok: true, created, demoted, disalin, persiapan, hadir };
   } catch (err) {
-    if (err instanceof NimBentrok) return { ok: false, kode: "nim_bentrok", extra: { nim: err.nim } };
+    if (err instanceof NimBentrok)
+      return { ok: false, kode: "nim_bentrok", extra: { nim: err.nim } };
     // Postgres unique_violation on (tanggal, modul, mulai) -- the same
     // slot was already scheduled today.
     if (pgErrorCode(err) !== "23505") throw err;

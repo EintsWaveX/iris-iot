@@ -222,7 +222,13 @@ export function petaKursi(
  */
 export async function pindahKursiModul(
   db: Db,
-  s: { id: number; tanggal: string; slot: number | null; kelompokDari: number; jumlahKelompok: number },
+  s: {
+    id: number;
+    tanggal: string;
+    slot: number | null;
+    kelompokDari: number;
+    jumlahKelompok: number;
+  },
   dari: number,
   ke: number,
   aktorNim: string,

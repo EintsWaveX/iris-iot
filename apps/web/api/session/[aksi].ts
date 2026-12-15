@@ -162,7 +162,8 @@ import {
 } from "../_lib/laporan-data.js";
 import { handleDokumenGet, handleDokumenPost } from "../_lib/dokumen.js";
 import { handleBayarGet, handleBayarPost } from "../_lib/bayar.js";
-import { handleSeelabsGet, handleSeelabsPost } from "../_lib/seelabs.js";
+import { handleSeelabsGet, handleSeelabsPost, klpGrup, klpPerNim } from "../_lib/seelabs.js";
+import { semesterDariTanggal } from "../../src/lib/jadwal-parser.js";
 import {
   antreNilai,
   akunBelumSiap,
@@ -252,6 +253,8 @@ async function handleNow(req: ApiRequest, res: ApiResponse) {
       kelas: running.kelas,
       durasiMenit: durasiSesi(running),
       jumlahKelompok: running.jumlahKelompok,
+      // Where its groups start: pages show them from 1 (src/lib/nomor-tampil.ts).
+      kelompokDari: running.kelompokDari,
       jenis: running.jenis,
       // A praktikan whose cookie belongs to an earlier session has to sign
       // in again to be counted in this one (the mini-bar asks them to).
@@ -548,6 +551,14 @@ async function handleCurrent(_req: ApiRequest, res: ApiResponse, session: Sessio
   const overrideByKelompokId = new Map(overrides.map((o) => [o.kelompokId, o]));
   // Parallel sessions: only this session's groups (no filter for a lone session).
   const rentang = running ? await rentangSesi(running) : null;
+  // The KLP badge: each group's members' own SeeLabs KLPs (Spec 3, src/lib/sesi-paralel.ts).
+  const klpNim = running
+    ? await klpPerNim(
+        db,
+        semesterDariTanggal(running.tanggal),
+        members.map((m) => m.nim),
+      )
+    : new Map<string, string>();
 
   const roster = groups
     .filter((g) => dalamSaring(g.nomor, rentang))
@@ -561,6 +572,10 @@ async function handleCurrent(_req: ApiRequest, res: ApiResponse, session: Sessio
       anggota: members
         .filter((m) => m.kelompokId === g.id)
         .map((m) => ({ nim: m.nim, nama: m.nama })),
+      klp: klpGrup(
+        members.filter((m) => m.kelompokId === g.id).map((m) => m.nim),
+        klpNim,
+      ),
     }));
 
   // Asisten-only route: the sign-in code rides along for the session bar,
@@ -739,6 +754,12 @@ async function handleLaporan(req: ApiRequest, res: ApiResponse) {
   const overrideByKelompokId = new Map(overrides.map((o) => [o.kelompokId, o]));
   const hadirNims = new Set(masukRows.map((r) => r.nim));
   const total = jumlahCelahModul(await kodeModul(running.modul));
+  // The KLP badge (Spec 3, src/lib/sesi-paralel.ts).
+  const klpNim = await klpPerNim(
+    db,
+    semesterDariTanggal(running.tanggal),
+    members.map((m) => m.nim),
+  );
   const daftarKelompok = groups
     .filter((g) => dalamRentang(g.nomor, running))
     .sort((a, b) => a.nomor - b.nomor)
@@ -756,6 +777,10 @@ async function handleLaporan(req: ApiRequest, res: ApiResponse) {
         catatan: override?.catatan ?? null,
         peran: override?.peran ?? null,
         anggotaTotal: anggotaKelompok.length,
+        klp: klpGrup(
+          anggotaKelompok.map((m) => m.nim),
+          klpNim,
+        ),
         hadir,
         benar,
         total,

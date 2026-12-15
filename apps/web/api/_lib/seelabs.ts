@@ -60,6 +60,40 @@ import {
   type SesiSeelabs,
 } from "../../src/lib/seelabs.js";
 
+/** Each NIM's SeeLabs KLP, through the student's weekly slot roster this semester (none known: absent). */
+export async function klpPerNim(
+  db: ReturnType<typeof getDb>,
+  semester: string,
+  nims: string[],
+): Promise<Map<string, string>> {
+  const klpNim = new Map<string, string>();
+  if (!nims.length) return klpNim;
+  const tempat = await db
+    .select({
+      nim: rosterSlot.nim,
+      klp: rosterKelompok.klpSeelabs,
+    })
+    .from(rosterSlot)
+    .innerJoin(
+      rosterKelompok,
+      and(
+        eq(rosterKelompok.semester, rosterSlot.semester),
+        eq(rosterKelompok.hari, rosterSlot.hari),
+        eq(rosterKelompok.slot, rosterSlot.slot),
+        eq(rosterKelompok.nomor, rosterSlot.kelompokNomor),
+      ),
+    )
+    .where(and(eq(rosterSlot.semester, semester), inArray(rosterSlot.nim, nims)));
+  for (const t of tempat) if (t.klp) klpNim.set(t.nim, t.klp);
+  return klpNim;
+}
+
+/** A group's KLP badge: its members' distinct KLPs, in number order (src/lib/sesi-paralel.ts, Spec 3). */
+export function klpGrup(nims: string[], klpNim: Map<string, string>): string[] {
+  const set = new Set(nims.map((n) => klpNim.get(n)).filter((k): k is string => !!k));
+  return [...set].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
 type Db = ReturnType<typeof getDb>;
 
 const posInt = (v: unknown) => {
@@ -191,26 +225,7 @@ export async function muatSeelabs(db: Db, sesiId: number): Promise<SesiSeelabs |
   // KLP per NIM, through the student's weekly slot roster.
   const semester = semesterDariTanggal(s.tanggal);
   const nims = orang.map((o) => o.nim);
-  const klpNim = new Map<string, string>();
-  if (nims.length) {
-    const tempat = await db
-      .select({
-        nim: rosterSlot.nim,
-        klp: rosterKelompok.klpSeelabs,
-      })
-      .from(rosterSlot)
-      .innerJoin(
-        rosterKelompok,
-        and(
-          eq(rosterKelompok.semester, rosterSlot.semester),
-          eq(rosterKelompok.hari, rosterSlot.hari),
-          eq(rosterKelompok.slot, rosterSlot.slot),
-          eq(rosterKelompok.nomor, rosterSlot.kelompokNomor),
-        ),
-      )
-      .where(and(eq(rosterSlot.semester, semester), inArray(rosterSlot.nim, nims)));
-    for (const t of tempat) if (t.klp) klpNim.set(t.nim, t.klp);
-  }
+  const klpNim = await klpPerNim(db, semester, nims);
   const klpLive = new Map(grup.map((g) => [g.nomor, g.klp]));
 
   // The lender picked for each group: the latest akun_seelabs event wins.

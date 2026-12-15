@@ -50,9 +50,7 @@ vi.mock("../db", () => ({
 }));
 
 const { currentSesi, resolvePraktikan, sesiBerjalanSemua, sesiUntukNim, sesiUntukNomor } =
-  await import(
-  "../sesi"
-);
+  await import("../sesi");
 const { dalamKonteksSesi } = await import("../sesi-konteks");
 
 const row = (

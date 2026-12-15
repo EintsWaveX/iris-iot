@@ -1,5 +1,6 @@
 /** The module page's words (Phase 9 Stage 7, mockups m-browse, p-module, m-ideas). */
 import { dict } from "../../lib/app";
+import { tampil } from "../../lib/nomor-tampil";
 
 export const M = dict({
   id: {
@@ -41,8 +42,8 @@ export const M = dict({
     seeAll: "Kamu tetap melihat semua langkah.",
     access: (n: number) => `Akses Modul ${n}`,
     history: "Riwayat",
-    viewedOwn: (n: number) => `Dilihat sebagai Kelompok ${n}, kelompokmu`,
-    viewedOther: (n: number) => `Dilihat sebagai Kelompok ${n} · hanya melihat`,
+    viewedOwn: (n: number) => `Dilihat sebagai Kelompok ${tampil(n)}, kelompokmu`,
+    viewedOther: (n: number) => `Dilihat sebagai Kelompok ${tampil(n)} · hanya melihat`,
     viewedOwnHint:
       "Kamu bisa sambung port, tangkap data, dan isi blank seperti praktikan. Isianmu tercatat atas namamu, dan kelompok melihatnya sebagai 'diisi asisten'.",
     viewedOtherHint: (who: string | null) =>
@@ -131,8 +132,8 @@ export const M = dict({
     seeAll: "You still see every step.",
     access: (n: number) => `Module ${n} access`,
     history: "History",
-    viewedOwn: (n: number) => `Viewed as Group ${n}, your group`,
-    viewedOther: (n: number) => `Viewed as Group ${n} · view only`,
+    viewedOwn: (n: number) => `Viewed as Group ${tampil(n)}, your group`,
+    viewedOther: (n: number) => `Viewed as Group ${tampil(n)} · view only`,
     viewedOwnHint:
       "You can connect ports, capture data and fill blanks like a student. Your answers are logged under your name, and the group sees them as 'filled by your assistant'.",
     viewedOtherHint: (who: string | null) =>
@@ -218,8 +219,8 @@ export const M = dict({
     seeAll: "你仍然能看到每一步。",
     access: (n: number) => `模块 ${n} 权限`,
     history: "记录",
-    viewedOwn: (n: number) => `以第 ${n} 组的身份查看，你的组`,
-    viewedOther: (n: number) => `以第 ${n} 组的身份查看 · 只能查看`,
+    viewedOwn: (n: number) => `以第 ${tampil(n)} 组的身份查看，你的组`,
+    viewedOther: (n: number) => `以第 ${tampil(n)} 组的身份查看 · 只能查看`,
     viewedOwnHint:
       "你可以像学生一样连接串口、采集数据和填空。你填的内容记在你名下，小组看到的是“助教填写”。",
     viewedOtherHint: (who: string | null) =>

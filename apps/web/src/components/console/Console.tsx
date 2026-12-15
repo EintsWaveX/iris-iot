@@ -67,6 +67,7 @@ import type { AsistenRef, SesiRunning, View } from "./types";
 import "./console.css";
 import "../ui/Tabs.css";
 import { openSignIn } from "../../lib/signin";
+import { aturKelompokDari, tampil } from "../../lib/nomor-tampil";
 
 const DONE_KEY = "iris-console-done";
 
@@ -112,6 +113,8 @@ export default function Console({ lang }: { lang: Lang }) {
   const isAsisten = me?.role === "asisten";
   const current = useCurrent(isAsisten);
   const sesi = isAsisten ? (current.data?.sesi ?? null) : null;
+  // The session in view sets the group numbers people see (src/lib/nomor-tampil.ts); Beranda shows none.
+  aturKelompokDari(sesi?.kelompokDari);
   const roster = current.data?.roster ?? [];
   const [view, setView] = useState<View>("board");
   // In a running session Preparation is the live view; its Module Access
@@ -329,7 +332,7 @@ export default function Console({ lang }: { lang: Lang }) {
       if (document.querySelector("[role=dialog]")) return;
       if (/^[0-9]$/.test(e.key) && shortcutsOn()) {
         const nomor = e.key === "0" ? 10 : Number(e.key);
-        const g = lap.data?.kelompok.find((k) => k.nomor === nomor);
+        const g = lap.data?.kelompok.find((k) => tampil(k.nomor) === nomor);
         if (g) {
           e.preventDefault();
           pick(g.id);

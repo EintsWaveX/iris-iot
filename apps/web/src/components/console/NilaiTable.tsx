@@ -43,6 +43,7 @@ import { LevelField, L1Field } from "./LevelField";
 import { adaTingkat } from "../../lib/nilai-rubrik";
 import { RB } from "./rubrikStrings";
 import { l1Anggota, l1DariSistem } from "./data";
+import { tampil } from "../../lib/nomor-tampil";
 
 export default function NilaiTable({
   t,
@@ -383,7 +384,7 @@ export default function NilaiTable({
                   <Fragment key={k.id}>
                     <tr
                       className="ntable__group"
-                      style={{ "--g": `var(--group-${k.nomor})` } as CSSProperties}
+                      style={{ "--g": `var(--group-${tampil(k.nomor)})` } as CSSProperties}
                     >
                       <th colSpan={data.komponen.length + 4}>
                         <span className="row">
@@ -455,7 +456,7 @@ export default function NilaiTable({
             <div
               key={k.id}
               className="ncards"
-              style={{ "--g": `var(--group-${k.nomor})` } as CSSProperties}
+              style={{ "--g": `var(--group-${tampil(k.nomor)})` } as CSSProperties}
             >
               <h3 className="ncards__head">
                 <span className="g-stripe" style={{ height: 18 }} />

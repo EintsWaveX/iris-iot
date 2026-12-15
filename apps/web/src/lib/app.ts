@@ -14,6 +14,7 @@ import { usePollBersama } from "./hooks.js";
 import { dengar, useBatas } from "./siaran.js";
 import { akhirSesiPada } from "./jadwal.js";
 import { adaBelumSimpan, saatBersih } from "./belum-simpan.js";
+import { aturKelompokDari } from "./nomor-tampil.js";
 
 /* ------------------------------------------------------------ fetching */
 
@@ -275,6 +276,8 @@ export interface SesiNow {
   /** Phase 9: this session's own length (30 to 150) and group count. */
   durasiMenit?: number;
   jumlahKelompok?: number;
+  /** Where its groups are stored from; pages show them from 1 (src/lib/nomor-tampil.ts). */
+  kelompokDari?: number;
   jenis?: "reguler" | "susulan" | "tot";
   /** Praktikan only: false when their sign-in belongs to an earlier session. */
   milikSaya?: boolean | null;
@@ -296,7 +299,12 @@ export function useSessionNow(enabled = true) {
   // Every view on a page shares this one (AppNav, the module steps, Live).
   const poll = usePollBersama(
     "sesi-now",
-    () => getJson<{ ok: boolean; sesi: SesiNow | null }>("/api/session/now").then((d) => d.sesi),
+    () =>
+      getJson<{ ok: boolean; sesi: SesiNow | null }>("/api/session/now").then((d) => {
+        // The session in view sets the group numbers people see (src/lib/nomor-tampil.ts).
+        aturKelompokDari(d.sesi?.kelompokDari);
+        return d.sesi;
+      }),
     60_000,
     enabled,
     ["sesi"],

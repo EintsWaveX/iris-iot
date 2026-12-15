@@ -27,7 +27,9 @@ export function bolehParalel(
 }
 
 /** Where a new parallel session's groups start: past every running range. */
-export function kelompokDariBaru(berjalan: Pick<SesiRingkas, "kelompokDari" | "jumlahKelompok">[]): number {
+export function kelompokDariBaru(
+  berjalan: Pick<SesiRingkas, "kelompokDari" | "jumlahKelompok">[],
+): number {
   return Math.max(0, ...berjalan.map((s) => s.kelompokDari + s.jumlahKelompok));
 }
 
@@ -118,7 +120,10 @@ export function saringNomor(
 }
 
 /** Is stored group `nomor` one of this session's groups? For a session from 0: 1 to its group count. */
-export function dalamRentang(nomor: number, s: { kelompokDari: number; jumlahKelompok: number }): boolean {
+export function dalamRentang(
+  nomor: number,
+  s: { kelompokDari: number; jumlahKelompok: number },
+): boolean {
   const r = rentangKelompok(s);
   return nomor >= r.dari && nomor <= r.sampai;
 }

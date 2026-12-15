@@ -303,7 +303,12 @@ export default function LiveRoom({
   const sesiNow = useSessionNow(!!me);
   // However many groups the lab has now (3, 5, 10 ...): the room, the picker and Upload all follow it.
   const jumlah = sesiNow.data?.jumlahKelompok ?? KELOMPOK_DEFAULT;
-  const GROUPS = useMemo(() => Array.from({ length: jumlah }, (_, i) => i + 1), [jumlah]);
+  // The session's own stored group numbers (several sessions may run, src/lib/sesi-paralel.ts).
+  const dari = sesiNow.data?.kelompokDari ?? 0;
+  const GROUPS = useMemo(
+    () => Array.from({ length: jumlah }, (_, i) => dari + i + 1),
+    [jumlah, dari],
+  );
   const [group, setGroup] = useState(1);
   const [picked, setPicked] = useState(false);
   const [mode, setMode] = useState<"live" | "lapis">("live");

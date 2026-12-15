@@ -100,10 +100,10 @@ interface Berjalan {
  * keeps the answer for a second, shared by everyone asking at once, and drops it after every write
  * (lib/cache-tunggal.ts), so a session started or ended shows at once.
  */
-export const cacheSesiBerjalan = cacheTunggal(
-  muatSesiBerjalan,
-  (b): Berjalan => ({ rows: b.rows.map((r) => ({ ...r })), asistenDi: b.asistenDi }),
-);
+export const cacheSesiBerjalan = cacheTunggal(muatSesiBerjalan, (b): Berjalan => ({
+  rows: b.rows.map((r) => ({ ...r })),
+  asistenDi: b.asistenDi,
+}));
 
 async function muatSesiBerjalan(): Promise<Berjalan> {
   const db = getDb();

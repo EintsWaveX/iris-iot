@@ -4,7 +4,13 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-type Baris = { id: number; jenis: string; modul: number; kelompokDari: number; jumlahKelompok: number };
+type Baris = {
+  id: number;
+  jenis: string;
+  modul: number;
+  kelompokDari: number;
+  jumlahKelompok: number;
+};
 let berjalan: Baris[] = [];
 let diakhiri = 0;
 let disimpan: Record<string, unknown> | null = null;
@@ -104,7 +110,11 @@ describe("mulaiSesi next to a running session", () => {
     expect(r.ok).toBe(true);
     expect(diakhiri).toBe(0);
     expect(disimpan?.kelompokDari).toBe(3);
-    expect(paralelDiminta).toEqual({ dari: 3, lain: [{ dari: 1, sampai: 3 }], lewatiBentrok: false });
+    expect(paralelDiminta).toEqual({
+      dari: 3,
+      lain: [{ dari: 1, sampai: 3 }],
+      lewatiBentrok: false,
+    });
   });
 
   it("a TOT ends every running session and copies as before", async () => {

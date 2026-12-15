@@ -5,6 +5,7 @@
  */
 import { dict } from "../../lib/app";
 import type { StatusLive } from "../../lib/hadir-mengajar";
+import { tampil } from "../../lib/nomor-tampil";
 
 export const H = dict({
   id: {
@@ -26,7 +27,7 @@ export const H = dict({
     notPaid: "Tidak dibayar",
     attNone: "Sesi ini tidak ada catatan kehadiran.",
     tookOver: (nomor: number | null, kode: string, jam: string) =>
-      `${nomor === null ? "Kelompoknya" : `Kelompok ${nomor}`} diambil alih ${kode} ${jam}.`,
+      `${nomor === null ? "Kelompoknya" : `Kelompok ${tampil(nomor)}`} diambil alih ${kode} ${jam}.`,
     changedBy: (kode: string, alasan: string) => `PJ ${kode}: ${alasan}`,
     mmCounted: "Dihitung Mangkir.",
     // Session page, score input
@@ -81,9 +82,10 @@ export const H = dict({
     evIzin: "Izin",
     evNotHere: "Belum hadir",
     evSession: (slot: number | null) => (slot === null ? "Sesi Susulan" : `Sesi ${slot}`),
-    evLupa: (nomor: number, kurang: string) => `Kelompok ${nomor} · Lupa Input Nilai · ${kurang}`,
+    evLupa: (nomor: number, kurang: string) =>
+      `Kelompok ${tampil(nomor)} · Lupa Input Nilai · ${kurang}`,
     evLupaLate: (nomor: number, kapan: string) =>
-      `Kelompok ${nomor} · Lupa Input Nilai · Diinput Menyusul ${kapan}`,
+      `Kelompok ${tampil(nomor)} · Lupa Input Nilai · Diinput Menyusul ${kapan}`,
     kurangKirim: "Kirim Nilai belum",
     kurangSeelabs: "SeeLabs belum",
     kurangBoth: "Kirim Nilai dan SeeLabs belum",
@@ -106,7 +108,7 @@ export const H = dict({
     notPaid: "Not paid",
     attNone: "This session has no attendance record.",
     tookOver: (nomor: number | null, kode: string, jam: string) =>
-      `${kode} took over ${nomor === null ? "the group" : `Group ${nomor}`} at ${jam}.`,
+      `${kode} took over ${nomor === null ? "the group" : `Group ${tampil(nomor)}`} at ${jam}.`,
     changedBy: (kode: string, alasan: string) => `PJ ${kode}: ${alasan}`,
     mmCounted: "Counted as Mangkir.",
     scoreTitle: "Score Input",
@@ -158,9 +160,10 @@ export const H = dict({
     evIzin: "Excused",
     evNotHere: "Not here",
     evSession: (slot: number | null) => (slot === null ? "Make-up Session" : `Session ${slot}`),
-    evLupa: (nomor: number, kurang: string) => `Group ${nomor} · Lupa Input Nilai · ${kurang}`,
+    evLupa: (nomor: number, kurang: string) =>
+      `Group ${tampil(nomor)} · Lupa Input Nilai · ${kurang}`,
     evLupaLate: (nomor: number, kapan: string) =>
-      `Group ${nomor} · Lupa Input Nilai · Put In Late ${kapan}`,
+      `Group ${tampil(nomor)} · Lupa Input Nilai · Put In Late ${kapan}`,
     kurangKirim: "Kirim Nilai missing",
     kurangSeelabs: "SeeLabs missing",
     kurangBoth: "Kirim Nilai and SeeLabs missing",
@@ -183,7 +186,7 @@ export const H = dict({
     notPaid: "不计酬",
     attNone: "这节课没有出勤记录。",
     tookOver: (nomor: number | null, kode: string, jam: string) =>
-      `${kode} ${jam} 接手了${nomor === null ? "这个组" : `第 ${nomor} 组`}。`,
+      `${kode} ${jam} 接手了${nomor === null ? "这个组" : `第 ${tampil(nomor)} 组`}。`,
     changedBy: (kode: string, alasan: string) => `PJ ${kode}：${alasan}`,
     mmCounted: "按 Mangkir 计。",
     scoreTitle: "分数录入",
@@ -235,9 +238,10 @@ export const H = dict({
     evIzin: "Izin",
     evNotHere: "未到",
     evSession: (slot: number | null) => (slot === null ? "补课" : `第 ${slot} 节课`),
-    evLupa: (nomor: number, kurang: string) => `第 ${nomor} 组 · Lupa Input Nilai · ${kurang}`,
+    evLupa: (nomor: number, kurang: string) =>
+      `第 ${tampil(nomor)} 组 · Lupa Input Nilai · ${kurang}`,
     evLupaLate: (nomor: number, kapan: string) =>
-      `第 ${nomor} 组 · Lupa Input Nilai · ${kapan} 补录`,
+      `第 ${tampil(nomor)} 组 · Lupa Input Nilai · ${kapan} 补录`,
     kurangKirim: "还没发送成绩",
     kurangSeelabs: "还没存进 SeeLabs",
     kurangBoth: "发送成绩和 SeeLabs 都没完成",

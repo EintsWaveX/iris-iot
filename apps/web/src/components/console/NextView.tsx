@@ -39,6 +39,7 @@ import { kapanSesi } from "./EndPage";
 import { belumSelesai, useRingkasSesi } from "./ringkasSesi";
 import type { SesiRunning } from "./types";
 import { useSegar } from "../../lib/siaran";
+import { tampil } from "../../lib/nomor-tampil";
 
 /** The PC service each module runs (Module 1 runs none). */
 const LAYANAN: Record<number, string | undefined> = { 2: "modul2-ws", 3: "mosquitto", 4: "modul4" };
@@ -187,7 +188,7 @@ export default function NextView({
                 <div
                   key={g.id}
                   className="unfin"
-                  style={{ "--g": `var(--group-${g.nomor})` } as CSSProperties}
+                  style={{ "--g": `var(--group-${tampil(g.nomor)})` } as CSSProperties}
                 >
                   <div className="row" style={{ gap: 8 }}>
                     <Pill group={g.nomor}>{t.group(g.nomor)}</Pill>

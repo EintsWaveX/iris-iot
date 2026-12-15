@@ -615,6 +615,8 @@ export async function handleRekapGet(req: ApiRequest, res: ApiResponse, session:
       status: s.status,
       jenis: s.jenis,
       durasiDetik: s.durasiDetik,
+      // Its groups are shown from 1 (src/lib/nomor-tampil.ts).
+      kelompokDari: s.kelompokDari,
       mulaiPada: s.mulaiPada?.toISOString() ?? null,
     },
     hadir: [member.filter((m) => hadir.has(m.nim)).length, member.length],

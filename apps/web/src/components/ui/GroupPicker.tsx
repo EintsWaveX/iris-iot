@@ -21,6 +21,7 @@
 import * as RadixToggleGroup from "@radix-ui/react-toggle-group";
 import { toGroupValue } from "../../lib/group-picker";
 import "./GroupPicker.css";
+import { tampil } from "../../lib/nomor-tampil";
 
 interface Props {
   value: number;
@@ -62,7 +63,7 @@ export default function GroupPicker({
           key={g}
           className="group-picker__item"
           value={String(g)}
-          style={{ "--tile-hue": `var(--group-${g})` } as React.CSSProperties}
+          style={{ "--tile-hue": `var(--group-${tampil(g)})` } as React.CSSProperties}
         >
           {label} {g}
           {mark === g && (

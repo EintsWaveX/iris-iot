@@ -82,6 +82,7 @@ import { TpBaris, TpKartu, TpRincian } from "../tp/TpDash";
 import { KalenderKu } from "../tp/KalenderTp";
 import { umpanDi } from "../../lib/praktikum-riwayat";
 import { TPS } from "../tp/tpStrings";
+import { tampil } from "../../lib/nomor-tampil";
 
 export interface ModulInfo {
   modul: number;
@@ -1191,7 +1192,7 @@ export default function Dashboard({ lang, modules }: { lang: Lang; modules: Modu
   return (
     <div
       className="dash dash10"
-      style={k ? ({ "--g": `var(--group-${k})` } as CSSProperties) : undefined}
+      style={k ? ({ "--g": `var(--group-${tampil(k)})` } as CSSProperties) : undefined}
     >
       {/* The open TP window comes first: it is what a Praktikan must act on. */}
       {sendiri && !sesi && !belumIkut && <TpKartu lang={lang} d={tp.data} />}

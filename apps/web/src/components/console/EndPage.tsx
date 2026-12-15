@@ -57,6 +57,7 @@ import "./run.css";
 import "./day.css";
 import "../shared/instruments.css";
 import Nil from "../ui/Nil";
+import { tampil } from "../../lib/nomor-tampil";
 
 export function kapanSesi(t: Strings, sesi: SesiRunning): string {
   const hari = t.hari[hariDariTanggal(sesi.tanggal)];
@@ -339,7 +340,7 @@ export default function EndPage({
           className="endopen__k num"
           title={t.groupShort(k)}
           aria-label={t.groupShort(k)}
-          style={{ "--g": `var(--group-${k})` } as CSSProperties}
+          style={{ "--g": `var(--group-${tampil(k)})` } as CSSProperties}
         >
           {k}
         </span>
@@ -415,7 +416,7 @@ export default function EndPage({
                     <li
                       key={g.id}
                       className="endgrp__row"
-                      style={{ "--g": `var(--group-${g.nomor})` } as CSSProperties}
+                      style={{ "--g": `var(--group-${tampil(g.nomor)})` } as CSSProperties}
                     >
                       <ProgressRing value={g.benar} max={Math.max(1, g.total)} color="var(--g)" />
                       <span className="stack endgrp__who">
@@ -505,7 +506,7 @@ export default function EndPage({
                     <li
                       key={g.id}
                       className="endgrp__row"
-                      style={{ "--g": `var(--group-${g.nomor})` } as CSSProperties}
+                      style={{ "--g": `var(--group-${tampil(g.nomor)})` } as CSSProperties}
                     >
                       <span className="stack endgrp__who">
                         <span className="mtx__g" style={{ cursor: "default" }}>
@@ -582,7 +583,7 @@ export default function EndPage({
                     <li
                       key={k.nomor}
                       className="endgrp__row"
-                      style={{ "--g": `var(--group-${k.nomor})` } as CSSProperties}
+                      style={{ "--g": `var(--group-${tampil(k.nomor)})` } as CSSProperties}
                     >
                       <span className="mtx__g" style={{ cursor: "default" }}>
                         <i />
