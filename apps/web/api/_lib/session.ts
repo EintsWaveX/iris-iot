@@ -7,7 +7,7 @@
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { parseCookies } from "./http.js";
 import { readSessionCookie, type SessionPayload } from "../../src/lib/auth.js";
-import { currentSesi, resolvePraktikan, sesiBerjalanSemua } from "../../src/lib/sesi.js";
+import { resolvePraktikan, sesiBerjalanSemua } from "../../src/lib/sesi.js";
 import { getDb } from "../../src/lib/db.js";
 import { anggota, kelompok } from "../../src/lib/schema.js";
 import { eq } from "drizzle-orm";
@@ -106,9 +106,11 @@ export async function requirePraktikanBaca(
   if (!session) return null;
   const semua = await sesiBerjalanSemua();
   if (semua.some((s) => s.id === session.sesiId)) return requireCurrentPraktikanSesi(req, res);
-  const running = await currentSesi();
-  if (!running) return session;
-  if (running.modul === modul && (await resolvePraktikan(session.nim))) {
+  if (!semua.length) return session;
+  // Their own running session (several may run), not just the newest.
+  const milik = await resolvePraktikan(session.nim);
+  const running = milik ? semua.find((s) => s.id === milik.sesiId) : undefined;
+  if (running?.modul === modul) {
     res.status(401).json({ ok: false, kode: "sesi_berganti" });
     return null;
   }

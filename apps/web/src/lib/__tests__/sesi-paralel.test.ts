@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   adaYangBerakhir,
   caraLanjut,
+  dalamRentang,
+  dalamSaring,
+  saringNomor,
   bentrokRentang,
   bolehParalel,
   kelompokDariBaru,
@@ -114,5 +117,31 @@ describe("caraLanjut: reopening an ended session next to running ones", () => {
   it("next to a TOT, or as a second Module 4: ends the others, as before", () => {
     expect(caraLanjut(s(10, "susulan", 2, 0, 3), [s(11, "tot", 2, 0, 2)])).toBe("akhiri");
     expect(caraLanjut(s(10, "reguler", 4, 0, 3), [s(11, "susulan", 4, 3, 2)])).toBe("akhiri");
+  });
+});
+
+describe("saringNomor / dalamRentang: a session's own groups", () => {
+  it("a lone session from 0 is not filtered", () => {
+    expect(saringNomor({ kelompokDari: 0, jumlahKelompok: 5 }, 1)).toBeNull();
+  });
+  it("a parallel session keeps to its range", () => {
+    expect(saringNomor({ kelompokDari: 3, jumlahKelompok: 2 }, 2)).toEqual({ dari: 4, sampai: 5 });
+    expect(saringNomor({ kelompokDari: 0, jumlahKelompok: 3 }, 2)).toEqual({ dari: 1, sampai: 3 });
+  });
+  it("a group number belongs to the session that holds it", () => {
+    const b = { kelompokDari: 3, jumlahKelompok: 2 };
+    expect(dalamRentang(5, b)).toBe(true);
+    expect(dalamRentang(1, b)).toBe(false);
+    expect(dalamRentang(6, b)).toBe(false);
+    expect(dalamRentang(5, { kelompokDari: 0, jumlahKelompok: 5 })).toBe(true);
+    expect(dalamRentang(6, { kelompokDari: 0, jumlahKelompok: 5 })).toBe(false);
+  });
+});
+
+describe("dalamSaring: a list filter that may be off", () => {
+  it("no filter keeps every group", () => expect(dalamSaring(9, null)).toBe(true));
+  it("a filter keeps its range only", () => {
+    expect(dalamSaring(4, { dari: 4, sampai: 5 })).toBe(true);
+    expect(dalamSaring(3, { dari: 4, sampai: 5 })).toBe(false);
   });
 });

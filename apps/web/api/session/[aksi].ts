@@ -98,7 +98,13 @@ import {
 } from "../../src/lib/schema.js";
 import type { NilaiKomponen } from "../../src/lib/schema.js";
 import { currentSesi, resolvePraktikan, sesiBerjalanSemua } from "../../src/lib/sesi.js";
-import { caraLanjut, rentangKelompok } from "../../src/lib/sesi-paralel.js";
+import {
+  caraLanjut,
+  dalamRentang,
+  dalamSaring,
+  rentangKelompok,
+} from "../../src/lib/sesi-paralel.js";
+import { rentangSesi } from "../_lib/rentang-sesi.js";
 import { salinRosterKeSesi } from "../_lib/roster.js";
 import {
   getModulTerbuka,
@@ -535,8 +541,11 @@ async function handleCurrent(_req: ApiRequest, res: ApiResponse, session: Sessio
     ? await db.select().from(sesiKelompok).where(eq(sesiKelompok.sesiId, running.id))
     : [];
   const overrideByKelompokId = new Map(overrides.map((o) => [o.kelompokId, o]));
+  // Parallel sessions: only this session's groups (no filter for a lone session).
+  const rentang = running ? await rentangSesi(running) : null;
 
   const roster = groups
+    .filter((g) => dalamSaring(g.nomor, rentang))
     .sort((a, b) => a.nomor - b.nomor)
     .map((g) => ({
       id: g.id,
@@ -724,7 +733,7 @@ async function handleLaporan(req: ApiRequest, res: ApiResponse) {
   const hadirNims = new Set(masukRows.map((r) => r.nim));
   const total = jumlahCelahModul(await kodeModul(running.modul));
   const daftarKelompok = groups
-    .filter((g) => g.nomor <= (running.jumlahKelompok ?? 10))
+    .filter((g) => dalamRentang(g.nomor, running))
     .sort((a, b) => a.nomor - b.nomor)
     .map((g) => {
       const override = overrideByKelompokId.get(g.id);
@@ -930,7 +939,7 @@ async function handleNilaiGet(req: ApiRequest, res: ApiResponse, session: Sessio
   const l1Auto = await l1PerKelompok(db, sesiId, running.modul);
 
   const daftarKelompok = groups
-    .filter((g) => g.nomor <= (running.jumlahKelompok ?? 10))
+    .filter((g) => dalamRentang(g.nomor, running))
     .sort((a, b) => a.nomor - b.nomor)
     .map((g) => {
       const anggotaKelompok = members.filter((m) => m.kelompokId === g.id);

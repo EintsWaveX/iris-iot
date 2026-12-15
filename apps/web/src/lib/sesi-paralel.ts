@@ -108,3 +108,22 @@ export function caraLanjut(
   if (!bolehParalel(s, berjalan)) return "akhiri";
   return bentrokRentang(s, s.jumlahKelompok, berjalan) ? "bentrok" : "paralel";
 }
+
+/** The range a session's group lists keep to, or null for a lone session from 0 (no filter, as before). */
+export function saringNomor(
+  s: { kelompokDari: number; jumlahKelompok: number },
+  jumlahBerjalan: number,
+): { dari: number; sampai: number } | null {
+  return perluSaring(s, jumlahBerjalan) ? rentangKelompok(s) : null;
+}
+
+/** Is stored group `nomor` one of this session's groups? For a session from 0: 1 to its group count. */
+export function dalamRentang(nomor: number, s: { kelompokDari: number; jumlahKelompok: number }): boolean {
+  const r = rentangKelompok(s);
+  return nomor >= r.dari && nomor <= r.sampai;
+}
+
+/** Is `nomor` kept by the filter `saringNomor` gave (null: no filter, everything is kept)? */
+export function dalamSaring(nomor: number, r: { dari: number; sampai: number } | null): boolean {
+  return !r || (nomor >= r.dari && nomor <= r.sampai);
+}

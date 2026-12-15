@@ -3,11 +3,13 @@
  * length is closed on its own, the rest stay, and a request picks its own session from them.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { sesi, sesiAsisten } from "../schema";
+import { anggota, sesi, sesiAsisten, sesiKelompok } from "../schema";
 
 const MENIT = 60_000;
 let baris: Record<string, unknown>[] = [];
 let asisten: { sesiId: number; nim: string }[] = [];
+let anggotaBaris: Record<string, unknown>[] = [];
+let overrideBaris: { aktif: boolean }[] = [];
 const ditutup: unknown[] = [];
 
 function chain(): unknown {
@@ -19,7 +21,17 @@ function chain(): unknown {
     return p;
   };
   p.then = (ok: (v: unknown) => unknown) =>
-    ok(tabel === sesi ? baris : tabel === sesiAsisten ? asisten : []);
+    ok(
+      tabel === sesi
+        ? baris
+        : tabel === sesiAsisten
+          ? asisten
+          : tabel === anggota
+            ? anggotaBaris
+            : tabel === sesiKelompok
+              ? overrideBaris
+              : [],
+    );
   return p;
 }
 
@@ -37,22 +49,30 @@ vi.mock("../db", () => ({
   }),
 }));
 
-const { currentSesi, sesiBerjalanSemua } = await import("../sesi");
+const { currentSesi, resolvePraktikan, sesiBerjalanSemua } = await import("../sesi");
 const { dalamKonteksSesi } = await import("../sesi-konteks");
 
-const row = (id: number, mulaiMenitLalu: number, durasiMenit = 150) => ({
+const row = (
+  id: number,
+  mulaiMenitLalu: number,
+  durasiMenit = 150,
+  kelompokDari = 0,
+  jumlahKelompok = 3,
+) => ({
   id,
   status: "berjalan",
   mulaiPada: new Date(Date.now() - mulaiMenitLalu * MENIT),
   dibuatPada: new Date(Date.now() - mulaiMenitLalu * MENIT),
   durasiMenit,
-  kelompokDari: 0,
-  jumlahKelompok: 3,
+  kelompokDari,
+  jumlahKelompok,
 });
 
 beforeEach(() => {
   baris = [];
   asisten = [];
+  anggotaBaris = [];
+  overrideBaris = [];
   ditutup.length = 0;
 });
 
@@ -86,5 +106,38 @@ describe("running sessions", () => {
       () => currentSesi(),
     );
     expect(s?.id).toBe(10);
+  });
+});
+
+describe("resolvePraktikan with parallel sessions", () => {
+  const grup = (nomor: number) => ({
+    nim: "n1",
+    nama: "A",
+    kelompokId: 40 + nomor,
+    kelompokNomor: nomor,
+    kelompokNama: "Kelompok 1",
+    kelompokAktif: true,
+  });
+
+  it("lands in the session that holds their group, not the newest", async () => {
+    baris = [row(11, 10, 150, 3, 2), row(10, 20, 150, 0, 3)];
+    anggotaBaris = [grup(2)];
+    expect((await resolvePraktikan("n1"))?.sesiId).toBe(10);
+    anggotaBaris = [grup(5)];
+    expect((await resolvePraktikan("n1"))?.sesiId).toBe(11);
+  });
+
+  it("a group of no running session is not on any roster", async () => {
+    baris = [row(11, 10, 150, 3, 2), row(10, 20, 150, 0, 3)];
+    anggotaBaris = [grup(7)];
+    expect(await resolvePraktikan("n1")).toBeNull();
+  });
+
+  it("a lone session keeps today's answer, and its per-session switch-off", async () => {
+    baris = [row(10, 20)];
+    anggotaBaris = [grup(2)];
+    expect((await resolvePraktikan("n1"))?.sesiId).toBe(10);
+    overrideBaris = [{ aktif: false }];
+    expect(await resolvePraktikan("n1")).toBeNull();
   });
 });

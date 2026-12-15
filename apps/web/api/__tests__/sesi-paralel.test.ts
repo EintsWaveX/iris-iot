@@ -50,12 +50,14 @@ describe("rencanaParalel: the roster merge of a parallel start", () => {
 /* ------------------------------------------------- a praktikan of an older running session */
 
 let cookie: Record<string, unknown> | null = null;
-let berjalan: { id: number }[] = [];
+let berjalan: { id: number; modul?: number }[] = [];
+let milik: { sesiId: number } | null = null;
 
 vi.mock("../../src/lib/sesi", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   currentSesi: async () => berjalan[0] ?? null,
   sesiBerjalanSemua: async () => berjalan,
+  resolvePraktikan: async () => milik,
 }));
 vi.mock("../../src/lib/db", () => ({
   getDb: () => {
@@ -70,7 +72,7 @@ vi.mock("../../src/lib/auth", async (orig) => ({
   readSessionCookie: () => cookie,
 }));
 
-const { requireCurrentPraktikanSesi } = await import("../_lib/session");
+const { requireCurrentPraktikanSesi, requirePraktikanBaca } = await import("../_lib/session");
 
 function res() {
   const r = {
@@ -107,5 +109,29 @@ describe("requireCurrentPraktikanSesi with several sessions running", () => {
     const r = res();
     expect(await requireCurrentPraktikanSesi(req, r as never)).toBeNull();
     expect(r.body).toEqual({ ok: false, kode: "sesi_berganti" });
+  });
+});
+
+describe("requirePraktikanBaca with several sessions running", () => {
+  it("asks a praktikan to sign in to their own running module, even when it is not the newest", async () => {
+    cookie = { nim: "n1", role: "praktikan", sesiId: null, lihat: true };
+    berjalan = [
+      { id: 11, modul: 3 },
+      { id: 10, modul: 2 },
+    ];
+    milik = { sesiId: 10 };
+    const r = res();
+    expect(await requirePraktikanBaca(req, r as never, 2)).toBeNull();
+    expect(r.body).toEqual({ ok: false, kode: "sesi_berganti" });
+  });
+
+  it("lets them read another module", async () => {
+    cookie = { nim: "n1", role: "praktikan", sesiId: null, lihat: true };
+    berjalan = [
+      { id: 11, modul: 3 },
+      { id: 10, modul: 2 },
+    ];
+    milik = { sesiId: 10 };
+    expect(await requirePraktikanBaca(req, res() as never, 1)).not.toBeNull();
   });
 });

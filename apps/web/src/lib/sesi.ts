@@ -34,7 +34,7 @@ import { namaKelompok } from "./kelompok-nama.js";
 import { bacaPerburuanSesi, perburuanBerjalan } from "./perburuan.js";
 import { cacheTunggal } from "./cache-tunggal.js";
 import { konteksSesi } from "./sesi-konteks.js";
-import { pilihSesi } from "./sesi-paralel.js";
+import { dalamRentang, pilihSesi } from "./sesi-paralel.js";
 
 export interface ResolvedPraktikan {
   nim: string;
@@ -146,10 +146,11 @@ async function muatSesiBerjalan(): Promise<Berjalan> {
  * exclusion). All refusal cases are deliberately indistinguishable from the
  * return value alone -- the caller decides what to tell the student.
  *
- * Reads the master roster (`anggota` -> `kelompok`, LEFT JOIN
- * `sesi_kelompok` for the per-session override), dropping `sesiId` from the
- * lookup itself -- which is what makes a roster pasted once visible to
- * every module's session, not just the one it was entered under.
+ * Reads the master roster (`anggota` -> `kelompok`), then the running session
+ * whose group range holds that group (several may run, src/lib/sesi-paralel.ts)
+ * and its `sesi_kelompok` override, dropping `sesiId` from the roster lookup
+ * itself -- which is what makes a roster pasted once visible to every
+ * module's session, not just the one it was entered under.
  *
  * Stage 21 removed the fallback this used to have onto Phase 1's per-session
  * `praktikan`/`regu` (retired as `arsipPraktikan`/`arsipRegu`): that path
@@ -158,8 +159,8 @@ async function muatSesiBerjalan(): Promise<Berjalan> {
  * 2026-09-22) with nothing having written to either since.
  */
 export async function resolvePraktikan(nim: string): Promise<ResolvedPraktikan | null> {
-  const running = await currentSesi();
-  if (!running) return null;
+  const semua = await sesiBerjalanSemua();
+  if (!semua.length) return null;
 
   const db = getDb();
 
@@ -171,21 +172,24 @@ export async function resolvePraktikan(nim: string): Promise<ResolvedPraktikan |
       kelompokNomor: kelompok.nomor,
       kelompokNama: kelompok.nama,
       kelompokAktif: kelompok.aktif,
-      sesiAktif: sesiKelompok.aktif,
     })
     .from(anggota)
     .innerJoin(kelompok, eq(anggota.kelompokId, kelompok.id))
-    .leftJoin(
-      sesiKelompok,
-      and(eq(sesiKelompok.kelompokId, kelompok.id), eq(sesiKelompok.sesiId, running.id)),
-    )
     .where(eq(anggota.nim, nim))
     .limit(1);
 
-  if (!row) return null;
+  if (!row || !row.kelompokAktif) return null;
+  // Parallel sessions (src/lib/sesi-paralel.ts): the session whose groups hold theirs.
+  const running =
+    semua.length === 1 ? semua[0] : semua.find((s) => dalamRentang(row.kelompokNomor, s));
+  if (!running) return null;
 
-  const aktif = row.kelompokAktif && (row.sesiAktif ?? true);
-  if (!aktif) return null;
+  const [override] = await db
+    .select({ aktif: sesiKelompok.aktif })
+    .from(sesiKelompok)
+    .where(and(eq(sesiKelompok.kelompokId, row.kelompokId), eq(sesiKelompok.sesiId, running.id)))
+    .limit(1);
+  if (override && !override.aktif) return null;
 
   return {
     nim: row.nim,
