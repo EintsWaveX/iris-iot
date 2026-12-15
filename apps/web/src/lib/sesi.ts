@@ -14,7 +14,7 @@
  * land in the right group") pass truthfully, without inventing scheduling
  * logic that the next phase would then have to un-invent.
  */
-import { eq, and, ne, desc, inArray } from "drizzle-orm";
+import { eq, and, ne, desc, inArray, between } from "drizzle-orm";
 import { getDb } from "./db.js";
 import {
   sesi,
@@ -34,7 +34,7 @@ import { namaKelompok } from "./kelompok-nama.js";
 import { bacaPerburuanSesi, perburuanBerjalan } from "./perburuan.js";
 import { cacheTunggal } from "./cache-tunggal.js";
 import { konteksSesi } from "./sesi-konteks.js";
-import { dalamRentang, pilihSesi } from "./sesi-paralel.js";
+import { dalamRentang, pilihSesi, rentangKelompok } from "./sesi-paralel.js";
 
 export interface ResolvedPraktikan {
   nim: string;
@@ -60,6 +60,19 @@ export async function currentSesi() {
   const b = await cacheSesiBerjalan.ambil();
   const k = konteksSesi();
   return pilihSesi(b.rows, k ? k.siapa() : null, k?.diminta ?? null, b.asistenDi);
+}
+
+/**
+ * A session that ended while others still run switches its groups off, so the others' lists and the
+ * roster merge of the next start leave them out (src/lib/sesi-paralel.ts). A lone session ending changes
+ * nothing, as before.
+ */
+export async function serahkanRentang(s: { kelompokDari: number; jumlahKelompok: number }) {
+  const r = rentangKelompok(s);
+  await getDb()
+    .update(kelompok)
+    .set({ aktif: false })
+    .where(between(kelompok.nomor, r.dari, r.sampai));
 }
 
 /** Every running session, newest first (parallel sessions, src/lib/sesi-paralel.ts). */
@@ -101,6 +114,7 @@ async function muatSesiBerjalan(): Promise<Berjalan> {
     .orderBy(desc(sesi.dibuatPada));
 
   const hidup: SesiRow[] = [];
+  const habis: SesiRow[] = [];
   for (const row of rows) {
     const startedAt = row.mulaiPada ?? row.dibuatPada;
     const elapsedSec = (Date.now() - startedAt.getTime()) / 1000;
@@ -122,7 +136,9 @@ async function muatSesiBerjalan(): Promise<Berjalan> {
       })
       .where(eq(sesi.id, row.id));
     cacheSesiBerjalan.batalkan();
+    habis.push(row);
   }
+  if (hidup.length) for (const row of habis) await serahkanRentang(row);
 
   const asistenDi = new Map<number, Set<string>>();
   if (hidup.length > 1) {

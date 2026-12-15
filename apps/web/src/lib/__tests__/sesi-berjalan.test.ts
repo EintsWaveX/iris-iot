@@ -84,7 +84,7 @@ describe("running sessions", () => {
     baris = [row(11, 10), row(10, 200)];
     const semua = await sesiBerjalanSemua();
     expect(semua.map((s) => s.id)).toEqual([11]);
-    expect(ditutup).toHaveLength(1);
+    expect(ditutup.filter((v) => (v as { status?: string }).status === "selesai")).toHaveLength(1);
   });
 
   it("outside a request the newest is current", async () => {
@@ -176,5 +176,18 @@ describe("sesiUntukNim: the session whose sign-in code a praktikan must type", (
     baris = [row(11, 10, 150, 3, 2), row(10, 20, 150, 0, 3)];
     anggotaBaris = [];
     expect((await sesiUntukNim("n1"))?.id).toBe(11);
+  });
+});
+
+describe("a session ending next to others hands back its groups", () => {
+  it("an expired parallel session switches its groups off", async () => {
+    baris = [row(11, 10, 150, 3, 2), row(10, 200, 150, 0, 3)];
+    await sesiBerjalanSemua();
+    expect(ditutup).toContainEqual({ aktif: false });
+  });
+  it("a lone session ending leaves the roster as it was", async () => {
+    baris = [row(10, 200)];
+    await sesiBerjalanSemua();
+    expect(ditutup).not.toContainEqual({ aktif: false });
   });
 });

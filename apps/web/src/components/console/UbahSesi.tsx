@@ -33,6 +33,7 @@ const U = dict({
     warn: (x: string) => `Sesi diperbarui. Cek layanan di PC Server: ${x}.`,
     errors: {
       ada_benar: "Sudah ada blank benar. Modul tidak bisa diganti lagi.",
+      modul4_berjalan: "Sesi Modul 4 lain sedang berjalan. Hanya satu yang bisa berjalan.",
       modul_tertutup: "Modul itu masih tertutup. Buka dulu di Persiapan.",
       sudah_kirim: "Nilai sudah dikirim, jadi jenis kelas tidak bisa diubah lagi.",
       sudah_ada: "Sudah ada sesi lain dengan modul itu di jam yang sama.",
@@ -58,6 +59,7 @@ const U = dict({
     warn: (x: string) => `Session updated. Check the PC Server's services: ${x}.`,
     errors: {
       ada_benar: "A blank is already right. The module can't change anymore.",
+      modul4_berjalan: "Another Module 4 session is running. Only one can run at a time.",
       modul_tertutup: "That module is still closed. Open it in Preparation first.",
       sudah_kirim: "Scores were already sent, so the class type can't change anymore.",
       sudah_ada: "Another session has that module at the same time.",
@@ -81,6 +83,7 @@ const U = dict({
     warn: (x: string) => `课程已更新。检查一下 PC 服务器上的服务：${x}。`,
     errors: {
       ada_benar: "已经有填空答对了，模块不能再换。",
+      modul4_berjalan: "另一节模块 4 的课正在进行。一次只能有一节。",
       modul_tertutup: "这个模块还没开放。先在准备里开放。",
       sudah_kirim: "成绩已经发送，班级类型不能再改。",
       sudah_ada: "同一时间已经有另一节这个模块的课。",

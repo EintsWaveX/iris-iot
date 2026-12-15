@@ -97,7 +97,12 @@ import {
   audit,
 } from "../../src/lib/schema.js";
 import type { NilaiKomponen } from "../../src/lib/schema.js";
-import { currentSesi, resolvePraktikan, sesiBerjalanSemua } from "../../src/lib/sesi.js";
+import {
+  currentSesi,
+  resolvePraktikan,
+  sesiBerjalanSemua,
+  serahkanRentang,
+} from "../../src/lib/sesi.js";
 import {
   caraLanjut,
   dalamRentang,
@@ -603,6 +608,8 @@ async function handleEnd(_req: ApiRequest, res: ApiResponse, session: SessionPay
 
   await catatKejadian(running.id, "akhiri", {}, session.nim);
   await kembalikanPindahan(running.id, "pulih");
+  // Others still running: this session's groups are switched off (src/lib/sesi-paralel.ts).
+  if ((await sesiBerjalanSemua()).some((s) => s.id !== running.id)) await serahkanRentang(running);
   await writeAudit(session.nim, "sesi_akhiri", { sesiId: running.id });
 
   // A Module 4 session closes its hunt: the hotspot and the scoreboard go
