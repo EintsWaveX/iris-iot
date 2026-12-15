@@ -1,0 +1,64 @@
+/**
+ * Parallel sessions (owner, 2026-12-15): reguler and susulan sessions may run at the same time, at most one
+ * of them Module 4 and never next to a TOT; any other start ends every running session, as before.
+ * A parallel session's groups are stored after the groups already running (`sesi.kelompok_dari` is the
+ * offset), so `kelompok.nomor` never collides, and people see the session's own number from 1.
+ *
+ * Pure rules only: no database, no server imports, so the client shares `nomorTampil`.
+ */
+
+export interface SesiRingkas {
+  id: number;
+  jenis: "reguler" | "susulan" | "tot";
+  modul: number;
+  kelompokDari: number;
+  jumlahKelompok: number;
+}
+
+/** May `baru` start alongside every session in `berjalan` (instead of ending them)? */
+export function bolehParalel(
+  baru: { jenis: string; modul: number },
+  berjalan: Pick<SesiRingkas, "jenis" | "modul">[],
+): boolean {
+  if (berjalan.length === 0 || baru.jenis === "tot") return false;
+  if (berjalan.some((s) => s.jenis === "tot")) return false;
+  const modul4 = berjalan.filter((s) => s.modul === 4).length + (baru.modul === 4 ? 1 : 0);
+  return modul4 <= 1;
+}
+
+/** Where a new parallel session's groups start: past every running range. */
+export function kelompokDariBaru(berjalan: Pick<SesiRingkas, "kelompokDari" | "jumlahKelompok">[]): number {
+  return Math.max(0, ...berjalan.map((s) => s.kelompokDari + s.jumlahKelompok));
+}
+
+/** The stored group numbers a session owns, both ends included. */
+export function rentangKelompok(s: { kelompokDari: number; jumlahKelompok: number }): {
+  dari: number;
+  sampai: number;
+} {
+  return { dari: s.kelompokDari + 1, sampai: s.kelompokDari + s.jumlahKelompok };
+}
+
+/** The group number people see: the session's own, from 1. */
+export function nomorTampil(nomor: number, s: { kelompokDari: number }): number {
+  return nomor - s.kelompokDari;
+}
+
+/** Must a session's group lists keep to its range? Never for a lone session from 0, which stays as before. */
+export function perluSaring(s: { kelompokDari: number }, jumlahBerjalan: number): boolean {
+  return s.kelompokDari > 0 || jumlahBerjalan > 1;
+}
+
+/** Would `s` with `jumlahBaru` groups overlap the range of any session in `lain`? */
+export function bentrokRentang(
+  s: Pick<SesiRingkas, "id" | "kelompokDari">,
+  jumlahBaru: number,
+  lain: Pick<SesiRingkas, "id" | "kelompokDari" | "jumlahKelompok">[],
+): boolean {
+  const r = rentangKelompok({ kelompokDari: s.kelompokDari, jumlahKelompok: jumlahBaru });
+  return lain.some((o) => {
+    if (o.id === s.id) return false;
+    const x = rentangKelompok(o);
+    return r.dari <= x.sampai && x.dari <= r.sampai;
+  });
+}

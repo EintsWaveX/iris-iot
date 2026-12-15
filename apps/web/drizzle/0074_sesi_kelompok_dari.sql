@@ -1,0 +1,1 @@
+ALTER TABLE "sesi" ADD COLUMN "kelompok_dari" integer DEFAULT 0 NOT NULL;

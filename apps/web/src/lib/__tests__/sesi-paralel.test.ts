@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import {
+  bentrokRentang,
+  bolehParalel,
+  kelompokDariBaru,
+  nomorTampil,
+  perluSaring,
+  rentangKelompok,
+  type SesiRingkas,
+} from "../sesi-paralel";
+
+const s = (
+  id: number,
+  jenis: SesiRingkas["jenis"],
+  modul: number,
+  kelompokDari: number,
+  jumlahKelompok: number,
+): SesiRingkas => ({ id, jenis, modul, kelompokDari, jumlahKelompok });
+
+describe("parallel session rules", () => {
+  it("parallel for reguler and susulan, one Module 4 at most, never with TOT", () => {
+    expect(bolehParalel({ jenis: "susulan", modul: 3 }, [s(1, "susulan", 2, 0, 3)])).toBe(true);
+    expect(bolehParalel({ jenis: "reguler", modul: 2 }, [s(1, "susulan", 2, 0, 3)])).toBe(true);
+    expect(bolehParalel({ jenis: "susulan", modul: 4 }, [s(1, "reguler", 2, 0, 3)])).toBe(true);
+    expect(bolehParalel({ jenis: "reguler", modul: 4 }, [s(1, "susulan", 4, 0, 3)])).toBe(false);
+    expect(bolehParalel({ jenis: "tot", modul: 2 }, [s(1, "susulan", 2, 0, 3)])).toBe(false);
+    expect(bolehParalel({ jenis: "susulan", modul: 2 }, [s(1, "tot", 2, 0, 3)])).toBe(false);
+    expect(bolehParalel({ jenis: "susulan", modul: 2 }, [])).toBe(false);
+  });
+
+  it("shown number restarts at 1 per session", () => {
+    expect(nomorTampil(4, { kelompokDari: 3 })).toBe(1);
+    expect(nomorTampil(2, { kelompokDari: 0 })).toBe(2);
+  });
+
+  it("offset is past every running range", () => {
+    expect(kelompokDariBaru([])).toBe(0);
+    expect(kelompokDariBaru([s(1, "susulan", 2, 0, 3), s(2, "susulan", 3, 3, 2)])).toBe(5);
+  });
+
+  it("range is inclusive", () => {
+    expect(rentangKelompok({ kelompokDari: 3, jumlahKelompok: 2 })).toEqual({ dari: 4, sampai: 5 });
+  });
+
+  it("a lone session from offset 0 is never filtered", () => {
+    expect(perluSaring({ kelompokDari: 0 }, 1)).toBe(false);
+    expect(perluSaring({ kelompokDari: 3 }, 1)).toBe(true);
+    expect(perluSaring({ kelompokDari: 0 }, 2)).toBe(true);
+  });
+
+  it("growing into a neighbour's range is a clash", () => {
+    const a = s(1, "susulan", 2, 0, 3);
+    const b = s(2, "susulan", 3, 3, 2);
+    expect(bentrokRentang(a, 4, [b])).toBe(true);
+    expect(bentrokRentang(a, 2, [b])).toBe(false);
+    expect(bentrokRentang(b, 3, [a])).toBe(false);
+  });
+});
