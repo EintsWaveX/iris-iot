@@ -674,6 +674,8 @@ export const S = dict({
       draf_tidak_ada: "Draf praktikum susulan ini tidak ditemukan.",
       nim_bentrok: "Ada praktikan yang sudah ada di sesi lain yang sedang berjalan.",
       kelompok_bentrok: "Kelompok sesi ini bertabrakan dengan sesi lain yang sedang berjalan.",
+      kelompok_penuh:
+        "Lab sudah memakai hampir semua 10 kelompok di sesi yang sedang berjalan. Kurangi kelompoknya atau akhiri satu sesi dulu.",
     } as Record<string, string>,
     codeFallback: "Terjadi kesalahan.",
   },
@@ -1326,6 +1328,8 @@ export const S = dict({
       draf_tidak_ada: "This makeup session draft wasn't found.",
       nim_bentrok: "Some students are already in another running session.",
       kelompok_bentrok: "This session's groups clash with another running session.",
+      kelompok_penuh:
+        "The running sessions already use most of the lab's 10 groups. Use fewer groups or end a session first.",
     } as Record<string, string>,
     codeFallback: "Something went wrong.",
   },
@@ -1949,6 +1953,7 @@ export const S = dict({
       draf_tidak_ada: "没找到这个补课草稿。",
       nim_bentrok: "有学生已经在另一个进行中的课里。",
       kelompok_bentrok: "这节课的小组和另一个进行中的课冲突。",
+      kelompok_penuh: "进行中的课已经用了实验室 10 个组中的大部分。请减少组数，或先结束一节课。",
     } as Record<string, string>,
     codeFallback: "出错了。",
   },

@@ -147,3 +147,12 @@ describe("mulaiSesi next to a running session", () => {
     expect(kejadian).toContainEqual([99, "nim_bentrok", { nim: ["n2"] }]);
   });
 });
+
+describe("one lab holds ten groups", () => {
+  it("a parallel start that would pass ten groups is refused, nobody is ended", async () => {
+    berjalan = [{ id: 10, jenis: "susulan", modul: 2, kelompokDari: 0, jumlahKelompok: 9 }];
+    const r = await mulaiSesi(db, masukan("susulan", 3), "103");
+    expect(r).toEqual({ ok: false, kode: "kelompok_penuh", extra: { sisa: 1 } });
+    expect(diakhiri).toBe(0);
+  });
+});

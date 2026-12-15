@@ -28,7 +28,7 @@ import {
 import type { getDb } from "../../src/lib/db.js";
 import { jadwal, pengaturan, sesi } from "../../src/lib/schema.js";
 import { bacaModeTot } from "../../src/lib/mode-tot.js";
-import { SESI_CAP_DETIK } from "../../src/lib/jadwal.js";
+import { KELOMPOK_MAKS, SESI_CAP_DETIK } from "../../src/lib/jadwal.js";
 import { semesterDariTanggal, hariDariTanggal } from "../../src/lib/jadwal-parser.js";
 import {
   bacaJumlahKelompok,
@@ -42,7 +42,12 @@ import { isKelas } from "../../src/lib/kelas.js";
 import { akhirSesiMaks } from "../../src/lib/hadir-mengajar.js";
 import type { MingguSlot } from "../../src/lib/penugasan-minggu.js";
 import { sesiBerjalanSemua } from "../../src/lib/sesi.js";
-import { bolehParalel, kelompokDariBaru, rentangKelompok } from "../../src/lib/sesi-paralel.js";
+import {
+  bolehParalel,
+  cukupNomor,
+  kelompokDariBaru,
+  rentangKelompok,
+} from "../../src/lib/sesi-paralel.js";
 
 type Db = ReturnType<typeof getDb>;
 type JadwalRow = typeof jadwal.$inferSelect;
@@ -52,6 +57,13 @@ type SesiRow = typeof sesi.$inferSelect;
 class NimBentrok extends Error {
   constructor(readonly nim: string[]) {
     super("nim_bentrok");
+  }
+}
+
+/** Thrown inside the start's transaction: the lab has `sisa` group numbers left next to the running ones. */
+class KelompokPenuh extends Error {
+  constructor(readonly sisa: number) {
+    super("kelompok_penuh");
   }
 }
 
@@ -203,6 +215,9 @@ export async function mulaiSesi(
         .from(sesi)
         .where(eq(sesi.status, "berjalan"));
       const paralel = bolehParalel({ jenis, modul }, berjalan);
+      // One lab: at most KELOMPOK_MAKS groups across every running session.
+      if (paralel && !cukupNomor(berjalan, jumlahKelompok, KELOMPOK_MAKS))
+        throw new KelompokPenuh(KELOMPOK_MAKS - kelompokDariBaru(berjalan));
       const demotedRows = paralel
         ? []
         : await tx
@@ -337,6 +352,8 @@ export async function mulaiSesi(
   } catch (err) {
     if (err instanceof NimBentrok)
       return { ok: false, kode: "nim_bentrok", extra: { nim: err.nim } };
+    if (err instanceof KelompokPenuh)
+      return { ok: false, kode: "kelompok_penuh", extra: { sisa: err.sisa } };
     // Postgres unique_violation on (tanggal, modul, mulai) -- the same
     // slot was already scheduled today.
     if (pgErrorCode(err) !== "23505") throw err;

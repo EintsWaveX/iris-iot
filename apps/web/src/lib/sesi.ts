@@ -34,7 +34,7 @@ import { namaKelompok } from "./kelompok-nama.js";
 import { bacaPerburuanSesi, perburuanBerjalan } from "./perburuan.js";
 import { cacheTunggal } from "./cache-tunggal.js";
 import { konteksSesi } from "./sesi-konteks.js";
-import { dalamRentang, pilihSesi, rentangKelompok } from "./sesi-paralel.js";
+import { dalamRentang, pilihSesi, pilihUntukNomor, rentangKelompok } from "./sesi-paralel.js";
 
 export interface ResolvedPraktikan {
   nim: string;
@@ -82,11 +82,14 @@ export async function sesiBerjalanSemua() {
 
 type SesiRow = typeof sesi.$inferSelect;
 
+/** The running Module 4 session: at most one runs (src/lib/sesi-paralel.ts), whichever else runs too. */
+export async function sesiModul4(): Promise<SesiRow | null> {
+  return (await sesiBerjalanSemua()).find((s) => s.modul === 4) ?? null;
+}
+
 /** The running session that holds stored group `nomor` (several may run); a lone one answers for any. */
 export async function sesiUntukNomor(nomor: number): Promise<SesiRow | null> {
-  const semua = await sesiBerjalanSemua();
-  if (semua.length <= 1) return semua[0] ?? null;
-  return semua.find((s) => dalamRentang(nomor, s)) ?? null;
+  return pilihUntukNomor(await sesiBerjalanSemua(), nomor);
 }
 
 interface Berjalan {

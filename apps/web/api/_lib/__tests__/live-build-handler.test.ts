@@ -25,7 +25,11 @@ let layout: { jumlah: number | null; pola: "selang" | "berurutan" } = {
   pola: "selang",
 };
 let kunciPc: Record<string, string> = {};
-vi.mock("../../../src/lib/sesi", () => ({ currentSesi: async () => sesiJalan }));
+vi.mock("../../../src/lib/sesi", () => ({
+  currentSesi: async () => sesiJalan,
+  // The one running Module 4 session (src/lib/sesi-paralel.ts).
+  sesiModul4: async () => (sesiJalan?.modul === 4 ? sesiJalan : null),
+}));
 vi.mock("../../../src/lib/beacon-hunt", () => ({ bacaBeaconHunt: async () => layout }));
 vi.mock("../perburuan-api", () => ({ kunciPapanSemua: async () => kunciPc }));
 vi.mock("../kode-aktif", async (orig) => {

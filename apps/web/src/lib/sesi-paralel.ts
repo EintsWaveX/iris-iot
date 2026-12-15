@@ -132,3 +132,24 @@ export function dalamRentang(
 export function dalamSaring(nomor: number, r: { dari: number; sampai: number } | null): boolean {
   return !r || (nomor >= r.dari && nomor <= r.sampai);
 }
+
+/** Of the running sessions, the one that holds stored group `nomor`; a lone one answers for any number. */
+export function pilihUntukNomor<T extends { kelompokDari: number; jumlahKelompok: number }>(
+  berjalan: T[],
+  nomor: number,
+): T | null {
+  if (berjalan.length <= 1) return berjalan[0] ?? null;
+  return berjalan.find((s) => dalamRentang(nomor, s)) ?? null;
+}
+
+/**
+ * Does a new session of `jumlah` groups still fit next to the running ones? One lab: a kit per group, and
+ * group numbers (telemetry, star names, colours, the code's identity) go up to `maks` (KELOMPOK_MAKS).
+ */
+export function cukupNomor(
+  berjalan: Pick<SesiRingkas, "kelompokDari" | "jumlahKelompok">[],
+  jumlah: number,
+  maks: number,
+): boolean {
+  return kelompokDariBaru(berjalan) + jumlah <= maks;
+}

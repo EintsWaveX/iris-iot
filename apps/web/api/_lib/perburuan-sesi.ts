@@ -17,7 +17,7 @@ import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
 import { getDb } from "../../src/lib/db.js";
 import { pengaturan } from "../../src/lib/schema.js";
-import { currentSesi } from "../../src/lib/sesi.js";
+import { currentSesi, sesiModul4 } from "../../src/lib/sesi.js";
 import { queueSoloServerCommand } from "../../src/lib/server-lib.js";
 import { bacaJaringanHunt } from "../../src/lib/jaringan-hunt.js";
 import { writeAudit, type SessionPayload } from "../../src/lib/auth.js";
@@ -80,7 +80,8 @@ export async function handlePerburuanPost(
     res.status(200).json({ ok: false, kode: "format_salah" });
     return;
   }
-  const running = await currentSesi();
+  // The Module 4 session first, whichever other sessions run too (src/lib/sesi-paralel.ts).
+  const running = (await sesiModul4()) ?? (await currentSesi());
   if (!running || running.status !== "berjalan") {
     res.status(200).json({ ok: false, kode: "tidak_ada_sesi" });
     return;

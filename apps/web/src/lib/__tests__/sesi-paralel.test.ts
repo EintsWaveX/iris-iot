@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   adaYangBerakhir,
   caraLanjut,
+  cukupNomor,
   dalamRentang,
   dalamSaring,
   saringNomor,
@@ -10,6 +11,7 @@ import {
   kelompokDariBaru,
   nomorTampil,
   perluSaring,
+  pilihUntukNomor,
   pilihSesi,
   rentangKelompok,
   type SesiRingkas,
@@ -143,5 +145,29 @@ describe("dalamSaring: a list filter that may be off", () => {
   it("a filter keeps its range only", () => {
     expect(dalamSaring(4, { dari: 4, sampai: 5 })).toBe(true);
     expect(dalamSaring(3, { dari: 4, sampai: 5 })).toBe(false);
+  });
+});
+
+describe("pilihUntukNomor: the running session that holds a stored group number", () => {
+  const A = { id: 10, kelompokDari: 0, jumlahKelompok: 3 };
+  const B = { id: 11, kelompokDari: 3, jumlahKelompok: 2 };
+  it("picks by range when several run", () => {
+    expect(pilihUntukNomor([B, A], 5)).toBe(B);
+    expect(pilihUntukNomor([B, A], 1)).toBe(A);
+    expect(pilihUntukNomor([B, A], 9)).toBeNull();
+  });
+  it("a lone session answers for any number; none running is null", () => {
+    expect(pilihUntukNomor([A], 9)).toBe(A);
+    expect(pilihUntukNomor([], 1)).toBeNull();
+  });
+});
+
+describe("cukupNomor: one lab, at most ten groups across every running session", () => {
+  const A = { kelompokDari: 0, jumlahKelompok: 6 };
+  it("fits up to ten", () => {
+    expect(cukupNomor([A], 4, 10)).toBe(true);
+  });
+  it("refuses past ten", () => {
+    expect(cukupNomor([A], 5, 10)).toBe(false);
   });
 });

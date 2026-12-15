@@ -49,8 +49,14 @@ vi.mock("../db", () => ({
   }),
 }));
 
-const { currentSesi, resolvePraktikan, sesiBerjalanSemua, sesiUntukNim, sesiUntukNomor } =
-  await import("../sesi");
+const {
+  currentSesi,
+  resolvePraktikan,
+  sesiBerjalanSemua,
+  sesiModul4,
+  sesiUntukNim,
+  sesiUntukNomor,
+} = await import("../sesi");
 const { dalamKonteksSesi } = await import("../sesi-konteks");
 
 const row = (
@@ -187,5 +193,19 @@ describe("a session ending next to others hands back its groups", () => {
     baris = [row(10, 200)];
     await sesiBerjalanSemua();
     expect(ditutup).not.toContainEqual({ aktif: false });
+  });
+});
+
+describe("sesiModul4: the one running Module 4 session", () => {
+  it("is found next to sessions of other modules, even when not the newest", async () => {
+    baris = [
+      { ...row(11, 10, 150, 3, 2), modul: 2 },
+      { ...row(10, 20), modul: 4 },
+    ];
+    expect((await sesiModul4())?.id).toBe(10);
+  });
+  it("is null when no Module 4 session runs", async () => {
+    baris = [{ ...row(11, 10), modul: 2 }];
+    expect(await sesiModul4()).toBeNull();
   });
 });

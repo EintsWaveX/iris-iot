@@ -404,7 +404,8 @@ export function telemetriBaris(masuk: unknown) {
 
 export async function rekamTelemetri(
   serverId: number,
-  sesiId: number | null,
+  /** The session of each reading's group: several may run (src/lib/sesi-paralel.ts). */
+  sesiUntuk: (kelompokNomor: number) => number | null,
   masuk: unknown,
 ): Promise<TelemetriTersimpan[]> {
   const rows = telemetriBaris(masuk);
@@ -413,7 +414,7 @@ export async function rekamTelemetri(
 
   const disimpan = await db
     .insert(telemetriLog)
-    .values(rows.map((r) => ({ sesiId, serverId, ...r })))
+    .values(rows.map((r) => ({ sesiId: sesiUntuk(r.kelompokNomor), serverId, ...r })))
     .returning({
       id: telemetriLog.id,
       modul: telemetriLog.modul,
