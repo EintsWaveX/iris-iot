@@ -12,7 +12,7 @@ import { and, eq, inArray, like } from "drizzle-orm";
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { getDb } from "../../src/lib/db.js";
 import { anggota, asisten, jawaban, kelompok } from "../../src/lib/schema.js";
-import { currentSesi } from "../../src/lib/sesi.js";
+import { currentSesi, sesiUntukNomor } from "../../src/lib/sesi.js";
 import { soalKode } from "../../src/lib/blanks.js";
 import { teksUntuk } from "../../src/lib/kode-jurnal.js";
 import { bantuanUntuk, kanonik, kodeModul } from "./kode-aktif.js";
@@ -93,8 +93,7 @@ export async function handleBlank(req: ApiRequest, res: ApiResponse) {
     Array.isArray(req.query.kelompok) ? req.query.kelompok[0] : req.query.kelompok,
   );
   const l = lang(req.query.lang);
-  const running = await currentSesi();
-  if (!running) {
+  if (!(await currentSesi())) {
     res.status(200).json({ ok: false, kode: "tidak_ada_sesi" });
     return;
   }
@@ -106,7 +105,9 @@ export async function handleBlank(req: ApiRequest, res: ApiResponse) {
         .where(eq(kelompok.id, kelompokId))
         .limit(1)
     : [];
-  if (!g) {
+  // The session that holds this group (several may run, src/lib/sesi-paralel.ts).
+  const running = g ? await sesiUntukNomor(g.nomor) : null;
+  if (!g || !running) {
     res.status(200).json({ ok: false, kode: "kelompok_tidak_diketahui" });
     return;
   }

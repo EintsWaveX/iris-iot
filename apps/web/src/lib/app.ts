@@ -14,6 +14,7 @@ import { usePollBersama } from "./hooks.js";
 import { dengar, useBatas } from "./siaran.js";
 import { akhirSesiPada } from "./jadwal.js";
 import { adaBelumSimpan, saatBersih } from "./belum-simpan.js";
+import { aturKelompokDari } from "./nomor-tampil.js";
 
 /* ------------------------------------------------------------ fetching */
 
@@ -54,8 +55,41 @@ async function fetchWithTimeout(
   }
 }
 
+/**
+ * The running session the Konsol has open when several run (src/lib/sesi-paralel.ts), sent as X-Sesi so the
+ * server answers about it. Kept for the tab (sessionStorage); none picked: the server picks for the asker.
+ */
+const KUNCI_SESI_PILIHAN = "iris_sesi_pilihan";
+let sesiPilihan: number | null = (() => {
+  try {
+    const v = Number(globalThis.sessionStorage?.getItem(KUNCI_SESI_PILIHAN));
+    return Number.isInteger(v) && v > 0 ? v : null;
+  } catch {
+    return null;
+  }
+})();
+
+export function aturSesiPilihan(id: number | null): void {
+  sesiPilihan = id;
+  try {
+    if (id) globalThis.sessionStorage?.setItem(KUNCI_SESI_PILIHAN, String(id));
+    else globalThis.sessionStorage?.removeItem(KUNCI_SESI_PILIHAN);
+  } catch {
+    // Storage blocked: the choice lasts until the page reloads.
+  }
+}
+
+export function sesiPilihanSekarang(): number | null {
+  return sesiPilihan;
+}
+
+const kepalaSesi = (): Record<string, string> =>
+  sesiPilihan ? { "X-Sesi": String(sesiPilihan) } : {};
+
 export async function getJson<T = Record<string, unknown>>(url: string): Promise<T> {
-  const r = await fetchWithTimeout(url, { headers: { Accept: "application/json" } });
+  const r = await fetchWithTimeout(url, {
+    headers: { Accept: "application/json", ...kepalaSesi() },
+  });
   if (!r.ok) throw new HttpError(`${r.status}`);
   return (await r.json()) as T;
 }
@@ -71,7 +105,7 @@ export async function postJson<T = Record<string, unknown>>(
     url,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...kepalaSesi() },
       body: JSON.stringify(body),
     },
     tunggu,
@@ -275,6 +309,8 @@ export interface SesiNow {
   /** Phase 9: this session's own length (30 to 150) and group count. */
   durasiMenit?: number;
   jumlahKelompok?: number;
+  /** Where its groups are stored from; pages show them from 1 (src/lib/nomor-tampil.ts). */
+  kelompokDari?: number;
   jenis?: "reguler" | "susulan" | "tot";
   /** Praktikan only: false when their sign-in belongs to an earlier session. */
   milikSaya?: boolean | null;
@@ -296,7 +332,12 @@ export function useSessionNow(enabled = true) {
   // Every view on a page shares this one (AppNav, the module steps, Live).
   const poll = usePollBersama(
     "sesi-now",
-    () => getJson<{ ok: boolean; sesi: SesiNow | null }>("/api/session/now").then((d) => d.sesi),
+    () =>
+      getJson<{ ok: boolean; sesi: SesiNow | null }>("/api/session/now").then((d) => {
+        // The session in view sets the group numbers people see (src/lib/nomor-tampil.ts).
+        aturKelompokDari(d.sesi?.kelompokDari);
+        return d.sesi;
+      }),
     60_000,
     enabled,
     ["sesi"],

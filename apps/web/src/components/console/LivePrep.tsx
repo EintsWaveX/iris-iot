@@ -46,6 +46,7 @@ import { AssistantPicker, usePairing } from "./PrepView";
 import HadirTrack, { StatusPill, bayarBaris, type HadirSlot } from "./HadirTrack";
 import { GeserJam, UbahStatus } from "./HadirDialogs";
 import type { Penugasan, SesiRunning } from "./types";
+import { tampil } from "../../lib/nomor-tampil";
 
 type Jenis = "tetap" | "pengganti" | "sukarela" | "izin";
 
@@ -592,7 +593,7 @@ function GroupDrop({ g, children }: { g: Kelompok; children: ReactNode }) {
     <section
       ref={setNodeRef}
       className="rgroup"
-      style={{ "--g": `var(--group-${g.nomor})` } as CSSProperties}
+      style={{ "--g": `var(--group-${tampil(g.nomor)})` } as CSSProperties}
       data-off={g.aktif ? undefined : "yes"}
       data-over={isOver ? "yes" : undefined}
     >

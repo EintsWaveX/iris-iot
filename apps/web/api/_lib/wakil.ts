@@ -15,7 +15,8 @@ import { currentSession } from "./session.js";
 import { pemilikKelompok } from "./phase8.js";
 import { getDb } from "../../src/lib/db.js";
 import { kelompok, sesi } from "../../src/lib/schema.js";
-import { currentSesi } from "../../src/lib/sesi.js";
+import { sesiBerjalanSemua, sesiUntukNomor } from "../../src/lib/sesi.js";
+import { dalamRentang } from "../../src/lib/sesi-paralel.js";
 import type { SessionPayload } from "../../src/lib/auth.js";
 
 /** The group number an Asisten request acts for, if it names one. */
@@ -41,12 +42,16 @@ export async function wakilKelompok(
   // A read may also look at the session that just ended (the projector
   // shows its summary, as the group's Praktikan see); a write needs a
   // running one.
-  const running = (await currentSesi()) ?? (tulis ? null : await sesiBaruSelesai());
+  // The session that holds this group (several may run, src/lib/sesi-paralel.ts).
+  const berjalan = (await sesiBerjalanSemua()).length > 0;
+  const running = berjalan ? await sesiUntukNomor(nomor) : tulis ? null : await sesiBaruSelesai();
   if (!running) {
-    res.status(200).json({ ok: false, kode: "tidak_ada_sesi" });
+    res
+      .status(200)
+      .json({ ok: false, kode: berjalan ? "kelompok_tidak_diketahui" : "tidak_ada_sesi" });
     return null;
   }
-  if (nomor > (running.jumlahKelompok ?? 10)) {
+  if (!dalamRentang(nomor, running)) {
     res.status(200).json({ ok: false, kode: "kelompok_tidak_diketahui" });
     return null;
   }

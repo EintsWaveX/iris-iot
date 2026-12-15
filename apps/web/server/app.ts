@@ -15,6 +15,9 @@ import { hostname } from "node:os";
 import { pathToFileURL } from "node:url";
 import type { ApiHandler, ApiRequest, ApiResponse } from "../api/_lib/http.js";
 import { jumlahLatar } from "../api/_lib/tunggu.js";
+import { currentSession } from "../api/_lib/session.js";
+import { dalamKonteksSesi } from "../src/lib/sesi-konteks.js";
+import type { PenanyaSesi } from "../src/lib/sesi-paralel.js";
 import { statusKolam } from "../src/lib/db.js";
 import { compileRules, type VercelConfig } from "./rules.js";
 import { cocokkanRute, petaRute, type Rute } from "./routes.js";
@@ -145,6 +148,12 @@ export function uraiBadan(jenis: string, mentah: Buffer): unknown {
   return mentah;
 }
 
+/** A session id from the X-Sesi header or the _sesi query, or null. */
+function angkaSesi(v: string | string[] | null | undefined): number | null {
+  const n = Number(Array.isArray(v) ? v[0] : v);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
 export async function buatApp(opsi: OpsiApp): Promise<{ server: http.Server; rute: Rute[] }> {
   const aturan = compileRules(opsi.config);
   const rute = petaRute(opsi.akar);
@@ -204,8 +213,14 @@ export async function buatApp(opsi: OpsiApp): Promise<{ server: http.Server; rut
     const batas = setTimeout(() => {
       if (!res.writableEnded) tak(res, 504, { ok: false, kode: "kehabisan_waktu" });
     }, detik * 1000);
+    // Which running session this request means, for currentSesi() (src/lib/sesi-konteks.ts).
+    let penanya: PenanyaSesi | null | undefined;
+    const konteks = {
+      siapa: () => (penanya === undefined ? (penanya = currentSession(r)) : penanya),
+      diminta: angkaSesi(req.headers["x-sesi"] ?? url.searchParams.get("_sesi")),
+    };
     try {
-      await handler(r, s);
+      await dalamKonteksSesi(konteks, () => handler(r, s));
     } catch (err) {
       console.error(`[server] ${hit.rute.berkas} threw:`, err);
       tak(res, 500, { ok: false, kode: "galat_server" });

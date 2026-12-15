@@ -23,7 +23,15 @@ import { shortcutsOn } from "../../lib/prefs";
 import { ShieldWarningIcon, WarningIcon } from "@phosphor-icons/react";
 import { OfflineBanner, StateView } from "../ui/Display";
 import { isTypingTarget } from "../ui/ShortcutSheet";
-import { getJson, href, menitBerjalan, useMe, useTick } from "../../lib/app";
+import {
+  aturSesiPilihan,
+  getJson,
+  href,
+  menitBerjalan,
+  sesiPilihanSekarang,
+  useMe,
+  useTick,
+} from "../../lib/app";
 import { durasiSesi } from "../../lib/jadwal";
 import {
   blankMacet,
@@ -67,6 +75,8 @@ import type { AsistenRef, SesiRunning, View } from "./types";
 import "./console.css";
 import "../ui/Tabs.css";
 import { openSignIn } from "../../lib/signin";
+import { aturKelompokDari, tampil } from "../../lib/nomor-tampil";
+import PilihSesi, { PS } from "./PilihSesi";
 
 const DONE_KEY = "iris-console-done";
 
@@ -112,6 +122,11 @@ export default function Console({ lang }: { lang: Lang }) {
   const isAsisten = me?.role === "asisten";
   const current = useCurrent(isAsisten);
   const sesi = isAsisten ? (current.data?.sesi ?? null) : null;
+  const berjalan = current.data?.berjalan ?? [];
+  // Beranda while sessions run, to start another (parallel sessions, src/lib/sesi-paralel.ts).
+  const [sesiLain, setSesiLain] = useState(false);
+  // The session in view sets the group numbers people see (src/lib/nomor-tampil.ts); Beranda shows none.
+  aturKelompokDari(sesi && !sesiLain ? sesi.kelompokDari : 0);
   const roster = current.data?.roster ?? [];
   const [view, setView] = useState<View>("board");
   // In a running session Preparation is the live view; its Module Access
@@ -329,7 +344,7 @@ export default function Console({ lang }: { lang: Lang }) {
       if (document.querySelector("[role=dialog]")) return;
       if (/^[0-9]$/.test(e.key) && shortcutsOn()) {
         const nomor = e.key === "0" ? 10 : Number(e.key);
-        const g = lap.data?.kelompok.find((k) => k.nomor === nomor);
+        const g = lap.data?.kelompok.find((k) => tampil(k.nomor) === nomor);
         if (g) {
           e.preventDefault();
           pick(g.id);
@@ -363,6 +378,22 @@ export default function Console({ lang }: { lang: Lang }) {
     assign.refresh();
     seelabs.refresh();
   }, [current, lap, assign, seelabs]);
+
+  // Parallel sessions: show another running session; a pick that stopped running is dropped.
+  const gantiSesi = useCallback(
+    (id: number | null) => {
+      aturSesiPilihan(id);
+      setSesiLain(false);
+      pick(null);
+      refreshAll();
+    },
+    [pick, refreshAll],
+  );
+  useEffect(() => {
+    const p = sesiPilihanSekarang();
+    const ada = current.data?.berjalan?.some((x) => x.id === p);
+    if (p && current.data && !ada) aturSesiPilihan(null);
+  }, [current.data]);
 
   const openSeelabs = useCallback(() => {
     setSee(true);
@@ -560,7 +591,7 @@ export default function Console({ lang }: { lang: Lang }) {
           t={t}
           lang={lang}
           me={me!}
-          onStarted={refreshAll}
+          onStarted={(id) => gantiSesi(id ?? null)}
           onPrep={(pilih, tab) => location.assign(prepHref(lang, pilih, tab))}
           onTable={(id) => {
             setLalu({ id, view: "table" });
@@ -570,6 +601,28 @@ export default function Console({ lang }: { lang: Lang }) {
             setLalu({ id, view: "seelabs" });
             window.scrollTo({ top: 0 });
           }}
+          onRekap={(id) => void bukaRekap(id)}
+        />
+      </div>
+    );
+  }
+
+  // Beranda while sessions run: start another next to them (parallel sessions).
+  if (sesiLain) {
+    return (
+      <div className="console">
+        {offline}
+        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setSesiLain(false)}>
+          {PS[lang].kembali}
+        </button>
+        <AsistenHome
+          t={t}
+          lang={lang}
+          me={me!}
+          onStarted={(id) => gantiSesi(id ?? null)}
+          onPrep={(pilih, tab) => location.assign(prepHref(lang, pilih, tab))}
+          onTable={() => setSesiLain(false)}
+          onSeelabsSesi={() => setSesiLain(false)}
           onRekap={(id) => void bukaRekap(id)}
         />
       </div>
@@ -622,6 +675,13 @@ export default function Console({ lang }: { lang: Lang }) {
       style={{ "--mod-hue": `var(--mod-${sesi.modul})` } as CSSProperties}
     >
       {offline}
+      <PilihSesi
+        lang={lang}
+        berjalan={berjalan}
+        aktif={sesi.id}
+        onPilih={gantiSesi}
+        onLain={() => setSesiLain(true)}
+      />
       <SessionBar
         t={t}
         lang={lang}

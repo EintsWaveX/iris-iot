@@ -27,6 +27,7 @@ import { usePoll } from "../../lib/hooks";
 import { useAliranAtauTopik } from "../../lib/aliran-ruang";
 import type { Lang } from "../../lib/kelas";
 import { kelompokLabel, modulLabel, slotLabel } from "../../lib/labels";
+import { tampil } from "../../lib/nomor-tampil";
 
 const T = dict({
   id: {
@@ -159,7 +160,7 @@ export default function PraktikanAccount({ lang, me }: { lang: Lang; me: Me }) {
                 <span className="modlabel" style={{ "--m": `var(--group-${k})` } as CSSProperties}>
                   <span className="modlabel__dot" aria-hidden="true" />
                   {kelompokLabel(k, lang)}
-                  {KELOMPOK_NAMA[k] ? ` · ${KELOMPOK_NAMA[k]}` : ""}
+                  {KELOMPOK_NAMA[tampil(k)] ? ` · ${KELOMPOK_NAMA[tampil(k)]}` : ""}
                 </span>
               )}
             </span>

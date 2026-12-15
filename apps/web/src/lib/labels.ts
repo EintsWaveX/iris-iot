@@ -5,6 +5,7 @@
  */
 import type { Kelas, Lang } from "./kelas.js";
 import { divisiKepala, type Inti, type Kategori, type StatusOrang, type Tier } from "./hak.js";
+import { tampil } from "./nomor-tampil.js";
 
 /** "Modul 2", "Module 2", "模块 2" */
 export function modulLabel(n: number, lang: Lang): string {
@@ -29,7 +30,11 @@ export function slotLabel(n: number, lang: Lang): string {
 
 /** "Kelompok 3", "Group 3", "第 3 组" */
 export function kelompokLabel(n: number, lang: Lang): string {
-  return lang === "en" ? `Group ${n}` : lang === "zh" ? `第 ${n} 组` : `Kelompok ${n}`;
+  return lang === "en"
+    ? `Group ${tampil(n)}`
+    : lang === "zh"
+      ? `第 ${tampil(n)} 组`
+      : `Kelompok ${tampil(n)}`;
 }
 
 /** A group's SeeLabs KLP, "KLP 6" (null when not matched yet). A value

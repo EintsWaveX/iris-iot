@@ -1,0 +1,18 @@
+/**
+ * The group number people read (parallel sessions, src/lib/sesi-paralel.ts). A session started next to
+ * others stores its groups after theirs, so the number stays unique in code, boards and telemetry; people
+ * see the session's own number from 1. A page shows one session at a time: the place that loads it calls
+ * `aturKelompokDari` with its `kelompokDari`, and every group label renders `tampil(nomor)`. The server never
+ * sets it, so there it stays the stored number.
+ */
+let dari = 0;
+
+/** The session in view; 0 (or nothing) for a session from 0 and for any view of no session. */
+export function aturKelompokDari(n: number | null | undefined): void {
+  dari = n && n > 0 ? n : 0;
+}
+
+/** The number people see for stored group `nomor`. A number at or below the offset is shown as stored. */
+export function tampil(nomor: number): number {
+  return nomor > dari ? nomor - dari : nomor;
+}

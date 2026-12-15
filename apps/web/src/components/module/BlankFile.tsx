@@ -77,6 +77,7 @@ import {
   SALAH_UNTUK_JAWABAN,
 } from "../../lib/kode-jurnal";
 import KodeTeks from "../ui/KodeTeks";
+import { tampil as nomorTampil } from "../../lib/nomor-tampil";
 
 export type CodeMode = "now" | "done" | "asisten";
 
@@ -852,7 +853,7 @@ export default function BlankFile(p: Props) {
   return (
     <div
       className="stack codestep__file"
-      style={grup ? ({ "--g": `var(--group-${grup})` } as CSSProperties) : undefined}
+      style={grup ? ({ "--g": `var(--group-${nomorTampil(grup)})` } as CSSProperties) : undefined}
     >
       {banner}
       {modul === 4 && mode === "now" && !locked && (

@@ -12,7 +12,7 @@ import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
 import { getDb } from "../../src/lib/db.js";
 import { anggota, jurnalTangkapan, kelompok, serialCermin } from "../../src/lib/schema.js";
-import { currentSesi } from "../../src/lib/sesi.js";
+import { currentSesi, sesiUntukNomor } from "../../src/lib/sesi.js";
 import type { SessionPayload } from "../../src/lib/auth.js";
 import { sesiDiikuti } from "./phase8.js";
 import { antreSesi } from "./aliran.js";
@@ -230,7 +230,8 @@ export async function handleCerminGet(req: ApiRequest, res: ApiResponse) {
     res.status(200).json({ ok: false, kode: "format_salah" });
     return;
   }
-  const running = await currentSesi();
+  // The session that holds this group (several may run, src/lib/sesi-paralel.ts).
+  const running = await sesiUntukNomor(k);
   if (!running) {
     res.status(200).json({ ok: true, baris: [] });
     return;

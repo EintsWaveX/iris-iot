@@ -277,6 +277,9 @@ export const sesi = pgTable(
       .notNull()
       .default("reguler"),
     jumlahKelompok: integer("jumlah_kelompok").notNull().default(5),
+    // Groups of a session started alongside others are stored after this
+    // number (src/lib/sesi-paralel.ts); 0 for every other session.
+    kelompokDari: integer("kelompok_dari").notNull().default(0),
     // Stage 6: when this session's pay units were last rebuilt (null: never).
     bayarSinkronPada: timestamp("bayar_sinkron_pada", { withTimezone: true }),
     lanjutanDari: integer("lanjutan_dari").references((): AnyPgColumn => sesi.id, {

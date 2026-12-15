@@ -29,6 +29,8 @@ import { jamLab } from "../shared/Instruments";
 import { R, type Rx } from "./runStrings";
 import type { NilaiLive } from "./data";
 import type { AsistenRef, GroupRow, SesiRunning, Stuck } from "./types";
+import { tampil } from "../../lib/nomor-tampil";
+import KlpBadge from "./KlpBadge";
 
 /* ------------------------------------------------------------ the data */
 
@@ -134,7 +136,9 @@ export function kolomDari(m: Matriks | null): Kolom[] {
       soal: x.soal,
       slug: b.slug,
       kode: x.kode,
-      label: many ? `${unik ? huruf[i] : i + 1}${unik ? "" : "."}${x.nomor}` : String(x.nomor),
+      label: many
+        ? `${unik ? huruf[i] : i + 1}${unik ? "" : "."}${tampil(x.nomor)}`
+        : String(tampil(x.nomor)),
     })),
   );
 }
@@ -442,7 +446,7 @@ export function Rail({
               className="grow-row rrow"
               style={
                 {
-                  "--g": `var(--group-${g.nomor})`,
+                  "--g": `var(--group-${tampil(g.nomor)})`,
                   "--p": g.total ? g.benar / g.total : 0,
                 } as CSSProperties
               }
@@ -458,7 +462,8 @@ export function Rail({
                   <b>
                     {kelompokLabel(g.nomor, lang)} · {namaKelompok(g.nomor, g.nama)}
                   </b>
-                  {g.nomor <= 10 && <kbd className="kbd">{g.nomor % 10}</kbd>}
+                  <KlpBadge klp={g.klp} />
+                  {tampil(g.nomor) <= 10 && <kbd className="kbd">{tampil(g.nomor) % 10}</kbd>}
                   {nStuck > 0 && <Pill tone="warn">{r.stuckN(nStuck)}</Pill>}
                   {quiet && (
                     <Pill tone="warn">
@@ -504,6 +509,7 @@ export function Rail({
           );
         })}
         {gs.length === 0 && <span className="hint">{r.noneHere}</span>}
+        {gs.some((g) => g.klp?.length) && <span className="hint">{r.klpNote}</span>}
       </div>
     </section>
   );
@@ -583,7 +589,7 @@ export function Feed({
         <li
           key={`${i.k}${i.t}${n}`}
           className="elog__row feed__row"
-          style={{ "--g": `var(--group-${i.g.nomor})` } as CSSProperties}
+          style={{ "--g": `var(--group-${tampil(i.g.nomor)})` } as CSSProperties}
         >
           <time className="mono" dateTime={i.t}>
             {jamLab(i.t)}
@@ -725,7 +731,10 @@ export function Matrix({
               {gs.map((g) => {
                 const cells = mtx.sel[g.id] ?? {};
                 return (
-                  <tr key={g.id} style={{ "--g": `var(--group-${g.nomor})` } as CSSProperties}>
+                  <tr
+                    key={g.id}
+                    style={{ "--g": `var(--group-${tampil(g.nomor)})` } as CSSProperties}
+                  >
                     <th scope="row">
                       <button
                         type="button"

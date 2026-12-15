@@ -25,7 +25,8 @@ import {
   sesi,
   sesiKejadian,
 } from "../../src/lib/schema.js";
-import { currentSesi } from "../../src/lib/sesi.js";
+import { currentSesi, sesiBerjalanSemua } from "../../src/lib/sesi.js";
+import { bolehParalel } from "../../src/lib/sesi-paralel.js";
 import { writeAudit } from "../../src/lib/auth.js";
 import type { SessionPayload } from "../../src/lib/auth.js";
 import { isKelas } from "../../src/lib/kelas.js";
@@ -55,6 +56,10 @@ export async function handleUbahSesi(req: ApiRequest, res: ApiResponse, session:
   let peringatan: { id: string; layanan?: string }[] = [];
 
   if (modul !== null && modul !== running.modul) {
+    // Several sessions may run, at most one of them Module 4 (src/lib/sesi-paralel.ts).
+    const lain = (await sesiBerjalanSemua()).filter((s) => s.id !== running.id);
+    if (lain.length && !bolehParalel({ jenis: running.jenis, modul }, lain))
+      return tolak(res, "modul4_berjalan");
     const [benar] = await db
       .select({ n: sql<number>`count(*)::int` })
       .from(jawaban)

@@ -29,6 +29,7 @@ import {
   type SesiNow,
 } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
+import { tampil } from "../../lib/nomor-tampil";
 
 export const CONSOLE_EVENT = "iris:console";
 export type ConsoleCommand =
@@ -60,7 +61,7 @@ const T = dict({
     mods: "Modul",
     account: "Halaman Akun",
     seelabsGuide: "Panduan Nilai ke SeeLabs",
-    group: (n: number) => `Buka Kelompok ${n} · ${KELOMPOK_NAMA[n]}`,
+    group: (n: number) => `Buka Kelompok ${tampil(n)} · ${KELOMPOK_NAMA[tampil(n)]}`,
     announce: "Kirim Pengumuman",
     drawer: "Buka Laci Server",
     end: "Akhiri Sesi",
@@ -123,7 +124,7 @@ const T = dict({
     mods: "Modules",
     account: "Account Page",
     seelabsGuide: "Scores to SeeLabs Guide",
-    group: (n: number) => `Open Group ${n} · ${KELOMPOK_NAMA[n]}`,
+    group: (n: number) => `Open Group ${tampil(n)} · ${KELOMPOK_NAMA[tampil(n)]}`,
     announce: "Send an Announcement",
     drawer: "Open the Server Drawer",
     end: "End the Session",
@@ -186,7 +187,7 @@ const T = dict({
     mods: "模块",
     account: "账号页面",
     seelabsGuide: "分数提交到 SeeLabs 指南",
-    group: (n: number) => `打开第 ${n} 组 · ${KELOMPOK_NAMA[n]}`,
+    group: (n: number) => `打开第 ${tampil(n)} 组 · ${KELOMPOK_NAMA[tampil(n)]}`,
     announce: "发公告",
     drawer: "打开服务器抽屉",
     end: "结束上课",

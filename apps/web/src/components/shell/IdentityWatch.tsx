@@ -18,6 +18,7 @@ import { dengarAkunLain, dict, getJson, meChanged, type Me, type SesiNow } from 
 import { dengar } from "../../lib/siaran";
 import type { Lang } from "../../lib/kelas";
 import { isSignInPath, openSignIn } from "../../lib/signin";
+import { tampil } from "../../lib/nomor-tampil";
 
 const T = dict({
   id: {
@@ -32,9 +33,9 @@ const T = dict({
     masuk: "Masuk lagi",
     muat: "Muat ulang halaman",
     nanti: "Nanti",
-    pindahH: (n: number) => `Kamu dipindah sementara ke Kelompok ${n}`,
+    pindahH: (n: number) => `Kamu dipindah sementara ke Kelompok ${tampil(n)}`,
     pindah: (n: number) =>
-      `Asisten memindahkanmu ke Kelompok ${n} untuk sesi ini saja; kelompok aslimu tidak berubah. Masuk lagi supaya jawaban dan kehadiranmu hari ini tercatat di Kelompok ${n}.`,
+      `Asisten memindahkanmu ke Kelompok ${tampil(n)} untuk sesi ini saja; kelompok aslimu tidak berubah. Masuk lagi supaya jawaban dan kehadiranmu hari ini tercatat di Kelompok ${tampil(n)}.`,
     totH: "Sedang ada latihan TOT",
     tot: "Asisten sedang latihan TOT, jadi akun Praktikan tidak bisa dipakai dulu. Kamu sudah dikeluarkan; masuk lagi setelah latihannya selesai.",
   },
@@ -50,9 +51,9 @@ const T = dict({
     masuk: "Sign in again",
     muat: "Reload the page",
     nanti: "Later",
-    pindahH: (n: number) => `You were moved to Group ${n} for now`,
+    pindahH: (n: number) => `You were moved to Group ${tampil(n)} for now`,
     pindah: (n: number) =>
-      `An Asisten moved you to Group ${n} for this session only; your own group doesn't change. Sign in again so today's answers and attendance count in Group ${n}.`,
+      `An Asisten moved you to Group ${tampil(n)} for this session only; your own group doesn't change. Sign in again so today's answers and attendance count in Group ${tampil(n)}.`,
     totH: "A TOT practice run is on",
     tot: "The Asisten are in a TOT practice run, so Praktikan accounts can't be used for now. You've been signed out; sign in again once it's over.",
   },
@@ -68,9 +69,9 @@ const T = dict({
     masuk: "重新登录",
     muat: "重新加载页面",
     nanti: "以后再说",
-    pindahH: (n: number) => `你被临时调到了第 ${n} 组`,
+    pindahH: (n: number) => `你被临时调到了第 ${tampil(n)} 组`,
     pindah: (n: number) =>
-      `助教只在本节课把你调到第 ${n} 组，你原来的组不变。重新登录，今天的答案和出勤才会记在第 ${n} 组。`,
+      `助教只在本节课把你调到第 ${tampil(n)} 组，你原来的组不变。重新登录，今天的答案和出勤才会记在第 ${tampil(n)} 组。`,
     totH: "正在进行 TOT 练习",
     tot: "助教正在进行 TOT 练习，学生账号暂时不能使用。你已被登出，练习结束后再登录。",
   },

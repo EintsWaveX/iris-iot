@@ -13,7 +13,11 @@ const tulis = vi.fn(async (j: "internet" | "iris_iot", _nim: string) => {
 });
 const audit = vi.fn(async (..._a: unknown[]) => {});
 
-vi.mock("../../../src/lib/sesi", () => ({ currentSesi: async () => sesiJalan }));
+vi.mock("../../../src/lib/sesi", () => ({
+  currentSesi: async () => sesiJalan,
+  // The one running Module 4 session (src/lib/sesi-paralel.ts).
+  sesiModul4: async () => (sesiJalan?.modul === 4 ? sesiJalan : null),
+}));
 vi.mock("../perburuan-sesi", () => ({ bacaPerburuanSesi: async () => buru }));
 vi.mock("../../../src/lib/jaringan-hunt", () => ({
   bacaJaringanHunt: async () => tersimpan,

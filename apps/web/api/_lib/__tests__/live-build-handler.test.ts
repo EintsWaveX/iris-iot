@@ -19,13 +19,18 @@ vi.mock("../../../src/lib/akses", () => ({ statusRiwayat: async () => akses }));
 vi.mock("../jawaban-scope", () => ({ jawabanBenar: (...a: unknown[]) => jawabanBenar(...a) }));
 vi.mock("../../../src/lib/jaringan-hunt", () => ({ bacaJaringanHunt: async () => "internet" }));
 // The lab's layout for Module 4 Beacons: a running session, the layout setting and the PC's board keys
-let sesiJalan: { id: number; modul: number; jumlahKelompok: number } | null = null;
+let sesiJalan: { id: number; modul: number; jumlahKelompok: number; kelompokDari?: number } | null =
+  null;
 let layout: { jumlah: number | null; pola: "selang" | "berurutan" } = {
   jumlah: null,
   pola: "selang",
 };
 let kunciPc: Record<string, string> = {};
-vi.mock("../../../src/lib/sesi", () => ({ currentSesi: async () => sesiJalan }));
+vi.mock("../../../src/lib/sesi", () => ({
+  currentSesi: async () => sesiJalan,
+  // The one running Module 4 session (src/lib/sesi-paralel.ts).
+  sesiModul4: async () => (sesiJalan?.modul === 4 ? sesiJalan : null),
+}));
 vi.mock("../../../src/lib/beacon-hunt", () => ({ bacaBeaconHunt: async () => layout }));
 vi.mock("../perburuan-api", () => ({ kunciPapanSemua: async () => kunciPc }));
 vi.mock("../kode-aktif", async (orig) => {
@@ -271,7 +276,7 @@ describe("POST bangun, a Beacon that serves several groups", () => {
   const beacon = (over: Record<string, unknown> = {}) => pesan({ role: "beacon", ...over });
 
   it("group 3 of 5 on 2 Beacons gets GROUP_ID 3 and groups 1 and 5 with the PC's keys", async () => {
-    sesiJalan = { id: 9, modul: 4, jumlahKelompok: 5 };
+    sesiJalan = { id: 9, modul: 4, jumlahKelompok: 5, kelompokDari: 0 };
     layout = { jumlah: 2, pola: "selang" };
     kunciPc = KUNCI;
     const r = await bangun(beacon());
@@ -284,7 +289,7 @@ describe("POST bangun, a Beacon that serves several groups", () => {
   });
 
   it("never takes the extra groups or keys from the request", async () => {
-    sesiJalan = { id: 9, modul: 4, jumlahKelompok: 5 };
+    sesiJalan = { id: 9, modul: 4, jumlahKelompok: 5, kelompokDari: 0 };
     layout = { jumlah: 2, pola: "selang" };
     kunciPc = KUNCI;
     await bangun(beacon({ tambahan: [{ grup: 2, sync: "0xF2", kunci: "ZZZZZZZZ" }], extra: [2] }));
@@ -297,21 +302,21 @@ describe("POST bangun, a Beacon that serves several groups", () => {
     kunciPc = KUNCI;
     await bangun(beacon());
     expect(kirim()).not.toContain("irisShared");
-    sesiJalan = { id: 9, modul: 3, jumlahKelompok: 5 };
+    sesiJalan = { id: 9, modul: 3, jumlahKelompok: 5, kelompokDari: 0 };
     fetchCalls.length = 0;
     await bangun(beacon());
     expect(kirim()).not.toContain("irisShared");
   });
 
   it("with the default layout the file equals a single group's file", async () => {
-    sesiJalan = { id: 9, modul: 4, jumlahKelompok: 5 };
+    sesiJalan = { id: 9, modul: 4, jumlahKelompok: 5, kelompokDari: 0 };
     kunciPc = KUNCI;
     await bangun(beacon());
     expect(kirim()).not.toContain("irisShared");
   });
 
   it("refuses when a served group has no key yet, and never calls the build service", async () => {
-    sesiJalan = { id: 9, modul: 4, jumlahKelompok: 5 };
+    sesiJalan = { id: 9, modul: 4, jumlahKelompok: 5, kelompokDari: 0 };
     layout = { jumlah: 2, pola: "selang" };
     kunciPc = { "1": "AAAAAAAA" };
     const r = await bangun(beacon());
@@ -320,7 +325,7 @@ describe("POST bangun, a Beacon that serves several groups", () => {
   });
 
   it("refuses when two served groups would share a slot", async () => {
-    sesiJalan = { id: 9, modul: 4, jumlahKelompok: 12 };
+    sesiJalan = { id: 9, modul: 4, jumlahKelompok: 12, kelompokDari: 0 };
     layout = { jumlah: 2, pola: "selang" };
     kunciPc = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [String(i + 1), "ABCDEFGH"]));
     const r = await bangun(beacon({ group: 1 }));
@@ -329,7 +334,7 @@ describe("POST bangun, a Beacon that serves several groups", () => {
   });
 
   it("a Hunter never gets extra groups", async () => {
-    sesiJalan = { id: 9, modul: 4, jumlahKelompok: 5 };
+    sesiJalan = { id: 9, modul: 4, jumlahKelompok: 5, kelompokDari: 0 };
     layout = { jumlah: 2, pola: "selang" };
     kunciPc = KUNCI;
     await bangun(pesan({ role: "hunter" }));

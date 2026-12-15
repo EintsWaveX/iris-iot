@@ -205,3 +205,12 @@ Its column list (`information_schema.columns`) then matched the e2e rig's
 exactly. Production had 25 Asisten, 1 jadwal, 1 server and no sessions at
 the time; after the apply it has 47 tables, the same column list again,
 and the ten head roles from 0012.
+
+0074 (`sesi.kelompok_dari integer NOT NULL DEFAULT 0`, parallel sessions,
+2026-12-15) is purely additive: every existing session gets 0, which is
+exactly what it was (groups from 1). It was applied to a rig instance
+restored from the `rich` snapshot and the whole parallel-sessions scenario
+ran on it. **Apply it before deploying the code that ships it**: drizzle's
+`select()` names every column in `schema.ts`, so the new code on a database
+without the column fails every session read (`column "kelompok_dari" does
+not exist`), sign-in included.

@@ -44,6 +44,7 @@ import ProfilLab from "./profil/ProfilLab";
 import { LabPane } from "./Observatory";
 import RecBanner from "../recruitment/home-banner/RecBanner";
 import { useRecBanner } from "../../lib/recruitment/client";
+import { tampil } from "../../lib/nomor-tampil";
 
 export interface Lab {
   modul: number;
@@ -192,7 +193,7 @@ function RoleCard({ lang, lab, pegang }: { lang: Lang; lab: Lab | null; pegang: 
           {k > 0 && (
             <div className="row">
               <Pill group={k}>
-                {kelompokLabel(k, lang)} · {KELOMPOK_NAMA[k]}
+                {kelompokLabel(k, lang)} · {KELOMPOK_NAMA[tampil(k)]}
               </Pill>
             </div>
           )}
@@ -226,7 +227,7 @@ function RoleCard({ lang, lab, pegang }: { lang: Lang; lab: Lab | null; pegang: 
               <Pill tone="ok">{t.inPracticum}</Pill>
               {k > 0 && (
                 <Pill group={k}>
-                  {kelompokLabel(k, lang)} · {KELOMPOK_NAMA[k]}
+                  {kelompokLabel(k, lang)} · {KELOMPOK_NAMA[tampil(k)]}
                 </Pill>
               )}
             </div>
@@ -422,8 +423,8 @@ export function LabSky({
                 <circle className="gstar__halo" cx={x} cy={y} r={r * 1.8} />
                 <circle className="gstar__core" cx={x} cy={y} r={r} />
                 <text className="gstar__name" x={x} y={y + 9} textAnchor="middle">
-                  {KELOMPOK_NAMA[g.nomor]
-                    ? `${g.nomor} · ${KELOMPOK_NAMA[g.nomor]}`
+                  {KELOMPOK_NAMA[tampil(g.nomor)]
+                    ? `${tampil(g.nomor)} · ${KELOMPOK_NAMA[tampil(g.nomor)]}`
                     : String(g.nomor)}
                 </text>
                 <text className="gstar__p" x={x} y={y + 13.5} textAnchor="middle">
@@ -504,7 +505,7 @@ export default function HomePage({ lang }: { lang: Lang }) {
   if (me === undefined || !bannerSiap) return <div className="homewait" aria-busy="true" />;
   if (me === null) return <ProfilLab lang={lang} me={null} hero banner={banner} />;
 
-  const hello = t.hello(pro ? (KELOMPOK_NAMA[pro] ?? kelompokLabel(pro, lang)) : me.nama);
+  const hello = t.hello(pro ? (KELOMPOK_NAMA[tampil(pro)] ?? kelompokLabel(pro, lang)) : me.nama);
   return (
     <>
       <div className="home obs">

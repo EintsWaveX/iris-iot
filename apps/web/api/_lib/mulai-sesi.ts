@@ -28,7 +28,7 @@ import {
 import type { getDb } from "../../src/lib/db.js";
 import { jadwal, pengaturan, sesi } from "../../src/lib/schema.js";
 import { bacaModeTot } from "../../src/lib/mode-tot.js";
-import { SESI_CAP_DETIK } from "../../src/lib/jadwal.js";
+import { KELOMPOK_MAKS, SESI_CAP_DETIK } from "../../src/lib/jadwal.js";
 import { semesterDariTanggal, hariDariTanggal } from "../../src/lib/jadwal-parser.js";
 import {
   bacaJumlahKelompok,
@@ -41,10 +41,35 @@ import { ALASAN_PAKSA_MIN, gagalMulai } from "../../src/lib/siap-mulai.js";
 import { isKelas } from "../../src/lib/kelas.js";
 import { akhirSesiMaks } from "../../src/lib/hadir-mengajar.js";
 import type { MingguSlot } from "../../src/lib/penugasan-minggu.js";
+import { sesiBerjalanSemua } from "../../src/lib/sesi.js";
+import {
+  bolehParalel,
+  cukupNomor,
+  kelompokDariBaru,
+  kelompokTerpakai,
+  rentangKelompok,
+} from "../../src/lib/sesi-paralel.js";
 
 type Db = ReturnType<typeof getDb>;
 type JadwalRow = typeof jadwal.$inferSelect;
 type SesiRow = typeof sesi.$inferSelect;
+
+/** Thrown inside the start's transaction to undo it: these NIMs already sit in a running session. */
+class NimBentrok extends Error {
+  constructor(readonly nim: string[]) {
+    super("nim_bentrok");
+  }
+}
+
+/** The advisory lock every session start (and Lanjutkan) takes first: one at a time picks a group range. */
+export const KUNCI_MULAI = 715_2026;
+
+/** Thrown inside the start's transaction: the lab has `sisa` group numbers left next to the running ones. */
+class KelompokPenuh extends Error {
+  constructor(readonly sisa: number) {
+    super("kelompok_penuh");
+  }
+}
 
 /** The automatic start's reason in the audit log and the session's events. */
 export const ALASAN_OTOMATIS = "Dimulai otomatis";
@@ -74,7 +99,8 @@ export type MulaiHasil =
   | {
       ok: true;
       created: SesiRow;
-      demoted: { id: number; modul: number } | undefined;
+      /** Sessions this start ended (none when it runs alongside them). */
+      demoted: { id: number; modul: number }[];
       disalin: number;
       persiapan: { kelas: string; ditugaskan: number };
       /** The slot's attendance key and who it expects, for checking the starter in. */
@@ -175,16 +201,42 @@ export async function mulaiSesi(
     const mulaiPada = now;
     const durasiMenit = Math.min(m.durasiMenit, akhirSesiMaks(tanggal, slot, mulaiPada));
 
-    const { created, demoted, disalin } = await db.transaction(async (tx) => {
-      const demotedRows = await tx
-        .update(sesi)
-        .set({
-          status: "selesai",
-          selesaiPada: sql`now()`,
-          durasiDetik: sql`extract(epoch from now() - coalesce(${sesi.mulaiPada}, ${sesi.dibuatPada}))::int`,
+    // Close sessions already past their length first, so they neither count as running here nor hold a
+    // group range (src/lib/sesi.ts closes them on read).
+    await sesiBerjalanSemua();
+    const jenis = tot ? ("tot" as const) : susulan ? ("susulan" as const) : ("reguler" as const);
+    const hasil = await db.transaction(async (tx) => {
+      // One start at a time: two starts in the same moment would read the same running sessions and
+      // take the same group range (src/lib/sesi-paralel.ts).
+      await tx.execute(sql`select pg_advisory_xact_lock(${KUNCI_MULAI})`);
+      // Parallel sessions (src/lib/sesi-paralel.ts): next to running reguler/susulan sessions this one runs
+      // alongside, its groups after theirs; otherwise it ends every running session, as before.
+      const berjalan = await tx
+        .select({
+          id: sesi.id,
+          jenis: sesi.jenis,
+          modul: sesi.modul,
+          kelompokDari: sesi.kelompokDari,
+          jumlahKelompok: sesi.jumlahKelompok,
         })
-        .where(eq(sesi.status, "berjalan"))
-        .returning({ id: sesi.id, modul: sesi.modul });
+        .from(sesi)
+        .where(eq(sesi.status, "berjalan"));
+      const paralel = bolehParalel({ jenis, modul }, berjalan);
+      // One lab: at most KELOMPOK_MAKS groups across every running session.
+      if (paralel && !cukupNomor(berjalan, jumlahKelompok, KELOMPOK_MAKS))
+        throw new KelompokPenuh(KELOMPOK_MAKS - kelompokTerpakai(berjalan));
+      const demotedRows = paralel
+        ? []
+        : await tx
+            .update(sesi)
+            .set({
+              status: "selesai",
+              selesaiPada: sql`now()`,
+              durasiDetik: sql`extract(epoch from now() - coalesce(${sesi.mulaiPada}, ${sesi.dibuatPada}))::int`,
+            })
+            .where(eq(sesi.status, "berjalan"))
+            .returning({ id: sesi.id, modul: sesi.modul });
+      const kelompokDari = paralel ? kelompokDariBaru(berjalan, jumlahKelompok) : 0;
       const nilai = {
         modul,
         butuhAp,
@@ -192,7 +244,8 @@ export async function mulaiSesi(
         mulaiPada,
         durasiMenit,
         jumlahKelompok,
-        jenis: tot ? ("tot" as const) : susulan ? ("susulan" as const) : ("reguler" as const),
+        kelompokDari,
+        jenis,
       };
       const [row] = draft
         ? await tx.update(sesi).set(nilai).where(eq(sesi.id, draft.id)).returning()
@@ -211,9 +264,26 @@ export async function mulaiSesi(
               slot,
             }
           : { jenis: "susulan", sesiId: row.id };
-      const salin = await salinRosterKeSesi(tx, row.id, sumber, jumlahKelompok);
-      return { created: row, demoted: demotedRows[0], disalin: salin.disalin };
+      const salin = await salinRosterKeSesi(
+        tx,
+        row.id,
+        sumber,
+        jumlahKelompok,
+        paralel
+          ? { dari: kelompokDari, lain: berjalan.map(rentangKelompok), lewatiBentrok: !!m.otomatis }
+          : null,
+      );
+      // A NIM already in a running session: nothing of this start is kept.
+      if ("bentrok" in salin) throw new NimBentrok(salin.bentrok);
+      return {
+        created: row,
+        demoted: demotedRows,
+        disalin: salin.disalin,
+        dilewati: salin.dilewati,
+      };
     });
+    const { created, demoted, disalin, dilewati } = hasil;
+    if (dilewati.length) await catatKejadian(created.id, "nim_bentrok", { nim: dilewati }, aktor);
 
     // Phase 8: class type and one-assistant-per-group prefill from the
     // schedule. Best effort -- a failure here must never undo a session
@@ -257,7 +327,7 @@ export async function mulaiSesi(
     // 2026-10-08: starting a session never touches the network; the hotspot
     // comes with the Asisten's Mulai Perburuan. A Module 4 session this one
     // replaced closes its hunt so its hotspot doesn't outlive it.
-    if (demoted) await tutupPerburuan(demoted.id, demoted.modul, aktor);
+    for (const d of demoted) await tutupPerburuan(d.id, d.modul, aktor);
 
     // Phase 18: the slot's teaching rows know their session (a TOT session
     // is never judged). Best effort, like the prefill.
@@ -287,6 +357,10 @@ export async function mulaiSesi(
 
     return { ok: true, created, demoted, disalin, persiapan, hadir };
   } catch (err) {
+    if (err instanceof NimBentrok)
+      return { ok: false, kode: "nim_bentrok", extra: { nim: err.nim } };
+    if (err instanceof KelompokPenuh)
+      return { ok: false, kode: "kelompok_penuh", extra: { sisa: err.sisa } };
     // Postgres unique_violation on (tanggal, modul, mulai) -- the same
     // slot was already scheduled today.
     if (pgErrorCode(err) !== "23505") throw err;

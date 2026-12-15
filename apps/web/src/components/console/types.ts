@@ -16,6 +16,8 @@ export interface SesiRunning {
   /** Phase 9: this session's own length (30 to 150) and group count. */
   durasiMenit?: number;
   jumlahKelompok?: number;
+  /** Where its groups are stored from; shown from 1 (src/lib/nomor-tampil.ts). */
+  kelompokDari?: number;
   jenis?: "reguler" | "susulan" | "tot";
   /** The hand-over's kit count (c-next), once someone set it. */
   kit?: { kembali: number; rusak: number; total: number } | null;
@@ -32,6 +34,8 @@ export interface RosterGroup {
   id: number;
   nomor: number;
   nama: string;
+  /** Its members' SeeLabs KLPs, for the badge (KlpBadge). */
+  klp?: string[];
   aktif?: boolean;
   sesiAktif?: boolean;
   anggota: { nim: string; nama: string }[];
@@ -54,6 +58,8 @@ export interface GroupRow {
   id: number;
   nomor: number;
   nama: string;
+  /** Its members' SeeLabs KLPs, for the badge (KlpBadge). */
+  klp?: string[];
   sesiAktif: boolean;
   catatan: string | null;
   peran: "beacon" | "hunter" | null;

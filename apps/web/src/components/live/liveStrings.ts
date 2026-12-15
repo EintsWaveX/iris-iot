@@ -2,13 +2,14 @@
 import { dict } from "../../lib/app";
 import { laluLabel } from "../../lib/labels";
 import type { BoardRole } from "../../lib/serial-lines";
+import { tampil } from "../../lib/nomor-tampil";
 
 export const LV = dict({
   id: {
     group: "Kelompok",
     pickGroup: "Pilih kelompok",
     mine: "kelompokmu",
-    viewingGroup: (n: number) => `Kelompok ${n}`,
+    viewingGroup: (n: number) => `Kelompok ${tampil(n)}`,
     viewOnly: "Hanya melihat",
     mode: "Mode tampilan",
     modeLive: "Langsung",
@@ -141,13 +142,14 @@ export const LV = dict({
     window: (n: number) =>
       `${n} pesan terakhir yang ada di halaman ini, diperbarui tiap ada pesan baru.`,
     done: "Selesai",
-    liveSub: (g: number, live: boolean) => `Kelompok ${g} · ${live ? "data langsung" : "simulasi"}`,
+    liveSub: (g: number, live: boolean) =>
+      `Kelompok ${tampil(g)} · ${live ? "data langsung" : "simulasi"}`,
   },
   en: {
     group: "Group",
     pickGroup: "Choose a group",
     mine: "your group",
-    viewingGroup: (n: number) => `Group ${n}`,
+    viewingGroup: (n: number) => `Group ${tampil(n)}`,
     viewOnly: "View only",
     mode: "View mode",
     modeLive: "Live",
@@ -273,13 +275,14 @@ export const LV = dict({
     slowHint: "Above p95. Usually busy Wi-Fi or a board that just reconnected.",
     window: (n: number) => `The last ${n} messages this page holds, updated as each one arrives.`,
     done: "Done",
-    liveSub: (g: number, live: boolean) => `Group ${g} · ${live ? "live data" : "simulation"}`,
+    liveSub: (g: number, live: boolean) =>
+      `Group ${tampil(g)} · ${live ? "live data" : "simulation"}`,
   },
   zh: {
     group: "小组",
     pickGroup: "选择小组",
     mine: "你的小组",
-    viewingGroup: (n: number) => `第 ${n} 组`,
+    viewingGroup: (n: number) => `第 ${tampil(n)} 组`,
     viewOnly: "只能查看",
     mode: "显示模式",
     modeLive: "实时",
@@ -292,7 +295,7 @@ export const LV = dict({
     pause: "暂停",
     resume: "继续",
     simNote: (g: number) =>
-      `第 ${g} 组还没有真实数据，下面的数字是模拟的。这个小组的板子一发送，真实数据就会出现。`,
+      `第 ${tampil(g)} 组还没有真实数据，下面的数字是模拟的。这个小组的板子一发送，真实数据就会出现。`,
     ports: "连接板子",
     howConnect: "如何连接",
     notConnected: (n: number) => `${n} 个未连接`,
@@ -404,7 +407,7 @@ export const LV = dict({
     slowHint: "高于 p95。通常是 Wi-Fi 拥挤，或板子刚重新连接。",
     window: (n: number) => `本页保存的最近 ${n} 条消息，每来一条就更新。`,
     done: "完成",
-    liveSub: (g: number, live: boolean) => `第 ${g} 组 · ${live ? "实时数据" : "模拟"}`,
+    liveSub: (g: number, live: boolean) => `第 ${tampil(g)} 组 · ${live ? "实时数据" : "模拟"}`,
   },
 });
 

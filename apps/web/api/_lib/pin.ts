@@ -33,7 +33,7 @@ import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
 import { getDb } from "../../src/lib/db.js";
 import { kelompok, pengaturan } from "../../src/lib/schema.js";
-import { currentSesi } from "../../src/lib/sesi.js";
+import { currentSesi, sesiUntukNomor } from "../../src/lib/sesi.js";
 import { writeAudit, type SessionPayload } from "../../src/lib/auth.js";
 import {
   cekBarisPin,
@@ -103,15 +103,19 @@ async function grupDari(
   req: ApiRequest,
   session: SessionPayload,
 ): Promise<{ sesiId: number; kelompokId: number; modul: number } | null> {
-  const running = await currentSesi();
   const modul = Number(req.query.modul ?? jsonBody(req).modul);
-  if (!running || running.modul !== modul) return null;
-  if (session.role === "praktikan")
+  if (session.role === "praktikan") {
+    const running = await currentSesi();
+    if (!running || running.modul !== modul) return null;
     return session.sesiId === running.id && session.kelompokId
       ? { sesiId: running.id, kelompokId: session.kelompokId, modul }
       : null;
+  }
   const nomor = Number(req.query.kelompok);
   if (!Number.isInteger(nomor)) return null;
+  // The session that holds this group (several may run, src/lib/sesi-paralel.ts).
+  const running = await sesiUntukNomor(nomor);
+  if (!running || running.modul !== modul) return null;
   const [k] = await getDb()
     .select({ id: kelompok.id })
     .from(kelompok)

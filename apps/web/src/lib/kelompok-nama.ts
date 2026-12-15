@@ -1,6 +1,8 @@
 /** Group star names, shared by the client (lib/app.ts re-exports them) and
  *  the server (sesi.ts's jadwalModul4Hari, so the hunt shows them too). */
 
+import { tampil } from "./nomor-tampil.js";
+
 export const KELOMPOK_NAMA: Record<number, string> = {
   1: "Vela",
   2: "Lyra",
@@ -19,8 +21,10 @@ export const KELOMPOK_NAMA: Record<number, string> = {
  *  one, else the group's star name. A roster line with no label saves as
  *  "Kelompok N", which counts as no name. */
 export function namaKelompok(nomor: number, nama?: string | null): string {
-  const n = (nama ?? "").trim();
-  if (n && n.toLowerCase() !== `kelompok ${nomor}` && n.toLowerCase() !== `group ${nomor}`)
-    return n;
-  return KELOMPOK_NAMA[nomor] ?? `Kelompok ${nomor}`;
+  // The number people see (src/lib/nomor-tampil.ts): a parallel session's groups read from 1.
+  const t = tampil(nomor);
+  const n = (nama ?? "").trim().toLowerCase();
+  const bawaan = [`kelompok ${nomor}`, `group ${nomor}`, `kelompok ${t}`, `group ${t}`];
+  if (n && !bawaan.includes(n)) return (nama ?? "").trim();
+  return KELOMPOK_NAMA[t] ?? `Kelompok ${t}`;
 }

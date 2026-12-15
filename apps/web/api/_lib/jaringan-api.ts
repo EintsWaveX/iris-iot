@@ -13,7 +13,7 @@ import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
 import type { SessionPayload } from "../../src/lib/auth.js";
 import { writeAudit } from "../../src/lib/auth.js";
-import { currentSesi } from "../../src/lib/sesi.js";
+import { sesiModul4 } from "../../src/lib/sesi.js";
 import { jaringanValid } from "../../src/lib/jaringan.js";
 import { bacaJaringanHunt, tulisJaringanHunt } from "../../src/lib/jaringan-hunt.js";
 import { perburuanBerjalan } from "../../src/lib/perburuan.js";
@@ -21,8 +21,9 @@ import { bacaPerburuanSesi } from "./perburuan-sesi.js";
 
 /** What the Module 4 session in progress means for a switch right now. */
 async function keadaanSesi(): Promise<{ sesiModul4: boolean; huntBerjalan: boolean }> {
-  const running = await currentSesi();
-  if (!running || running.modul !== 4) return { sesiModul4: false, huntBerjalan: false };
+  // The Module 4 session, whichever other sessions run too (src/lib/sesi-paralel.ts).
+  const running = await sesiModul4();
+  if (!running) return { sesiModul4: false, huntBerjalan: false };
   const p = await bacaPerburuanSesi(running.id);
   return { sesiModul4: true, huntBerjalan: perburuanBerjalan(p) };
 }

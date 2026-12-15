@@ -13,7 +13,7 @@ import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
 import type { SessionPayload } from "../../src/lib/auth.js";
 import { writeAudit } from "../../src/lib/auth.js";
-import { currentSesi } from "../../src/lib/sesi.js";
+import { sesiModul4 } from "../../src/lib/sesi.js";
 import { KELOMPOK_DEFAULT } from "../../src/lib/jadwal.js";
 import { BEACON_MAKS, bacaBeacon, type PengaturanBeacon } from "../../src/lib/beacon-bersama.js";
 import { bacaBeaconHunt, tulisBeaconHunt } from "../../src/lib/beacon-hunt.js";
@@ -25,9 +25,9 @@ async function keadaanSesi(): Promise<{
   huntBerjalan: boolean;
   jumlahKelompok: number;
 }> {
-  const running = await currentSesi();
-  if (!running || running.modul !== 4)
-    return { sesiModul4: false, huntBerjalan: false, jumlahKelompok: KELOMPOK_DEFAULT };
+  // The Module 4 session, whichever other sessions run too (src/lib/sesi-paralel.ts).
+  const running = await sesiModul4();
+  if (!running) return { sesiModul4: false, huntBerjalan: false, jumlahKelompok: KELOMPOK_DEFAULT };
   const p = await bacaPerburuanSesi(running.id);
   return {
     sesiModul4: true,

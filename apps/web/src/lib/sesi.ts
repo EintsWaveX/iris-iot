@@ -14,13 +14,14 @@
  * land in the right group") pass truthfully, without inventing scheduling
  * logic that the next phase would then have to un-invent.
  */
-import { eq, and, ne, desc } from "drizzle-orm";
+import { eq, and, ne, desc, inArray, between } from "drizzle-orm";
 import { getDb } from "./db.js";
 import {
   sesi,
   anggota,
   kelompok,
   sesiKelompok,
+  sesiAsisten,
   praktikan,
   rosterSlot,
   rosterKelompok,
@@ -32,6 +33,15 @@ import { satuSlotPerNim } from "./jadwal-modul4.js";
 import { namaKelompok } from "./kelompok-nama.js";
 import { bacaPerburuanSesi, perburuanBerjalan } from "./perburuan.js";
 import { cacheTunggal } from "./cache-tunggal.js";
+import { konteksSesi } from "./sesi-konteks.js";
+import {
+  dalamRentang,
+  dalamSaring,
+  pilihSesi,
+  pilihUntukNomor,
+  rentangKelompok,
+  saringNomor,
+} from "./sesi-paralel.js";
 
 export interface ResolvedPraktikan {
   nim: string;
@@ -54,46 +64,111 @@ export interface ResolvedPraktikan {
  * idle-wakeup cost the way a standalone poller would add.
  */
 export async function currentSesi() {
-  return cacheSesiBerjalan.ambil();
+  const b = await cacheSesiBerjalan.ambil();
+  const k = konteksSesi();
+  return pilihSesi(b.rows, k ? k.siapa() : null, k?.diminta ?? null, b.asistenDi);
 }
 
 /**
- * Which session is running, asked by nearly every request (the banner, sign-in, every console). The server
+ * A session that ended while others still run switches its groups off, so the others' lists and the
+ * roster merge of the next start leave them out (src/lib/sesi-paralel.ts). A lone session ending changes
+ * nothing, as before.
+ */
+export async function serahkanRentang(s: { kelompokDari: number; jumlahKelompok: number }) {
+  const r = rentangKelompok(s);
+  await getDb()
+    .update(kelompok)
+    .set({ aktif: false })
+    .where(between(kelompok.nomor, r.dari, r.sampai));
+}
+
+/** Every running session, newest first (parallel sessions, src/lib/sesi-paralel.ts). */
+export async function sesiBerjalanSemua() {
+  return (await cacheSesiBerjalan.ambil()).rows;
+}
+
+type SesiRow = typeof sesi.$inferSelect;
+
+/** The running Module 4 session: at most one runs (src/lib/sesi-paralel.ts), whichever else runs too. */
+export async function sesiModul4(): Promise<SesiRow | null> {
+  return (await sesiBerjalanSemua()).find((s) => s.modul === 4) ?? null;
+}
+
+/** The running session that holds stored group `nomor` (several may run); a lone one answers for any. */
+export async function sesiUntukNomor(nomor: number): Promise<SesiRow | null> {
+  return pilihUntukNomor(await sesiBerjalanSemua(), nomor);
+}
+
+interface Berjalan {
+  rows: SesiRow[];
+  /** Which Asisten hold a group in which running session; filled only when several run. */
+  asistenDi: Map<number, Set<string>>;
+}
+
+/**
+ * Which sessions are running, asked by nearly every request (the banner, sign-in, every console). The server
  * keeps the answer for a second, shared by everyone asking at once, and drops it after every write
  * (lib/cache-tunggal.ts), so a session started or ended shows at once.
  */
-export const cacheSesiBerjalan = cacheTunggal(muatSesiBerjalan, (r) => (r ? { ...r } : r));
+export const cacheSesiBerjalan = cacheTunggal(muatSesiBerjalan, (b): Berjalan => ({
+  rows: b.rows.map((r) => ({ ...r })),
+  asistenDi: b.asistenDi,
+}));
 
-async function muatSesiBerjalan() {
+async function muatSesiBerjalan(): Promise<Berjalan> {
   const db = getDb();
-  const [row] = await db
+  const rows = await db
     .select()
     .from(sesi)
     .where(eq(sesi.status, "berjalan"))
-    .orderBy(desc(sesi.dibuatPada))
-    .limit(1);
-  if (!row) return null;
+    .orderBy(desc(sesi.dibuatPada));
 
-  const startedAt = row.mulaiPada ?? row.dibuatPada;
-  const elapsedSec = (Date.now() - startedAt.getTime()) / 1000;
-  // Phase 9: the session's own length, not one fixed cap.
-  const batasDetik = durasiSesi(row) * 60;
-  if (elapsedSec < batasDetik) return row;
+  const hidup: SesiRow[] = [];
+  const habis: SesiRow[] = [];
+  for (const row of rows) {
+    const startedAt = row.mulaiPada ?? row.dibuatPada;
+    const elapsedSec = (Date.now() - startedAt.getTime()) / 1000;
+    // Phase 9: the session's own length, not one fixed cap.
+    const batasDetik = durasiSesi(row) * 60;
+    if (elapsedSec < batasDetik) {
+      hidup.push(row);
+      continue;
+    }
+    // Past the cap: the session's canonical end is the cap itself, not
+    // whenever this lazy check happened to run, so selesaiPada/durasiDetik
+    // record that rather than "now".
+    await db
+      .update(sesi)
+      .set({
+        status: "selesai",
+        selesaiPada: new Date(startedAt.getTime() + batasDetik * 1000),
+        durasiDetik: batasDetik,
+      })
+      .where(eq(sesi.id, row.id));
+    cacheSesiBerjalan.batalkan();
+    habis.push(row);
+  }
+  if (hidup.length) for (const row of habis) await serahkanRentang(row);
 
-  // Past the cap: the session's canonical end is the cap itself, not
-  // whenever this lazy check happened to run, so selesaiPada/durasiDetik
-  // record that rather than "now".
-  await db
-    .update(sesi)
-    .set({
-      status: "selesai",
-      selesaiPada: new Date(startedAt.getTime() + batasDetik * 1000),
-      durasiDetik: batasDetik,
-    })
-    .where(eq(sesi.id, row.id));
-  cacheSesiBerjalan.batalkan();
-
-  return null;
+  const asistenDi = new Map<number, Set<string>>();
+  if (hidup.length > 1) {
+    const pegang = await db
+      .select({ sesiId: sesiAsisten.sesiId, nim: sesiAsisten.asistenNim })
+      .from(sesiAsisten)
+      .where(
+        inArray(
+          sesiAsisten.sesiId,
+          hidup.map((r) => r.id),
+        ),
+      );
+    for (const p of pegang) {
+      if (!p.nim) continue;
+      const set = asistenDi.get(p.sesiId) ?? new Set<string>();
+      set.add(p.nim);
+      asistenDi.set(p.sesiId, set);
+    }
+  }
+  return { rows: hidup, asistenDi };
 }
 
 /**
@@ -104,10 +179,11 @@ async function muatSesiBerjalan() {
  * exclusion). All refusal cases are deliberately indistinguishable from the
  * return value alone -- the caller decides what to tell the student.
  *
- * Reads the master roster (`anggota` -> `kelompok`, LEFT JOIN
- * `sesi_kelompok` for the per-session override), dropping `sesiId` from the
- * lookup itself -- which is what makes a roster pasted once visible to
- * every module's session, not just the one it was entered under.
+ * Reads the master roster (`anggota` -> `kelompok`), then the running session
+ * whose group range holds that group (several may run, src/lib/sesi-paralel.ts)
+ * and its `sesi_kelompok` override, dropping `sesiId` from the roster lookup
+ * itself -- which is what makes a roster pasted once visible to every
+ * module's session, not just the one it was entered under.
  *
  * Stage 21 removed the fallback this used to have onto Phase 1's per-session
  * `praktikan`/`regu` (retired as `arsipPraktikan`/`arsipRegu`): that path
@@ -116,8 +192,8 @@ async function muatSesiBerjalan() {
  * 2026-09-22) with nothing having written to either since.
  */
 export async function resolvePraktikan(nim: string): Promise<ResolvedPraktikan | null> {
-  const running = await currentSesi();
-  if (!running) return null;
+  const semua = await sesiBerjalanSemua();
+  if (!semua.length) return null;
 
   const db = getDb();
 
@@ -129,21 +205,24 @@ export async function resolvePraktikan(nim: string): Promise<ResolvedPraktikan |
       kelompokNomor: kelompok.nomor,
       kelompokNama: kelompok.nama,
       kelompokAktif: kelompok.aktif,
-      sesiAktif: sesiKelompok.aktif,
     })
     .from(anggota)
     .innerJoin(kelompok, eq(anggota.kelompokId, kelompok.id))
-    .leftJoin(
-      sesiKelompok,
-      and(eq(sesiKelompok.kelompokId, kelompok.id), eq(sesiKelompok.sesiId, running.id)),
-    )
     .where(eq(anggota.nim, nim))
     .limit(1);
 
-  if (!row) return null;
+  if (!row || !row.kelompokAktif) return null;
+  // Parallel sessions (src/lib/sesi-paralel.ts): the session whose groups hold theirs.
+  const running =
+    semua.length === 1 ? semua[0] : semua.find((s) => dalamRentang(row.kelompokNomor, s));
+  if (!running) return null;
 
-  const aktif = row.kelompokAktif && (row.sesiAktif ?? true);
-  if (!aktif) return null;
+  const [override] = await db
+    .select({ aktif: sesiKelompok.aktif })
+    .from(sesiKelompok)
+    .where(and(eq(sesiKelompok.kelompokId, row.kelompokId), eq(sesiKelompok.sesiId, running.id)))
+    .limit(1);
+  if (override && !override.aktif) return null;
 
   return {
     nim: row.nim,
@@ -153,6 +232,16 @@ export async function resolvePraktikan(nim: string): Promise<ResolvedPraktikan |
     kelompokNomor: row.kelompokNomor,
     kelompokNama: row.kelompokNama,
   };
+}
+
+/**
+ * The running session a praktikan signs in to (its code is the one they must type): the one holding their
+ * group when several run, else whatever currentSesi() answers.
+ */
+export async function sesiUntukNim(nim: string): Promise<SesiRow | null> {
+  const milik = await resolvePraktikan(nim);
+  const s = milik ? (await sesiBerjalanSemua()).find((x) => x.id === milik.sesiId) : undefined;
+  return s ?? currentSesi();
 }
 
 /** The roster lookup without a session (Phase 8's off-session sign-in):
@@ -294,9 +383,18 @@ export async function jadwalModul4Hari(tanggal: string): Promise<JadwalModul4 | 
   const db = getDb();
 
   const slots = await db
-    .select({ id: sesi.id, slot: sesi.slot, mulai: sesi.mulai, status: sesi.status })
+    .select({
+      id: sesi.id,
+      slot: sesi.slot,
+      mulai: sesi.mulai,
+      status: sesi.status,
+      kelompokDari: sesi.kelompokDari,
+      jumlahKelompok: sesi.jumlahKelompok,
+    })
     .from(sesi)
     .where(and(eq(sesi.tanggal, tanggal), eq(sesi.modul, 4), ne(sesi.status, "batal")));
+  // Next to another running session the live roster holds its groups too (src/lib/sesi-paralel.ts).
+  const jumlahBerjalan = (await sesiBerjalanSemua()).length;
 
   type Baris = (typeof slots)[number];
   const withSlot = slots.filter((s): s is Baris & { slot: number } => s.slot !== null);
@@ -357,13 +455,16 @@ export async function jadwalModul4Hari(tanggal: string): Promise<JadwalModul4 | 
         and(eq(sesiKelompok.kelompokId, kelompok.id), eq(sesiKelompok.sesiId, s.id)),
       );
 
+    const rentang = s.status === "berjalan" ? saringNomor(s, jumlahBerjalan) : null;
     for (const row of rows) {
+      if (!dalamSaring(row.nomor, rentang)) continue;
       const key = String(row.nomor);
       if (!kelompokSesi[key]) {
         kelompokSesi[key] = {
           // The star name when the roster left "Kelompok N" (the hunt's
-          // reveal and headings show it, like the web does).
-          nama: namaKelompok(row.nomor, row.nama),
+          // reveal and headings show it, like the web does), by the
+          // session's own number from 1.
+          nama: namaKelompok(row.nomor - s.kelompokDari, row.nama),
           aktif: row.kelompokAktif && (row.sesiAktif ?? true),
           anggota: [],
         };

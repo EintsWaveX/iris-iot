@@ -15,6 +15,7 @@ import { ModConstellation } from "../shared/Instruments";
 import { H } from "./homeStrings";
 import type { Lab } from "./HomePage";
 import "./observatory.css";
+import { tampil } from "../../lib/nomor-tampil";
 
 export function LabPane({
   lang,
@@ -141,9 +142,9 @@ export function LabPane({
                   <span className="obs__lead" />
                   <span className="obs__plaque">
                     <b>
-                      <span className="obs__n">{g.nomor}</span>
-                      {KELOMPOK_NAMA[g.nomor] ? (
-                        <span className="obs__nm"> · {KELOMPOK_NAMA[g.nomor]}</span>
+                      <span className="obs__n">{tampil(g.nomor)}</span>
+                      {KELOMPOK_NAMA[tampil(g.nomor)] ? (
+                        <span className="obs__nm"> · {KELOMPOK_NAMA[tampil(g.nomor)]}</span>
                       ) : null}
                     </b>
                     <span className="mono">{p === 1 ? t.starDone : t.starP(right, celah)}</span>

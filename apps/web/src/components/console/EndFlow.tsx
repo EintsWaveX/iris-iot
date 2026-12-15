@@ -19,6 +19,7 @@ import type { Lang } from "../../lib/kelas";
 import { pesan, type Strings } from "./strings";
 import type { NilaiData, GroupRow, SesiRunning, Stuck } from "./types";
 import { N } from "../shell/nilaiStrings";
+import { tampil } from "../../lib/nomor-tampil";
 
 interface Cek {
   key: string;
@@ -122,7 +123,7 @@ export default function EndFlow({
             key={id}
             type="button"
             className="pill pill--button pill--group"
-            style={{ "--pill-hue": `var(--group-${g.nomor})` } as CSSProperties}
+            style={{ "--pill-hue": `var(--group-${tampil(g.nomor)})` } as CSSProperties}
             onClick={() => jump(id)}
           >
             {t.groupShort(g.nomor)}

@@ -82,6 +82,7 @@ import { TpBaris, TpKartu, TpRincian } from "../tp/TpDash";
 import { KalenderKu } from "../tp/KalenderTp";
 import { umpanDi } from "../../lib/praktikum-riwayat";
 import { TPS } from "../tp/tpStrings";
+import { tampil } from "../../lib/nomor-tampil";
 
 export interface ModulInfo {
   modul: number;
@@ -838,7 +839,9 @@ function Summary({
             {h.kelompok && (
               <Pill group={h.kelompok.nomor}>
                 {kelompokLabel(h.kelompok.nomor, lang)}
-                {KELOMPOK_NAMA[h.kelompok.nomor] ? ` · ${KELOMPOK_NAMA[h.kelompok.nomor]}` : ""}
+                {KELOMPOK_NAMA[tampil(h.kelompok.nomor)]
+                  ? ` · ${KELOMPOK_NAMA[tampil(h.kelompok.nomor)]}`
+                  : ""}
               </Pill>
             )}
           </div>
@@ -1122,7 +1125,7 @@ export default function Dashboard({ lang, modules }: { lang: Lang; modules: Modu
 
   const k = hasil?.kelompok?.nomor ?? pro ?? me.kelompok ?? null;
   const nama = pro
-    ? (KELOMPOK_NAMA[pro] ?? kelompokLabel(pro, lang))
+    ? (KELOMPOK_NAMA[tampil(pro)] ?? kelompokLabel(pro, lang))
     : isNimTot(me.nim)
       ? me.nama // "TOT ASO 01": a first name alone would greet "Halo, TOT"
       : (me.nama.split(/\s+/)[0] ?? me.nama);
@@ -1191,7 +1194,7 @@ export default function Dashboard({ lang, modules }: { lang: Lang; modules: Modu
   return (
     <div
       className="dash dash10"
-      style={k ? ({ "--g": `var(--group-${k})` } as CSSProperties) : undefined}
+      style={k ? ({ "--g": `var(--group-${tampil(k)})` } as CSSProperties) : undefined}
     >
       {/* The open TP window comes first: it is what a Praktikan must act on. */}
       {sendiri && !sesi && !belumIkut && <TpKartu lang={lang} d={tp.data} />}
@@ -1200,7 +1203,7 @@ export default function Dashboard({ lang, modules }: { lang: Lang; modules: Modu
           {k ? (
             <span className="page-header__eyebrow">
               {kelompokLabel(k, lang)}
-              {KELOMPOK_NAMA[k] ? ` · ${KELOMPOK_NAMA[k]}` : ""}
+              {KELOMPOK_NAMA[tampil(k)] ? ` · ${KELOMPOK_NAMA[tampil(k)]}` : ""}
             </span>
           ) : null}
           <h1 className="page-header__title">{t.halo(nama)}</h1>

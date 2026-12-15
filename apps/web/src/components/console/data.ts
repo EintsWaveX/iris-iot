@@ -28,14 +28,19 @@ import { useAliran, useCadangan } from "../../lib/aliran-ruang";
 import { denganDenyut, useDenyutLangsung } from "../server/data";
 import { akhirSesiPada } from "../../lib/jadwal";
 import { l1Tampil, skorSah } from "../../lib/nilai-rubrik";
+import type { SesiBerjalan } from "./PilihSesi";
 
 /** Off until the viewer is known to be an Asisten (a guest sees the gate). */
 export function useCurrent(enabled = true) {
   const poll = usePoll(
     () =>
-      getJson<{ ok: boolean; sesi: SesiRunning | null; roster: RosterGroup[] }>(
-        "/api/session/current",
-      ),
+      getJson<{
+        ok: boolean;
+        sesi: SesiRunning | null;
+        roster: RosterGroup[];
+        /** Every running session, newest first (parallel sessions). */
+        berjalan?: SesiBerjalan[];
+      }>("/api/session/current"),
     60_000,
     enabled,
     ["sesi", "roster", "jadwal"],

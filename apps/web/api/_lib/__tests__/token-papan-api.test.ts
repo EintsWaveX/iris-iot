@@ -28,7 +28,12 @@ vi.mock("../../../src/lib/db", () => ({
       ),
   }),
 }));
-vi.mock("../../../src/lib/sesi", () => ({ currentSesi: async () => sesiJalan }));
+// `lainModul4`: a Module 4 session running next to the asker's own (parallel sessions).
+let lainModul4: { id: number; modul: number } | null = null;
+vi.mock("../../../src/lib/sesi", () => ({
+  currentSesi: async () => sesiJalan,
+  sesiModul4: async () => (sesiJalan?.modul === 4 ? sesiJalan : lainModul4),
+}));
 vi.mock("../perburuan-sesi", () => ({
   bacaPerburuanSesi: async () => ({ mulai: "2026-11-14T08:00:00Z", selesai: null }),
 }));
@@ -120,4 +125,15 @@ describe("the Perburuan answer never carries the token", () => {
       expect(res.body.kunciPapan).toBe("MPLLTH9L");
     });
   }
+});
+
+describe("the token next to another session (review M1)", () => {
+  it("is shown while a Module 4 session runs, even when the asker's own session is another module", async () => {
+    sesiJalan = { id: 10, modul: 2 };
+    lainModul4 = { id: 11, modul: 4 };
+    const res = jawab();
+    await handleTokenPapanGet({} as never, res as never);
+    expect(res.body.sesiModul4).toBe(true);
+    lainModul4 = null;
+  });
 });

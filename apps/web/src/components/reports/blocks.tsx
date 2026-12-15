@@ -23,6 +23,7 @@ import Pill from "../ui/Pill";
 import { jamSlot, jamWib, tanggalWib } from "./data";
 import type { Tx } from "./strings";
 import Nil from "../ui/Nil";
+import { tampil } from "../../lib/nomor-tampil";
 
 /* ------------------------------------------------------- snapshot shapes */
 
@@ -407,7 +408,7 @@ export function BlokIsi({
       return (
         <div
           className="rp-dblock rp-dblock--g"
-          style={{ "--g": `var(--group-${v.nomor})` } as CSSProperties}
+          style={{ "--g": `var(--group-${tampil(v.nomor)})` } as CSSProperties}
         >
           <div className="row">
             <Pill group={v.nomor}>{namaKelompok(v.nomor, v.nama)}</Pill>
@@ -424,7 +425,7 @@ export function BlokIsi({
               style={
                 {
                   "--meter": v.blank[1] ? (v.blank[0] / v.blank[1]) * 100 : 0,
-                  "--meter-hue": `var(--group-${v.nomor})`,
+                  "--meter-hue": `var(--group-${tampil(v.nomor)})`,
                 } as CSSProperties
               }
             />

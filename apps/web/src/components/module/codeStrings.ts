@@ -1,5 +1,6 @@
 /** The Code step's words (Phase 9 Stage 7d, mockup p-module › Code). */
 import { dict } from "../../lib/app";
+import { tampil } from "../../lib/nomor-tampil";
 
 export const C = dict({
   id: {
@@ -76,7 +77,7 @@ export const C = dict({
     hintStudents: (k: number) => `Petunjuk ${k}, terbuka setelah ${k} kali salah`,
     hintStudentsAnswer: "Petunjuk 3 tampil bersama jawabannya.",
     groupPick: "Berkas kelompok",
-    groupN: (n: number) => `Kelompok ${n}`,
+    groupN: (n: number) => `Kelompok ${tampil(n)}`,
   },
   en: {
     file: "File",
@@ -154,7 +155,7 @@ export const C = dict({
     hintStudents: (k: number) => `Hint ${k}, opens after ${k} wrong ${k === 1 ? "try" : "tries"}`,
     hintStudentsAnswer: "Hint 3 shows with the answer.",
     groupPick: "Group's file",
-    groupN: (n: number) => `Group ${n}`,
+    groupN: (n: number) => `Group ${tampil(n)}`,
   },
   zh: {
     file: "文件",
@@ -227,6 +228,6 @@ export const C = dict({
     hintStudents: (k: number) => `提示 ${k}，错 ${k} 次后打开`,
     hintStudentsAnswer: "提示 3 会和答案一起显示。",
     groupPick: "哪个组的文件",
-    groupN: (n: number) => `第 ${n} 组`,
+    groupN: (n: number) => `第 ${tampil(n)} 组`,
   },
 });

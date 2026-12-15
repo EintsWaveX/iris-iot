@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ApiHandler } from "../../api/_lib/http.js";
 import { BATAS_BADAN, buatApp, uraiBadan } from "../app.js";
 import type { VercelConfig } from "../rules.js";
+import { konteksSesi } from "../../src/lib/sesi-konteks.js";
 
 const AKAR = resolve(__dirname, "..", "..");
 const config: VercelConfig = JSON.parse(readFileSync(join(AKAR, "vercel.json"), "utf8"));
@@ -40,11 +41,18 @@ beforeAll(async () => {
     config,
     sha: "abc123",
     muat: async (r) =>
-      r.berkas === "api/server/index.ts"
-        ? () => {
-            throw new Error("boom");
+      r.berkas === "api/upgrade/[aksi].ts"
+        ? (_req, res) => {
+            const k = konteksSesi();
+            res
+              .status(200)
+              .json({ ada: !!k, diminta: k?.diminta ?? null, siapa: k?.siapa() ?? null });
           }
-        : gema,
+        : r.berkas === "api/server/index.ts"
+          ? () => {
+              throw new Error("boom");
+            }
+          : gema,
     periksaDb: async () => {
       if (!dbHidup) throw new Error("down");
     },
@@ -233,6 +241,17 @@ describe("the API", () => {
     const e = await ambil("/api/server");
     expect(e.status).toBe(500);
     expect(await e.json()).toEqual({ ok: false, kode: "galat_server" });
+  });
+});
+
+describe("which session a request means (parallel sessions)", () => {
+  it("hands every API request its session context: the X-Sesi header", async () => {
+    const r = await ambil("/api/upgrade/status", { headers: { "x-sesi": "11" } });
+    expect(await r.json()).toEqual({ ada: true, diminta: 11, siapa: null });
+  });
+  it("or the _sesi query a socket sends, and nothing for junk", async () => {
+    expect((await (await ambil("/api/upgrade/status?_sesi=12")).json()).diminta).toBe(12);
+    expect((await (await ambil("/api/upgrade/status?_sesi=abc")).json()).diminta).toBe(null);
   });
 });
 

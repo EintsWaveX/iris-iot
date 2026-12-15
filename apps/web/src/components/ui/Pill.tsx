@@ -13,6 +13,7 @@
  */
 import type { CSSProperties, ReactNode } from "react";
 import "./Pill.css";
+import { tampil } from "../../lib/nomor-tampil";
 
 type Tone =
   "ok" | "warn" | "danger" | "accent" | "gold" | "violet" | "teal" | "solid" | "fit" | "a24";
@@ -54,7 +55,7 @@ export default function Pill({
   ]
     .filter(Boolean)
     .join(" ");
-  const hue = group ? `var(--group-${group})` : modul ? `var(--mod-${modul})` : undefined;
+  const hue = group ? `var(--group-${tampil(group)})` : modul ? `var(--mod-${modul})` : undefined;
   const style = hue ? ({ "--pill-hue": hue } as CSSProperties) : undefined;
   if (onClick) {
     return (

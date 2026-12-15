@@ -113,7 +113,8 @@ import {
   adaPerintahBaru,
   batasLuringDetik,
 } from "../../src/lib/server-lib.js";
-import { currentSesi, jadwalModul4Hari } from "../../src/lib/sesi.js";
+import { jadwalModul4Hari, sesiBerjalanSemua } from "../../src/lib/sesi.js";
+import { pilihUntukNomor } from "../../src/lib/sesi-paralel.js";
 import { hariIniWib } from "../../src/lib/jadwal.js";
 import { bacaJaringanHunt } from "../../src/lib/jaringan-hunt.js";
 import { bacaKondisi, saringKondisi } from "../../src/lib/server-shared.js";
@@ -234,8 +235,10 @@ async function handleDenyut(req: ApiRequest, res: ApiResponse) {
     // Phase 12: the readings first, then the beat and the readings go to the
     // Server pages and the session's Live rooms at once, in one request,
     // before the rest of the beat's work (commands, sweeps, state).
-    const sesiAktif = await currentSesi();
-    const bacaan = await rekamTelemetri(serverId, sesiAktif?.id ?? null, body.telemetri);
+    // Several sessions may run (src/lib/sesi-paralel.ts): each reading belongs to its group's own.
+    const berjalan = await sesiBerjalanSemua();
+    const sesiUntuk = (nomor: number) => pilihUntukNomor(berjalan, nomor)?.id ?? null;
+    const bacaan = await rekamTelemetri(serverId, sesiUntuk, body.telemetri);
     const perGrup = new Map<number, typeof bacaan>();
     for (const r of bacaan)
       perGrup.set(r.kelompokNomor, [...(perGrup.get(r.kelompokNomor) ?? []), r]);
@@ -248,8 +251,10 @@ async function handleDenyut(req: ApiRequest, res: ApiResponse) {
         },
       ],
     };
-    if (sesiAktif && perGrup.size)
-      kamar[ruangSesi(sesiAktif.id)] = [...perGrup].map(([g, rows]) => ({ j: "tel", g, d: rows }));
+    for (const [g, rows] of perGrup) {
+      const id = sesiUntuk(g);
+      if (id !== null) (kamar[ruangSesi(id)] ??= []).push({ j: "tel", g, d: rows });
+    }
     const terbitAwal = kirimRelay([], kamar);
     // Silent past the idle cadence's grace: the PC was offline until now.
     const terakhir = row.kondisiPada?.getTime() ?? 0;
@@ -367,9 +372,9 @@ async function handleDenyut(req: ApiRequest, res: ApiResponse) {
       ? INTERVAL_JUDGE_SEC
       : siaga
         ? INTERVAL_SIAGA_SEC
-        : sesiAktif && MODUL_TELEMETRI_PC.has(sesiAktif.modul)
+        : berjalan.some((x) => MODUL_TELEMETRI_PC.has(x.modul))
           ? INTERVAL_TELEMETRI_SEC
-          : sesiAktif || robot === "baca" || tugasSeelabs.length > 0
+          : berjalan.length > 0 || robot === "baca" || tugasSeelabs.length > 0
             ? INTERVAL_AKTIF_SEC
             : // An open exam room keeps the PC close: its first Submit is claimed at once
               // instead of waiting out the resting beat (2026-11-07).

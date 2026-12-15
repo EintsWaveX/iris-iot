@@ -174,6 +174,8 @@ export async function handleAliranGet(req: ApiRequest, res: ApiResponse) {
   let peran: "asisten" | "praktikan";
   let g: number | null = null;
   let nim: string;
+  // The projector's group's own session (several may run, src/lib/sesi-paralel.ts).
+  let sesiWakil: number | null = null;
   if (s?.role === "asisten") {
     peran = "asisten";
     nim = s.nim;
@@ -182,6 +184,7 @@ export async function handleAliranGet(req: ApiRequest, res: ApiResponse) {
       const who = await wakilKelompok(req, res, wakil, true);
       if (!who) return;
       g = wakil;
+      sesiWakil = who.sesiId ?? null;
     }
   } else {
     const who = await requireCurrentPraktikanSesi(req, res);
@@ -195,7 +198,7 @@ export async function handleAliranGet(req: ApiRequest, res: ApiResponse) {
     res.status(200).json({ ok: false, kode: "tidak_ada_sesi" });
     return;
   }
-  const ruang = ruangSesi(running.id);
+  const ruang = ruangSesi(sesiWakil ?? running.id);
   const tiket = await tandaTiketAliran(
     { v: 1, p: "aliran", r: ruang, peran, g, u: nim, exp, n: acakId() },
     env.secret,
@@ -205,5 +208,5 @@ export async function handleAliranGet(req: ApiRequest, res: ApiResponse) {
     res.status(200).json({ ok: false, kode: "relay_belum_diatur" });
     return;
   }
-  res.status(200).json({ ok: true, url, tiket, ruang, sesiId: running.id, g });
+  res.status(200).json({ ok: true, url, tiket, ruang, sesiId: sesiWakil ?? running.id, g });
 }

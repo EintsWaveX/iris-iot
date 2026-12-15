@@ -77,6 +77,7 @@ import type { SessionPayload } from "../../src/lib/auth.js";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { denganSiaran } from "../_lib/siaran.js";
 import { antreSesi } from "../_lib/aliran.js";
+import { dalamKonteksSesi, konteksSesi } from "../../src/lib/sesi-konteks.js";
 
 const MAX_JAWABAN_LEN = 200;
 
@@ -640,22 +641,30 @@ async function handler(req: ApiRequest, res: ApiResponse) {
   if (wakil !== null) {
     const as = await wakilKelompok(req, res, wakil, aksi === "cek");
     if (!as) return;
-    const running = await currentSesi();
-    const m = Number(aksi === "cek" ? jsonBody(req).modul : req.query.modul);
-    if (!running || running.modul !== m) {
-      res.status(200).json({ ok: false, kode: "modul_bukan_sesi" });
-      return;
-    }
-    if (aksi === "draft") {
-      if (!requireMethod(req, res, "GET")) return;
-      return handleDraft(req, res, as, true);
-    }
-    if (aksi === "unduh") {
-      if (!requireMethod(req, res, "GET")) return;
-      return handleUnduh(req, res, as, true);
-    }
-    if (!requireMethod(req, res, "POST")) return;
-    return handleCek(req, res, as, true);
+    // Everything below reads the group's own session (several may run, src/lib/sesi-paralel.ts),
+    // not the one this Asisten has open in the Konsol.
+    const k = konteksSesi();
+    return dalamKonteksSesi(
+      { siapa: k?.siapa ?? (() => as), diminta: as.sesiId ?? null },
+      async () => {
+        const running = await currentSesi();
+        const m = Number(aksi === "cek" ? jsonBody(req).modul : req.query.modul);
+        if (!running || running.modul !== m) {
+          res.status(200).json({ ok: false, kode: "modul_bukan_sesi" });
+          return;
+        }
+        if (aksi === "draft") {
+          if (!requireMethod(req, res, "GET")) return;
+          return handleDraft(req, res, as, true);
+        }
+        if (aksi === "unduh") {
+          if (!requireMethod(req, res, "GET")) return;
+          return handleUnduh(req, res, as, true);
+        }
+        if (!requireMethod(req, res, "POST")) return;
+        return handleCek(req, res, as, true);
+      },
+    );
   }
 
   // Reading (draft, unduh) works from history; writing (cek) is the session's.
