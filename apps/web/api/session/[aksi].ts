@@ -593,6 +593,15 @@ async function handleCurrent(_req: ApiRequest, res: ApiResponse, session: Sessio
         }
       : null,
     roster,
+    // Every running session, newest first, for the Konsol's switcher (src/lib/sesi-paralel.ts).
+    berjalan: (await sesiBerjalanSemua()).map((x) => ({
+      id: x.id,
+      modul: x.modul,
+      mulai: x.mulai,
+      jenis: x.jenis,
+      jumlahKelompok: x.jumlahKelompok,
+      kelompokDari: x.kelompokDari,
+    })),
   });
 }
 

@@ -212,7 +212,8 @@ export default function AsistenHome({
   t: Strings;
   lang: Lang;
   me: Me;
-  onStarted: () => void;
+  /** `id`: the session just started, when the answer names it. */
+  onStarted: (id?: number) => void;
   /** Opens Preparation on the roster Start has picked ("2-1": Selasa,
    *  slot 1), or with no pick for a makeup session. */
   onPrep: (pilih: string | null, tab?: PrepTab) => void;
@@ -426,6 +427,7 @@ export default function AsistenHome({
         sesiLama?: { id: number; status: string; bisaDilanjutkan: boolean } | null;
         cek?: BelumSiap["cek"];
         serverId?: number | null;
+        sesi?: { id: number };
       }>("/api/session", {
         ...body,
         modul,
@@ -444,12 +446,12 @@ export default function AsistenHome({
       if (x.ok) {
         window.Toast?.show(x.ditugaskan ? t.startedAssign(x.ditugaskan) : t.started, "ok");
         if (x.apDiantre === false) window.Toast?.show(t.apNotQueued, "warn", { duration: 12_000 });
-        onStarted();
+        onStarted(x.sesi?.id);
         return;
       }
       if (x.kode === "sudah_ada" && x.sesiLama?.status === "berjalan") {
         window.Toast?.show(t.alreadyRunning, "info");
-        onStarted();
+        onStarted(x.sesiLama.id);
       } else if (x.kode === "sudah_ada" && x.sesiLama?.bisaDilanjutkan) {
         setResume(x.sesiLama.id);
       } else window.Toast?.show(pesan(t, x.kode), "danger");
@@ -860,7 +862,7 @@ export default function AsistenHome({
         )}
         <div className="panel__actions">
           {j?.status === "berjalan" && (
-            <button type="button" className="btn btn--primary" onClick={onStarted}>
+            <button type="button" className="btn btn--primary" onClick={() => onStarted(j.sesiId)}>
               {d.openBoard}
             </button>
           )}
@@ -1370,7 +1372,7 @@ export default function AsistenHome({
             return false;
           }
           window.Toast?.show(t.resumed, "ok");
-          onStarted();
+          onStarted(resume ?? undefined);
         }}
       />
     </div>

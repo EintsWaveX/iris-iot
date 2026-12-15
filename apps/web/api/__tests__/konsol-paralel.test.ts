@@ -139,3 +139,13 @@ describe("each group carries its SeeLabs KLP for the badge", () => {
     ]);
   });
 });
+
+describe("the Konsol's switcher list", () => {
+  it("names every running session, newest first", async () => {
+    const r = (await panggil("current")) as { berjalan: { id: number; modul: number }[] };
+    expect(r.berjalan.map((s) => [s.id, s.modul])).toEqual([
+      [11, 3],
+      [10, 2],
+    ]);
+  });
+});

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { postJson } from "../app";
+import { aturSesiPilihan, getJson, postJson } from "../app";
 
 /** A server that answers after `ms`, or gives up when the page aborts. */
 function lambat(ms: number) {
@@ -36,5 +36,35 @@ describe("how long a POST waits", () => {
     const r = postJson("/api/x", {}, 60_000);
     await vi.advanceTimersByTimeAsync(39_000);
     expect(await r).toEqual({ ok: true });
+  });
+});
+
+describe("the session the Konsol has open rides along (parallel sessions)", () => {
+  afterEach(() => {
+    aturSesiPilihan(null);
+    vi.unstubAllGlobals();
+  });
+  const dengar = () => {
+    const f = vi.fn(async (_url: string, _init: RequestInit) => new Response('{"ok":true}'));
+    vi.stubGlobal("fetch", f);
+    return f;
+  };
+  const kepala = (f: ReturnType<typeof dengar>) =>
+    new Headers(f.mock.calls[0][1].headers).get("x-sesi");
+
+  it("as X-Sesi on a POST and a GET once picked", async () => {
+    aturSesiPilihan(11);
+    const f = dengar();
+    await postJson("/api/x");
+    expect(kepala(f)).toBe("11");
+    const g = dengar();
+    await getJson("/api/x");
+    expect(kepala(g)).toBe("11");
+  });
+  it("not at all when none is picked", async () => {
+    aturSesiPilihan(null);
+    const f = dengar();
+    await postJson("/api/x");
+    expect(kepala(f)).toBeNull();
   });
 });
