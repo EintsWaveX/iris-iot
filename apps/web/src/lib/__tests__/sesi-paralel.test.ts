@@ -5,6 +5,7 @@ import {
   kelompokDariBaru,
   nomorTampil,
   perluSaring,
+  pilihSesi,
   rentangKelompok,
   type SesiRingkas,
 } from "../sesi-paralel";
@@ -54,5 +55,35 @@ describe("parallel session rules", () => {
     expect(bentrokRentang(a, 4, [b])).toBe(true);
     expect(bentrokRentang(a, 2, [b])).toBe(false);
     expect(bentrokRentang(b, 3, [a])).toBe(false);
+  });
+});
+
+describe("pilihSesi: which running session a request means", () => {
+  const A = { id: 10 };
+  const B = { id: 11 }; // newest first: [B, A]
+  const kosong = new Map<number, Set<string>>();
+
+  it("one running: always it, whoever asks", () => {
+    expect(pilihSesi([A], { role: "praktikan", nim: "x", sesiId: 99 }, 77, kosong)).toBe(A);
+  });
+  it("none running: null", () => {
+    expect(pilihSesi([], null, null, kosong)).toBeNull();
+  });
+  it("praktikan cookie wins", () => {
+    expect(pilihSesi([B, A], { role: "praktikan", nim: "x", sesiId: 10 }, null, kosong)).toBe(A);
+  });
+  it("asisten header next, only if running", () => {
+    expect(pilihSesi([B, A], { role: "asisten", nim: "a" }, 10, kosong)).toBe(A);
+    expect(pilihSesi([B, A], { role: "asisten", nim: "a" }, 99, kosong)).toBe(B);
+  });
+  it("praktikan cannot pick by header", () => {
+    expect(pilihSesi([B, A], { role: "praktikan", nim: "x", sesiId: null }, 10, kosong)).toBe(B);
+  });
+  it("asisten assignment next", () => {
+    const di = new Map([[10, new Set(["a"])]]);
+    expect(pilihSesi([B, A], { role: "asisten", nim: "a" }, null, di)).toBe(A);
+  });
+  it("otherwise newest", () => {
+    expect(pilihSesi([B, A], null, null, kosong)).toBe(B);
   });
 });

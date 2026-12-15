@@ -14,13 +14,14 @@
  * land in the right group") pass truthfully, without inventing scheduling
  * logic that the next phase would then have to un-invent.
  */
-import { eq, and, ne, desc } from "drizzle-orm";
+import { eq, and, ne, desc, inArray } from "drizzle-orm";
 import { getDb } from "./db.js";
 import {
   sesi,
   anggota,
   kelompok,
   sesiKelompok,
+  sesiAsisten,
   praktikan,
   rosterSlot,
   rosterKelompok,
@@ -32,6 +33,8 @@ import { satuSlotPerNim } from "./jadwal-modul4.js";
 import { namaKelompok } from "./kelompok-nama.js";
 import { bacaPerburuanSesi, perburuanBerjalan } from "./perburuan.js";
 import { cacheTunggal } from "./cache-tunggal.js";
+import { konteksSesi } from "./sesi-konteks.js";
+import { pilihSesi } from "./sesi-paralel.js";
 
 export interface ResolvedPraktikan {
   nim: string;
@@ -54,46 +57,85 @@ export interface ResolvedPraktikan {
  * idle-wakeup cost the way a standalone poller would add.
  */
 export async function currentSesi() {
-  return cacheSesiBerjalan.ambil();
+  const b = await cacheSesiBerjalan.ambil();
+  const k = konteksSesi();
+  return pilihSesi(b.rows, k ? k.siapa() : null, k?.diminta ?? null, b.asistenDi);
+}
+
+/** Every running session, newest first (parallel sessions, src/lib/sesi-paralel.ts). */
+export async function sesiBerjalanSemua() {
+  return (await cacheSesiBerjalan.ambil()).rows;
+}
+
+type SesiRow = typeof sesi.$inferSelect;
+
+interface Berjalan {
+  rows: SesiRow[];
+  /** Which Asisten hold a group in which running session; filled only when several run. */
+  asistenDi: Map<number, Set<string>>;
 }
 
 /**
- * Which session is running, asked by nearly every request (the banner, sign-in, every console). The server
+ * Which sessions are running, asked by nearly every request (the banner, sign-in, every console). The server
  * keeps the answer for a second, shared by everyone asking at once, and drops it after every write
  * (lib/cache-tunggal.ts), so a session started or ended shows at once.
  */
-export const cacheSesiBerjalan = cacheTunggal(muatSesiBerjalan, (r) => (r ? { ...r } : r));
+export const cacheSesiBerjalan = cacheTunggal(
+  muatSesiBerjalan,
+  (b): Berjalan => ({ rows: b.rows.map((r) => ({ ...r })), asistenDi: b.asistenDi }),
+);
 
-async function muatSesiBerjalan() {
+async function muatSesiBerjalan(): Promise<Berjalan> {
   const db = getDb();
-  const [row] = await db
+  const rows = await db
     .select()
     .from(sesi)
     .where(eq(sesi.status, "berjalan"))
-    .orderBy(desc(sesi.dibuatPada))
-    .limit(1);
-  if (!row) return null;
+    .orderBy(desc(sesi.dibuatPada));
 
-  const startedAt = row.mulaiPada ?? row.dibuatPada;
-  const elapsedSec = (Date.now() - startedAt.getTime()) / 1000;
-  // Phase 9: the session's own length, not one fixed cap.
-  const batasDetik = durasiSesi(row) * 60;
-  if (elapsedSec < batasDetik) return row;
+  const hidup: SesiRow[] = [];
+  for (const row of rows) {
+    const startedAt = row.mulaiPada ?? row.dibuatPada;
+    const elapsedSec = (Date.now() - startedAt.getTime()) / 1000;
+    // Phase 9: the session's own length, not one fixed cap.
+    const batasDetik = durasiSesi(row) * 60;
+    if (elapsedSec < batasDetik) {
+      hidup.push(row);
+      continue;
+    }
+    // Past the cap: the session's canonical end is the cap itself, not
+    // whenever this lazy check happened to run, so selesaiPada/durasiDetik
+    // record that rather than "now".
+    await db
+      .update(sesi)
+      .set({
+        status: "selesai",
+        selesaiPada: new Date(startedAt.getTime() + batasDetik * 1000),
+        durasiDetik: batasDetik,
+      })
+      .where(eq(sesi.id, row.id));
+    cacheSesiBerjalan.batalkan();
+  }
 
-  // Past the cap: the session's canonical end is the cap itself, not
-  // whenever this lazy check happened to run, so selesaiPada/durasiDetik
-  // record that rather than "now".
-  await db
-    .update(sesi)
-    .set({
-      status: "selesai",
-      selesaiPada: new Date(startedAt.getTime() + batasDetik * 1000),
-      durasiDetik: batasDetik,
-    })
-    .where(eq(sesi.id, row.id));
-  cacheSesiBerjalan.batalkan();
-
-  return null;
+  const asistenDi = new Map<number, Set<string>>();
+  if (hidup.length > 1) {
+    const pegang = await db
+      .select({ sesiId: sesiAsisten.sesiId, nim: sesiAsisten.asistenNim })
+      .from(sesiAsisten)
+      .where(
+        inArray(
+          sesiAsisten.sesiId,
+          hidup.map((r) => r.id),
+        ),
+      );
+    for (const p of pegang) {
+      if (!p.nim) continue;
+      const set = asistenDi.get(p.sesiId) ?? new Set<string>();
+      set.add(p.nim);
+      asistenDi.set(p.sesiId, set);
+    }
+  }
+  return { rows: hidup, asistenDi };
 }
 
 /**

@@ -62,3 +62,31 @@ export function bentrokRentang(
     return r.dari <= x.sampai && x.dari <= r.sampai;
   });
 }
+
+/** Who is asking, as far as picking a session goes (the signed-in cookie). */
+export interface PenanyaSesi {
+  role: "asisten" | "praktikan";
+  nim: string;
+  sesiId?: number | null;
+}
+
+/**
+ * Which running session a request means. `berjalan` is newest first. With one or none running the answer
+ * is the same as before parallel sessions; with several: the praktikan's own (their cookie), then the one
+ * an Asisten picked in the Konsol (`diminta`), then one they are assigned to, then the newest.
+ */
+export function pilihSesi<T extends { id: number }>(
+  berjalan: T[],
+  siapa: PenanyaSesi | null,
+  diminta: number | null,
+  asistenDi: Map<number, Set<string>>,
+): T | null {
+  if (berjalan.length <= 1) return berjalan[0] ?? null;
+  const cari = (id: number | null | undefined) => berjalan.find((s) => s.id === id);
+  if (siapa?.role === "praktikan") return cari(siapa.sesiId) ?? berjalan[0];
+  if (siapa?.role === "asisten") {
+    const nim = siapa.nim;
+    return cari(diminta) ?? berjalan.find((s) => asistenDi.get(s.id)?.has(nim)) ?? berjalan[0];
+  }
+  return berjalan[0];
+}
