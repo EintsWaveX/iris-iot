@@ -32,6 +32,12 @@ function chain(tabel?: unknown): unknown {
  *  meets the unique index (Review Focus 1). */
 function tx() {
   return {
+    // No session running: the start runs alone (parallel sessions, src/lib/sesi-paralel.ts).
+    select: () => {
+      const p = chain();
+      (p as Record<string, unknown>).then = (ok: (v: unknown) => unknown) => ok([]);
+      return p;
+    },
     update: () => {
       const p = chain();
       (p as Record<string, unknown>).then = (ok: (v: unknown) => unknown) => ok([]);
@@ -88,16 +94,18 @@ vi.mock("../penugasan-api", () => ({
   diSlotMinggu: () => true,
   muatPengaturanJendela: async () => ({ default: 15, min: 5, max: 30 }),
 }));
-vi.mock("../roster", () => ({ salinRosterKeSesi: async () => ({ disalin: 25 }) }));
+vi.mock("../roster", () => ({
+  salinRosterKeSesi: async () => ({ disalin: 25, dilewati: [] }),
+}));
 vi.mock("../tp", () => ({ isiTpSesi: async () => {} }));
 vi.mock("../perburuan-sesi", () => ({ tutupPerburuan: async () => {} }));
 vi.mock("../siaran", () => ({ siarkan: async () => {} }));
 const urutan: string[] = [];
 vi.mock("../../../src/lib/sesi", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
-  currentSesi: async () => {
-    urutan.push("currentSesi");
-    return null;
+  sesiBerjalanSemua: async () => {
+    urutan.push("sesiBerjalanSemua");
+    return [];
   },
 }));
 vi.mock("../hadir-mengajar", async (orig) => ({
@@ -287,11 +295,11 @@ describe("the lab clock's start", () => {
 });
 
 describe("the lab clock's minute", () => {
-  it("ends a session past its cap first, through currentSesi", async () => {
+  it("ends a session past its cap first, through sesiBerjalanSemua", async () => {
     urutan.length = 0;
     data.clear();
     // 03:00 WIB: nothing is due to start, the minute still checks the cap.
     await jamLab(db as never, new Date("2026-10-22T03:00:00+07:00"));
-    expect(urutan).toEqual(["currentSesi"]);
+    expect(urutan).toEqual(["sesiBerjalanSemua"]);
   });
 });

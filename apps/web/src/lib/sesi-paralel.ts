@@ -90,3 +90,21 @@ export function pilihSesi<T extends { id: number }>(
   }
   return berjalan[0];
 }
+
+/** Did a session running a minute ago (`lalu`, ids) stop running (`kini`)? Unknown before the first minute. */
+export function adaYangBerakhir(lalu: number[] | undefined, kini: number[]): boolean {
+  return !!lalu && lalu.some((id) => !kini.includes(id));
+}
+
+/**
+ * Reopening an ended session (Lanjutkan) while others run: alongside them when the parallel rule allows and
+ * its group numbers are still free; refused when a newer session took them (so nobody else is ended);
+ * otherwise it ends the running ones, as it always did.
+ */
+export function caraLanjut(
+  s: SesiRingkas,
+  berjalan: SesiRingkas[],
+): "paralel" | "akhiri" | "bentrok" {
+  if (!bolehParalel(s, berjalan)) return "akhiri";
+  return bentrokRentang(s, s.jumlahKelompok, berjalan) ? "bentrok" : "paralel";
+}

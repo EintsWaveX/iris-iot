@@ -97,7 +97,9 @@ import {
   audit,
 } from "../../src/lib/schema.js";
 import type { NilaiKomponen } from "../../src/lib/schema.js";
-import { currentSesi, resolvePraktikan } from "../../src/lib/sesi.js";
+import { currentSesi, resolvePraktikan, sesiBerjalanSemua } from "../../src/lib/sesi.js";
+import { caraLanjut, rentangKelompok } from "../../src/lib/sesi-paralel.js";
+import { salinRosterKeSesi } from "../_lib/roster.js";
 import {
   getModulTerbuka,
   getModulTerbukaMeta,
@@ -1481,16 +1483,33 @@ async function handleLanjutkan(req: ApiRequest, res: ApiResponse, session: Sessi
     return;
   }
 
-  const demoted = await db.transaction(async (tx) => {
-    const demotedRows = await tx
-      .update(sesi)
-      .set({
-        status: "selesai",
-        selesaiPada: sql`now()`,
-        durasiDetik: sql`extract(epoch from now() - coalesce(${sesi.mulaiPada}, ${sesi.dibuatPada}))::int`,
+  await sesiBerjalanSemua(); // closes sessions already past their length first
+  const hasil = await db.transaction(async (tx) => {
+    // Parallel sessions (src/lib/sesi-paralel.ts): it comes back next to the running ones when it can.
+    const berjalan = await tx
+      .select({
+        id: sesi.id,
+        jenis: sesi.jenis,
+        modul: sesi.modul,
+        kelompokDari: sesi.kelompokDari,
+        jumlahKelompok: sesi.jumlahKelompok,
       })
-      .where(eq(sesi.status, "berjalan"))
-      .returning({ id: sesi.id, modul: sesi.modul });
+      .from(sesi)
+      .where(eq(sesi.status, "berjalan"));
+    const cara = caraLanjut(row, berjalan);
+    if (cara === "bentrok") return null;
+    const demotedRows =
+      cara === "paralel"
+        ? []
+        : await tx
+            .update(sesi)
+            .set({
+              status: "selesai",
+              selesaiPada: sql`now()`,
+              durasiDetik: sql`extract(epoch from now() - coalesce(${sesi.mulaiPada}, ${sesi.dibuatPada}))::int`,
+            })
+            .where(eq(sesi.status, "berjalan"))
+            .returning({ id: sesi.id, modul: sesi.modul });
     const habis = Date.now() - startedAt.getTime() >= durasiSesi(row) * 60_000;
     await tx
       .update(sesi)
@@ -1501,8 +1520,22 @@ async function handleLanjutkan(req: ApiRequest, res: ApiResponse, session: Sessi
         ...(habis ? { durasiMenit: SESI_CAP_MENIT } : {}),
       })
       .where(eq(sesi.id, sesiId));
-    return demotedRows[0];
+    // Its groups may have been cleared while it was ended: back from its own snapshot.
+    if (cara === "paralel") {
+      await salinRosterKeSesi(
+        tx,
+        sesiId,
+        { jenis: "sesi", sesiId, dari: row.kelompokDari },
+        row.jumlahKelompok,
+        { dari: row.kelompokDari, lain: berjalan.map(rentangKelompok), lewatiBentrok: true },
+      );
+    }
+    return demotedRows;
   });
+  if (hasil === null) {
+    res.status(200).json({ ok: false, kode: "kelompok_bentrok" });
+    return;
+  }
 
   await catatKejadian(sesiId, "lanjutkan", {}, session.nim);
   await kembalikanPindahan(sesiId, "ulang");
@@ -1510,7 +1543,7 @@ async function handleLanjutkan(req: ApiRequest, res: ApiResponse, session: Sessi
 
   // The hotspot only comes back with Mulai Perburuan (2026-10-08); a session
   // this one pushed aside closes its own hunt.
-  if (demoted) await tutupPerburuan(demoted.id, demoted.modul, session.nim);
+  for (const d of hasil) await tutupPerburuan(d.id, d.modul, session.nim);
   res.status(200).json({ ok: true });
 }
 

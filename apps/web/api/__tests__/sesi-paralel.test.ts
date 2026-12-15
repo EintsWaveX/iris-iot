@@ -1,0 +1,111 @@
+/**
+ * Parallel sessions (2026-12-15): a session started alongside others appends its groups after theirs and
+ * never touches their members; a praktikan of any running session keeps working.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { rencanaParalel } from "../_lib/roster";
+
+describe("rencanaParalel: the roster merge of a parallel start", () => {
+  const orang = [
+    { nomor: 1, nim: "n1", nama: "A" },
+    { nomor: 1, nim: "n2", nama: "B" },
+    { nomor: 2, nim: "n3", nama: "C" },
+    { nomor: 3, nim: "n9", nama: "past the count" },
+  ];
+  const p = { dari: 3, lain: [{ dari: 1, sampai: 3 }], lewatiBentrok: false };
+
+  it("stores the groups after the running ones, named from 1", () => {
+    const r = rencanaParalel(orang, new Map([[2, { aktif: true, klp: "15" }]]), 2, p, new Map());
+    expect(r.grup).toEqual([
+      { nomor: 4, nama: "Kelompok 1", aktif: true, klp: null },
+      { nomor: 5, nama: "Kelompok 2", aktif: true, klp: "15" },
+    ]);
+    expect(r.anggota).toEqual([
+      { nomor: 4, nim: "n1", nama: "A" },
+      { nomor: 4, nim: "n2", nama: "B" },
+      { nomor: 5, nim: "n3", nama: "C" },
+    ]);
+    expect(r.bentrok).toEqual([]);
+  });
+
+  it("a NIM already in a running session's group is a clash", () => {
+    const r = rencanaParalel(orang, new Map(), 2, p, new Map([["n2", 2]]));
+    expect(r.bentrok).toEqual(["n2"]);
+  });
+
+  it("the lab clock skips the clashing NIM instead of refusing", () => {
+    const r = rencanaParalel(orang, new Map(), 2, { ...p, lewatiBentrok: true }, new Map([["n2", 2]]));
+    expect(r.bentrok).toEqual([]);
+    expect(r.dilewati).toEqual(["n2"]);
+    expect(r.anggota.map((a) => a.nim)).toEqual(["n1", "n3"]);
+  });
+
+  it("a NIM left in a group of a session no longer running is no clash", () => {
+    const r = rencanaParalel(orang, new Map(), 2, p, new Map([["n2", 7]]));
+    expect(r.bentrok).toEqual([]);
+    expect(r.anggota.map((a) => a.nim)).toEqual(["n1", "n2", "n3"]);
+  });
+});
+
+/* ------------------------------------------------- a praktikan of an older running session */
+
+let cookie: Record<string, unknown> | null = null;
+let berjalan: { id: number }[] = [];
+
+vi.mock("../../src/lib/sesi", async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  currentSesi: async () => berjalan[0] ?? null,
+  sesiBerjalanSemua: async () => berjalan,
+}));
+vi.mock("../../src/lib/db", () => ({
+  getDb: () => {
+    const p: Record<string, unknown> = {};
+    for (const m of ["select", "from", "where", "limit", "leftJoin", "innerJoin"]) p[m] = () => p;
+    p.then = (ok: (v: unknown) => unknown) => ok([{ kelompokId: 3, nomor: 2 }]);
+    return p;
+  },
+}));
+vi.mock("../../src/lib/auth", async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  readSessionCookie: () => cookie,
+}));
+
+const { requireCurrentPraktikanSesi } = await import("../_lib/session");
+
+function res() {
+  const r = {
+    code: 200,
+    body: undefined as unknown,
+    status(n: number) {
+      r.code = n;
+      return r;
+    },
+    json(b: unknown) {
+      r.body = b;
+      return r;
+    },
+    setHeader() {},
+  };
+  return r;
+}
+const req = { method: "GET", query: {}, body: {}, headers: { cookie: "iris_session=x" } } as never;
+
+describe("requireCurrentPraktikanSesi with several sessions running", () => {
+  beforeEach(() => {
+    cookie = { nim: "n1", role: "praktikan", kelompokId: 3, kelompokNomor: 2, sesiId: 10 };
+  });
+
+  it("lets in a praktikan whose session runs but is not the newest", async () => {
+    berjalan = [{ id: 11 }, { id: 10 }];
+    const r = res();
+    expect(await requireCurrentPraktikanSesi(req, r as never)).not.toBeNull();
+    expect(r.code).toBe(200);
+  });
+
+  it("still asks to sign in again when their session is no longer running", async () => {
+    berjalan = [{ id: 11 }];
+    const r = res();
+    expect(await requireCurrentPraktikanSesi(req, r as never)).toBeNull();
+    expect(r.body).toEqual({ ok: false, kode: "sesi_berganti" });
+  });
+});

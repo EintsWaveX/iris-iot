@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  adaYangBerakhir,
+  caraLanjut,
   bentrokRentang,
   bolehParalel,
   kelompokDariBaru,
@@ -85,5 +87,32 @@ describe("pilihSesi: which running session a request means", () => {
   });
   it("otherwise newest", () => {
     expect(pilihSesi([B, A], null, null, kosong)).toBe(B);
+  });
+});
+
+describe("adaYangBerakhir: the lab clock tells pages when a session ended", () => {
+  it("one of two parallel sessions ending counts", () => {
+    expect(adaYangBerakhir([10, 11], [11])).toBe(true);
+  });
+  it("a new one starting, or the first minute, does not", () => {
+    expect(adaYangBerakhir([10], [10, 11])).toBe(false);
+    expect(adaYangBerakhir(undefined, [])).toBe(false);
+    expect(adaYangBerakhir([], [])).toBe(false);
+  });
+});
+
+describe("caraLanjut: reopening an ended session next to running ones", () => {
+  it("nothing running: reopen as before", () => {
+    expect(caraLanjut(s(10, "susulan", 2, 0, 3), [])).toBe("akhiri");
+  });
+  it("its range still free: runs alongside", () => {
+    expect(caraLanjut(s(10, "susulan", 2, 0, 3), [s(11, "susulan", 3, 3, 2)])).toBe("paralel");
+  });
+  it("a newer session took its numbers: refused, nobody is ended", () => {
+    expect(caraLanjut(s(10, "susulan", 2, 3, 2), [s(12, "reguler", 3, 3, 3)])).toBe("bentrok");
+  });
+  it("next to a TOT, or as a second Module 4: ends the others, as before", () => {
+    expect(caraLanjut(s(10, "susulan", 2, 0, 3), [s(11, "tot", 2, 0, 2)])).toBe("akhiri");
+    expect(caraLanjut(s(10, "reguler", 4, 0, 3), [s(11, "susulan", 4, 3, 2)])).toBe("akhiri");
   });
 });

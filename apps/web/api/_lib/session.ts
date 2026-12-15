@@ -7,7 +7,7 @@
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { parseCookies } from "./http.js";
 import { readSessionCookie, type SessionPayload } from "../../src/lib/auth.js";
-import { currentSesi, resolvePraktikan } from "../../src/lib/sesi.js";
+import { currentSesi, resolvePraktikan, sesiBerjalanSemua } from "../../src/lib/sesi.js";
 import { getDb } from "../../src/lib/db.js";
 import { anggota, kelompok } from "../../src/lib/schema.js";
 import { eq } from "drizzle-orm";
@@ -64,7 +64,9 @@ export async function requireCurrentPraktikanSesi(
   const session = requireRole(req, res, "praktikan");
   if (!session) return null;
 
-  const running = await currentSesi();
+  // Any running session of theirs counts (parallel sessions): another one starting is no rollover.
+  const semua = await sesiBerjalanSemua();
+  const running = semua.find((s) => s.id === session.sesiId) ?? semua[0] ?? null;
   if (running && session.sesiId !== running.id) {
     res.status(401).json({ ok: false, kode: "sesi_berganti" });
     return null;
@@ -102,9 +104,10 @@ export async function requirePraktikanBaca(
 ): Promise<SessionPayload | null> {
   const session = requireRole(req, res, "praktikan");
   if (!session) return null;
+  const semua = await sesiBerjalanSemua();
+  if (semua.some((s) => s.id === session.sesiId)) return requireCurrentPraktikanSesi(req, res);
   const running = await currentSesi();
   if (!running) return session;
-  if (session.sesiId === running.id) return requireCurrentPraktikanSesi(req, res);
   if (running.modul === modul && (await resolvePraktikan(session.nim))) {
     res.status(401).json({ ok: false, kode: "sesi_berganti" });
     return null;
