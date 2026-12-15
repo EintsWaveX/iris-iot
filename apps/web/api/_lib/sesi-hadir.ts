@@ -62,6 +62,7 @@ import { currentSesi } from "../../src/lib/sesi.js";
 import { KODE_PERCOBAAN, statusKode, writeAudit } from "../../src/lib/auth.js";
 import type { SessionPayload } from "../../src/lib/auth.js";
 import { hariDariTanggal, semesterDariTanggal } from "../../src/lib/jadwal-parser.js";
+import { dalamRentang } from "../../src/lib/sesi-paralel.js";
 
 export type JenisMengajar = "tetap" | "pengganti" | "sukarela" | "izin";
 
@@ -107,7 +108,6 @@ export async function handleHadirGet(_req: ApiRequest, res: ApiResponse, session
   if (!running) return tolak(res, "tidak_ada_sesi");
   const db = getDb();
   const mulai = running.mulaiPada ? new Date(running.mulaiPada) : new Date(running.dibuatPada);
-  const jumlah = running.jumlahKelompok ?? 10;
 
   // The audit rows of this session: from its own sesi_mulai row on, by row
   // order rather than by clock (the app's and the database's clocks need
@@ -195,7 +195,7 @@ export async function handleHadirGet(_req: ApiRequest, res: ApiResponse, session
     }
   }
   const kelompokOut: KelompokHadir[] = groups
-    .filter((g) => g.nomor <= jumlah)
+    .filter((g) => dalamRentang(g.nomor, running))
     .map((g) => ({
       id: g.id,
       nomor: g.nomor,
@@ -424,7 +424,7 @@ export async function handleHadirPost(req: ApiRequest, res: ApiResponse, session
     .innerJoin(kelompok, eq(kelompok.id, anggota.kelompokId))
     .where(and(eq(anggota.nim, nim), eq(kelompok.aktif, true)))
     .limit(1);
-  if (!m || m.nomor > (running.jumlahKelompok ?? 10)) return tolak(res, "tidak_terdaftar");
+  if (!m || !dalamRentang(m.nomor, running)) return tolak(res, "tidak_terdaftar");
 
   if (aksi === "praktikan") {
     const sudah = await db
@@ -457,8 +457,7 @@ export async function handleHadirPost(req: ApiRequest, res: ApiResponse, session
     const alasan = typeof body.alasan === "string" ? body.alasan.trim().slice(0, 300) : "";
     if (alasan.length < ALASAN_MIN) return tolak(res, "alasan_kosong");
     const ke = Number(body.ke);
-    if (!Number.isInteger(ke) || ke < 1 || ke > (running.jumlahKelompok ?? 10))
-      return tolak(res, "format_salah");
+    if (!Number.isInteger(ke) || !dalamRentang(ke, running)) return tolak(res, "format_salah");
     if (ke === m.nomor) return res.status(200).json({ ok: true });
     const [g] = await db
       .select({ id: kelompok.id })
@@ -502,8 +501,7 @@ async function tambahPraktikan(
 ) {
   if (!(await cekHak(res, session.nim, "pair"))) return;
   const ke = Number(body.ke);
-  if (!Number.isInteger(ke) || ke < 1 || ke > (running.jumlahKelompok ?? 10))
-    return tolak(res, "format_salah");
+  if (!Number.isInteger(ke) || !dalamRentang(ke, running)) return tolak(res, "format_salah");
   const db = getDb();
 
   const [sudah] = await db

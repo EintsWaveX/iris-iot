@@ -41,6 +41,7 @@ import { muatMinggu } from "./penugasan-api.js";
 import { orangTanggal } from "../../src/lib/penugasan-minggu.js";
 import { and, eq, asc, desc, inArray, isNotNull, sql } from "drizzle-orm";
 import { ALASAN_MIN, catatPasangan, cekPasangan } from "./berjalan.js";
+import { dalamRentang, nomorTampil } from "../../src/lib/sesi-paralel.js";
 
 type Db = ReturnType<typeof getDb>;
 
@@ -143,7 +144,14 @@ async function orangSesi(
  */
 export async function siapkanSesiDariJadwal(
   db: Db,
-  created: { id: number; tanggal: string; slot: number | null; modul?: number },
+  created: {
+    id: number;
+    tanggal: string;
+    slot: number | null;
+    modul?: number;
+    kelompokDari: number;
+    jumlahKelompok: number;
+  },
   kelasDiminta: Kelas | null,
 ): Promise<{ kelas: Kelas; ditugaskan: number }> {
   const slotRow = await jadwalUntuk(db, created.tanggal, created.slot);
@@ -172,12 +180,7 @@ export async function siapkanSesiDariJadwal(
         .where(inArray(asisten.kode, kode))
     ).map((r) => [r.kode.toUpperCase(), r.nim]),
   );
-  const peta = new Map<number, string>();
-  for (const g of groups) {
-    const k = kursi[g.nomor - 1]?.kode;
-    const nim = k ? kodeKeNim.get(k) : undefined;
-    if (nim) peta.set(g.id, nim);
-  }
+  const peta = petaKursi(groups, kursi, kodeKeNim, created);
   if (peta.size === 0) return { kelas, ditugaskan: 0 };
   await db
     .insert(sesiAsisten)
@@ -193,13 +196,33 @@ export async function siapkanSesiDariJadwal(
 }
 
 /**
+ * Which Asisten holds which group, from the slot's seats: seat 1 is the session's own Kelompok 1, whatever
+ * its stored number (several sessions may run, src/lib/sesi-paralel.ts); groups of other sessions get none.
+ */
+export function petaKursi(
+  groups: { id: number; nomor: number }[],
+  kursi: { kode: string | null }[],
+  kodeKeNim: Map<string, string>,
+  s: { kelompokDari: number; jumlahKelompok: number },
+): Map<number, string> {
+  const peta = new Map<number, string>();
+  for (const g of groups) {
+    if (!dalamRentang(g.nomor, s)) continue;
+    const k = kursi[nomorTampil(g.nomor, s) - 1]?.kode;
+    const nim = k ? kodeKeNim.get(k) : undefined;
+    if (nim) peta.set(g.id, nim);
+  }
+  return peta;
+}
+
+/**
  * After a running session changes module (Ganti Modul): while the semester
  * pairs per module, each group still held by the old module's Asisten
  * moves to the new module's. A group changed by hand stays as it is.
  */
 export async function pindahKursiModul(
   db: Db,
-  s: { id: number; tanggal: string; slot: number | null },
+  s: { id: number; tanggal: string; slot: number | null; kelompokDari: number; jumlahKelompok: number },
   dari: number,
   ke: number,
   aktorNim: string,
@@ -222,8 +245,11 @@ export async function pindahKursiModul(
   const nimOf = new Map(orang.map((o) => [o.kode.toUpperCase(), o.nim]));
   let pindah = 0;
   for (const g of groups) {
-    const a = lama[g.nomor - 1]?.kode;
-    const b = baru[g.nomor - 1]?.kode;
+    // The session's own seat for this group (several sessions may run, src/lib/sesi-paralel.ts).
+    if (!dalamRentang(g.nomor, s)) continue;
+    const kursiKe = nomorTampil(g.nomor, s) - 1;
+    const a = lama[kursiKe]?.kode;
+    const b = baru[kursiKe]?.kode;
     const sekarang = pegang.get(g.id) ?? null;
     const nimA = a ? (nimOf.get(a) ?? null) : null;
     const nimB = b ? (nimOf.get(b) ?? null) : null;

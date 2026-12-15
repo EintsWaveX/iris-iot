@@ -69,6 +69,13 @@ export async function sesiBerjalanSemua() {
 
 type SesiRow = typeof sesi.$inferSelect;
 
+/** The running session that holds stored group `nomor` (several may run); a lone one answers for any. */
+export async function sesiUntukNomor(nomor: number): Promise<SesiRow | null> {
+  const semua = await sesiBerjalanSemua();
+  if (semua.length <= 1) return semua[0] ?? null;
+  return semua.find((s) => dalamRentang(nomor, s)) ?? null;
+}
+
 interface Berjalan {
   rows: SesiRow[];
   /** Which Asisten hold a group in which running session; filled only when several run. */
@@ -199,6 +206,16 @@ export async function resolvePraktikan(nim: string): Promise<ResolvedPraktikan |
     kelompokNomor: row.kelompokNomor,
     kelompokNama: row.kelompokNama,
   };
+}
+
+/**
+ * The running session a praktikan signs in to (its code is the one they must type): the one holding their
+ * group when several run, else whatever currentSesi() answers.
+ */
+export async function sesiUntukNim(nim: string): Promise<SesiRow | null> {
+  const milik = await resolvePraktikan(nim);
+  const s = milik ? (await sesiBerjalanSemua()).find((x) => x.id === milik.sesiId) : undefined;
+  return s ?? currentSesi();
 }
 
 /** The roster lookup without a session (Phase 8's off-session sign-in):

@@ -35,7 +35,7 @@ import { promisify } from "node:util";
 import { eq, and, gte, gt, count, desc, inArray, sql } from "drizzle-orm";
 import { getDb } from "./db.js";
 import { asisten, percobaanMasuk, audit, sesiKejadian } from "./schema.js";
-import { resolvePraktikan, resolvePraktikanTanpaSesi, currentSesi } from "./sesi.js";
+import { resolvePraktikan, resolvePraktikanTanpaSesi, sesiUntukNim } from "./sesi.js";
 import { totAktif } from "./mode-tot.js";
 import { SESSION_TTL_SEC } from "./sesi-umur.js";
 import { praktikanBolehMasuk, praktikanHanyaLihat } from "./tot.js";
@@ -588,7 +588,8 @@ export async function verifyPraktikanLogin(
   // A real Praktikan may still sign in then (2026-10-29, user), to look
   // around and hand in their TP; joining a session stays shut.
   const tot = await totAktif();
-  const running = await currentSesi();
+  // Their own session when several run (src/lib/sesi-paralel.ts): its code is the one that counts.
+  const running = await sesiUntukNim(nim);
   if (!praktikanBolehMasuk(nim, tot)) {
     if (!praktikanHanyaLihat(nim, tot)) return { ok: false, kode: "mode_tot" };
     if (running && tujuan !== "lihat")
@@ -658,6 +659,8 @@ export async function verifyPraktikanLogin(
     if (!nanti) await tandaiKodeSesiLain(nim, running.id, null);
     return { ok: false, kode: "tidak_terdaftar" };
   }
+  // Never a session other than the one whose code was checked.
+  if (resolved.sesiId !== running.id) return { ok: false, kode: "tidak_terdaftar" };
 
   return { ok: true, ...resolved };
 }

@@ -49,7 +49,10 @@ vi.mock("../db", () => ({
   }),
 }));
 
-const { currentSesi, resolvePraktikan, sesiBerjalanSemua } = await import("../sesi");
+const { currentSesi, resolvePraktikan, sesiBerjalanSemua, sesiUntukNim, sesiUntukNomor } =
+  await import(
+  "../sesi"
+);
 const { dalamKonteksSesi } = await import("../sesi-konteks");
 
 const row = (
@@ -139,5 +142,39 @@ describe("resolvePraktikan with parallel sessions", () => {
     expect((await resolvePraktikan("n1"))?.sesiId).toBe(10);
     overrideBaris = [{ aktif: false }];
     expect(await resolvePraktikan("n1")).toBeNull();
+  });
+});
+
+describe("sesiUntukNomor: the session that holds a stored group number", () => {
+  it("picks by range when several run", async () => {
+    baris = [row(11, 10, 150, 3, 2), row(10, 20, 150, 0, 3)];
+    expect((await sesiUntukNomor(5))?.id).toBe(11);
+    expect((await sesiUntukNomor(2))?.id).toBe(10);
+    expect(await sesiUntukNomor(9)).toBeNull();
+  });
+  it("a lone session answers for any number, as before", async () => {
+    baris = [row(10, 20)];
+    expect((await sesiUntukNomor(9))?.id).toBe(10);
+  });
+});
+
+describe("sesiUntukNim: the session whose sign-in code a praktikan must type", () => {
+  const grup = (nomor: number) => ({
+    nim: "n1",
+    nama: "A",
+    kelompokId: 40 + nomor,
+    kelompokNomor: nomor,
+    kelompokNama: "Kelompok 1",
+    kelompokAktif: true,
+  });
+  it("is the session holding their group, not the newest", async () => {
+    baris = [row(11, 10, 150, 3, 2), row(10, 20, 150, 0, 3)];
+    anggotaBaris = [grup(2)];
+    expect((await sesiUntukNim("n1"))?.id).toBe(10);
+  });
+  it("is the newest for a NIM on no running roster (they are told when theirs opens)", async () => {
+    baris = [row(11, 10, 150, 3, 2), row(10, 20, 150, 0, 3)];
+    anggotaBaris = [];
+    expect((await sesiUntukNim("n1"))?.id).toBe(11);
   });
 });
