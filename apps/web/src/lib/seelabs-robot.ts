@@ -14,6 +14,7 @@
  */
 import { NILAI_KOMPONEN, type NilaiKomponen } from "./nilai-komponen.js";
 import type { Kelas } from "./kelas.js";
+import { SLOT_MULAI } from "./jadwal.js";
 
 /** SeeLabs' praktikum ids: Reguler and INT. */
 export const PRAKTIKUM_SEELABS: Record<Kelas, number> = { reguler: 237, internasional: 238 };
@@ -148,9 +149,17 @@ export interface BarisRobot {
   l2: number;
 }
 
-/** A group's rows split by each student's SeeLabs KLP; a cell IRIS lacks goes as 0,
- *  which is what SeeLabs' form holds anyway (it always opens at zeros). Students
- *  with no KLP known are returned apart: such a group can't go by robot. */
+/** One student's scores the way the PC's seelabs.py and SeeLabs' wire:model name them (tp..l2);
+ *  a cell IRIS lacks goes as 0, which is what SeeLabs' form holds anyway (it always opens at zeros). */
+export function barisRobot(nim: string, skor: Partial<Record<NilaiKomponen, number>>): BarisRobot {
+  const r = { nim } as BarisRobot;
+  for (const k of NILAI_KOMPONEN)
+    r[k.toLowerCase() as Exclude<keyof BarisRobot, "nim">] = skor[k] ?? 0;
+  return r;
+}
+
+/** A group's rows split by each student's SeeLabs KLP. Students with no KLP known
+ *  are returned apart: such a group can't go by robot. */
 export function barisPerKlp(
   baris: { nim: string; klp: string | null; skor: Partial<Record<NilaiKomponen, number>> }[],
 ): { perKlp: Map<string, BarisRobot[]>; tanpaKlp: string[] } {
@@ -161,13 +170,17 @@ export function barisPerKlp(
       tanpaKlp.push(b.nim);
       continue;
     }
-    const r = { nim: b.nim } as BarisRobot;
-    // IRIS names the components TP..L2; the PC's seelabs.py, like SeeLabs' wire:model, tp..l2.
-    for (const k of NILAI_KOMPONEN)
-      r[k.toLowerCase() as Exclude<keyof BarisRobot, "nim">] = b.skor[k] ?? 0;
-    perKlp.set(b.klp, [...(perKlp.get(b.klp) ?? []), r]);
+    perKlp.set(b.klp, [...(perKlp.get(b.klp) ?? []), barisRobot(b.nim, b.skor)]);
   }
   return { perKlp, tanpaKlp };
+}
+
+/** The SeeLabs "Shift" (1 to 4) of a susulan session: its slot, else the latest slot
+ *  that began at or before its start time (a susulan draft may carry no slot). */
+export function shiftSusulan(slot: number | null, mulai: string): number {
+  if (slot && SLOT_MULAI[slot]) return slot;
+  const dulu = Object.entries(SLOT_MULAI).filter(([, jam]) => jam <= mulai.slice(0, 5));
+  return dulu.length ? Number(dulu[dulu.length - 1][0]) : 1;
 }
 
 /* ------------------------------------------------------------- jaga */

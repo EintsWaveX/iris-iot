@@ -70,6 +70,8 @@ import {
   PRAKTIKUM_SEELABS,
   PROTOKOL_ROBOT,
   barisPerKlp,
+  barisRobot,
+  shiftSusulan,
   gagalBasi,
   jenisDiambil,
   bacaInfoSeelabs,
@@ -254,15 +256,40 @@ export async function antreNilai(
   if (!akses || akses.status !== "aktif") return { antre: false, alasan: "akun_belum_terhubung" };
   if (g.status === "terkirim" && !paksa) return { antre: false, alasan: "sudah_tersimpan" };
 
-  const { perKlp, tanpaKlp } = barisPerKlp(
-    g.baris.map((b) => ({ nim: b.nim, klp: b.klp ?? null, skor: b.skor })),
-  );
-  if (tanpaKlp.length || !perKlp.size) return { antre: false, alasan: "klp_tidak_dikenal" };
-
   const sidik = sidikPayload(g.baris, data.sesi.modul);
   const praktikum =
     PRAKTIKUM_SEELABS[data.sesi.kelas as keyof typeof PRAKTIKUM_SEELABS] ??
     PRAKTIKUM_SEELABS.reguler;
+
+  // Susulan has its own SeeLabs menu (Input Nilai Susulan): people sit there by NIM, not by
+  // their regular KLP, and the form wants the day and the shift. One job for the group.
+  if (data.sesi.jenis === "susulan") {
+    if (!g.baris.length) return { antre: false, alasan: "tidak_ada" };
+    const id = await antre(db, {
+      jenis: "nilai",
+      akunNim: akun,
+      oleh,
+      sesiId,
+      kelompokNomor: nomor,
+      sidik,
+      tundaDetik,
+      isi: {
+        praktikum,
+        susulan: true,
+        tanggal: data.sesi.tanggal,
+        shift: shiftSusulan(data.sesi.slot, data.sesi.mulai),
+        modul: data.sesi.modul,
+        baris: g.baris.map((b) => barisRobot(b.nim, b.skor)),
+      },
+    });
+    await siarkan(["seelabs"]);
+    return { antre: true, tugas: [id] };
+  }
+
+  const { perKlp, tanpaKlp } = barisPerKlp(
+    g.baris.map((b) => ({ nim: b.nim, klp: b.klp ?? null, skor: b.skor })),
+  );
+  if (tanpaKlp.length || !perKlp.size) return { antre: false, alasan: "klp_tidak_dikenal" };
   const tugas: number[] = [];
   for (const [klp, baris] of perKlp) {
     tugas.push(

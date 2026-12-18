@@ -4,6 +4,8 @@ import {
   bacaHariShift,
   bacaInfoSeelabs,
   barisPerKlp,
+  barisRobot,
+  shiftSusulan,
   gagalBasi,
   ringkasBukti,
   setelahGagal,
@@ -235,5 +237,28 @@ describe("gagalBasi", () => {
   it("falls back to the creation time while a job has no end, and leaves other states alone", () => {
     expect(gagalBasi(gagal(3, null), simpan)).toBe(true);
     expect(gagalBasi({ ...gagal(3), status: "selesai" }, simpan)).toBe(false);
+  });
+});
+
+describe("susulan", () => {
+  it("sends scores as tp..l2 by NIM, a missing cell as 0", () => {
+    expect(barisRobot("5", { TP: 50, L2: 70 })).toEqual({
+      nim: "5",
+      tp: 50,
+      ta: 0,
+      d1: 0,
+      d2: 0,
+      d3: 0,
+      d4: 0,
+      l1: 0,
+      l2: 70,
+    });
+  });
+
+  it("takes SeeLabs' Shift from the slot, else from the start time", () => {
+    expect(shiftSusulan(3, "06:30")).toBe(3);
+    expect(shiftSusulan(null, "09:45")).toBe(2);
+    expect(shiftSusulan(null, "15:30:00")).toBe(4);
+    expect(shiftSusulan(null, "05:00")).toBe(1);
   });
 });
