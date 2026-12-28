@@ -324,7 +324,9 @@ function Lembar({
               window.Toast?.show(
                 res.kode === "sudah_ada_hasil" || res.kode === "sudah_jadi_asisten"
                   ? t.delBlocked
-                  : t.delFail,
+                  : res.kode === "pimpin_kelompok"
+                    ? t.delLeader
+                    : t.delFail,
                 "danger",
               );
               return false;

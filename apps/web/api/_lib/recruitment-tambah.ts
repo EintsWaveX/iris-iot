@@ -23,6 +23,7 @@ import { hashPasswordAsync, writeAudit, type SessionPayload } from "../../src/li
 import {
   asisten,
   recAccount,
+  recTeam,
   recAcceptance,
   recCandidate,
   recDocument,
@@ -79,8 +80,9 @@ async function kandidatId(db: Db, edisiId: number, id: unknown): Promise<Kandida
 /**
  * Take a CaAs out of the edition, for one added by mistake (a typo in the NIM,
  * a double entry). Everything of theirs goes with them (documents, slots, seats,
- * sheets, results). Refused once they are an Asisten, or once an envelope of
- * theirs was opened, since that is a decision a person already saw. The PDFs in
+ * sheets, results). Refused once they are an Asisten, once an envelope of
+ * theirs was opened, since that is a decision a person already saw, or while
+ * they lead a Tubes group. The PDFs in
  * R2 are removed with the edition's cleanup. The oprec account goes too when it
  * was made by hand for this CaAs (never signed in to, and no other edition row
  * holds the NIM), so the same NIM can be added again; an account somebody used
@@ -105,7 +107,17 @@ export async function handleHapusKandidat(req: ApiRequest, res: ApiResponse, s: 
     .where(and(eq(recAcceptance.candidateId, k.id), sql`${recAcceptance.promotedAt} is not null`))
     .limit(1);
   if (dibuka || jadi) return tolak(res, "sudah_ada_hasil", 409);
-  await db.delete(recCandidate).where(eq(recCandidate.id, k.id));
+  // A group goes with its leader, files included: another one has to lead it first.
+  const [hilang] = await db
+    .delete(recCandidate)
+    .where(
+      and(
+        eq(recCandidate.id, k.id),
+        sql`not exists (select 1 from ${recTeam} where ${recTeam.leaderId} = ${k.id})`,
+      ),
+    )
+    .returning({ id: recCandidate.id });
+  if (!hilang) return tolak(res, "pimpin_kelompok", 409);
   const [lain] = await db
     .select({ id: recCandidate.id })
     .from(recCandidate)

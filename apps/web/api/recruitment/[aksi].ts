@@ -72,8 +72,10 @@ import {
   recEvent,
   recEventLog,
   recSlotChange,
+  recStageResult,
 } from "../../src/lib/schema.js";
 import { susunBanner, lite, type BannerViewer } from "../../src/lib/recruitment/banner.js";
+import { revealAtFor } from "../../src/lib/recruitment/cutting.js";
 import { gateOpen, tahapSudahMulai, visibleEvents } from "../../src/lib/recruitment/gates.js";
 import { fogEvents, fogLimit } from "../../src/lib/recruitment/fog.js";
 import { cekBiodata, cekEvent, cekNimRek, cekTanggal } from "../../src/lib/recruitment/validate.js";
@@ -904,6 +906,42 @@ async function handleTinjau(req: ApiRequest, res: ApiResponse, s: SessionPayload
 type Perubahan = Omit<RecEvent, "id" | "sort"> & { sort?: number };
 
 /**
+ * The sealed envelopes that wait for this Pengumuman: locked, still closed, and set to its old time.
+ * One with a time of its own (a rehearsal) or already open stays as it is.
+ */
+function amplopIkut(
+  db: Pick<ReturnType<typeof getDb>, "select">,
+  edisiId: number,
+  events: RecEvent[],
+  lama: RecEvent | null,
+  baru: Perubahan | null,
+  now: Date,
+) {
+  if (!lama || !baru) return [];
+  const sesudah = events.map((e) => (e.id === lama.id ? { ...e, ...baru } : e));
+  return [...new Set([lama, baru].flatMap((e) => (e.kind === "announcement" ? e.stage : null)))]
+    .filter((s) => s !== null)
+    .flatMap((stage) => {
+      const dari = revealAtFor(events, stage);
+      const ke = revealAtFor(sesudah, stage);
+      if (!dari || !ke || dari <= now || +dari === +ke) return [];
+      const milikEdisi = db
+        .select({ id: recCandidate.id })
+        .from(recCandidate)
+        .where(eq(recCandidate.editionId, edisiId));
+      return {
+        ke,
+        yang: and(
+          eq(recStageResult.stage, stage),
+          eq(recStageResult.locked, true),
+          eq(recStageResult.revealAt, dari),
+          inArray(recStageResult.candidateId, milikEdisi),
+        ),
+      };
+    });
+}
+
+/**
  * Writes one calendar change. When the event's stage has started it needs
  * `confirm: true` first, and the before and after go to rec_event_log.
  */
@@ -923,6 +961,13 @@ async function ubahKalender(
   if (hasil === "tidak_ada") return tolak(res, "tidak_ditemukan", 404);
   const { lama, baru } = hasil;
   const now = new Date();
+  const ikut = amplopIkut(db, edisi.id, events, lama, baru, now);
+  // A time that has passed would open the sealed results at once, and nothing closes them again.
+  for (const a of ikut) {
+    if (a.ke > now) continue;
+    const [x] = await db.select({ n: count() }).from(recStageResult).where(a.yang);
+    if (x?.n) return tolak(res, "amplop_lewat", 409);
+  }
   const mulai =
     (!!lama && tahapSudahMulai(events, lama, now)) ||
     (!!baru && tahapSudahMulai(events, baru, now));
@@ -937,11 +982,15 @@ async function ubahKalender(
     updatedAt: now,
   };
   if (baru && lama) {
-    const [r] = await db
-      .update(recEvent)
-      .set({ ...baru, color: baru.color, ...ditulis })
-      .where(and(eq(recEvent.id, lama.id), eq(recEvent.editionId, edisi.id)))
-      .returning();
+    const r = await db.transaction(async (tx) => {
+      const [x] = await tx
+        .update(recEvent)
+        .set({ ...baru, color: baru.color, ...ditulis })
+        .where(and(eq(recEvent.id, lama.id), eq(recEvent.editionId, edisi.id)))
+        .returning();
+      for (const a of ikut) await tx.update(recStageResult).set({ revealAt: a.ke }).where(a.yang);
+      return x;
+    });
     tersimpan = eventDariRow(r);
   } else if (baru) {
     const sort = Math.max(-1, ...events.map((e) => e.sort)) + 1;

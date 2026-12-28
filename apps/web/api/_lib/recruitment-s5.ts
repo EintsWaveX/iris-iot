@@ -13,7 +13,7 @@
  * Once the edition is closed (by hand, or N days after the reveal) every
  * Panitia write is refused (guardTutup in the router); reads still work.
  */
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, ne, or } from "drizzle-orm";
 import type { SessionPayload } from "../../src/lib/auth.js";
 import { writeAudit } from "../../src/lib/auth.js";
 import { konteksLatihan } from "./recruitment-latihan-ctx.js";
@@ -41,7 +41,15 @@ import {
 } from "../../src/lib/recruitment/penerimaan.js";
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
-import { muatEvents, muatKolam, tolak, wajibEdisi, type Db } from "./recruitment-data.js";
+import {
+  antrePenerimaan,
+  Keduluan,
+  muatEvents,
+  semuaAtauBatal,
+  tolak,
+  wajibEdisi,
+  type Db,
+} from "./recruitment-data.js";
 import { namaKandidat } from "./recruitment-akun.js";
 import { muatNilaiTahap } from "./recruitment-s4.js";
 import { anggotaPanitia, muatPelaku, wajibHak } from "./recruitment-rights.js";
@@ -60,7 +68,6 @@ interface PoolRow {
   alsoPraktikan: boolean;
 }
 
-/** The CaAs who passed Mengajar: a locked Mengajar result that says Lolos. */
 /**
  * The final list. Free mode (Mode Latihan): when nobody has passed Mengajar, every approved CaAs is given a
  * sample Lolos for it first, so Penerimaan always has a list to work on.
@@ -76,6 +83,10 @@ async function muatKolamAkhir(db: Db, edisiId: number): Promise<PoolRow[]> {
   return bacaKolamAkhir(db, edisiId);
 }
 
+/**
+ * The CaAs who passed Mengajar: a locked Mengajar result that says Lolos. Someone who withdrew since then is
+ * not made an Asisten; one who already was stays on the list, so the Panitia still sees their account.
+ */
 async function bacaKolamAkhir(db: Db, edisiId: number): Promise<PoolRow[]> {
   const rows = await db
     .select({
@@ -90,12 +101,14 @@ async function bacaKolamAkhir(db: Db, edisiId: number): Promise<PoolRow[]> {
     .innerJoin(recCandidate, eq(recCandidate.id, recStageResult.candidateId))
     .leftJoin(recAccount, eq(recAccount.nim, recCandidate.nim))
     .leftJoin(praktikan, eq(praktikan.nim, recCandidate.nim))
+    .leftJoin(recAcceptance, eq(recAcceptance.candidateId, recCandidate.id))
     .where(
       and(
         eq(recCandidate.editionId, edisiId),
         eq(recStageResult.stage, "mengajar"),
         eq(recStageResult.locked, true),
         eq(recStageResult.proposal, "lolos"),
+        or(ne(recCandidate.status, "withdrawn"), isNotNull(recAcceptance.promotedNim)),
       ),
     );
   return rows
@@ -206,11 +219,16 @@ export async function guardTutup(res: ApiResponse): Promise<boolean> {
 /**
  * The Asisten whose codes count as taken for this list. A CaAs on the list who already holds an Asisten
  * account (the account kept after Batalkan Jadikan Asisten, or one that existed before) owns that code:
- * it is theirs, not a clash.
+ * it is theirs, not a clash. The code of somebody who left (nonaktif, alumni) stays theirs too: old grades and
+ * reports carry it.
  */
 async function kolamLain(db: Db, nimDalam: Iterable<string>) {
   const sendiri = new Set(nimDalam);
-  return (await muatKolam(db)).filter((a) => !sendiri.has(a.nim));
+  const semua = await db
+    .select({ nim: asisten.nim, nama: asisten.nama, kode: asisten.kode })
+    .from(asisten)
+    .orderBy(asc(asisten.kode));
+  return semua.filter((a) => !sendiri.has(a.nim));
 }
 
 /* ---------------------------------------------------------------- list */
@@ -369,6 +387,11 @@ async function handleCodes(req: ApiRequest, res: ApiResponse, s: SessionPayload)
   if (masalah.length) return void tolak(res, "kode_bermasalah", 409, { masalah });
   const now = new Date();
   await db.transaction(async (tx) => {
+    // The codes are let go first: two CaAs may swap theirs in one save, and the index looks at every row.
+    await tx
+      .update(recAcceptance)
+      .set({ code: null })
+      .where(inArray(recAcceptance.candidateId, ids));
     for (const i of bersih) {
       await tx
         .insert(recAcceptance)
@@ -454,7 +477,16 @@ async function handleConfirm(_req: ApiRequest, res: ApiResponse, s: SessionPaylo
   const buka = revealAtFor(events, "penerimaan") ?? now;
   const dibuat: { nim: string; nama: string; kode: string }[] = [];
   const sudahAda: { nim: string; kode: string }[] = [];
-  await db.transaction(async (tx) => {
+  const tertulis = await semuaAtauBatal(db, async (tx) => {
+    await antrePenerimaan(tx, edisi.id);
+    // The plan above was made from `acc`; an undo or another confirm in between would leave it half true.
+    const kini = await tx
+      .select({ id: recAcceptance.candidateId, nim: recAcceptance.promotedNim })
+      .from(recAcceptance)
+      .where(inArray(recAcceptance.candidateId, ids));
+    const nimKini = new Map(kini.map((k) => [k.id, k.nim]));
+    if (rencana.some((x) => (nimKini.get(x.r.id) ?? null) !== (x.a?.promotedNim ?? null)))
+      throw new Keduluan();
     for (const x of rencana) {
       if (x.terima && !x.sudah) {
         const [ada] = await tx
@@ -545,6 +577,7 @@ async function handleConfirm(_req: ApiRequest, res: ApiResponse, s: SessionPaylo
         });
     }
   });
+  if (!tertulis) return void tolak(res, "berubah", 409);
   for (const d of dibuat) await writeAudit(s.nim, "rec_pn_asisten", { nim: d.nim, kode: d.kode });
   await writeAudit(s.nim, "rec_pn_konfirmasi", {
     dibuat: dibuat.length,

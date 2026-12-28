@@ -49,12 +49,15 @@ import {
 } from "../../src/lib/recruitment/types.js";
 import { lite } from "../../src/lib/recruitment/banner.js";
 import {
+  antreCutting,
+  Keduluan,
   muatAmplop,
   muatEventSendiri,
   muatEvents,
   muatHasilBanyak,
   muatBerkas,
   muatKandidat,
+  semuaAtauBatal,
   tolak,
   wajibEdisi,
   type Db,
@@ -570,24 +573,40 @@ export async function handleUsul(req: ApiRequest, res: ApiResponse, s: SessionPa
   const now = new Date();
   const events = await muatEvents(db, edisi.id);
   const pool = await muatPool(db, edisi.id, stage, events, now);
-  // Free mode (Mode Latihan): a locked stage still takes proposals.
-  if (pool.some((r) => r.result?.locked) && !bebas()) return void tolak(res, "terkunci", 409);
-  const peta = new Map(pool.map((r) => [r.id, r]));
-  if (bersih.some((i) => !peta.has(i.id))) return void tolak(res, "tidak_ditemukan", 404);
+  const ada = new Set(pool.map((r) => r.id));
+  if (bersih.some((i) => !ada.has(i.id))) return void tolak(res, "tidak_ditemukan", 404);
 
   const ditimpa: { id: number; by: string }[] = [];
-  for (const i of bersih) {
-    const lama = peta.get(i.id)!.result;
-    if (
-      lama?.proposal &&
-      lama.proposedBy &&
-      lama.proposedBy !== s.nim &&
-      lama.proposal !== i.proposal
-    )
-      ditimpa.push({ id: i.id, by: lama.proposedBy });
-  }
-  await db.transaction(async (tx) => {
+  const tertulis = await semuaAtauBatal(db, async (tx) => {
+    await antreCutting(tx, edisi.id, stage);
+    const kini = await tx
+      .select()
+      .from(recStageResult)
+      .where(
+        and(
+          inArray(
+            recStageResult.candidateId,
+            bersih.map((i) => i.id),
+          ),
+          eq(recStageResult.stage, stage),
+        ),
+      );
+    const peta = new Map(kini.map((r) => [r.candidateId, r]));
     for (const i of bersih) {
+      const lama = peta.get(i.id);
+      // Only a locked one refuses: a CaAs added after the lock can still be decided, also when the whole board is
+      // sent again with the locked rows as they are. Free mode (Mode Latihan) takes all.
+      if (lama?.locked && !bebas()) {
+        if (lama.proposal === i.proposal && lama.note === i.note) continue;
+        throw new Keduluan();
+      }
+      if (
+        lama?.proposal &&
+        lama.proposedBy &&
+        lama.proposedBy !== s.nim &&
+        lama.proposal !== i.proposal
+      )
+        ditimpa.push({ id: i.id, by: lama.proposedBy });
       const nilai = { proposal: i.proposal, proposedBy: i.proposal ? s.nim : null, note: i.note };
       await tx
         .insert(recStageResult)
@@ -597,13 +616,13 @@ export async function handleUsul(req: ApiRequest, res: ApiResponse, s: SessionPa
           set: nilai,
         });
       // History: only a real change is written (the sheet's "Terapkan" resends untouched rows).
-      const lama = peta.get(i.id)!.result;
       if ((lama?.proposal ?? null) !== i.proposal || (lama?.note ?? null) !== i.note)
         await tx
           .insert(recStageProposalLog)
           .values({ candidateId: i.id, stage, proposal: i.proposal, byNim: s.nim, note: i.note });
     }
   });
+  if (!tertulis) return void tolak(res, "terkunci", 409);
   const kode = await kodePerNim(
     db,
     ditimpa.map((d) => d.by),
@@ -616,7 +635,7 @@ export async function handleUsul(req: ApiRequest, res: ApiResponse, s: SessionPa
   });
 }
 
-/** POST lock { stage, revealAt? } (Ketua) */
+/** POST lock { stage, revealAt? } (Ketua): everyone not locked yet; those added after a lock open with the others. */
 export async function handleKunci(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const b = jsonBody(req);
   const stage = tahapDari(b.stage);
@@ -630,8 +649,10 @@ export async function handleKunci(req: ApiRequest, res: ApiResponse, s: SessionP
   const events = await muatEvents(db, edisi.id);
   const pool = await muatPool(db, edisi.id, stage, events, now);
   // Free mode: locking a locked stage locks it again, and a lock with proposals missing fills them first.
-  if (pool.some((r) => r.result?.locked) && !bebas()) return void tolak(res, "terkunci", 409);
-  const cek = canLock(pool.map((r) => ({ proposal: r.result?.proposal ?? null })));
+  const dulu = bebas() ? null : (pool.find((r) => r.result?.locked)?.result ?? null);
+  const sisa = dulu ? pool.filter((r) => !r.result?.locked) : pool;
+  if (dulu && !sisa.length) return void tolak(res, "terkunci", 409);
+  const cek = canLock(sisa.map((r) => ({ proposal: r.result?.proposal ?? null })));
   // Someone on Tahan has not been decided yet, so the stage cannot go to its announcement (in every mode).
   if (cek.tahan > 0) return void tolak(res, "ada_tahan", 409, { tahan: cek.tahan });
   if (!cek.ok) return void tolak(res, "belum_lengkap", 409, { missing: cek.missing });
@@ -644,8 +665,8 @@ export async function handleKunci(req: ApiRequest, res: ApiResponse, s: SessionP
     );
 
   // Free mode: the envelopes open as it locks, not on the Pengumuman day.
-  let buka = bebas() ? now : revealAtFor(events, stage);
-  if (b.revealAt !== undefined) {
+  let buka = bebas() ? now : (dulu?.revealAt ?? revealAtFor(events, stage));
+  if (!dulu && b.revealAt !== undefined) {
     // A rehearsal: the Ketua brings the reveal to a time of their choosing, never to the past.
     const t = typeof b.revealAt === "string" ? new Date(b.revealAt) : null;
     if (!t || Number.isNaN(t.getTime()) || t.getTime() < now.getTime() - 60_000)
@@ -653,20 +674,30 @@ export async function handleKunci(req: ApiRequest, res: ApiResponse, s: SessionP
     buka = t;
   }
   if (!buka) return void tolak(res, "tanpa_pengumuman", 409);
-  if (pool.length)
-    await db
+  const nilai = { locked: true, lockedBy: s.nim, lockedAt: now, revealAt: buka };
+  const tertulis = await semuaAtauBatal(db, async (tx) => {
+    if (!sisa.length) return;
+    await antreCutting(tx, edisi.id, stage);
+    // A proposal may have been taken back, or put on Tahan, since it was read above.
+    const jadi = await tx
       .update(recStageResult)
-      .set({ locked: true, lockedBy: s.nim, lockedAt: now, revealAt: buka })
+      .set(nilai)
       .where(
         and(
           inArray(
             recStageResult.candidateId,
-            pool.map((r) => r.id),
+            sisa.map((r) => r.id),
           ),
           eq(recStageResult.stage, stage),
+          inArray(recStageResult.proposal, ["lolos", "gagal"]),
+          bebas() ? undefined : eq(recStageResult.locked, false),
         ),
-      );
-  await writeAudit(s.nim, "rec_kunci", { stage, n: pool.length, revealAt: buka.toISOString() });
+      )
+      .returning({ id: recStageResult.id });
+    if (jadi.length !== sisa.length) throw new Keduluan();
+  });
+  if (!tertulis) return void tolak(res, "belum_lengkap", 409);
+  await writeAudit(s.nim, "rec_kunci", { stage, n: sisa.length, revealAt: buka.toISOString() });
   res.status(200).json({ ok: true, locked: true, revealAt: buka.toISOString() });
 }
 
@@ -688,6 +719,16 @@ export async function handleBukaKunci(req: ApiRequest, res: ApiResponse, s: Sess
   // One row past its time ends the chance for the whole stage: the envelopes may be out.
   if (terkunci.some((r) => !canUnlock({ locked: true, revealAt: r.result!.revealAt }, now)))
     return void tolak(res, "lewat_waktu", 409);
+  // The final list is made from Mengajar's locked results: without them the Asisten already made have no list left.
+  if (stage === "mengajar" && !bebas()) {
+    const [akhir] = await db
+      .select({ id: recStageResult.id })
+      .from(recStageResult)
+      .innerJoin(recCandidate, eq(recCandidate.id, recStageResult.candidateId))
+      .where(and(eq(recCandidate.editionId, edisi.id), eq(recStageResult.stage, "penerimaan")))
+      .limit(1);
+    if (akhir) return void tolak(res, "sudah_dijadikan", 409);
+  }
   await db
     .update(recStageResult)
     .set({

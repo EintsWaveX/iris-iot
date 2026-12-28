@@ -25,6 +25,7 @@ vi.mock("../../../src/lib/db.js", () => ({
       from: (t: unknown) => {
         const q = {
           where: () => q,
+          innerJoin: () => q,
           orderBy: () => q,
           then: (ok: (v: unknown) => unknown, no: (e: unknown) => unknown) =>
             Promise.resolve(data.get(t) ?? []).then(ok, no),
