@@ -58,7 +58,7 @@ import { J, pesanJ, type Jx } from "./strings";
 import { HARI, SLOTS, type DataJadwal, type JadwalRow, type PengaturanJendela } from "./types";
 import "./SchedulePage.css";
 import { useSiaran } from "../../lib/siaran";
-import { useBelumSimpan } from "../../lib/belum-simpan";
+import { useTahanPergi } from "../../lib/belum-simpan";
 
 /* ------------------------------------------------------------ semesters */
 
@@ -505,7 +505,7 @@ export default function SchedulePage({ lang }: { lang: Lang }) {
   const [setting, setSetting] = useState(false);
   const [tundaBuka, setTundaBuka] = useState(false);
   const [dirty, setDirty] = useState(false);
-  useBelumSimpan(dirty);
+  useTahanPergi(dirty);
   const [ask, setAsk] = useState<Tujuan | null>(null);
   const editor = useRef<SlotEditorHandle>(null);
   const grid = useMinWidth(640);
@@ -538,33 +538,20 @@ export default function SchedulePage({ lang }: { lang: Lang }) {
     return () => cancelAnimationFrame(id);
   }, [fokus, data]);
 
-  function load() {
-    setErr(false);
+  function load(diam = false) {
+    if (!diam) setErr(false);
     getJson<{ ok: boolean } & DataJadwal>(`/api/session/schedule?semester=${semester}`)
       .then((d) => {
         if (!d.ok) throw new Error();
         setData(d);
       })
-      .catch(() => setErr(true));
+      .catch(() => !diam && setErr(true));
   }
   useEffect(() => {
     if (me?.role === "asisten") load();
   }, [me, semester]);
-  // Someone else's change shows at once, unless this page has unsaved edits.
-  const dirtyRef = useRef(dirty);
-  dirtyRef.current = dirty;
-  useSiaran(["jadwal", "tim"], () => !dirtyRef.current && load(), me?.role === "asisten");
-
-  // Leaving the page with unsaved changes asks the browser's own question.
-  useEffect(() => {
-    if (!dirty) return;
-    const on = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", on);
-    return () => window.removeEventListener("beforeunload", on);
-  }, [dirty]);
+  // Someone else's change shows at once; the open editor keeps what was edited in it and follows the rest.
+  useSiaran(["jadwal", "tim"], () => load(true), me?.role === "asisten");
 
   const meKode = (me?.kode ?? "").toUpperCase();
   const bolehJadwal = me?.hak?.jadwal !== false && !!me?.hak;
@@ -607,7 +594,7 @@ export default function SchedulePage({ lang }: { lang: Lang }) {
         icon={<CalendarBlankIcon size={28} />}
         title={t.loadFail}
         actions={
-          <button type="button" className="btn btn--primary" onClick={load}>
+          <button type="button" className="btn btn--primary" onClick={() => load()}>
             {t.retry}
           </button>
         }

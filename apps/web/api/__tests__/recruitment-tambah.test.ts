@@ -519,6 +519,23 @@ describe("candidate-document-delete (take a file off a CaAs)", () => {
 });
 
 describe("candidate-delete and the oprec account", () => {
+  beforeEach(() => {
+    rows["candidate:delete"] = [{ id: 3 }];
+  });
+  it("refuses while they lead a Tubes group, and leaves their account alone", async () => {
+    sebagai("admin");
+    antrean.candidate = [[{ id: 3, nim: NIM, status: "applied" }]];
+    // The delete itself skips a leader, so it gives no row back.
+    rows["candidate:delete"] = [];
+    rows.account = [{ masuk: null }];
+    const r = await panggil("POST", "candidate-delete", {
+      body: { id: 3 },
+      cookie: asistenCookie(),
+    });
+    expect(r.code).toBe(409);
+    expect(r.body.kode).toBe("pimpin_kelompok");
+    expect(tulis.some((w) => w.op === "delete" && w.tabel === "account")).toBe(false);
+  });
   it("removes an account nobody signed in to, so the NIM can be added again", async () => {
     sebagai("admin");
     antrean.candidate = [[{ id: 3, nim: NIM, status: "applied" }], []];

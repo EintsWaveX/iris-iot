@@ -672,6 +672,7 @@ export const S = dict({
       alasan_kosong: "Tulis alasannya dulu, paling tidak 5 huruf.",
       durasi_salah: "Lama sesi itu tidak bisa dipakai.",
       draf_tidak_ada: "Draf praktikum susulan ini tidak ditemukan.",
+      roster_kosong: "Roster susulan ini masih kosong. Isi dulu di Persiapan, Roster.",
       nim_bentrok: "Ada praktikan yang sudah ada di sesi lain yang sedang berjalan.",
       kelompok_bentrok: "Kelompok sesi ini bertabrakan dengan sesi lain yang sedang berjalan.",
       kelompok_penuh:
@@ -1326,6 +1327,7 @@ export const S = dict({
       alasan_kosong: "Write the reason first, at least 5 letters.",
       durasi_salah: "That session length can't be used.",
       draf_tidak_ada: "This makeup session draft wasn't found.",
+      roster_kosong: "This makeup session's roster is empty. Fill it in Preparation, Roster first.",
       nim_bentrok: "Some students are already in another running session.",
       kelompok_bentrok: "This session's groups clash with another running session.",
       kelompok_penuh:
@@ -1951,6 +1953,7 @@ export const S = dict({
       alasan_kosong: "先写原因，至少 5 个字。",
       durasi_salah: "这个上课时长不能用。",
       draf_tidak_ada: "没找到这个补课草稿。",
+      roster_kosong: "这节补课的名单是空的。先在课前准备的名单里填写。",
       nim_bentrok: "有学生已经在另一个进行中的课里。",
       kelompok_bentrok: "这节课的小组和另一个进行中的课冲突。",
       kelompok_penuh: "进行中的课已经用了实验室 10 个组中的大部分。请减少组数，或先结束一节课。",

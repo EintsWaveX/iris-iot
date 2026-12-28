@@ -62,7 +62,7 @@ import {
   type Riwayat,
   useDenyutLangsung,
 } from "./data";
-import { S } from "./strings";
+import { pesan, S } from "./strings";
 import { S12 } from "./server12Strings";
 import Lalu from "../ui/Lalu";
 
@@ -608,7 +608,7 @@ function ActivityCard({ lang, id, data, refresh, bisa, siapa, autoCmd, onAutoCmd
   async function ulang(p: Perintah, tipe: "perintah_ulang" | "perintah_batal") {
     try {
       const r = await postJson<{ ok: boolean; kode?: string }>("/api/action", { tipe, id: p.id });
-      if (!r.ok) window.Toast?.show(t.fail, "danger");
+      if (!r.ok) window.Toast?.show(pesan(t, r.kode), "danger");
       else if (tipe === "perintah_ulang") window.Toast?.show(t.cmdRetried, "ok");
       refresh();
     } catch {

@@ -25,7 +25,7 @@ import Tooltip from "../ui/Tooltip";
 import { Stepper, Switch } from "../ui/Controls";
 import { postJson } from "../../lib/app";
 import { useMinWidth } from "../../lib/hooks";
-import { useBelumSimpan } from "../../lib/belum-simpan";
+import { useTahanPergi } from "../../lib/belum-simpan";
 import { SLOT_MULAI } from "../../lib/jadwal";
 import {
   hariLabel,
@@ -119,12 +119,17 @@ export default function ModulView({
   const awal = useMemo(() => drafAwal(rows, modulList), [rows, modulList]);
   const [draf, setDraf] = useState<Draf>(awal);
   // A new saved state (a save, someone else's change, the module count)
-  // becomes the draft unless there are edits waiting.
+  // becomes the draft, slot by slot; a slot with edits waiting keeps them.
   const awalLalu = useRef(awal);
   useEffect(() => {
     const lalu = awalLalu.current;
     awalLalu.current = awal;
-    setDraf((d) => (JSON.stringify(d) === JSON.stringify(lalu) ? awal : d));
+    const utuh = (d: Draf, id: number) => JSON.stringify(d[id]) === JSON.stringify(lalu[id]);
+    setDraf((d) =>
+      Object.fromEntries(
+        Object.entries(awal).map(([id, a]) => [id, utuh(d, Number(id)) ? a : d[Number(id)]]),
+      ),
+    );
   }, [awal]);
   const [bergilir, setBergilir] = useState(!!data.bergilir);
   const [tab, setTab] = useState("1");
@@ -134,7 +139,7 @@ export default function ModulView({
   const [busy, setBusy] = useState(false);
   const diajar = data.diajar ?? {};
   const berubah = rows.filter((j) => JSON.stringify(draf[j.id]) !== JSON.stringify(awal[j.id]));
-  useBelumSimpan(berubah.length > 0);
+  useTahanPergi(berubah.length > 0);
   const pergi = (fn: () => void) => (berubah.length ? setTanya(() => fn) : fn());
 
   // The drawer's Buka Per Modul: that slot, flashed like the Schedule's ?slot=

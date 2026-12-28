@@ -55,7 +55,7 @@ import { useSiaran } from "../../../lib/siaran";
 import { K } from "./kodeStrings";
 import "../../module/code.css";
 import "./code-editor.css";
-import { useBelumSimpan } from "../../../lib/belum-simpan";
+import { useTahanPergi } from "../../../lib/belum-simpan";
 
 interface Ringkas {
   id: number;
@@ -395,8 +395,6 @@ export default function CodeEditor({ lang }: { lang: Lang }) {
 
   const dirty = !!kerja && JSON.stringify(kerja) !== asal;
   const dirtyRef = useRef(dirty);
-  dirtyRef.current = dirty;
-  useBelumSimpan(dirty);
 
   function terima(d: EditData) {
     setData(d);
@@ -407,12 +405,14 @@ export default function CodeEditor({ lang }: { lang: Lang }) {
     setBerubah(null);
   }
 
-  const muat = (m = modul) =>
+  /** Reads the draft again. `timpa` false keeps what was typed meanwhile. */
+  const muat = (m = modul, timpa = true) =>
     getJson<EditData>(`/api/modul/kode-edit?modul=${m}`)
       .then((d) => {
         if (!d.ok) return setGagal(t.galat[d.kode ?? ""] ?? t.gagal);
         setGagal(null);
-        terima(d);
+        if (!timpa && dirtyRef.current) setData(d);
+        else terima(d);
       })
       .catch(() => setGagal(t.gagal));
 
@@ -426,7 +426,7 @@ export default function CodeEditor({ lang }: { lang: Lang }) {
 
   // Another editor saved or published: take it when nothing is unsaved here.
   useSiaran(["kode", "sesi"], () => {
-    if (!dirtyRef.current) void muat();
+    if (!dirtyRef.current) void muat(modul, false);
     else
       getJson<EditData>(`/api/modul/kode-edit?modul=${modul}`)
         .then((d) => {
@@ -439,6 +439,10 @@ export default function CodeEditor({ lang }: { lang: Lang }) {
 
   const file = kerja?.[fi] ?? null;
   const src = file?.sumber[bahasa] ?? "";
+  // Text typed in Berkas and not applied yet is unsaved work too.
+  const belum = dirty || (mode === "berkas" && teksBerkas !== src);
+  dirtyRef.current = belum;
+  useTahanPergi(belum);
   const urut = useMemo(() => (file ? urutkanCelah(file.celah) : []), [file]);
   const pilihan = file?.celah.find((c) => c.id === pilih) ?? null;
   const masalah = useMemo(() => (kerja ? masalahSemua(kerja) : []), [kerja]);
@@ -466,7 +470,7 @@ export default function CodeEditor({ lang }: { lang: Lang }) {
 
   useEffect(() => {
     if (mode === "berkas") setTeksBerkas(src);
-  }, [mode, fi, bahasa, file?.sumber]);
+  }, [mode, fi, bahasa, src]);
 
   function ubahBerkas(fn: (b: KodeBerkas) => KodeBerkas) {
     setKerja((ks) => ks && ks.map((b, i) => (i === fi ? fn(b) : b)));
@@ -599,8 +603,9 @@ export default function CodeEditor({ lang }: { lang: Lang }) {
     );
   }
 
-  async function simpan(): Promise<boolean> {
-    if (!kerja) return false;
+  /** The saved draft's version, or null when it was refused. */
+  async function simpan(): Promise<string | null> {
+    if (!kerja) return null;
     setBusy(true);
     const r = await postJson<{
       ok: boolean;
@@ -615,21 +620,22 @@ export default function CodeEditor({ lang }: { lang: Lang }) {
     if (!r.ok) {
       if (r.kode === "draf_berubah") setBerubah({ oleh: r.oleh ?? null });
       else window.Toast?.show(t.galat[r.kode ?? ""] ?? t.gagal, "danger");
-      return false;
+      return null;
     }
     setDasar(r.diubahPada ?? null);
     setAsal(JSON.stringify(kerja));
     window.Toast?.show(t.tersimpan, "ok");
-    void muat();
-    return true;
+    void muat(modul, false);
+    return r.diubahPada ?? null;
   }
 
+  /** Publishes the draft on this screen; a colleague's newer one is refused. */
   async function terbitkan(): Promise<boolean> {
-    if (dirty && !(await simpan())) return false;
-    const d = await getJson<EditData>(`/api/modul/kode-edit?modul=${modul}`).catch(() => null);
+    const versi = dirty ? await simpan() : dasar;
+    if (dirty && !versi) return false;
     const r = await postJson<{ ok: boolean; kode?: string; nomor?: number; oleh?: string | null }>(
       "/api/modul/kode-terbit",
-      { modul, catatan, dasar: d?.draf?.diubahPada ?? dasar },
+      { modul, catatan, dasar: versi },
     ).catch(() => ({ ok: false }) as { ok: false; kode?: string; oleh?: null });
     if (!r.ok) {
       if (r.kode === "draf_berubah") setBerubah({ oleh: r.oleh ?? null });
@@ -643,11 +649,18 @@ export default function CodeEditor({ lang }: { lang: Lang }) {
   }
 
   async function buang() {
-    const r = await postJson<{ ok: boolean }>("/api/modul/kode-buang", { modul }).catch(() => ({
-      ok: false,
-    }));
-    window.Toast?.show(r.ok ? t.dibuang : t.gagal, r.ok ? "ok" : "danger");
-    void muat();
+    // Without a draft of its own to drop (dasar null), only what was typed here goes.
+    const r = dasar
+      ? await postJson<{ ok: boolean; kode?: string; oleh?: string | null }>(
+          "/api/modul/kode-buang",
+          { modul, dasar },
+        ).catch(() => ({ ok: false }) as { ok: false; kode?: string; oleh?: null })
+      : { ok: true as const };
+    if (!r.ok && r.kode === "draf_berubah") setBerubah({ oleh: r.oleh ?? null });
+    else {
+      window.Toast?.show(r.ok ? t.dibuang : t.gagal, r.ok ? "ok" : "danger");
+      void muat();
+    }
     return r.ok;
   }
 

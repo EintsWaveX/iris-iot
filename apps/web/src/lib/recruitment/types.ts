@@ -357,6 +357,15 @@ export type RecError =
   | "ruang_ada_jawaban"
   | "sudah_jadi_asisten"
   | "sudah_ada_hasil"
+  // Deleting a CaAs who leads a Tubes group
+  | "pimpin_kelompok"
+  // Penerimaan: already made Asisten, or changed by a colleague meanwhile
+  | "sudah_dijadikan"
+  | "berubah"
+  // Moving a Pengumuman into the past while its results are sealed
+  | "amplop_lewat"
+  // Sealed results would move along, and only whoever may lock them may do that
+  | "amplop_hak"
   | "sudah_tampil"
   | "gambar_hilang"
   | "tidak_ada"

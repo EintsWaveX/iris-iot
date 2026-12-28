@@ -26,7 +26,7 @@ import {
   type ExamConfig,
   type Phase1Part,
 } from "../../../../../lib/recruitment/exam-types";
-import { useBelumSimpan } from "../../../../../lib/belum-simpan";
+import { useTahanPergi } from "../../../../../lib/belum-simpan";
 import { BK } from "./bankStrings";
 import ViolationRulesCard from "./ViolationRulesCard";
 
@@ -51,7 +51,7 @@ export default function BankConfig({
   const stored = canon(data.config);
   useEffect(() => setCfg(data.config), [stored]);
   const dirty = canon(cfg) !== stored;
-  useBelumSimpan(dirty);
+  useTahanPergi(dirty);
   const lock = data.locked;
 
   const setPart = (p: Phase1Part, patch: Partial<ExamConfig["parts"][Phase1Part]>) =>

@@ -104,18 +104,22 @@ export async function handleRosterSlotGet(req: ApiRequest, res: ApiResponse) {
   if (q.sesiId != null) {
     const d = await draftRow(Number(q.sesiId));
     if (!d) return tolak(res, "draf_tidak_ada");
-    const anggota = await db
-      .select({
-        nim: rosterSusulan.nim,
-        nama: rosterSusulan.nama,
-        nomor: rosterSusulan.kelompokNomor,
-        urutan: rosterSusulan.urutan,
-      })
-      .from(rosterSusulan)
-      .where(eq(rosterSusulan.sesiId, d.id))
-      .orderBy(asc(rosterSusulan.kelompokNomor), asc(rosterSusulan.urutan));
+    const [anggota, versi] = await Promise.all([
+      db
+        .select({
+          nim: rosterSusulan.nim,
+          nama: rosterSusulan.nama,
+          nomor: rosterSusulan.kelompokNomor,
+          urutan: rosterSusulan.urutan,
+        })
+        .from(rosterSusulan)
+        .where(eq(rosterSusulan.sesiId, d.id))
+        .orderBy(asc(rosterSusulan.kelompokNomor), asc(rosterSusulan.urutan)),
+      versiRoster(db, { sesiId: d.id }),
+    ]);
     return res.status(200).json({
       ok: true,
+      versi,
       jumlahKelompok: d.jumlahKelompok,
       anggotaPerKelompok: 4,
       kelompok: [],
@@ -162,7 +166,7 @@ export async function handleRosterSlotGet(req: ApiRequest, res: ApiResponse) {
         ),
       )
       .orderBy(asc(rosterSlot.kelompokNomor), asc(rosterSlot.urutan)),
-    versiRoster(db, hari, slot),
+    versiRoster(db, { hari, slot }),
   ]);
   res.status(200).json({
     ok: true,
@@ -176,22 +180,23 @@ export async function handleRosterSlotGet(req: ApiRequest, res: ApiResponse) {
 }
 
 /**
- * A slot roster's version: its newest "roster_slot" audit row. The editor
- * sends back the one it loaded; a newer one means someone saved after it
+ * A roster's version: its newest audit row ("roster_slot" for a slot,
+ * "roster_susulan" for a makeup draft). The editor sends back the one it loaded; a newer one means someone saved after it
  * opened, and the save stops with `versi_berubah` (the 409 view).
  */
 type Db = ReturnType<typeof getDb>;
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
-async function versiRoster(db: Db | Tx, hari: number, slot: number) {
+async function versiRoster(db: Db | Tx, dari: { hari: number; slot: number } | { sesiId: number }) {
   const [v] = await db
     .select({ pada: audit.pada, nim: audit.aktorNim, nama: asisten.nama, kode: asisten.kode })
     .from(audit)
     .leftJoin(asisten, eq(asisten.nim, audit.aktorNim))
     .where(
       and(
-        eq(audit.aksi, "roster_slot"),
-        sql`(${audit.detail})::jsonb->>'hari' = ${String(hari)}`,
-        sql`(${audit.detail})::jsonb->>'slot' = ${String(slot)}`,
+        eq(audit.aksi, "sesiId" in dari ? "roster_susulan" : "roster_slot"),
+        ...Object.entries(dari).map(
+          ([k, v]) => sql`(${audit.detail})::jsonb->>${k}::text = ${String(v)}`,
+        ),
       ),
     )
     .orderBy(desc(audit.pada), desc(audit.id))
@@ -248,6 +253,16 @@ export async function handleRosterSlotPost(
   if (!orang) return tolak(res, "tanpa_hak");
   const db = getDb();
   const semester = semesterIni();
+  // `versi` is what the editor loaded (null for a roster never saved);
+  // `paksa` is "Simpan Versiku" after comparing.
+  const dimuat = typeof body.versi === "string" || body.versi === null ? body.versi : undefined;
+  const basi = async (tx: Tx, dari: Parameters<typeof versiRoster>[1]) => {
+    if (dimuat === undefined || body.paksa === true) return null;
+    const kini = await versiRoster(tx, dari);
+    return (kini?.pada ?? null) === dimuat
+      ? null
+      : { ok: false as const, kode: "versi_berubah", versi: kini };
+  };
 
   // A susulan draft: its own one-off roster.
   if (body.sesiId != null) {
@@ -268,7 +283,16 @@ export async function handleRosterSlotPost(
         : [],
     );
     if (isian.anggota.some((a) => !nama.has(a.nim))) return tolak(res, "praktikan_tidak_ada");
-    await db.transaction(async (tx) => {
+    const hasil = await db.transaction(async (tx) => {
+      // The lock makes two saves at the same moment take turns, so the second one sees the first.
+      const [s] = await tx
+        .select({ status: sesi.status })
+        .from(sesi)
+        .where(eq(sesi.id, d.id))
+        .for("update");
+      if (s?.status !== "terjadwal") return { ok: false as const, kode: "draf_tidak_ada" }; // started while this waited
+      const lama = await basi(tx, { sesiId: d.id });
+      if (lama) return lama;
       await tx.delete(rosterSusulan).where(eq(rosterSusulan.sesiId, d.id));
       if (isian.anggota.length) {
         await tx.insert(rosterSusulan).values(
@@ -282,13 +306,22 @@ export async function handleRosterSlotPost(
         );
       }
       await tx.update(sesi).set({ jumlahKelompok: isian.jumlahKelompok }).where(eq(sesi.id, d.id));
+      const [a] = await tx
+        .insert(audit)
+        .values({
+          aktorNim: session.nim,
+          aksi: "roster_susulan",
+          detail: JSON.stringify({
+            sesiId: d.id,
+            jumlahKelompok: isian.jumlahKelompok,
+            praktikan: isian.anggota.length,
+            ...(body.paksa === true ? { paksa: true } : {}),
+          }),
+        })
+        .returning({ pada: audit.pada });
+      return { ok: true as const, versi: a.pada.toISOString() };
     });
-    await writeAudit(session.nim, "roster_susulan", {
-      sesiId: d.id,
-      jumlahKelompok: isian.jumlahKelompok,
-      praktikan: isian.anggota.length,
-    });
-    return res.status(200).json({ ok: true });
+    return res.status(200).json(hasil);
   }
 
   const hari = Number(body.hari);
@@ -303,16 +336,10 @@ export async function handleRosterSlotPost(
   }
 
   const nims = isian.anggota.map((a) => a.nim);
-  // `versi` is what the editor loaded (null for a roster never saved);
-  // `paksa` is "Simpan Versiku" after comparing.
-  const dimuat = typeof body.versi === "string" || body.versi === null ? body.versi : undefined;
   const hasil = await db.transaction(async (tx) => {
-    if (dimuat !== undefined && body.paksa !== true) {
-      const kini = await versiRoster(tx, hari, slot);
-      if ((kini?.pada ?? null) !== dimuat) {
-        return { ok: false as const, kode: "versi_berubah", versi: kini };
-      }
-    }
+    await tx.select({ id: jadwal.id }).from(jadwal).where(eq(jadwal.id, row.id)).for("update");
+    const lama = await basi(tx, { hari, slot });
+    if (lama) return lama;
     if (nims.length) {
       // Everyone must be on the semester's list, and in no other slot.
       const ada = await tx
@@ -504,8 +531,9 @@ export async function handleSusulanGet(_req: ApiRequest, res: ApiResponse) {
       modul: sesi.modul,
       jumlahKelompok: sesi.jumlahKelompok,
       lanjutanDari: sesi.lanjutanDari,
-      // How many Praktikan its roster holds, for Home's draft picker.
-      praktikan: sql<number>`(select count(*)::int from ${rosterSusulan} where ${rosterSusulan.sesiId} = ${sesi.id})`,
+      // How many Praktikan its roster holds, for Home's draft picker. `${sesi}.id`, not `${sesi.id}`: without a join
+      // drizzle writes a bare "id", which inside the subquery is the subquery's own.
+      praktikan: sql<number>`(select count(*)::int from ${rosterSusulan} r where r.sesi_id = ${sesi}.id)`,
     })
     .from(sesi)
     .where(and(eq(sesi.status, "terjadwal"), eq(sesi.jenis, "susulan")))

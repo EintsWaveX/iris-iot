@@ -26,7 +26,7 @@
  * photo stays. A replaced or removed photo's blobs are deleted, best effort.
  */
 import { hapusBerkas, urlBerkasValid } from "./berkas.js";
-import { and, asc, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, ne, notExists, or } from "drizzle-orm";
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
 import { getDb } from "../../src/lib/db.js";
@@ -37,6 +37,8 @@ import {
   profilAcaraFoto,
   profilDivisi,
   profilFotoBersama,
+  recAcceptance,
+  recStageResult,
 } from "../../src/lib/schema.js";
 import { writeAudit } from "../../src/lib/auth.js";
 import type { SessionPayload } from "../../src/lib/auth.js";
@@ -135,7 +137,30 @@ export async function bacaProfil(): Promise<ProfilData> {
         tampilProfil: asisten.tampilProfil,
       })
       .from(asisten)
-      .where(or(eq(asisten.status, "aktif"), eq(asisten.tampilProfil, true))),
+      .where(
+        and(
+          or(eq(asisten.status, "aktif"), eq(asisten.tampilProfil, true)),
+          // Accepted, but the announcement is still to come: this page is public.
+          notExists(
+            db
+              .select({ x: recAcceptance.candidateId })
+              .from(recAcceptance)
+              .innerJoin(
+                recStageResult,
+                and(
+                  eq(recStageResult.candidateId, recAcceptance.candidateId),
+                  eq(recStageResult.stage, "penerimaan"),
+                ),
+              )
+              .where(
+                and(
+                  eq(recAcceptance.promotedNim, asisten.nim),
+                  gt(recStageResult.revealAt, new Date()),
+                ),
+              ),
+          ),
+        ),
+      ),
     db
       .select({ nim: jabatanPemegang.nim, kategori: jabatanPemegang.kategori })
       .from(jabatanPemegang)

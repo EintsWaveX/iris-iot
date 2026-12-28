@@ -164,6 +164,34 @@ export async function muatKolam(db: Db): Promise<{ nim: string; nama: string; ko
     .orderBy(asc(asisten.kode));
 }
 
+/** Holds everyone else who wants the same thing until this transaction ends. */
+export const antre = (tx: Pick<Db, "execute">, apa: string) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtext(${apa}))`);
+
+/** Somebody else changed what this write was based on. */
+export class Keduluan extends Error {}
+
+/** Runs the writes in one transaction; false, with nothing written, when one threw `Keduluan`. */
+export const semuaAtauBatal = (
+  db: Db,
+  tulis: (tx: Parameters<Parameters<Db["transaction"]>[0]>[0]) => Promise<void>,
+): Promise<boolean> =>
+  db.transaction(tulis).then(
+    () => true,
+    (e) => {
+      if (e instanceof Keduluan) return false;
+      throw e;
+    },
+  );
+
+/** Making Asisten and undoing it go one at a time. */
+export const antrePenerimaan = (tx: Pick<Db, "execute">, edisiId: number) =>
+  antre(tx, `rec-penerimaan|${edisiId}`);
+
+/** What decides on one stage goes one at a time (proposing, locking, emptying), so each sees what the last one did. */
+export const antreCutting = (tx: Pick<Db, "execute">, edisiId: number, stage: string) =>
+  antre(tx, `rec-cutting|${edisiId}|${stage}`);
+
 /** A candidate's row for one NIM. The caller names the NIM; nothing here widens it. */
 export async function muatKandidat(
   db: Db,

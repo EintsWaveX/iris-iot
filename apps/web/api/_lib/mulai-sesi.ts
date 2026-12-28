@@ -26,7 +26,7 @@ import {
   tanggalWib,
 } from "./hadir-mengajar.js";
 import type { getDb } from "../../src/lib/db.js";
-import { jadwal, pengaturan, sesi } from "../../src/lib/schema.js";
+import { jadwal, pengaturan, rosterSusulan, sesi } from "../../src/lib/schema.js";
 import { bacaModeTot } from "../../src/lib/mode-tot.js";
 import { KELOMPOK_MAKS, SESI_CAP_DETIK } from "../../src/lib/jadwal.js";
 import { semesterDariTanggal, hariDariTanggal } from "../../src/lib/jadwal-parser.js";
@@ -144,6 +144,13 @@ export async function mulaiSesi(
       if (!draft || draft.status !== "terjadwal" || draft.jenis !== "susulan") {
         return { ok: false, kode: "draf_tidak_ada" };
       }
+      // Without its own roster it would take over whoever the lab's roster still holds, and no one can be added once it runs.
+      const [ada] = await db
+        .select({ id: rosterSusulan.id })
+        .from(rosterSusulan)
+        .where(eq(rosterSusulan.sesiId, draft.id))
+        .limit(1);
+      if (!ada) return { ok: false, kode: "roster_kosong" };
     }
 
     const slotRow = await jadwalUntuk(db, tanggal, slot);

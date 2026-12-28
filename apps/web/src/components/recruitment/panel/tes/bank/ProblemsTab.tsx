@@ -27,7 +27,7 @@ import Pager, { NOUN, usePager } from "../../../../ui/Pager";
 import SegmentedControl from "../../../../ui/SegmentedControl";
 import TabLine from "../../../../ui/TabLine";
 import type { Lang } from "../../../../../lib/kelas";
-import { useBelumSimpan } from "../../../../../lib/belum-simpan";
+import { useTahanPergi } from "../../../../../lib/belum-simpan";
 import {
   C_LIMITS,
   DEFAULT_STARTER,
@@ -317,7 +317,7 @@ function Editor({
   const loaded = useRef(false);
 
   const dirty = JSON.stringify(draft) !== orig;
-  useBelumSimpan(dirty);
+  useTahanPergi(dirty);
 
   const order = useMemo(() => rows.map((r) => r.id), [rows]);
   const at = id === null ? -1 : order.indexOf(id);

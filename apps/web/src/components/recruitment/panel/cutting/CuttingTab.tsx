@@ -1410,7 +1410,7 @@ export default function CuttingTab({
         onConfirm={async () => {
           const r = await recPost<LockResponse>("unlock", { stage: pilih });
           if (isFail(r)) {
-            window.Toast?.show(t.lockFail, "danger");
+            window.Toast?.show(r.kode === "sudah_dijadikan" ? t.unlockFinal : t.lockFail, "danger");
             return false;
           }
           window.Toast?.show(t.unlockDone, "warn");

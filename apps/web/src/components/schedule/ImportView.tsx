@@ -38,13 +38,25 @@ import { SLOT_MULAI } from "../../lib/jadwal";
 import { hariLabel, kelompokLabel, klpLabel, statusOrangLabel } from "../../lib/labels";
 import { pasanganSemester } from "../../lib/penugasan-minggu";
 import type { Lang } from "../../lib/kelas";
-import { J } from "./strings";
+import { J, pesanJ } from "./strings";
 import type { DataJadwal, JadwalRow } from "./types";
 
 interface Pratinjau {
   slot: { hari: number; slot: number; asisten: string[]; pengganti: unknown[] }[];
   kodeTakDikenal: string[];
   asing: string[];
+}
+/** What the import would do to the schedule as it is now. */
+interface Rencana {
+  tutup: { hari: number; slot: number }[];
+  pjLepas: string[];
+  lebih: { hari: number; slot: number }[];
+}
+interface Baca {
+  ok: boolean;
+  pratinjau?: Pratinjau;
+  rencana?: Rencana;
+  dasar?: string;
 }
 
 export default function ImportView({
@@ -111,35 +123,47 @@ function Paste({
   const t = J[lang];
   const [def, setDef] = useState("");
   const [peng, setPeng] = useState("");
-  const [pre, setPre] = useState<Pratinjau | null>(null);
+  const [baca, setBaca] = useState<Baca | null>(null);
+  const pre = baca?.pratinjau ?? null;
+  const [ulang, setUlang] = useState(0);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
 
   // Read as you paste, a moment after the last keystroke.
   useEffect(() => {
     if (!def.trim()) {
-      setPre(null);
+      setBaca(null);
       return;
     }
     let alive = true;
     setBusy(true);
     const id = window.setTimeout(() => {
-      postJson<{ ok: boolean; pratinjau?: Pratinjau }>("/api/session/schedule", {
+      postJson<Baca>("/api/session/schedule", {
         semester,
         teksDefault: def,
         teksPengganti: peng,
       })
-        .then((d) => alive && setPre(d.ok && d.pratinjau ? d.pratinjau : null))
-        .catch(() => alive && setPre(null))
+        .then((d) => alive && setBaca(d.ok ? d : null))
+        .catch(() => alive && setBaca(null))
         .finally(() => alive && setBusy(false));
     }, 400);
     return () => {
       alive = false;
       window.clearTimeout(id);
     };
-  }, [def, peng, semester]);
+  }, [def, peng, semester, ulang]);
 
   const subs = pre?.slot.reduce((a, s) => a + s.pengganti.length, 0) ?? 0;
+  const nama = (x: { hari: number; slot: number }) =>
+    `${hariLabel(x.hari, lang)} ${SLOT_MULAI[x.slot]}`;
+  const r = baca?.rencana;
+  const akibat = r
+    ? [
+        r.tutup.length ? t.imp.gone(r.tutup.map(nama)) : "",
+        r.lebih.length ? t.imp.over(r.lebih.map(nama)) : "",
+        r.pjLepas.length ? t.imp.pj(r.pjLepas) : "",
+      ].filter(Boolean)
+    : [];
   const codes = new Set((pre?.slot ?? []).flatMap((s) => s.asisten.map((k) => k.toUpperCase())));
 
   async function simpan() {
@@ -147,10 +171,12 @@ function Paste({
     try {
       const d = await postJson<{ ok: boolean; kode?: string; disimpan?: number }>(
         "/api/session/schedule",
-        { semester, teksDefault: def, teksPengganti: peng, simpan: true },
+        { semester, teksDefault: def, teksPengganti: peng, simpan: true, dasar: baca?.dasar },
       );
       if (!d.ok) {
-        window.Toast?.show(d.kode === "jadwal_kosong" ? t.imp.empty : t.fail, "danger");
+        // Somebody saved the schedule meanwhile: the preview is made again from it.
+        if (d.kode === "jadwal_berubah") setUlang((n) => n + 1);
+        window.Toast?.show(d.kode === "jadwal_kosong" ? t.imp.empty : pesanJ(t, d.kode), "danger");
         return;
       }
       window.Toast?.show(t.imp.replaced(semesterLabel, d.disimpan ?? 0), "ok");
@@ -224,6 +250,16 @@ function Paste({
               </div>
             ) : (
               <p className="panel__sub">{t.imp.allKnown}</p>
+            )}
+            {akibat.length > 0 && (
+              <div className="banner banner--warn">
+                <WarningIcon size={20} aria-hidden="true" />
+                <span className="stack stack--sm">
+                  {akibat.map((x) => (
+                    <span key={x}>{x}</span>
+                  ))}
+                </span>
+              </div>
             )}
             <button
               type="button"

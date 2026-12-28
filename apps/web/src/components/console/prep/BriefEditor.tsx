@@ -27,7 +27,7 @@ import zh4 from "../../../content/modules/zh/4.json";
 import BetaBadge from "../../ui/BetaBadge";
 import { useSiaran } from "../../../lib/siaran";
 import TanpaHak, { useBolehJadwal } from "./TanpaHak";
-import { useBelumSimpan } from "../../../lib/belum-simpan";
+import { useTahanPergi } from "../../../lib/belum-simpan";
 import Lalu from "../../ui/Lalu";
 
 const BAWAAN: Record<"id" | "en" | "zh", Record<number, { ringkasan: string[] }>> = {
@@ -109,7 +109,7 @@ export default function BriefEditor({ lang }: { lang: Lang }) {
   // Another Asisten's save shows here too, unless this one is mid-edit.
   const diubah = useRef(false);
   const [kotor, setKotor] = useState(false);
-  useBelumSimpan(kotor);
+  useTahanPergi(kotor);
   useSiaran(["brief"], () => !diubah.current && void load());
 
   const row = rows?.find((r) => r.modul === m && r.bahasa === lg) ?? null;

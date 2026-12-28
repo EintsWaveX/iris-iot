@@ -77,7 +77,17 @@ export default function KalenderTab({
 
   const toast = (m: string, tone: "ok" | "warn" | "danger" = "ok", undo?: () => void) =>
     window.Toast?.show(m, tone, undo ? { action: { label: r.undo, onClick: undo } } : undefined);
-  const gagal = (k: string) => toast(k === "tanpa_hak" ? c.noRight : c.fail, "danger");
+  const gagal = (k: string) =>
+    toast(
+      k === "tanpa_hak"
+        ? c.noRight
+        : k === "amplop_lewat"
+          ? c.sealed
+          : k === "amplop_hak"
+            ? c.sealedRight
+            : c.fail,
+      "danger",
+    );
 
   /** Sends a change; on 409 it asks first and resolves true once the person went on. */
   async function kirim<T extends EventMoveRequest | EventSaveRequest | EventDeleteRequest>(

@@ -88,6 +88,7 @@ function tulisan(op: string, t: unknown) {
     tulis.push({ op, tabel, nilai });
     return p;
   };
+  // Every row was still the way it was read; the races need a real database.
   p.returning = () => p;
   p.then = (ok: (v: unknown) => unknown) => {
     const r = rows[tabel];
@@ -104,6 +105,7 @@ vi.mock("../../src/lib/db", () => {
     insert: (t: unknown) => tulisan("insert", t),
     update: (t: unknown) => tulisan("update", t),
     delete: (t: unknown) => tulisan("delete", t),
+    execute: async () => [],
     transaction: async (fn: (tx: unknown) => unknown) => fn(db),
   };
   return { getDb: () => db };
@@ -492,6 +494,26 @@ describe("proposing", () => {
     expect(r.code).toBe(409);
     expect(r.body.kode).toBe("terkunci");
     expect(tulis.some((w) => w.tabel === "result")).toBe(false);
+  });
+
+  it("still decides a CaAs added after the lock, also when the locked rows are sent along unchanged", async () => {
+    pasang();
+    rows.result = [HASIL()];
+    const r = await panggil("POST", "propose", {
+      body: {
+        stage: "berkas",
+        items: [
+          { id: 7, proposal: "lolos" },
+          { id: 8, proposal: "gagal" },
+        ],
+      },
+    });
+    expect(r.code).toBe(200);
+    expect(
+      tulis
+        .filter((w) => w.tabel === "result")
+        .map((w) => (w.nilai as { candidateId: number }).candidateId),
+    ).toEqual([8]);
   });
 
   it("refuses a candidate who is not on the board and a malformed call", async () => {

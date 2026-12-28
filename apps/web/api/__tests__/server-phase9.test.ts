@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const hasil: unknown[][] = [];
 const ditulis: unknown[] = [];
+const dicatat: unknown[] = [];
 
 function chain(): unknown {
   const p: Record<string, unknown> = {};
@@ -26,6 +27,7 @@ vi.mock("../../src/lib/db", () => ({
     select: () => chain(),
     selectDistinctOn: () => chain(),
     insert: () => chain(),
+    delete: () => chain(),
   }),
 }));
 // The read sweeps expired commands first (Phase 12); its own tests cover it.
@@ -41,7 +43,7 @@ vi.mock("../../src/lib/sesi", () => ({
 }));
 vi.mock("../../src/lib/auth", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
-  writeAudit: async () => {},
+  writeAudit: async (_nim: string, _aksi: string, detail: unknown) => void dicatat.push(detail),
 }));
 
 const { default: serverDetail } = await import("../server/[id]");
@@ -79,6 +81,26 @@ const orang = (tier: string) => [
 beforeEach(() => {
   hasil.length = 0;
   ditulis.length = 0;
+  dicatat.length = 0;
+});
+
+describe('"perintah_hapus"', () => {
+  it("copies the cleared commands to the audit log without the console's ticket", async () => {
+    const baris = {
+      id: 1,
+      status: "selesai",
+      dimintaOleh: "1010",
+      dimintaPada: null,
+      keluaran: null,
+    };
+    hasil.push(orang("admin"), [
+      { ...baris, aksi: "konsol.buka", argumen: { target: "pc", tiket: "RAHASIA" } },
+      { ...baris, id: 2, aksi: "diag.journal", argumen: { unit: "semua" } },
+    ]);
+    await call(action, { method: "POST", body: { tipe: "perintah_hapus", serverId: 3 } });
+    const { salinan } = dicatat[0] as { salinan: { argumen: unknown }[] };
+    expect(salinan.map((x) => x.argumen)).toEqual([{ target: "pc" }, { unit: "semua" }]);
+  });
 });
 
 describe("GET /api/server/:id", () => {
@@ -149,6 +171,26 @@ describe("GET /api/server/:id", () => {
     expect(admin.perintah).toEqual(perintah);
   });
 
+  it("never sends the PC console's ticket, not even to the full Server view", async () => {
+    const buka = {
+      id: 9,
+      aksi: "konsol.buka",
+      argumen: { kanal: "k", relay: "wss://x", tiket: "rahasia", target: "terminal" },
+      keluaran: null,
+    };
+    for (const tier of ["asisten", "admin"]) {
+      hasil.push(orang(tier), [buka]);
+      const halaman = await call(serverDetail, {
+        method: "GET",
+        query: { id: "3", aksi: "perintah", sebelum: "10" },
+      });
+      expect(halaman.perintah).toEqual([{ ...buka, argumen: { target: "terminal" } }]);
+      hasil.push(orang(tier), [{ id: 3, infoSistem: null }], [], [buka]);
+      const detail = await call(serverDetail, { method: "GET", query: { id: "3" } });
+      expect(JSON.stringify(detail)).not.toContain("rahasia");
+    }
+  });
+
   it("refuses a page request without a valid cursor", async () => {
     hasil.push(orang("asisten"));
     const body = await call(serverDetail, {
@@ -211,6 +253,45 @@ describe("POST /api/action kirim diag.siap", () => {
       },
     });
     expect(body).toEqual({ ok: false, kode: "tanpa_hak", hak: "server" });
+    expect(ditulis).toEqual([]);
+  });
+});
+
+describe("POST /api/action perintah_ulang", () => {
+  const ulang = (id = 40) => call(action, { method: "POST", body: { tipe: "perintah_ulang", id } });
+  /** The Server right without the full one. */
+  const arm = () => orang("asisten").map((o) => ({ ...o, divisi: "ARM" }));
+  const gagal = (aksi: string, argumen: Record<string, string> = {}) => [
+    { id: 40, serverId: 3, aksi, argumen, status: "gagal" },
+  ];
+
+  it("queues the same command again", async () => {
+    hasil.push(arm(), gagal("diag.siap", { modul: "4" }), [{ id: 3 }], [{ id: 60 }]);
+    expect(await ulang()).toEqual({ ok: true, id: 60 });
+    expect(ditulis).toEqual([
+      { serverId: 3, aksi: "diag.siap", argumen: { modul: "4" }, dimintaOleh: "1010" },
+    ]);
+  });
+
+  it("refuses an update while a session runs, like a first send", async () => {
+    for (const aksi of ["pembaruan.apt", "pembaruan.bundel"]) {
+      hasil.push(arm(), gagal(aksi));
+      expect(await ulang()).toEqual({ ok: false, kode: "sesi_berjalan" });
+    }
+    expect(ditulis).toEqual([]);
+  });
+
+  it("asks the full right for a command that needs it", async () => {
+    for (const aksi of ["ap.sumber", "diag.rinci", "diag.journal"]) {
+      hasil.push(arm(), gagal(aksi), arm());
+      expect(await ulang()).toEqual({ ok: false, kode: "tanpa_hak", hak: "full" });
+    }
+    expect(ditulis).toEqual([]);
+  });
+
+  it("never opens the PC console from an old ticket", async () => {
+    hasil.push(orang("admin"), gagal("konsol.buka", { tiket: "lama" }), orang("admin"));
+    expect(await ulang()).toEqual({ ok: false, kode: "tanpa_hak", hak: "konsol" });
     expect(ditulis).toEqual([]);
   });
 });

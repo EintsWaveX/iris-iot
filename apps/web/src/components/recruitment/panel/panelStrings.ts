@@ -110,6 +110,7 @@ export const PN = dict({
       delDone: "CaAs dihapus.",
       delFail: "CaAs belum terhapus. Coba lagi.",
       delBlocked: "Tidak bisa dihapus: hasilnya sudah dibuka atau dia sudah jadi Asisten.",
+      delLeader: "Tidak bisa dihapus: dia memimpin kelompok Tubes. Ganti ketua kelompoknya dulu.",
     },
     tambah: {
       btn: "Tambah CaAs",
@@ -317,6 +318,7 @@ export const PN = dict({
       delDone: "CaAs deleted.",
       delFail: "The CaAs wasn't deleted. Try again.",
       delBlocked: "Can't be deleted: their result was opened or they are already an Asisten.",
+      delLeader: "Can't be deleted: they lead a Tubes group. Give the group another leader first.",
     },
     tambah: {
       btn: "Add CaAs",
@@ -526,6 +528,7 @@ export const PN = dict({
       delDone: "CaAs 已删除。",
       delFail: "CaAs 没有删除成功，请重试。",
       delBlocked: "无法删除：结果已被打开，或者他们已经是助教。",
+      delLeader: "无法删除：他们是 Tubes 小组的组长。请先更换组长。",
     },
     tambah: {
       btn: "添加 CaAs",

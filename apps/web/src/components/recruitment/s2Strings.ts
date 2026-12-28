@@ -279,6 +279,7 @@ export const S2 = dict({
         "Tahap ini belum punya acara Pengumuman di Kalender. Tambahkan dulu supaya amplopnya punya waktu.",
       empty: "Belum ada kandidat di tahap ini.",
       lockFail: "Belum bisa dikunci. Coba lagi.",
+      unlockFinal: "Daftar akhir sudah dikonfirmasi. Batalkan Jadikan Asisten dulu di Penerimaan.",
       proposeFail: "Usulannya belum tersimpan. Coba lagi.",
       locked2: "Hasilnya sudah dikunci. Buka kuncinya dulu kalau mau mengubah.",
       stageName: {
@@ -937,6 +938,7 @@ export const S2 = dict({
         "This stage has no announcement event in the Calendar. Add one first so the envelopes have a time.",
       empty: "No candidates at this stage yet.",
       lockFail: "It couldn't be locked. Try again.",
+      unlockFinal: "The final list is already confirmed. Undo Make Asisten in Penerimaan first.",
       proposeFail: "The proposal wasn't saved. Try again.",
       locked2: "The results are locked. Unlock first to change them.",
       stageName: {
@@ -1574,6 +1576,7 @@ export const S2 = dict({
       noAnnounce: "这个阶段在日历里还没有公布活动。请先添加，信封才有开启时间。",
       empty: "这个阶段还没有候选人。",
       lockFail: "没能锁定，请再试一次。",
+      unlockFinal: "最终名单已确认。请先在 Penerimaan 撤销“成为 Asisten”。",
       proposeFail: "建议没有保存，请再试一次。",
       locked2: "结果已锁定。要修改请先解锁。",
       stageName: {

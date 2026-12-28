@@ -86,7 +86,12 @@ const tx = {
     return p;
   },
 };
-const db = { transaction: (fn: (t: unknown) => unknown) => fn(tx) } as never;
+/** What the reads before the transaction answer, in order. */
+const dibaca: unknown[][] = [];
+const db = {
+  transaction: (fn: (t: unknown) => unknown) => fn(tx),
+  select: () => rantai(() => dibaca.shift() ?? []),
+} as never;
 
 const masukan = (jenis: "reguler" | "susulan" | "tot", modul: number) => ({
   jenis,
@@ -109,6 +114,7 @@ beforeEach(() => {
   hasilSalin = { disalin: 0, dilewati: [] };
   kejadian.length = 0;
   urutanTx.length = 0;
+  dibaca.length = 0;
   berjalan = [{ id: 10, jenis: "susulan", modul: 2, kelompokDari: 0, jumlahKelompok: 3 }];
 });
 
@@ -178,5 +184,19 @@ describe("a freed range is used again (review I1)", () => {
     const r = await mulaiSesi(db, { ...masukan("susulan", 3), jumlahKelompok: 5 }, "103");
     expect(r.ok).toBe(true);
     expect(disimpan?.kelompokDari).toBe(0);
+  });
+});
+
+describe("a makeup draft", () => {
+  const draf = { id: 7, jenis: "susulan", status: "terjadwal" };
+
+  it("is refused while its roster is empty, by hand or by the lab clock", async () => {
+    for (const otomatis of [false, true]) {
+      dibaca.push([draf], []);
+      const r = await mulaiSesi(db, { ...masukan("susulan", 3), draftId: 7, otomatis }, "103");
+      expect(r).toEqual({ ok: false, kode: "roster_kosong" });
+    }
+    expect(disimpan).toBeNull();
+    expect(diakhiri).toBe(0);
   });
 });

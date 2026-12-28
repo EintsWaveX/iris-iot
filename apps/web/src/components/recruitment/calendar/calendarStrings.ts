@@ -32,6 +32,10 @@ export const CAL = dict({
     deleted: (name: string) => `${name} dihapus.`,
     undone: "Perubahan dibatalkan.",
     fail: "Perubahannya belum bisa disimpan. Coba lagi.",
+    sealedRight:
+      "Hasil yang tersegel ikut jadwal ini. Hanya yang boleh mengunci hasil yang bisa memindahkannya.",
+    sealed:
+      "Waktu itu sudah lewat, jadi hasil yang masih tersegel akan langsung terbuka. Pilih waktu yang belum lewat.",
     noRight: "Kamu belum bisa mengubah kalender.",
     started: {
       title: "Tahap Ini Sudah Berjalan",
@@ -107,6 +111,9 @@ export const CAL = dict({
     deleted: (name: string) => `${name} deleted.`,
     undone: "Change undone.",
     fail: "The change couldn't be saved. Try again.",
+    sealedRight: "Sealed results follow this date. Only someone who may lock results can move it.",
+    sealed:
+      "That time has passed, so the sealed results would open at once. Pick a time that is still to come.",
     noRight: "You can't edit the calendar.",
     started: {
       title: "This Stage Has Started",
@@ -181,6 +188,8 @@ export const CAL = dict({
     deleted: (name: string) => `${name} 已删除。`,
     undone: "已撤销修改。",
     fail: "暂时保存不了。再试一次。",
+    sealedRight: "密封的结果跟随这个日期，只有能锁定结果的人才能更改。",
+    sealed: "这个时间已过，密封的结果会立刻打开。请选择还没到的时间。",
     noRight: "你没有修改日程的权限。",
     started: {
       title: "这个阶段已经开始",

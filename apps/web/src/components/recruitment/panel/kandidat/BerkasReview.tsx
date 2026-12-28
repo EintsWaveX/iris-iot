@@ -499,7 +499,9 @@ export default function BerkasReview({
               window.Toast?.show(
                 res.kode === "sudah_ada_hasil" || res.kode === "sudah_jadi_asisten"
                   ? p.delBlocked
-                  : p.delFail,
+                  : res.kode === "pimpin_kelompok"
+                    ? p.delLeader
+                    : p.delFail,
                 "danger",
               );
               return false;
