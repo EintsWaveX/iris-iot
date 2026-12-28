@@ -47,72 +47,30 @@ import { klpLabel, kelompokLabel, statusOrangLabel, slotLabel as slotName } from
 import { baseSlot, akhirSesiMaks, instanWib, TELAT_MAKS } from "../../lib/hadir-mengajar";
 import { jamDariMenit } from "../../lib/sesi-mulai";
 import { hariDariTanggal } from "../../lib/jadwal-parser";
-import { hariIniWib, KELOMPOK_DEFAULT, KELOMPOK_MAKS, SLOT_MULAI } from "../../lib/jadwal";
+import { hariIniWib, KELOMPOK_MAKS, SLOT_MULAI } from "../../lib/jadwal";
 import { JENDELA_MAX, JENDELA_MIN } from "../../lib/sesi-mulai";
 import {
   mingguDepan,
   orangTanggal,
-  pasanganSemester,
   tanggalMinggu,
   type MingguSlot,
 } from "../../lib/penugasan-minggu";
 import { kolam, saringModul } from "../../lib/penugasan-modul";
-import type { TagPengganti } from "../../lib/jadwal-parser";
+import { drafDari, gabungDraf, kirimanSlot, type SlotDraf } from "../../lib/slot-draf";
 import type { Kelas, Lang } from "../../lib/kelas";
 import { pesanJ, type Jx } from "./strings";
 import type { JadwalRow, OrangJadwal, PengaturanJendela } from "./types";
 // Its styles live with the Schedule; Tim › Penugasan Slot opens it too.
 import "./SchedulePage.css";
 
-type StatusDraft = "aktif" | "segera" | "libur" | "kosong";
-type Kind = "tetap" | "pengganti" | "sukarela" | "izin";
+type StatusDraft = SlotDraf["status"];
+type Kind = SlotDraf["kind"][number];
 
-interface Draft {
-  kelas: Kelas;
-  status: StatusDraft;
-  warna: "oranye" | "merah";
-  n: number;
-  who: string[];
-  kind: Kind[];
-  cover: string[];
-  /** That date's module list (Pasangan per Modul on), else empty. */
-  mod: string[];
-  subs: { kode: string; tag: TagPengganti }[];
-  win: number | null;
-  pj: string;
-}
-
-function awal(row: JadwalRow | undefined, m: MingguSlot | undefined, baru = false): Draft {
-  const n = row?.jumlahKelompok ?? KELOMPOK_DEFAULT;
-  const who = pasanganSemester(row?.asisten ?? [], n).map((k) => k ?? "");
-  const kursi = m?.kursi ?? [];
-  const kind: Kind[] = who.map((_, i) => {
-    const k = kursi[i];
-    if (!k) return "tetap";
-    if (k.izin) return "izin";
-    return k.jenis;
-  });
-  const cover = who.map((_, i) => {
-    const k = kursi[i];
-    return k && (k.izin || k.jenis !== "tetap") ? (k.kode ?? "") : "";
-  });
-  const modul = m?.modul;
-  const mod =
-    modul != null ? [...(row?.asistenModul?.[String(modul)] ?? who)].map((k) => k ?? "") : [];
-  return {
-    kelas: row?.kelas ?? "reguler",
-    status: m?.status ?? row?.status ?? (baru ? "aktif" : "kosong"),
-    warna: row?.warnaKosong ?? "oranye",
-    n,
-    who,
-    kind,
-    cover,
-    mod,
-    subs: row?.pengganti ?? [],
-    win: row?.jendelaMulaiMenit ?? null,
-    pj: row?.pj ?? "",
-  };
-}
+/** A slot being added starts Aktif. */
+const awal = (row: JadwalRow | undefined, m: MingguSlot | undefined, baru = false): SlotDraf => ({
+  ...drafDari(row, m),
+  ...(baru && !row && !m ? { status: "aktif" as const } : {}),
+});
 
 export interface SlotEditorHandle {
   save: () => Promise<boolean>;
@@ -153,8 +111,12 @@ interface Props {
 
 const SlotEditor = forwardRef<SlotEditorHandle, Props>(function SlotEditor(p, ref) {
   const { t, lang, row, minggu: m } = p;
-  const base = useMemo(() => awal(row, m, p.baru), [row, m, p.baru]);
-  const [d, setD] = useState<Draft>(base);
+  const baru = useMemo(() => awal(row, m, p.baru), [row, m, p.baru]);
+  const [s, setS] = useState({ base: baru, d: baru });
+  const { base, d } = s;
+  const setD = (f: (x: SlotDraf) => SlotDraf) => setS((x) => ({ ...x, d: f(x.d) }));
+  // A colleague's save: what I touched stays, the rest follows it.
+  useEffect(() => setS((x) => ({ base: baru, d: gabungDraf(x.base, x.d, baru) })), [baru]);
   const [find, setFind] = useState<number | null>(null);
   const dirty = JSON.stringify(d) !== JSON.stringify(base);
   useEffect(() => p.onDirty(dirty), [dirty]);
@@ -171,14 +133,14 @@ const SlotEditor = forwardRef<SlotEditorHandle, Props>(function SlotEditor(p, re
   const bolehWin = p.bolehJadwal || onSlot;
   const ro = !p.bolehJadwal;
   const tglLabel = m ? tanggalPanjang(m.tanggal, lang) : "";
-  const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }));
+  const set = (patch: Partial<SlotDraf>) => setD((x) => ({ ...x, ...patch }));
   const setAt = <K extends "who" | "kind" | "cover" | "mod">(
     key: K,
     i: number,
-    v: Draft[K][number],
+    v: SlotDraf[K][number],
   ) =>
     setD((x) => {
-      const a = [...x[key]] as Draft[K];
+      const a = [...x[key]] as SlotDraf[K];
       a[i] = v;
       return { ...x, [key]: a };
     });
@@ -270,10 +232,13 @@ const SlotEditor = forwardRef<SlotEditorHandle, Props>(function SlotEditor(p, re
         p.onSaved();
         return true;
       }
-      const kirimModul =
-        ubahModul && JSON.stringify(modSah) !== JSON.stringify(base.mod)
-          ? { modulDaftar: { modul, list: modSah } }
-          : {};
+      // Only what changed here: a colleague's save of the rest stays.
+      const kirim = kirimanSlot(row ? base : drafDari(undefined, undefined), d, {
+        tingkat: "semua",
+        kini: p.kini,
+        modul,
+        bukaModul: ubahModul,
+      });
       const r = await postJson<{ ok: boolean; kode?: string; pasanganDibuang?: number }>(
         "/api/session/schedule",
         {
@@ -281,28 +246,7 @@ const SlotEditor = forwardRef<SlotEditorHandle, Props>(function SlotEditor(p, re
           hari: p.hari,
           slot: p.slot,
           ...(p.geser ? { geser: p.geser } : {}),
-          ubah: {
-            kelas: d.kelas,
-            status: d.status,
-            ...(d.status === "kosong" ? { warnaKosong: d.warna } : {}),
-            jumlahKelompok: d.n,
-            asisten: d.who,
-            pengganti: d.subs,
-            jendela: d.win,
-            pj: pjSah || null,
-            ...kirimModul,
-            ...(p.kini && d.status !== "kosong"
-              ? {
-                  minggu: {
-                    kursi: d.kind.map((k, i) => ({
-                      nomor: i + 1,
-                      jenis: k,
-                      kode: k === "tetap" ? "" : d.cover[i],
-                    })),
-                  },
-                }
-              : {}),
-          },
+          ...(kirim ?? { ubah: { kelas: d.kelas } }),
         },
       );
       if (!r.ok) {

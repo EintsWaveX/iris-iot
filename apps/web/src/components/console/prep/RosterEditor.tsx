@@ -179,6 +179,10 @@ const RosterEditor = forwardRef<
     onDirty(d);
   };
 
+  const url =
+    target.jenis === "slot"
+      ? `/api/session/rosterslot?hari=${target.hari}&slot=${target.slot}`
+      : `/api/session/rosterslot?sesiId=${target.sesiId}`;
   const key = target.jenis === "slot" ? `${target.hari}-${target.slot}` : `s${target.sesiId}`;
 
   const loadList = () =>
@@ -190,10 +194,6 @@ const RosterEditor = forwardRef<
     let alive = true;
     setGroups(null);
     setDirty(false);
-    const url =
-      target.jenis === "slot"
-        ? `/api/session/rosterslot?hari=${target.hari}&slot=${target.slot}`
-        : `/api/session/rosterslot?sesiId=${target.sesiId}`;
     setBentrok(null);
     void Promise.all([getJson<RosterGet>(url), loadList()]).then(([d]) => {
       if (!alive || !d.ok) return;
@@ -212,10 +212,6 @@ const RosterEditor = forwardRef<
   dirtyRef.current = dirty;
   useSiaran(["roster"], () => {
     if (dirtyRef.current) return;
-    const url =
-      target.jenis === "slot"
-        ? `/api/session/rosterslot?hari=${target.hari}&slot=${target.slot}`
-        : `/api/session/rosterslot?sesiId=${target.sesiId}`;
     void Promise.all([getJson<RosterGet>(url), loadList()]).then(([d]) => {
       if (!d.ok || dirtyRef.current) return;
       versi.current = d.versi?.pada ?? null;
@@ -223,17 +219,6 @@ const RosterEditor = forwardRef<
       setGroups(keGrup(d));
     });
   });
-
-  // Leaving the page with unsaved changes asks the browser's own question;
-  // switching rosters inside the page asks ours (the parent's dialog).
-  useEffect(() => {
-    if (!dirty) return;
-    const on = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-    };
-    window.addEventListener("beforeunload", on);
-    return () => window.removeEventListener("beforeunload", on);
-  }, [dirty]);
 
   const placed = useMemo(
     () => new Set((groups ?? []).flatMap((g) => g.members.map((m) => m.nim))),
@@ -536,11 +521,6 @@ const RosterEditor = forwardRef<
     window.Toast?.show(p.shuffled, "ok");
   }
 
-  const urlSlot =
-    target.jenis === "slot"
-      ? `/api/session/rosterslot?hari=${target.hari}&slot=${target.slot}`
-      : "";
-
   /** Drops local changes and shows the newest saved roster. */
   function pakaiTerbaru(d: RosterGet) {
     versi.current = d.versi?.pada ?? null;
@@ -556,13 +536,10 @@ const RosterEditor = forwardRef<
     setBusy(true);
     const body = {
       ...(target.jenis === "slot"
-        ? {
-            hari: target.hari,
-            slot: target.slot,
-            versi: versi.current,
-            ...(paksa ? { paksa } : {}),
-          }
+        ? { hari: target.hari, slot: target.slot }
         : { sesiId: target.sesiId }),
+      versi: versi.current,
+      ...(paksa ? { paksa } : {}),
       jumlahKelompok: groups.length,
       anggotaPerKelompok: per,
       kelompok: groups.map((g) => ({ nomor: g.nomor, aktif: g.aktif, klp: g.klp })),
@@ -572,8 +549,8 @@ const RosterEditor = forwardRef<
       "/api/session/rosterslot",
       body,
     ).catch(() => ({ ok: false, kode: "gagal", versi: null }));
-    if (!r.ok && r.kode === "versi_berubah" && urlSlot) {
-      const terbaru = await getJson<RosterGet>(urlSlot).catch(() => null);
+    if (!r.ok && r.kode === "versi_berubah") {
+      const terbaru = await getJson<RosterGet>(url).catch(() => null);
       setBusy(false);
       if (terbaru?.ok) {
         setBentrok({ versi: terbaru.versi ?? null, terbaru });

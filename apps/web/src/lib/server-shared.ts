@@ -601,14 +601,17 @@ export function perintahHabisPada(p: {
 export const AKSI_KELUARAN_UMUM: readonly string[] = ["diag.siap", "jam.selaraskan"];
 
 /**
- * A command list as someone without the full Server view gets it: the
- * command and its status stay, the machine output goes (it can carry logs),
- * except the Ready check's and Sync Clock's.
+ * A command list as a page gets it. Nobody gets the PC console's ticket: the
+ * relay would take whoever holds it for the PC. Without the full Server view
+ * the machine output goes too (it can carry logs), except the Ready check's
+ * and Sync Clock's.
  */
-export function saringKeluaran<T extends { aksi: string; keluaran: string | null }>(
-  rows: readonly T[],
-  full: boolean,
-): T[] {
-  if (full) return [...rows];
-  return rows.map((r) => (AKSI_KELUARAN_UMUM.includes(r.aksi) ? r : { ...r, keluaran: null }));
+export function saringKeluaran<
+  T extends { aksi: string; keluaran: string | null; argumen?: Record<string, string> | null },
+>(rows: readonly T[], full: boolean): T[] {
+  return rows.map((r) => ({
+    ...r,
+    ...(r.aksi === "konsol.buka" ? { argumen: { target: r.argumen?.target ?? "" } } : {}),
+    ...(full || AKSI_KELUARAN_UMUM.includes(r.aksi) ? {} : { keluaran: null }),
+  }));
 }

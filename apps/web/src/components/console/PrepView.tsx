@@ -63,7 +63,7 @@ import "./day.css";
 import "./run.css";
 import type { AsistenRef, Penugasan, RosterGroup, SesiRunning } from "./types";
 import { useSiaran } from "../../lib/siaran";
-import { useBelumSimpan } from "../../lib/belum-simpan";
+import { useTahanPergi } from "../../lib/belum-simpan";
 import Lalu from "../ui/Lalu";
 import { mengajarDi, type MingguSlot } from "../../lib/penugasan-minggu";
 import { tampil } from "../../lib/nomor-tampil";
@@ -228,7 +228,7 @@ export default function PrepView({
   const [draf, setDraf] = useState<Draf[]>([]);
   const [sel, setSel] = useState<string | null>(pilih);
   const [dirty, setDirty] = useState(false);
-  useBelumSimpan(dirty);
+  useTahanPergi(dirty);
   const [ask, setAsk] = useState<string | null>(null);
   const [newDraft, setNewDraft] = useState(false);
   // The readiness checks (2026-10-06): the same ones as Home, each a way

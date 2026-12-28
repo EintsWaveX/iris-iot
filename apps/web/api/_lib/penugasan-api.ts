@@ -60,6 +60,7 @@ import { aturTunda } from "./modul-tunda.js";
 import { getDb } from "../../src/lib/db.js";
 import {
   asisten,
+  audit,
   izin,
   jadwal,
   pengaturan,
@@ -73,7 +74,8 @@ import type { SessionPayload } from "../../src/lib/auth.js";
 import { boleh, hakPenuh } from "../../src/lib/hak.js";
 import { isKelas } from "../../src/lib/kelas.js";
 import { hariIniWib } from "../../src/lib/jadwal.js";
-import { KELOMPOK_DEFAULT, KELOMPOK_MAKS } from "../../src/lib/jadwal.js";
+import { KELOMPOK_MAKS } from "../../src/lib/jadwal.js";
+import { rencanaImpor, type RencanaImpor } from "../../src/lib/jadwal-impor.js";
 import {
   buildJadwal,
   hariDariTanggal,
@@ -396,37 +398,75 @@ export async function handleSchedulePost(
     return tolak(res, "format_salah", 400);
   const kode = (await db.select({ kode: asisten.kode }).from(asisten)).map((r) => r.kode);
   const hasil = buildJadwal(teksDefault, teksPengganti, kode);
+  const adaPengganti = teksPengganti.trim() !== "";
+  /** What the import does, in words the preview and the answer share. */
+  const ringkas = (r: RencanaImpor, rows: { id: number; hari: number; slot: number }[]) => ({
+    ubah: r.ubah.length,
+    tambah: r.tambah.length,
+    tutup: rows.filter((x) => r.tutup.includes(x.id)).map(({ hari, slot }) => ({ hari, slot })),
+    pasanganDibuang: r.pasanganDibuang,
+    pjLepas: r.pjLepas,
+    lebih: r.lebih,
+  });
+  /** The schedule a preview was made from: a save is refused once anybody changed it. */
+  const dasar = (rows: { id: number; diubahPada: Date }[]) =>
+    rows
+      .map((x) => `${x.id}:${+x.diubahPada}`)
+      .sort()
+      .join();
   if (!body.simpan) {
-    res.status(200).json({ ok: true, pratinjau: hasil });
+    const rows = await db.select().from(jadwal).where(eq(jadwal.semester, semester));
+    res.status(200).json({
+      ok: true,
+      pratinjau: hasil,
+      rencana: ringkas(rencanaImpor(rows, hasil.slot, adaPengganti), rows),
+      dasar: dasar(rows),
+    });
     return;
   }
   if (hasil.slot.length === 0) {
     res.status(200).json({ ok: false, kode: "jadwal_kosong", pratinjau: hasil });
     return;
   }
-  // A slot keeps the module lists that still fit it: its own default
-  // Asisten, and the group count a new row starts with.
-  const lama = await db.select().from(jadwal).where(eq(jadwal.semester, semester));
-  const nBaru = KELOMPOK_DEFAULT;
-  let pasanganDibuang = 0;
-  const baru = hasil.slot.map((x) => {
-    const l = lama.find((r) => r.hari === x.hari && r.slot === x.slot);
-    const r = saringModul(l?.asistenModul, nBaru, x.asisten);
-    pasanganDibuang += r.dibuang;
-    return { semester, ...x, asistenModul: r.tetap, diubahOleh: session.nim };
+  const rencana = await db.transaction(async (tx) => {
+    const lama = await tx.select().from(jadwal).where(eq(jadwal.semester, semester)).for("update");
+    if (body.dasar !== dasar(lama)) return null;
+    const r = rencanaImpor(lama, hasil.slot, adaPengganti);
+    const oleh = { diubahOleh: session.nim, diubahPada: new Date() };
+    for (const u of r.ubah)
+      await tx
+        .update(jadwal)
+        .set({ ...u.set, ...oleh })
+        .where(eq(jadwal.id, u.id));
+    if (r.tutup.length)
+      await tx
+        .update(jadwal)
+        .set({ status: "kosong", ...oleh })
+        .where(inArray(jadwal.id, r.tutup));
+    if (r.tambah.length)
+      await tx.insert(jadwal).values(r.tambah.map((x) => ({ semester, ...x, ...oleh })));
+    const tersentuh = new Set([...r.tutup, ...r.ubah.map((u) => u.id)]);
+    await tx.insert(audit).values({
+      aktorNim: session.nim,
+      aksi: "jadwal_impor",
+      // The rows as they were: an import over the wrong semester can be put back from here.
+      detail: JSON.stringify({
+        semester,
+        slot: hasil.slot.length,
+        pasanganDibuang: r.pasanganDibuang,
+        lama: lama.filter((x) => tersentuh.has(x.id)),
+      }),
+    });
+    return ringkas(r, lama);
   });
-  await db.transaction(async (tx) => {
-    await tx.delete(jadwal).where(eq(jadwal.semester, semester));
-    await tx.insert(jadwal).values(baru);
+  if (!rencana) return tolak(res, "jadwal_berubah");
+  res.status(200).json({
+    ok: true,
+    disimpan: hasil.slot.length,
+    pratinjau: hasil,
+    pasanganDibuang: rencana.pasanganDibuang,
+    rencana,
   });
-  await writeAudit(session.nim, "jadwal_impor", {
-    semester,
-    slot: hasil.slot.length,
-    pasanganDibuang,
-  });
-  res
-    .status(200)
-    .json({ ok: true, disimpan: hasil.slot.length, pratinjau: hasil, pasanganDibuang });
 }
 
 async function ubahSlot(
@@ -580,7 +620,8 @@ async function ubahSlot(
 
   const [row] = await db
     .insert(jadwal)
-    .values({ semester, hari, slot, ...patch })
+    // A slot nobody made yet shows as Tidak Ada Praktikum, so that is what it stays unless the save says otherwise.
+    .values({ semester, hari, slot, status: "kosong", warnaKosong: "oranye", ...patch })
     .onConflictDoUpdate({ target: [jadwal.semester, jadwal.hari, jadwal.slot], set: patch })
     .returning();
 

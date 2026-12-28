@@ -35,3 +35,18 @@ export function useBelumSimpan(belum: boolean): void {
   }, [id, belum]);
   useEffect(() => () => tandai(id, false), [id]);
 }
+
+/** The same, and leaving the page asks first. The router swaps pages without the browser's own question, so it is sent through a full load. */
+export function useTahanPergi(belum: boolean): void {
+  useBelumSimpan(belum);
+  useEffect(() => {
+    if (!belum) return;
+    const tahan = (e: Event) => e.preventDefault();
+    window.addEventListener("beforeunload", tahan);
+    document.addEventListener("astro:before-preparation", tahan);
+    return () => {
+      window.removeEventListener("beforeunload", tahan);
+      document.removeEventListener("astro:before-preparation", tahan);
+    };
+  }, [belum]);
+}

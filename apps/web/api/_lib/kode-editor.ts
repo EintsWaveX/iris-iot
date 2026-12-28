@@ -387,11 +387,13 @@ export async function handleKodeTerbit(req: ApiRequest, res: ApiResponse, sessio
 
 export async function handleKodeBuang(req: ApiRequest, res: ApiResponse, session: SessionPayload) {
   if (!(await bolehKode(res, session))) return;
-  const modul = modulDari(jsonBody(req).modul);
+  const body = jsonBody(req);
+  const modul = modulDari(body.modul);
   if (!modul) {
     res.status(200).json({ ok: false, kode: "format_salah" });
     return;
   }
+  if (!(await cocokDasar(res, await drafSekarang(modul), body.dasar ?? null))) return;
   await getDb()
     .delete(kodeVersi)
     .where(and(eq(kodeVersi.modul, modul), eq(kodeVersi.status, "draf")));

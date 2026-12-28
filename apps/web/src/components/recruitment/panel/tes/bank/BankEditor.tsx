@@ -18,7 +18,7 @@ import SegmentedControl from "../../../../ui/SegmentedControl";
 import TabLine from "../../../../ui/TabLine";
 import { QuestionCard } from "../../../exam/render";
 import type { Lang } from "../../../../../lib/kelas";
-import { useBelumSimpan } from "../../../../../lib/belum-simpan";
+import { useTahanPergi } from "../../../../../lib/belum-simpan";
 import { canon } from "../../../../../lib/recruitment/bank-rules";
 import { defaultQuestionPoints } from "../../../../../lib/recruitment/exam-config";
 import {
@@ -194,7 +194,7 @@ export default function BankEditor({
       setLeaveDlg(true);
     } else onOpen(next);
   };
-  useBelumSimpan(dirty);
+  useTahanPergi(dirty);
 
   if (!d || !orig) {
     return q.updatedAt !== null && !stored ? (

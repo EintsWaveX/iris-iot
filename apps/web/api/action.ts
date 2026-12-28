@@ -42,7 +42,12 @@ import {
   RENTANG_DETIK,
   unitDiagValid,
 } from "../src/lib/server-lib.js";
-import { apSumberValid, CATATAN_BATAL, journalArgValid } from "../src/lib/server-shared.js";
+import {
+  apSumberValid,
+  CATATAN_BATAL,
+  journalArgValid,
+  saringKeluaran,
+} from "../src/lib/server-shared.js";
 import { handleKonsolAksi } from "./_lib/konsol.js";
 import { bundelTerbaru } from "./_lib/bundel.js";
 import { currentSesi } from "../src/lib/sesi.js";
@@ -53,9 +58,19 @@ import { denganSiaran } from "./_lib/siaran.js";
 
 async function handleKirim(req: ApiRequest, res: ApiResponse, session: SessionPayload) {
   const body = jsonBody(req);
-  const serverId = Number(body.serverId);
-  const aksi = body.aksi;
-  let argumen = isPlainObject(body.argumen) ? body.argumen : {};
+  return antrekan(res, session, body);
+}
+
+/** Checks one command and queues it: a first send, or a retry of `asalId`. */
+async function antrekan(
+  res: ApiResponse,
+  session: SessionPayload,
+  minta: { serverId?: unknown; aksi?: unknown; argumen?: unknown },
+  asalId?: number,
+) {
+  const serverId = Number(minta.serverId);
+  const aksi = minta.aksi;
+  let argumen = isPlainObject(minta.argumen) ? minta.argumen : {};
 
   if (!Number.isInteger(serverId) || serverId <= 0 || !aksiValid(aksi)) {
     res.status(200).json({ ok: false, kode: "format_salah" });
@@ -125,12 +140,14 @@ async function handleKirim(req: ApiRequest, res: ApiResponse, session: SessionPa
       .values({ serverId, aksi, argumen, dimintaOleh: session.nim })
       .returning({ id: perintah.id });
 
-    await writeAudit(session.nim, "perintah_kirim", {
-      serverId,
-      aksi,
-      argumen,
-      perintahId: row.id,
-    });
+    if (asalId) await writeAudit(session.nim, "perintah_ulang", { asalId, perintahId: row.id });
+    else
+      await writeAudit(session.nim, "perintah_kirim", {
+        serverId,
+        aksi,
+        argumen,
+        perintahId: row.id,
+      });
     res.status(200).json({ ok: true, id: row.id });
   } catch (err) {
     console.error("[api/action kirim] unexpected error:", err);
@@ -168,18 +185,9 @@ async function handlePerintahUlang(req: ApiRequest, res: ApiResponse, session: S
     return;
   }
 
-  const [row] = await db
-    .insert(perintah)
-    .values({
-      serverId: asal.serverId,
-      aksi: asal.aksi,
-      argumen: asal.argumen,
-      dimintaOleh: session.nim,
-    })
-    .returning({ id: perintah.id });
-
-  await writeAudit(session.nim, "perintah_ulang", { asalId: id, perintahId: row.id });
-  res.status(200).json({ ok: true, id: row.id });
+  // A retry passes the checks of a first send: its right, no update during a session, the newest bundle.
+  if (AKSI_FULL.has(asal.aksi) && !(await cekHak(res, session.nim, "full"))) return;
+  return antrekan(res, session, asal, id);
 }
 
 /**
@@ -237,7 +245,7 @@ async function handlePerintahHapus(req: ApiRequest, res: ApiResponse, session: S
     .limit(SALINAN_MAKS);
   await writeAudit(session.nim, "perintah_hapus", {
     serverId,
-    salinan: lama.map((p) => ({
+    salinan: saringKeluaran(lama, true).map((p) => ({
       id: p.id,
       aksi: p.aksi,
       argumen: p.argumen,

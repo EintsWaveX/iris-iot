@@ -46,6 +46,9 @@ export const T = dict({
     batal: (n: number) => `Batalkan (${n})`,
     tutup: "Tutup",
     bukaAkses: "Buka Akses Modul",
+    tolakRoster:
+      "Roster susulan ini masih kosong. Isi di Persiapan, Roster, lalu mulai sesinya. Jam hadir tetap sama, jadi tandai hadir seperti biasa.",
+    isiRoster: "Isi Roster",
     // Toasts
     mulaiOk: (jam: string) => `Sesi dimulai ${jam} dan kamu tercatat hadir.`,
     gagal: "Gagal mengirim. Coba lagi.",
@@ -112,6 +115,9 @@ export const T = dict({
     batal: (n: number) => `Undo (${n})`,
     tutup: "Close",
     bukaAkses: "Open Module Access",
+    tolakRoster:
+      "This makeup session's roster is empty. Fill it in Preparation, Roster, then start the session. The check in time stays the same, so check in as usual.",
+    isiRoster: "Fill the Roster",
     mulaiOk: (jam: string) => `Session started at ${jam} and you're checked in.`,
     gagal: "Couldn't send. Try again.",
     sudah: "You're already checked in.",
@@ -172,6 +178,9 @@ export const T = dict({
     batal: (n: number) => `撤销（${n}）`,
     tutup: "关闭",
     bukaAkses: "打开模块权限",
+    tolakRoster:
+      "这节补课的名单是空的。请在课前准备的名单里填写，然后开始课程。签到时间不变，照常签到即可。",
+    isiRoster: "填写名单",
     mulaiOk: (jam: string) => `课已在 ${jam} 开始，你也已签到。`,
     gagal: "发送失败，请再试一次。",
     sudah: "你已经签到了。",

@@ -144,6 +144,7 @@ export const J = dict({
     savedWindow: "Jendela mulai disimpan.",
     fail: "Gagal menyimpan. Coba lagi.",
     codes: {
+      jadwal_berubah: "Jadwal diubah orang lain sejak pratinjau dibuat. Periksa lagi pratinjaunya.",
       kode_tidak_dikenal: "Ada kode asisten yang tidak dikenal.",
       slot_terisi: "Hari dan sesi itu sudah punya slot yang berjalan. Pilih yang kosong.",
       slot_tidak_ada: "Slot ini sudah tidak ada. Muat ulang halaman.",
@@ -293,10 +294,15 @@ export const J = dict({
       ignored: "Sel diabaikan",
       allKnown: "Semua kode di sheet cocok dengan daftar asisten di Tim.",
       replace: (label: string) => `Ganti Jadwal ${label}`,
-      replaceHint: "Jadwal lama tercatat di Audit sebelum diganti.",
-      replaceH: "Ganti Seluruh Jadwal Semester?",
+      replaceHint: "Slot yang tetap ada di sheet menyimpan izin, pengganti, dan kehadirannya.",
+      replaceH: "Ganti Jadwal Semester?",
       replaceBody:
-        "Jadwal semester ini dihapus dan diganti dengan pratinjau. Izin, pengganti dan sukarela minggu ini ikut terhapus.",
+        "Asisten tiap slot mengikuti pratinjau. Izin, pengganti per tanggal, dan kehadiran tetap tersimpan.",
+      gone: (slot: string[]) =>
+        `Tidak ada di tempelan, jadi ditandai tidak ada praktikum: ${slot.join(", ")}.`,
+      over: (slot: string[]) =>
+        `Asistennya lebih banyak dari kelompoknya, sisanya tidak memegang kelompok: ${slot.join(", ")}.`,
+      pj: (k: string[]) => `Tidak lagi di slotnya, jadi dilepas dari PJ: ${k.join(", ")}.`,
       replaced: (label: string, n: number) => `Jadwal ${label} diganti, ${n} slot.`,
       empty: "Tidak ada slot yang terbaca dari tempelan ini.",
       poolTitle: "Asisten",
@@ -458,6 +464,8 @@ export const J = dict({
     savedWindow: "Start window saved.",
     fail: "Couldn't save. Try again.",
     codes: {
+      jadwal_berubah:
+        "Somebody changed the schedule after this preview was made. Check the preview again.",
       kode_tidak_dikenal: "There's an assistant code nobody has.",
       slot_terisi: "That day and session already has a running slot. Pick a free one.",
       slot_tidak_ada: "This slot is gone. Reload the page.",
@@ -604,10 +612,14 @@ export const J = dict({
       ignored: "Cells ignored",
       allKnown: "Every code in the sheet matches the assistant list on Team.",
       replace: (label: string) => `Replace the ${label} Schedule`,
-      replaceHint: "The old schedule is kept in the Audit log before it's replaced.",
-      replaceH: "Replace the Whole Semester's Schedule?",
+      replaceHint: "A slot that stays in the sheet keeps its leave, covers and attendance.",
+      replaceH: "Replace the Semester's Schedule?",
       replaceBody:
-        "This semester's schedule is deleted and replaced by the preview. This week's izin, covers and volunteers go with it.",
+        "Each slot's assistants follow the preview. Leave, covers per date and attendance stay saved.",
+      gone: (slot: string[]) => `Not in the paste, so marked as no practicum: ${slot.join(", ")}.`,
+      over: (slot: string[]) =>
+        `More assistants than groups, so the rest hold no group: ${slot.join(", ")}.`,
+      pj: (k: string[]) => `No longer in their slot, so no longer its PJ: ${k.join(", ")}.`,
       replaced: (label: string, n: number) => `The ${label} schedule is replaced, ${n} slots.`,
       empty: "No slots could be read from this paste.",
       poolTitle: "Assistants",
@@ -761,6 +773,7 @@ export const J = dict({
     savedWindow: "开始时间窗已保存。",
     fail: "保存失败。再试一次。",
     codes: {
+      jadwal_berubah: "预览生成后有人改了课表。请重新检查预览。",
       kode_tidak_dikenal: "有一个没人用的助教代码。",
       slot_terisi: "那一天的那个时段已经有在上课的时段了。请选一个空的。",
       slot_tidak_ada: "这个时段已经不在了。请刷新页面。",
@@ -890,9 +903,12 @@ export const J = dict({
       ignored: "忽略的单元格",
       allKnown: "表格里的所有代码都和团队里的助教名单对得上。",
       replace: (label: string) => `替换${label}的课表`,
-      replaceHint: "替换之前，旧课表会记在审计日志里。",
-      replaceH: "替换整个学期的课表？",
-      replaceBody: "这个学期的课表会被删除，换成预览里的内容。本周的请假、代课和志愿也会一起删除。",
+      replaceHint: "表格里仍有的时段会保留请假、代课和出勤记录。",
+      replaceH: "替换这个学期的课表？",
+      replaceBody: "每个时段的助教按预览更新。请假、当天代课和出勤记录都会保留。",
+      gone: (slot: string[]) => `粘贴内容里没有，因此标为没有实验课：${slot.join("、")}。`,
+      over: (slot: string[]) => `助教多于小组，多出的人不带小组：${slot.join("、")}。`,
+      pj: (k: string[]) => `不再属于该时段，因此不再是负责人：${k.join("、")}。`,
       replaced: (label: string, n: number) => `${label}的课表已替换，共 ${n} 个时段。`,
       empty: "这次粘贴读不出任何时段。",
       poolTitle: "助教",

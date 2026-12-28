@@ -458,15 +458,17 @@ export default function HadirNotice({ lang, me }: { lang: Lang; me: Me }) {
           ? t.tolakTot
           : kode.startsWith("modul") && s.modul !== null
             ? t.tolakModul(s.modul)
-            : t.tolakLain}
+            : kode === "roster_kosong"
+              ? t.tolakRoster
+              : t.tolakLain}
       </span>
     );
     acts = (
       <>
         {btnHadir("inverse")}
-        {kode.startsWith("modul") ? (
+        {kode.startsWith("modul") || kode === "roster_kosong" ? (
           <a className="btn btn--primary btn--sm" href={href(lang, "/preparation")}>
-            {t.bukaAkses}
+            {kode === "roster_kosong" ? t.isiRoster : t.bukaAkses}
           </a>
         ) : (
           <a className="btn btn--primary btn--sm" href={href(lang, "/session")}>
