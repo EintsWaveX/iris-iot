@@ -931,6 +931,8 @@ function amplopIkut(
         .where(eq(recCandidate.editionId, edisiId));
       return {
         ke,
+        // Whoever may lock a stage's results decides when they open, not everyone who may edit the calendar.
+        hak: stage === "penerimaan" ? ("accept" as const) : ("cuttingLock" as const),
         yang: and(
           eq(recStageResult.stage, stage),
           eq(recStageResult.locked, true),
@@ -961,13 +963,16 @@ async function ubahKalender(
   if (hasil === "tidak_ada") return tolak(res, "tidak_ditemukan", 404);
   const { lama, baru } = hasil;
   const now = new Date();
-  const ikut = amplopIkut(db, edisi.id, events, lama, baru, now);
-  // A time that has passed would open the sealed results at once, and nothing closes them again.
-  for (const a of ikut) {
-    if (a.ke > now) continue;
+  const semua = amplopIkut(db, edisi.id, events, lama, baru, now);
+  for (const a of semua) {
+    const boleh = p!.hak[a.hak];
+    if (boleh && a.ke > now) continue;
     const [x] = await db.select({ n: count() }).from(recStageResult).where(a.yang);
-    if (x?.n) return tolak(res, "amplop_lewat", 409);
+    // A time that has passed would open the sealed results at once, and nothing closes them again.
+    if (x?.n) return boleh ? tolak(res, "amplop_lewat", 409) : tolak(res, "amplop_hak", 403);
   }
+  // One locked since that count stays on its time when the caller may not move it.
+  const ikut = semua.filter((a) => a.ke > now && p!.hak[a.hak]);
   const mulai =
     (!!lama && tahapSudahMulai(events, lama, now)) ||
     (!!baru && tahapSudahMulai(events, baru, now));
@@ -977,6 +982,7 @@ async function ubahKalender(
     });
 
   let tersimpan: RecEvent | null = null;
+  let amplop = 0;
   const ditulis = {
     updatedBy: s.nim,
     updatedAt: now,
@@ -988,7 +994,14 @@ async function ubahKalender(
         .set({ ...baru, color: baru.color, ...ditulis })
         .where(and(eq(recEvent.id, lama.id), eq(recEvent.editionId, edisi.id)))
         .returning();
-      for (const a of ikut) await tx.update(recStageResult).set({ revealAt: a.ke }).where(a.yang);
+      for (const a of ikut)
+        amplop += (
+          await tx
+            .update(recStageResult)
+            .set({ revealAt: a.ke })
+            .where(a.yang)
+            .returning({ id: recStageResult.id })
+        ).length;
       return x;
     });
     tersimpan = eventDariRow(r);
@@ -1017,6 +1030,7 @@ async function ubahKalender(
     id: (lama ?? tersimpan)!.id,
     title: (lama ?? tersimpan)!.title,
     logged: mulai,
+    amplop,
   });
   res.status(200).json({ ok: true, event: tersimpan, logged: mulai });
 }

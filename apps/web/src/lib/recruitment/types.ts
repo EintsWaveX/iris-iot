@@ -364,6 +364,8 @@ export type RecError =
   | "berubah"
   // Moving a Pengumuman into the past while its results are sealed
   | "amplop_lewat"
+  // Sealed results would move along, and only whoever may lock them may do that
+  | "amplop_hak"
   | "sudah_tampil"
   | "gambar_hilang"
   | "tidak_ada"

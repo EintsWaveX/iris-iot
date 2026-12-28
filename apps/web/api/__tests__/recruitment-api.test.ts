@@ -15,6 +15,7 @@ import {
   recEdition,
   recEvent,
   recEventLog,
+  recStageResult,
 } from "../../src/lib/schema";
 import { EVENT_SEED } from "../../src/lib/recruitment/seed";
 import { DOC_REQUIRED } from "../../src/lib/recruitment/types";
@@ -31,6 +32,7 @@ const tabelNama = new Map<unknown, string>([
   [recEdition, "edition"],
   [recEvent, "event"],
   [recEventLog, "eventlog"],
+  [recStageResult, "hasil"],
 ]);
 
 let rows: Rows = {};
@@ -793,6 +795,28 @@ describe("the calendar editor", () => {
     });
     expect(r.code).toBe(200);
     expect(r.body.logged).toBe(false);
+  });
+  it("moves sealed results only for someone who may lock them, and never into the past", async () => {
+    sebagaiAsisten();
+    rows.asisten = [ORANG("101022300900")];
+    pada("2026-11-01T12:00:00");
+    const umum = EVENT_ROWS.find((e) => e.kind === "announcement" && e.stage === "tes_tulis")!;
+    rows.hasil = [{ n: 2 }];
+    const geser = (hari: string) =>
+      panggil("POST", "event-move", {
+        body: { id: umum.id, startsOn: hari, endsOn: hari, confirm: true },
+      });
+    rows.committee = [KURSI("acara")];
+    const acara = await geser("2027-01-20");
+    expect([acara.code, acara.body.kode]).toEqual([403, "amplop_hak"]);
+    rows.committee = [KURSI("ketua")];
+    const lewat = await geser("2026-10-20");
+    expect([lewat.code, lewat.body.kode]).toEqual([409, "amplop_lewat"]);
+    expect(tulis).toEqual([]);
+    // With nothing sealed the day is only a day.
+    rows.hasil = [{ n: 0 }];
+    rows.committee = [KURSI("acara")];
+    expect((await geser("2027-01-20")).code).toBe(200);
   });
   it("asks to confirm deleting a started event", async () => {
     sebagaiAsisten();
