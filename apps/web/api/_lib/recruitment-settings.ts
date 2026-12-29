@@ -4,15 +4,17 @@
  * default. Every change writes an audit line with the before and after.
  *
  * GET  /api/recruitment/settings        every setting for the Panitia: value, default, who and when, and whether the viewer may change it
- * POST /api/recruitment/setting-save    { key, value }   the roles in the registry, or hakPenuh
- * POST /api/recruitment/setting-reset   { key }          back to the default, same roles
+ * POST /api/recruitment/setting-save    { key, value, at? }   the right in the registry; `at` is the time of the
+ *      value it was made from (null: none was saved): 409 `setelan_berubah` when somebody saved since
+ * POST /api/recruitment/setting-reset   { key }          back to the default, same right
  */
-import { inArray, eq, sql } from "drizzle-orm";
+import { and, inArray, eq, sql } from "drizzle-orm";
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
 import { writeAudit, type SessionPayload } from "../../src/lib/auth.js";
 import type { getDb } from "../../src/lib/db.js";
-import { pengaturan } from "../../src/lib/schema.js";
+import { pengaturan, recCandidate } from "../../src/lib/schema.js";
+import type { KodeCaas } from "../../src/lib/recruitment/kode-caas.js";
 import {
   SETTINGS,
   SETTING_KEYS,
@@ -37,8 +39,11 @@ const tolak = (res: ApiResponse, kode: string, status: number, extra = {}) =>
  */
 const kunciTulis = (key: SettingKey): string =>
   konteksLatihan() ? `${settingRow(key)}.latihan` : settingRow(key);
+/** A `rahasia` one never falls back: everybody may read everything in practice. */
 const kunciBaca = (key: SettingKey): string[] =>
-  konteksLatihan() ? [kunciTulis(key), settingRow(key)] : [settingRow(key)];
+  konteksLatihan() && !SETTINGS[key].rahasia
+    ? [kunciTulis(key), settingRow(key)]
+    : [kunciTulis(key)];
 
 /** The saved value of one setting, or its default. Used by the other handlers. */
 export async function bacaSetting<K extends SettingKey>(
@@ -76,6 +81,69 @@ export async function tulisSetting<K extends SettingKey>(
     });
 }
 
+/**
+ * Saves a row of `pengaturan` only when it is still the one last read: `at` is its time then, null when there was none.
+ * One statement, so of two people saving at once only the first finds the time it read.
+ */
+export async function simpanBila(
+  db: Db,
+  kunci: string,
+  nilai: unknown,
+  nim: string,
+  at: string | null,
+): Promise<boolean> {
+  const isi = { nilai, diubahOleh: nim, diubahPada: sql`now()` };
+  if (at !== null) {
+    const r = await db
+      .update(pengaturan)
+      .set(isi)
+      .where(
+        and(
+          eq(pengaturan.kunci, kunci),
+          sql`date_trunc('milliseconds', ${pengaturan.diubahPada}) = ${new Date(at).toISOString()}::timestamptz`,
+        ),
+      )
+      .returning({ kunci: pengaturan.kunci });
+    if (r.length) return true;
+    // In practice the value that was read may be the live one; its own copy is only made now.
+    if (!konteksLatihan()) return false;
+  }
+  const r = await db
+    .insert(pengaturan)
+    .values({ kunci, ...isi })
+    .onConflictDoNothing()
+    .returning({ kunci: pengaturan.kunci });
+  return r.length > 0;
+}
+
+/** The time a caller read: undefined when none was sent, false when it is no time. */
+export const waktuBaca = (at: unknown): string | null | undefined | false =>
+  at === undefined || at === null
+    ? at
+    : typeof at === "string" && !Number.isNaN(Date.parse(at)) && at;
+
+/** A jurusan that would go although CaAs of this edition belong to it. */
+async function jurusanDipakai(db: Db, edisiId: number, lama: KodeCaas, baru: KodeCaas) {
+  const hilang = lama.jurusan.filter((j) => !baru.jurusan.some((b) => b.prodi === j.prodi));
+  if (!hilang.length) return null;
+  const prodi = sql<string>`${recCandidate.biodata}->>'prodi'`;
+  const rows = await db
+    .select({ prodi, n: sql<number>`count(*)::int` })
+    .from(recCandidate)
+    .where(
+      and(
+        eq(recCandidate.editionId, edisiId),
+        inArray(
+          prodi,
+          hilang.map((j) => j.prodi),
+        ),
+      ),
+    )
+    .groupBy(prodi);
+  const j = hilang.find((x) => rows.some((r) => r.prodi === x.prodi));
+  return j ? { nama: j.nama, n: rows.find((r) => r.prodi === j.prodi)!.n } : null;
+}
+
 export async function handleSettings(
   _req: ApiRequest,
   res: ApiResponse,
@@ -100,16 +168,17 @@ export async function handleSettings(
       .map((k) => byKey.get(k))
       .find(Boolean);
     const saved = row ? SETTINGS[key].check(row.nilai) : null;
+    const canEdit = bolehUbah(key, p);
     return {
       key,
       label: SETTINGS[key].label,
-      value: saved ?? SETTINGS[key].def,
+      value: (SETTINGS[key].rahasia && !canEdit ? null : saved) ?? SETTINGS[key].def,
       default: SETTINGS[key].def,
       custom: saved !== null,
       by: saved !== null ? (row?.oleh ?? null) : null,
-      at: saved !== null && row ? new Date(row.pada).toISOString() : null,
-      roles: SETTINGS[key].roles,
-      canEdit: bolehUbah(key, p),
+      // Also of a value that no longer passes the check: setting-save compares with it.
+      at: row ? new Date(row.pada).toISOString() : null,
+      canEdit,
     };
   });
   res.status(200).json({ ok: true, settings });
@@ -128,22 +197,28 @@ async function ubah(
   if (!isSettingKey(key)) return tolak(res, "data_salah", 400, { field: "key" });
   const p = await muatPelaku(db, edisiId, s.nim);
   if (!bolehUbah(key, p)) return tolak(res, "tanpa_hak", 403, { hak: `setting_${key}` });
+  const { rahasia } = SETTINGS[key];
   const before = await bacaSetting(db, key);
+  const value = reset
+    ? SETTINGS[key].def
+    : (SETTINGS[key].check as (v: unknown) => unknown)(body.value);
+  if (value === null) return tolak(res, "data_salah", 400, { field: "value" });
+  if (key === "kodeCaas") {
+    const dipakai = await jurusanDipakai(db, edisiId, before as KodeCaas, value as KodeCaas);
+    if (dipakai) return tolak(res, "jurusan_dipakai", 409, dipakai);
+  }
   if (reset) {
     await db.delete(pengaturan).where(eq(pengaturan.kunci, kunciTulis(key)));
-    await writeAudit(s.nim, "rec_setting", { key, reset: true, before });
-    return void res.status(200).json({ ok: true, key, value: SETTINGS[key].def, custom: false });
+    await writeAudit(s.nim, "rec_setting", { key, reset: true, ...(!rahasia && { before }) });
+    return void res.status(200).json({ ok: true, key, value, custom: false });
   }
-  const value = (SETTINGS[key].check as (v: unknown) => unknown)(body.value);
-  if (value === null) return tolak(res, "data_salah", 400, { field: "value" });
-  await db
-    .insert(pengaturan)
-    .values({ kunci: kunciTulis(key), nilai: value, diubahOleh: s.nim, diubahPada: sql`now()` })
-    .onConflictDoUpdate({
-      target: pengaturan.kunci,
-      set: { nilai: value, diubahOleh: s.nim, diubahPada: sql`now()` },
-    });
-  await writeAudit(s.nim, "rec_setting", { key, before, after: value });
+  const at = waktuBaca(body.at);
+  if (at === false) return tolak(res, "data_salah", 400, { field: "at" });
+  if (at === undefined)
+    await tulisSetting(db, key, value as (typeof SETTINGS)[typeof key]["def"], s.nim);
+  else if (!(await simpanBila(db, kunciTulis(key), value, s.nim, at)))
+    return tolak(res, "setelan_berubah", 409);
+  await writeAudit(s.nim, "rec_setting", { key, ...(!rahasia && { before, after: value }) });
   res.status(200).json({ ok: true, key, value, custom: true });
 }
 

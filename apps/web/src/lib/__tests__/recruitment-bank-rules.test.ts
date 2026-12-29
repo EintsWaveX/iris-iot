@@ -142,6 +142,13 @@ describe("judgeSave", () => {
   // the example is a Logika question, so it has Logika's language
   const base = { ...stateOf(0), lang: LANG_OF_PART[stateOf(0).part] };
 
+  it("keeps the points of a question that was shown: they are read live by every score", () => {
+    const old = { ...base, sample: false, shown: true };
+    const next = { ...base, body: { ...base.body, points: 5 } } as typeof base;
+    expect(judgeSave(old, next, ctx())).toEqual({ ok: false, kode: "struktur_terkunci" });
+    expect(judgeSave({ ...base, sample: false, shown: false }, next, ctx()).ok).toBe(true);
+  });
+
   it("creates freely, but a ready question not while a real room runs", () => {
     expect(judgeSave(null, base, ctx())).toEqual({ ok: true, kind: "create" });
     expect(judgeSave(null, base, ctx({ roomRunning: true }))).toEqual({

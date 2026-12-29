@@ -4,7 +4,6 @@ import { dict } from "../../lib/app";
 export const CV = dict({
   id: {
     capture: "Tangkap 5 Data Terakhir",
-    captureShort: "Tangkap 5 Data",
     title: "Tangkapan untuk Jurnal",
     desc: (m: number) => `Sama persis dengan tabel di jurnal Modul ${m}.`,
     taken: (at: string, n: number) =>
@@ -24,6 +23,7 @@ export const CV = dict({
     save: "Simpan ke Jurnal",
     saving: "Menyimpan…",
     saved: "Tersimpan di jurnalmu.",
+    savedFor: "Tersimpan atas namamu dan tampil di jurnal kelompok.",
     noSession: "Sesi modul ini belum berjalan, jadi tangkapan belum bisa disimpan.",
     failed: "Gagal menyimpan. Coba lagi.",
     mark: (pos: string) => `Tandai ${pos}`,
@@ -38,14 +38,9 @@ export const CV = dict({
     savedAt: (at: string) => `Disimpan ${at}`,
     by: (n: string) => `oleh ${n}`,
     mirror: "Cermin Laptop",
-    mirrorNote:
-      "Baris mentah yang diteruskan laptop kelompok ke server, persis seperti yang mereka lihat. Berguna saat kamu tidak di meja mereka.",
-    mirrorEmpty:
-      "Laptop kelompok ini belum meneruskan baris. Baris muncul begitu papannya tersambung.",
   },
   en: {
     capture: "Capture the Last 5",
-    captureShort: "Capture 5",
     title: "Capture for the Journal",
     desc: (m: number) => `Matches the table in the Module ${m} journal exactly.`,
     taken: (at: string, n: number) =>
@@ -65,6 +60,7 @@ export const CV = dict({
     save: "Save to Journal",
     saving: "Saving…",
     saved: "Saved to your journal.",
+    savedFor: "Saved under your name; it shows in the group's journal.",
     noSession: "This module's session isn't running, so captures can't be saved yet.",
     failed: "Couldn't save. Try again.",
     mark: (pos: string) => `Mark ${pos}`,
@@ -80,14 +76,9 @@ export const CV = dict({
     savedAt: (at: string) => `Saved ${at}`,
     by: (n: string) => `by ${n}`,
     mirror: "Laptop Mirror",
-    mirrorNote:
-      "Raw lines the group's laptop forwards to the server, exactly as they see them. Handy when you aren't at their desk.",
-    mirrorEmpty:
-      "This group's laptop hasn't forwarded any lines yet. They show up once its boards connect.",
   },
   zh: {
     capture: "采集最后 5 条",
-    captureShort: "采集 5 条",
     title: "报告数据采集",
     desc: (m: number) => `和模块 ${m} 实验报告里的表格完全一样。`,
     taken: (at: string, n: number) =>
@@ -105,6 +96,7 @@ export const CV = dict({
     save: "保存到报告",
     saving: "正在保存…",
     saved: "已保存到你的实验报告。",
+    savedFor: "已以你的名义保存，并显示在小组的报告中。",
     noSession: "这个模块的实验课还没开始，暂时不能保存采集。",
     failed: "保存失败，请再试一次。",
     mark: (pos: string) => `标记 ${pos}`,
@@ -117,7 +109,5 @@ export const CV = dict({
     savedAt: (at: string) => `保存于 ${at}`,
     by: (n: string) => `由 ${n}`,
     mirror: "笔记本镜像",
-    mirrorNote: "小组笔记本转发到服务器的原始行，和他们看到的一模一样。你不在他们桌边时很有用。",
-    mirrorEmpty: "这个小组的笔记本还没有转发任何行。板子连上后就会出现。",
   },
 });

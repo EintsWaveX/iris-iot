@@ -3,12 +3,11 @@
  * older stored config becomes the current one, and whether a config is sound.
  * Browser safe and pure.
  *
- * The test is always out of TOTAL_SCORE (4000), so Cutting's `tes_tulis` cut
- * keeps its scale. The Akademik edits two things: the split between the
- * written parts and Live Coding (default 40 / 60), and the split of the
- * written share between the three written parts (default 40 / 40 / 20).
+ * The Akademik edits three things: what the test is out of (default 4000;
+ * Cutting's `tes_tulis` line is on that scale and follows it), the split
+ * between the written parts and Live Coding (default 40 / 60), and the split of
+ * the written share between the three written parts (default 40 / 40 / 20).
  */
-import { BONUS_SHARE } from "./bonus.js";
 import type { Penalty } from "./c-problem.js";
 import { STRIKE_KINDS } from "./seat-lockdown.js";
 import {
@@ -16,7 +15,8 @@ import {
   PART_KEYS,
   PHASE1_PARTS,
   TIERS,
-  TOTAL_SCORE,
+  type BonusRules,
+  type ClockRules,
   type ExamConfig,
   type FieldError,
   type PartKey,
@@ -39,8 +39,8 @@ export interface Caps {
  * remainder so the parts always add up to the total.
  */
 export function capsOf(c: ExamConfig): Caps {
-  const livecode = Math.round((TOTAL_SCORE * c.weights.livecode) / 100);
-  const written = TOTAL_SCORE - livecode;
+  const livecode = Math.round((c.total * c.weights.livecode) / 100);
+  const written = c.total - livecode;
   const parts = {} as Record<Phase1Part, number>;
   let used = 0;
   PHASE1_PARTS.forEach((part, i) => {
@@ -48,7 +48,7 @@ export function capsOf(c: ExamConfig): Caps {
       i === PHASE1_PARTS.length - 1 ? written - used : Math.floor((written * c.shares[part]) / 100);
     used += parts[part];
   });
-  return { parts, written, livecode, total: TOTAL_SCORE };
+  return { parts, written, livecode, total: c.total };
 }
 
 /** The penalty for failed Submits, from the settings (c-problem.ts has the formula). */
@@ -81,10 +81,11 @@ export const problemWorth = (c: ExamConfig, tier: (typeof TIERS)[number], own?: 
  */
 export function maxWithBonus(c: ExamConfig): Caps {
   const base = capsOf(c);
+  const bonus = c.bonus.nilaiPersen / 100;
   const parts = {} as Record<Phase1Part, number>;
   for (const p of PHASE1_PARTS)
     parts[p] = Math.round(
-      base.parts[p] * (1 + (BONUS_SHARE * (c.parts[p].pool - c.parts[p].shown)) / c.parts[p].shown),
+      base.parts[p] * (1 + (bonus * (c.parts[p].pool - c.parts[p].shown)) / c.parts[p].shown),
     );
   const written = PHASE1_PARTS.reduce((a, p) => a + parts[p], 0);
   const per = Math.floor(c.livecode.pool / TIERS.length);
@@ -93,7 +94,7 @@ export function maxWithBonus(c: ExamConfig): Caps {
     const inPool = per + (i < c.livecode.pool - per * TIERS.length ? 1 : 0);
     extra += Math.max(0, inPool - c.livecode.draw[t]) * c.livecode.points[t];
   });
-  const livecode = base.livecode + Math.round(extra * BONUS_SHARE);
+  const livecode = base.livecode + Math.round(extra * bonus);
   return { parts, written, livecode, total: written + livecode };
 }
 
@@ -126,10 +127,59 @@ export const dealtCount = (c: ExamConfig) => TIERS.reduce((sum, t) => sum + c.li
 export const minutesOf = (c: ExamConfig, part: PartKey) =>
   part === "livecode" ? c.livecode.minutes : c.parts[part].minutes;
 
+/* ------------------------------------------------------------------ limits */
+
+/** The least and most of every number, one table for the page, the check and the reading of a stored config. */
+export const EXAM_BATAS = {
+  budget: [1, 600],
+  total: [500, 10_000],
+  menit: [1, 60],
+  menitLive: [10, 120],
+  tampil: [1, 200],
+  pool: [1, 400],
+  poolLive: [1, 100],
+  bonusMin: [0, 60],
+  bonusMinLive: [0, 120],
+  runLimit: [0, 100],
+  workers: [1, 16],
+  penaltyFree: [0, 20],
+  penaltyStep: [0, 50],
+  penaltyMax: [0, 100],
+  draw: [0, 10],
+  nilaiPersen: [10, 100],
+  tanya: [1, 3],
+  emasDetik: [30, 600],
+  merahDetik: [10, 300],
+} as const satisfies Record<string, readonly [number, number]>;
+
+/** Another total: the Live Coding points keep their ratio, and one tier takes what rounding left over so they still fit. */
+export function withTotal(c: ExamConfig, total: number): ExamConfig {
+  const { draw, points } = c.livecode;
+  const out: ExamConfig = { ...c, total, livecode: { ...c.livecode, points: { ...points } } };
+  const baru = out.livecode.points;
+  for (const t of TIERS) baru[t] = Math.max(1, Math.round((points[t] * total) / c.total));
+  const sisa = capsOf(out).livecode - dealtPoints(out);
+  const t = TIERS.filter((x) => draw[x] > 0 && sisa % draw[x] === 0).at(-1);
+  // Points that did not fit before still do not: that is for whoever sets them.
+  if (t && dealtPoints(c) === capsOf(c).livecode) baru[t] += sisa / draw[t];
+  return out;
+}
+
 /* --------------------------------------------------------------- upgrading */
 
 const whole = (v: unknown, min: number, max: number): number | null =>
   typeof v === "number" && Number.isInteger(v) && v >= min && v <= max ? v : null;
+
+const bonusBaik = (v: unknown): v is BonusRules =>
+  isObj(v) &&
+  whole(v.nilaiPersen, ...EXAM_BATAS.nilaiPersen) !== null &&
+  whole(v.tanya, ...EXAM_BATAS.tanya) !== null;
+/** Red comes after gold. */
+const jamBaik = (v: unknown): v is ClockRules =>
+  isObj(v) &&
+  whole(v.emasDetik, ...EXAM_BATAS.emasDetik) !== null &&
+  whole(v.merahDetik, ...EXAM_BATAS.merahDetik) !== null &&
+  (v.merahDetik as number) < (v.emasDetik as number);
 
 /**
  * A stored config of any version, as the current one. A v1 config (the IoT
@@ -143,22 +193,24 @@ export function upgradeConfig(raw: unknown): ExamConfig {
   const d = DEFAULT_EXAM_CONFIG;
   if (!isObj(raw)) return structuredClone(d);
   const out = structuredClone(d);
-  const budget = whole(raw.budgetMin, 1, 600);
+  const budget = whole(raw.budgetMin, ...EXAM_BATAS.budget);
   if (budget !== null) out.budgetMin = budget;
+  const total = whole(raw.total, ...EXAM_BATAS.total);
+  if (total !== null) out.total = total;
   const parts = isObj(raw.parts) ? raw.parts : {};
   for (const part of PHASE1_PARTS) {
     const p = parts[part];
     if (!isObj(p)) continue;
-    const minutes = whole(p.minutes, 1, 60);
+    const minutes = whole(p.minutes, ...EXAM_BATAS.menit);
     if (minutes !== null) out.parts[part].minutes = minutes;
-    const bonus = whole(p.bonusMin, 0, 60);
+    const bonus = whole(p.bonusMin, ...EXAM_BATAS.bonusMin);
     if (bonus !== null) out.parts[part].bonusMin = bonus;
     // v2 has the counts on the part itself; v1 hid them under counts.<lang>
     const counts = isObj(p.counts) ? p.counts : null;
     const c = counts ? (counts.c ?? counts.cpp ?? counts.any ?? Object.values(counts)[0]) : p;
     if (isObj(c)) {
-      const shown = whole(c.shown, 1, 200);
-      const pool = whole(c.pool, 1, 400);
+      const shown = whole(c.shown, ...EXAM_BATAS.tampil);
+      const pool = whole(c.pool, ...EXAM_BATAS.pool);
       if (shown !== null && pool !== null && pool >= shown) {
         out.parts[part].shown = shown;
         out.parts[part].pool = pool;
@@ -167,29 +219,30 @@ export function upgradeConfig(raw: unknown): ExamConfig {
   }
   if (raw.v === 2) {
     const lc = isObj(raw.livecode) ? raw.livecode : {};
-    const m = whole(lc.minutes, 10, 120);
+    const m = whole(lc.minutes, ...EXAM_BATAS.menitLive);
     if (m !== null) out.livecode.minutes = m;
-    const rl = whole(lc.runLimit, 0, 100);
+    const rl = whole(lc.runLimit, ...EXAM_BATAS.runLimit);
     if (rl !== null) out.livecode.runLimit = rl;
-    const w = whole(lc.workers, 1, 16);
+    const w = whole(lc.workers, ...EXAM_BATAS.workers);
     if (w !== null) out.livecode.workers = w;
-    const pf = whole(lc.penaltyFree, 0, 20);
+    const pf = whole(lc.penaltyFree, ...EXAM_BATAS.penaltyFree);
     if (pf !== null) out.livecode.penaltyFree = pf;
-    const ps = whole(lc.penaltyStep, 0, 50);
+    const ps = whole(lc.penaltyStep, ...EXAM_BATAS.penaltyStep);
     if (ps !== null) out.livecode.penaltyStep = ps;
-    const pm = whole(lc.penaltyMax, 0, 100);
+    const pm = whole(lc.penaltyMax, ...EXAM_BATAS.penaltyMax);
     if (pm !== null) out.livecode.penaltyMax = pm;
+    if (typeof lc.autoSubmit === "boolean") out.livecode.autoSubmit = lc.autoSubmit;
     // A config saved before the Susah tier has no `hard`: it keeps dealing what it dealt, none of it.
     if (isObj(lc.draw) && lc.draw.hard === undefined) out.livecode.draw.hard = 0;
     for (const t of TIERS) {
-      const dr = isObj(lc.draw) ? whole(lc.draw[t], 0, 10) : null;
+      const dr = isObj(lc.draw) ? whole(lc.draw[t], ...EXAM_BATAS.draw) : null;
       if (dr !== null) out.livecode.draw[t] = dr;
-      const pt = isObj(lc.points) ? whole(lc.points[t], 0, TOTAL_SCORE) : null;
+      const pt = isObj(lc.points) ? whole(lc.points[t], 0, out.total) : null;
       if (pt !== null) out.livecode.points[t] = pt;
     }
-    const lb = whole(lc.bonusMin, 0, 120);
+    const lb = whole(lc.bonusMin, ...EXAM_BATAS.bonusMinLive);
     if (lb !== null) out.livecode.bonusMin = lb;
-    const lp = whole(lc.pool, 1, 100);
+    const lp = whole(lc.pool, ...EXAM_BATAS.poolLive);
     if (lp !== null) out.livecode.pool = lp;
     if (out.livecode.pool < dealtCount(out)) out.livecode.pool = dealtCount(out);
     if (isObj(raw.weights)) {
@@ -222,6 +275,10 @@ export function upgradeConfig(raw: unknown): ExamConfig {
       const cap = whole(v.capPerPart, 10, 500);
       if (cap !== null) o.capPerPart = cap;
     }
+    if (bonusBaik(raw.bonus))
+      out.bonus = { nilaiPersen: raw.bonus.nilaiPersen, tanya: raw.bonus.tanya };
+    if (jamBaik(raw.jam))
+      out.jam = { emasDetik: raw.jam.emasDetik, merahDetik: raw.jam.merahDetik };
     if (isObj(raw.shares)) {
       const sh = PHASE1_PARTS.map((p) => whole((raw.shares as Record<string, unknown>)[p], 0, 100));
       if (sh.every((n) => n !== null) && (sh as number[]).reduce((a, b) => a + b, 0) === 100)
@@ -257,50 +314,44 @@ export function validateConfig(c: ExamConfig): FieldError[] {
       errs.push({ field, kode: "bagian_hilang" });
       continue;
     }
-    if (!Number.isInteger(p.minutes) || p.minutes < 1 || p.minutes > 60)
+    if (whole(p.minutes, ...EXAM_BATAS.menit) === null)
       errs.push({ field: `${field}.minutes`, kode: "menit_salah" });
     if (
-      !Number.isInteger(p.shown) ||
-      p.shown < 1 ||
-      p.shown > 200 ||
-      !Number.isInteger(p.pool) ||
-      p.pool < p.shown ||
-      p.pool > 400
+      whole(p.shown, ...EXAM_BATAS.tampil) === null ||
+      whole(p.pool, ...EXAM_BATAS.pool) === null ||
+      p.pool < p.shown
     )
       errs.push({ field: `${field}.counts`, kode: "jumlah_salah" });
-    if (!Number.isInteger(p.bonusMin) || p.bonusMin < 0 || p.bonusMin > 60)
+    if (whole(p.bonusMin, ...EXAM_BATAS.bonusMin) === null)
       errs.push({ field: `${field}.bonusMin`, kode: "menit_salah" });
   }
   const lc = c.livecode;
-  if (!Number.isInteger(lc?.minutes) || lc.minutes < 10 || lc.minutes > 120)
+  if (whole(lc?.minutes, ...EXAM_BATAS.menitLive) === null)
     errs.push({ field: "livecode.minutes", kode: "menit_salah" });
-  if (!Number.isInteger(c.budgetMin) || c.budgetMin < 1 || c.budgetMin > 600)
+  if (whole(c.budgetMin, ...EXAM_BATAS.budget) === null)
     errs.push({ field: "budgetMin", kode: "menit_salah" });
-  if (!Number.isInteger(lc?.bonusMin) || lc.bonusMin < 0 || lc.bonusMin > 120)
+  if (whole(lc?.bonusMin, ...EXAM_BATAS.bonusMinLive) === null)
     errs.push({ field: "livecode.bonusMin", kode: "menit_salah" });
-  if (!Number.isInteger(lc?.pool) || lc.pool < dealtCount(c) || lc.pool > 100)
+  if (whole(lc?.pool, ...EXAM_BATAS.poolLive) === null || lc.pool < dealtCount(c))
     errs.push({ field: "livecode.pool", kode: "jumlah_salah" });
-  if (!Number.isInteger(lc?.runLimit) || lc.runLimit < 0 || lc.runLimit > 100)
+  if (whole(lc?.runLimit, ...EXAM_BATAS.runLimit) === null)
     errs.push({ field: "livecode.runLimit", kode: "batas_salah" });
-  if (!Number.isInteger(lc?.workers) || lc.workers < 1 || lc.workers > 16)
+  if (whole(lc?.workers, ...EXAM_BATAS.workers) === null)
     errs.push({ field: "livecode.workers", kode: "jumlah_salah" });
-  if (!Number.isInteger(lc?.penaltyFree) || lc.penaltyFree < 0 || lc.penaltyFree > 20)
+  if (whole(lc?.penaltyFree, ...EXAM_BATAS.penaltyFree) === null)
     errs.push({ field: "livecode.penaltyFree", kode: "denda_salah" });
-  if (!Number.isInteger(lc?.penaltyStep) || lc.penaltyStep < 0 || lc.penaltyStep > 50)
+  if (whole(lc?.penaltyStep, ...EXAM_BATAS.penaltyStep) === null)
     errs.push({ field: "livecode.penaltyStep", kode: "denda_salah" });
-  if (
-    !Number.isInteger(lc?.penaltyMax) ||
-    lc.penaltyMax < 0 ||
-    lc.penaltyMax > 100 ||
-    lc.penaltyMax < lc.penaltyStep
-  )
+  if (whole(lc?.penaltyMax, ...EXAM_BATAS.penaltyMax) === null || lc.penaltyMax < lc.penaltyStep)
     errs.push({ field: "livecode.penaltyMax", kode: "denda_salah" });
   for (const t of TIERS) {
-    if (!Number.isInteger(lc?.draw?.[t]) || lc.draw[t] < 0 || lc.draw[t] > 10)
+    if (whole(lc?.draw?.[t], ...EXAM_BATAS.draw) === null)
       errs.push({ field: `livecode.draw.${t}`, kode: "jumlah_salah" });
     if (!Number.isInteger(lc?.points?.[t]) || lc.points[t] < 1)
       errs.push({ field: `livecode.points.${t}`, kode: "poin_salah" });
   }
+  if (whole(c.total, ...EXAM_BATAS.total) === null)
+    errs.push({ field: "total", kode: "total_salah" });
   const w = c.weights;
   if (
     !Number.isInteger(w?.written) ||
@@ -346,6 +397,8 @@ export function validateConfig(c: ExamConfig): FieldError[] {
     v.capPerPart > 500
   )
     errs.push({ field: "violations", kode: "pelanggaran_salah" });
+  if (!bonusBaik(c.bonus)) errs.push({ field: "bonus", kode: "bonus_salah" });
+  if (!jamBaik(c.jam)) errs.push({ field: "jam", kode: "jam_salah" });
   // The problems a seat is dealt must be worth exactly the Live Coding share.
   if (errs.length === 0 && dealtPoints(c) !== capsOf(c).livecode)
     errs.push({ field: "livecode.points", kode: "poin_tidak_cocok" });

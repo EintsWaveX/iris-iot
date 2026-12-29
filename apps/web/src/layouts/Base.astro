@@ -14,7 +14,7 @@ import { tri } from "../lib/labels";
  * import -- more than a CSS import needs. The JS side (motion.core.js)
  * turned out not to need a workspace either: Vite bundles a relative-path
  * JS import exactly like a CSS one, so src/scripts/cosmos-web.js
- * (imported from components/Cosmos.astro) is a normal ES module import,
+ * (imported by this layout's script) is a normal ES module import,
  * not a `<script src>` tag.
  */
 import "../styles/fonts.css";
@@ -53,10 +53,10 @@ import "../styles/layout.css";
 import "../styles/plates.css";
 // Phase 8: the pill is used as a plain class all over the islands.
 import "../components/ui/Pill.css";
+import "../styles/v2/index.css";
 import { ClientRouter } from "astro:transitions";
-import Cosmos from "../components/Cosmos.astro";
-import AppNav from "../components/shell/AppNav";
-import RecNav from "../components/recruitment/RecNav";
+import PracticumHeader from "../components/v2/shell/PracticumHeader";
+import RecruitmentHeader from "../components/v2/shell/RecruitmentHeader";
 import Toast from "../components/ui/Toast";
 import SegFit from "../components/shell/SegFit";
 import TipLayer from "../components/shell/TipLayer";
@@ -81,12 +81,12 @@ interface Props {
    * cosmos-router.js); kept so page metadata stays in one place.
    */
   cosmosScene?: "beranda" | "masuk" | "kerja" | "teknis" | "sesi";
-  /** Phase 8: the app nav (AppNav.tsx) is mounted here for every page;
-   *  a page can opt out (none does today). */
+  /** The v2 site header (components/v2/shell) is mounted here for every page; a full-screen page opts out. */
   nav?: boolean;
-  /** Open Recruitment's pages: their own navbar, none of the practicum's
-   *  (ruled 2026-10-23, components/recruitment/RecNav.tsx). */
+  /** Open Recruitment's pages: their own header, none of the practicum's (ruled 2026-10-23, RecruitmentHeader.tsx). */
   shell?: "rekrutmen";
+  /** A page whose body is rebuilt in v2 (Phases 2 to 4): v2 styles reach the whole body (DECISIONS 42). */
+  v2?: boolean;
   /** The 404 page: Vercel serves one built file for every missing path, so
    *  the nav reads the language from the address after hydration. */
   langFromUrl?: boolean;
@@ -117,6 +117,7 @@ const {
   card = "home",
   footer = true,
   sky = true,
+  v2 = false,
 } = Astro.props;
 
 // ---------- Search and Link Previews ----------
@@ -144,6 +145,7 @@ const locale = { id: "id_ID", en: "en_US", zh: "zh_CN" }[lang];
   lang={langTag(lang)}
   data-cosmos-scene={cosmosScene}
   data-sky={sky === false ? "off" : sky === "still" ? "still" : undefined}
+  data-footer={footer ? undefined : "off"}
 >
   <head>
     <meta charset="utf-8" />
@@ -184,8 +186,7 @@ const locale = { id: "id_ID", en: "en_US", zh: "zh_CN" }[lang];
     <meta name="twitter:card" content="summary_large_image" />
     <ClientRouter />
   </head>
-  <body>
-    <Cosmos />
+  <body class={v2 ? "v2" : undefined}>
     <a
       class="skip-link"
       href="#main"
@@ -195,9 +196,26 @@ const locale = { id: "id_ID", en: "en_US", zh: "zh_CN" }[lang];
     >
       {tri(lang, "Lewati ke isi", "Skip to content", "跳到正文")}
     </a>
-    {nav && shell === "rekrutmen" && <RecNav client:load lang={lang} path={Astro.url.pathname} />}
-    {nav && shell !== "rekrutmen" && (
-      <AppNav client:load lang={lang} path={Astro.url.pathname} langFromUrl={langFromUrl} />
+    {/* The header persists across ClientRouter navigations (its polls and open state carry on); it reads the new path itself. */}
+    {nav && (
+      <div class="v2">
+        {shell === "rekrutmen" ? (
+          <RecruitmentHeader
+            client:load
+            transition:persist="header-recruitment"
+            lang={lang}
+            path={Astro.url.pathname}
+          />
+        ) : (
+          <PracticumHeader
+            client:load
+            transition:persist="header-practicum"
+            lang={lang}
+            path={Astro.url.pathname}
+            langFromUrl={langFromUrl}
+          />
+        )}
+      </div>
     )}
     {/*
       Idle, not load (15 Nov 2026): none of the three draws anything at first paint, so the nav and the
@@ -209,6 +227,39 @@ const locale = { id: "id_ID", en: "en_US", zh: "zh_CN" }[lang];
     <TipLayer client:idle />
     <slot />
     {footer && <SiteFooter lang={lang} />}
+    <script>
+      // The motion core (GSAP, window.Motion, the motion tier the v2 backdrop reads), the background detail setting and
+      // the automatic detail level; the painted sky they once came with (Cosmos.astro) is replaced by the v2 backdrop.
+      import "../scripts/cosmos-web.js";
+      import "../scripts/cosmos-router.js";
+      import "../scripts/auto-detail.ts";
+      // The v2 foreground smoke (scripts/smoke.ts), mounted again after every ClientRouter page change.
+      import { mountSmoke } from "../scripts/smoke";
+      let stopSmoke = () => {};
+      document.addEventListener("astro:page-load", () => {
+        stopSmoke();
+        stopSmoke = mountSmoke();
+      });
+      // The ClientRouter ignores an entry a page pushed itself (state null, a tab in the address): coming Back to one
+      // from another page changed the address and left that other page on screen.
+      // Known before the swap: a link with a hash fires popstate (state null) between the swap and page-load.
+      let tampil = location.pathname;
+      document.addEventListener("astro:before-swap", (e) => {
+        tampil = e.to.pathname;
+      });
+      window.addEventListener("popstate", (e) => {
+        if (e.state === null && location.pathname !== tampil) location.reload();
+      });
+    </script>
+    <script>
+      // The ZSH panel (mockup 19): only a browser that has opened /zsh fetches any of it.
+      const zsh = () => {
+        if (/^\/zsh\/?$/.test(location.pathname) || localStorage.getItem("zsh"))
+          void import("../components/zsh/pasang").then((m) => m.pasangZsh());
+      };
+      zsh();
+      document.addEventListener("astro:page-load", zsh);
+    </script>
     <script>
       // ?perf=1 on any page opens the on-device speed test (scripts/perf-bench.ts, Phase 0 of the performance
       // work). It is a separate chunk, fetched only then, so nobody else downloads or runs any of it.
@@ -224,14 +275,10 @@ const locale = { id: "id_ID", en: "en_US", zh: "zh_CN" }[lang];
   /*
    * The page-to-page transition: a content-only crossfade, replacing the
    * hyperspace warp cosmos-router.js used to fire on every navigation.
-   * The sky (src/scripts/sky.ts's canvas) is transition:persist'd in
-   * Cosmos.astro under its own
-   * transition:name="cosmos" group, so it never appears here at all --
-   * this only ever touches Astro's implicit "root" group, which is
-   * everything else on the page (Nav, main, every page's own content).
-   * That split is the whole point: the sky never reacts to navigation,
-   * while the content still marks the moment a page changed with
-   * something quick and cheap.
+   * The v2 backdrop is painted on body::before and ::after (styles/v2/backdrop.css)
+   * and the header is transition:persist'd, so this touches Astro's implicit
+   * "root" group: the page's own content marks the moment a page changed
+   * with something quick and cheap.
    *
    * ::view-transition-old/new(root) are NOT normal DOM elements -- Astro's
    * <ClientRouter/> and the underlying browser View Transitions API

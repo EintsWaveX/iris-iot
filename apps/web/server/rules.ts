@@ -13,6 +13,7 @@
  * makes `compileRules` throw at start-up, so an unsupported rule can never
  * be silently skipped (the parity test pins this too).
  */
+import { cspConnectSrc, HOST_GERBANG } from "../src/lib/hosts.js";
 
 export interface VercelRule {
   source: string;
@@ -121,9 +122,18 @@ export function compileRules(config: VercelConfig): Aturan {
     re: sumberKeRegex(a.source),
     aturan: a,
   }));
+  // The CSP's connect-src and the SeeLabs frame come from the one host list, not from the file.
   const kepala: Terkompilasi<VercelHeaderRule>[] = (config.headers ?? []).map((a) => ({
     re: sumberKeRegex(a.source),
-    aturan: a,
+    aturan: {
+      ...a,
+      headers: a.headers.map((k) => ({
+        ...k,
+        value: k.value
+          .replace("{CONNECT_SRC}", cspConnectSrc())
+          .replace("{SEELABS}", `https://${HOST_GERBANG}`),
+      })),
+    },
   }));
 
   return {

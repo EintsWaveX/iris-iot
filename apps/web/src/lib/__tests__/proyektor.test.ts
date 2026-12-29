@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Me } from "../app";
-import { sebagaiTampil } from "../proyektor";
+import { proyektorDariUrl, sebagaiTampil } from "../proyektor";
 
 const asisten: Me = {
   ok: true,
@@ -30,5 +30,20 @@ describe("sebagaiTampil", () => {
     });
     expect(t?.hak).toBeUndefined();
     expect(t?.kode).toBeUndefined();
+  });
+});
+
+describe("proyektorDariUrl", () => {
+  it("takes the group from ?proyektor=N, so a new tab opens in Projector mode (Konsol's Buka POV Praktikan)", () => {
+    expect(
+      [
+        "?proyektor=3",
+        "?x=1&proyektor=10",
+        "?proyektor=0",
+        "?proyektor=11",
+        "?proyektor=a",
+        "",
+      ].map(proyektorDariUrl),
+    ).toEqual([3, 10, null, null, null, null]);
   });
 });

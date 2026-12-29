@@ -58,6 +58,11 @@ export function jumlahSah(v: unknown): number {
     : MODUL_BAWAAN;
 }
 
+/** How many modules the semester has. */
+export async function bacaJumlah(db: Db, semester: string): Promise<number> {
+  return jumlahSah((await bacaNilai(db))[semester]?.jumlah);
+}
+
 export async function aturBergilir(db: Db, semester: string, aktif: boolean, nim: string) {
   const nilai = await bacaNilai(db);
   nilai[semester] = { ...nilai[semester], aktif, oleh: nim, pada: new Date().toISOString() };

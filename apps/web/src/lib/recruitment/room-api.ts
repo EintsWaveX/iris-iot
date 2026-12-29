@@ -4,6 +4,7 @@
  */
 import type { ExamConfig, Lang, PartKey, RoomState, RoomViewName } from "./exam-types.js";
 import type { HotspotPlan } from "./hotspot.js";
+import type { KonsolSetting } from "./konsol.js";
 import type { PartViolations } from "./violations.js";
 import type { HotspotView, KitBoard, SeatCheckin } from "./room-types.js";
 
@@ -42,6 +43,8 @@ export interface RoomsResponse {
   ok: true;
   now: number;
   rooms: RoomRow[];
+  /** A real evening has a room, also when the caller may not watch it */
+  adaNyata: boolean;
   /** Only for a caller who may set rooms up */
   pending: PendingSlot[];
   canSetup: boolean;
@@ -77,6 +80,8 @@ export interface ConsoleWarning {
 export interface ConsolePenalty {
   state: "applied" | "waived";
   pct: number;
+  /** The cut suggested when it was decided; null on decisions made before it was stored */
+  saran: number | null;
   by: string;
   note: string | null;
   at: number;
@@ -108,6 +113,8 @@ export interface ConsoleSeat {
   kejadian: ConsoleKejadian[];
   /** Counted points, warning level and suggested cut per part (violations.ts) */
   violations: Partial<Record<PartKey, PartViolations>>;
+  /** Parts whose suggested cut waits for a decision, or grew past the one that was decided */
+  pending: PartKey[];
   /** Strikes past the per-part cap: counted, not stored */
   overflow: Partial<Record<PartKey, number>>;
   /** The Master holds this seat: since when (server ms), or null */
@@ -117,7 +124,13 @@ export interface ConsoleSeat {
   kit: { code: string; boards: KitBoard[]; returnedAt: number | null } | null;
   lastSeenAt: number | null;
   /** Signed in for the evening (QR or by hand); null when the room has no event to count against */
-  present: { via: "qr" | "manual"; by: string | null; reason: string | null } | null;
+  present: {
+    via: "qr" | "manual";
+    by: string | null;
+    reason: string | null;
+    /** The reader made this mark */
+    aku: boolean;
+  } | null;
 }
 
 export interface ConsoleNote {
@@ -174,6 +187,8 @@ export interface ConsoleView {
   master: { nim: string; nama: string; kode: string; since: number; stale: boolean } | null;
   ask: { nim: string; nama: string; kode: string; at: number } | null;
   pengawas: ConsolePerson[];
+  /** The quick choices of the console (the `konsol` setting) */
+  atur: KonsolSetting;
   hotspots: HotspotView[];
   plan: HotspotPlan;
   me: {
@@ -188,6 +203,12 @@ export interface ConsoleView {
     canPenalty: boolean;
     /** Holds rollback (Ketua, Akademik, Admin): may reset one CaAs's seat */
     canReset: boolean;
+    /** May change the console's quick choices (the `konsol` setting) */
+    canAtur: boolean;
+    /** Keeps the attendance: may take back a colleague's sign-in mark */
+    canHadir: boolean;
+    /** Sees the judge and what each seat got in Live Coding (`bolehMenilai`) */
+    canJudge: boolean;
   };
 }
 
@@ -216,7 +237,7 @@ export interface KursiPesan {
   extraMs?: number;
   done?: Partial<Record<PartKey, number>>;
   moved?: boolean;
-  reroll?: { what: "topic" | "protocol"; reason: RerollReason };
+  reroll?: { what: "topic" | "protocol"; reason: string };
   /** Live Coding changed for this seat (a hotspot moved, a re-roll): ask `lc` again */
   lc?: true;
   /** A check-in step passed (for the console's dots) */

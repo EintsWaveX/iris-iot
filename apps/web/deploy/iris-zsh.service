@@ -1,0 +1,20 @@
+# The job behind ZSH's Sistem tab (zsh-job.mjs). Started by iris-zsh.path, never by hand. See DEPLOY.md section 12.
+#
+# Not sandboxed like iris-web.service: it needs sudo, for the exact lines in /etc/sudoers.d/iris-zsh and nothing else.
+# It runs as iris-web, never as root: its code lies in the checkout that iris-web can write.
+
+[Unit]
+Description=IRIS ZSH machine job (restart, backup, restore, test copy)
+
+[Service]
+Type=oneshot
+User=iris-web
+Group=iris-web
+WorkingDirectory=/opt/iris-web
+EnvironmentFile=/etc/iris-web/env
+Environment=ZSH_DIR=/var/lib/iris-web/zsh
+Environment=IRIS_BACKUP_DIR=/var/lib/iris-backup
+ExecStart=/opt/node24/bin/node /opt/iris-web/apps/web/deploy/zsh-job.mjs
+# However the job ends, killed or timed out in the middle of a restore: the site runs again. As root ("+").
+ExecStopPost=+/usr/bin/systemctl --no-block start iris-web
+TimeoutStartSec=30min

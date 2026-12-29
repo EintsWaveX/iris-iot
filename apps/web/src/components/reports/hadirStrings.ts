@@ -75,6 +75,7 @@ export const H = dict({
     noCuts: "Tidak ada potongan",
     listEmpty: "Belum ada sesi telat, Mangkir, Izin atau Lupa Input Nilai di semester ini.",
     loadFail: "Gagal memuat kehadiran.",
+    retry: "Coba Lagi",
     evLate: (m: number, rp: string) => `Telat ${m} Menit${rp ? ` · potong ${rp}` : ""}`,
     evMm: (jam: string, hitung: boolean, rp: string) =>
       `Mangkir Mengajar${jam ? `, hadir ${jam}` : ""}${hitung ? " · dihitung Mangkir" : rp ? ` · potong ${rp}` : ""}`,
@@ -91,7 +92,7 @@ export const H = dict({
     kurangBoth: "Kirim Nilai dan SeeLabs belum",
   },
   en: {
-    attTitle: "Asisten Attendance",
+    attTitle: "Assistant Attendance",
     attStarted: (jam: string) => `Started by IRIS at ${jam}`,
     attClockKept: "Clock not moved",
     attClockMoved: (dari: string, ke: string) => `Clock moved from ${dari} to ${ke}`,
@@ -100,7 +101,7 @@ export const H = dict({
     textTitle: "Report Text",
     copied: "Report text copied.",
     copyFail: "Couldn't copy. Try again.",
-    colAsisten: "Asisten",
+    colAsisten: "Assistant",
     colHere: "Here",
     colStatus: "Status",
     colCut: "Cut",
@@ -133,7 +134,7 @@ export const H = dict({
         : kirim
           ? "Kirim Nilai missing"
           : "SeeLabs missing",
-    semTitle: "Asisten Attendance This Semester",
+    semTitle: "Assistant Attendance This Semester",
     semHint: "From finished sessions since attendance has been counted.",
     semNone: "No session has been judged for attendance yet.",
     colOnTime: "On Time",
@@ -153,6 +154,7 @@ export const H = dict({
     noCuts: "No cuts",
     listEmpty: "No late, Mangkir, excused or Lupa Input Nilai sessions this semester.",
     loadFail: "Couldn't load attendance.",
+    retry: "Try Again",
     evLate: (m: number, rp: string) => `${m} Minutes Late${rp ? ` · ${rp} off` : ""}`,
     evMm: (jam: string, hitung: boolean, rp: string) =>
       `Mangkir Mengajar${jam ? `, here ${jam}` : ""}${hitung ? " · counted as Mangkir" : rp ? ` · ${rp} off` : ""}`,
@@ -231,6 +233,7 @@ export const H = dict({
     noCuts: "没有扣款",
     listEmpty: "本学期没有迟到、Mangkir、Izin 或 Lupa Input Nilai 的课。",
     loadFail: "出勤加载失败。",
+    retry: "再试一次",
     evLate: (m: number, rp: string) => `迟到 ${m} 分钟${rp ? ` · 扣 ${rp}` : ""}`,
     evMm: (jam: string, hitung: boolean, rp: string) =>
       `Mangkir Mengajar${jam ? `，${jam} 到场` : ""}${hitung ? " · 按 Mangkir 计" : rp ? ` · 扣 ${rp}` : ""}`,

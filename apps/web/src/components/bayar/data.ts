@@ -2,6 +2,8 @@
  *  the Console home (Phase 9 Stage 6). */
 import { useCallback, useEffect, useState } from "react";
 import { getJson, postJson } from "../../lib/app";
+import { hariIniWib } from "../../lib/jadwal";
+import { jamServer } from "../../lib/jam";
 import type { Kelas, PotonganBaris, TarifUnit } from "../../lib/bayar";
 import type { Potongan, StatusHadir } from "../../lib/hadir-mengajar";
 import type { NilaiTersimpan } from "../../lib/seelabs-baca";
@@ -62,6 +64,13 @@ export function potonganDari(
   nim?: string,
 ): PotonganBaris[] {
   return (data?.potongan ?? []).filter((c) => !c.nolkan && (!nim || c.nim === nim));
+}
+
+/** What one person still sends back, or still waits for, from the months before `periode`; the oldest first. */
+export function belumLunas(sisa: SisaRow[], nim: string, periode: string): SisaRow[] {
+  return sisa
+    .filter((r) => r.nim === nim && r.periode < periode)
+    .sort((a, b) => a.periode.localeCompare(b.periode));
 }
 
 export interface BayarData {
@@ -138,5 +147,5 @@ export async function kirimBayar(body: Record<string, unknown>) {
 
 /** The month today, in Jakarta time. */
 export function periodeKini(): string {
-  return new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 7);
+  return hariIniWib(jamServer()).slice(0, 7);
 }

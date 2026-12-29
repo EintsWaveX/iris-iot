@@ -22,7 +22,6 @@ with --jobs 1: parallel decoding of its large images runs out of memory.
 from __future__ import annotations
 
 import argparse
-import os
 import re
 import subprocess
 import sys
@@ -33,7 +32,7 @@ from pypdf import PdfReader, PdfWriter
 
 WEB_ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = WEB_ROOT / "public" / "handbook"
-DEFAULT_IRIS_ASO = Path(os.path.expanduser("~/Downloads/IRIS ASO"))
+DEFAULT_IRIS_ASO = Path(__file__).resolve().parents[3] / "aso"  # the IRIS ASO checkout, its own repo inside this one
 CHAPTER = re.compile(r"^MODUL[E]? (\d)\b")
 APPENDIX_ROOT = re.compile(r"^(APPENDICES|LAMPIRAN)$")
 APPENDIX_MODULE = re.compile(r"MODUL[E]? (\d)$")

@@ -18,7 +18,10 @@ import { aturKelompokDari } from "./nomor-tampil.js";
 
 /* ------------------------------------------------------------ fetching */
 
-export class HttpError extends Error {}
+export class HttpError extends Error {
+  /** Why the server refused (`kode` in its answer), when it said. */
+  kode?: string;
+}
 
 /** The HTTP codes the shared error view (ui/ErrorView.tsx) knows. */
 export type ErrorCode = 400 | 401 | 403 | 404 | 408 | 409 | 413 | 429 | 500 | 503;
@@ -110,7 +113,11 @@ export async function postJson<T = Record<string, unknown>>(
     },
     tunggu,
   );
-  if (!r.ok) throw new HttpError(`${r.status}`);
+  if (!r.ok) {
+    const e = new HttpError(`${r.status}`);
+    e.kode = ((await r.json().catch(() => null)) as { kode?: string } | null)?.kode;
+    throw e;
+  }
   return (await r.json()) as T;
 }
 
@@ -384,9 +391,11 @@ export function localeOf(lang: Lang): string {
 }
 
 /** A date written out in full: "Kamis, 1 Oktober 2026", "Thursday 1 October
- *  2026", "2026年10月1日星期四". Takes an ISO date ("2026-10-01"). */
+ *  2026", "2026年10月1日星期四". Takes an ISO date ("2026-10-01") or a UTC timestamp, read as its day in WIB. */
 export function tanggalPanjang(iso: string, lang: Lang): string {
-  const d = new Date(`${iso.slice(0, 10)}T00:00:00`);
+  const utc = iso.endsWith("Z") ? Date.parse(iso) : NaN;
+  const hari = Number.isNaN(utc) ? iso : new Date(utc + 7 * 3600_000).toISOString();
+  const d = new Date(`${hari.slice(0, 10)}T00:00:00`);
   if (Number.isNaN(d.getTime())) return iso;
   return longDateFormat(localeOf(lang)).format(d);
 }
@@ -471,6 +480,10 @@ export function jamMenit(iso: string | Date, _lang?: Lang): string {
     timeZone: "Asia/Jakarta",
   }).format(d);
 }
+
+/** jamMenit with seconds, "10:09:41". */
+export const jamDetik = (iso: string): string =>
+  new Date(iso).toLocaleTimeString("en-GB", { hourCycle: "h23", timeZone: "Asia/Jakarta" });
 
 /** "2 menit lalu" / "2 minutes ago" from an ISO time (labels.ts). */
 export function sejak(iso: string | null, lang: Lang, now = Date.now()): string {

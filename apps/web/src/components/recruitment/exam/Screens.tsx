@@ -1,95 +1,110 @@
 /**
- * The screens around the questions on /recruitment/test (prompt 10, mockups
- * r3-checkin, r3-keadaan): the room that is not open yet (inside the
- * recruitment shell, so it keeps the navbar), the lobby between check-in and
- * the parts and between two parts, the Live Coding stand-in, and the end.
- * The end lists what was handed in, never a score.
+ * The screens around the questions on /recruitment/test (mockup 13-tes): the room that is not open
+ * yet (it keeps the site's menu), the waiting room before and between the parts, and the end. The end
+ * lists what was handed in, never a score.
  */
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowLeftIcon,
   ArrowsInIcon,
   ArrowsOutIcon,
-  ClockIcon,
-  FloppyDiskIcon,
-  MonitorIcon,
+  CheckIcon,
+  MinusIcon,
   SealCheckIcon,
   TimerIcon,
-  UserIcon,
 } from "@phosphor-icons/react";
-import { useEffect, useState, type ReactNode } from "react";
 import type { PartKey } from "../../../lib/recruitment/exam-types";
 import type { Lang } from "../../../lib/kelas";
-import type { RoomPublic } from "../../../lib/recruitment/room-relay";
 import type { SeatPhase } from "../../../lib/recruitment/seat-state";
 import type { TestView } from "../../../lib/recruitment/seat-types";
 import { tanggalWib } from "../../../lib/recruitment/gates";
-import RecNav from "../RecNav";
+import RecruitmentHeader from "../../v2/shell/RecruitmentHeader";
+import StateView from "../../v2/StateView";
 import { href } from "../../../lib/app";
-import { tgl } from "../shared";
-import { CheckRow, Gate, type Motion } from "./parts";
+import { tgl } from "../waktu";
+import { Bahasa, Layar, nasibBagian } from "./Frame";
 import { TS } from "./testStrings";
 
-const jam = (ms: number) => tanggalWib(new Date(ms)).jam;
-
-/** A message with a way back to the recruitment page */
+/** One message in place of the test, with the way back to the recruitment page */
 export function Notice({
   lang,
-  motion,
+  kind = "error",
   title,
   body,
   action,
 }: {
   lang: Lang;
-  motion: Motion;
+  kind?: "loading" | "error" | "forbidden";
   title: string;
-  body: string;
+  body?: string;
   action?: ReactNode;
 }) {
-  const t = TS[lang];
   return (
-    <Gate motion={motion} eyebrow={t.eyebrow} title={title}>
-      <p className="lede">{body}</p>
-      <div className="row r3gate__acts">
-        {action}
-        <a className="btn btn--ghost" href={href(lang, "/recruitment")}>
-          {t.back}
-        </a>
-      </div>
-    </Gate>
+    <Layar>
+      <StateView
+        kind={kind}
+        title={title}
+        body={body}
+        action={
+          kind !== "loading" && (
+            <div className="acts">
+              {action}
+              <a className="btn btn--ghost" href={href(lang, "/recruitment")}>
+                {TS[lang].back}
+              </a>
+            </div>
+          )
+        }
+      />
+    </Layar>
   );
 }
 
-/** Not open yet: the recruitment shell, the evening, and a line that the page opens on its own */
+/** Not open yet: the site's menu, the evening, and a line that the page opens on its own */
 export function NotOpen({ lang, tv }: { lang: Lang; tv: TestView }) {
   const t = TS[lang].notYet;
   const i = tv.info;
-  const s = i?.startsAt ? new Date(i.startsAt) : null;
+  const s = i?.startsAt ? tanggalWib(new Date(i.startsAt)) : null;
   return (
     <>
-      <RecNav lang={lang} path={typeof location === "undefined" ? "/" : location.pathname} />
-      <main id="main" className="page-wide page-main">
-        <div className="page page--regular rec-page">
-          <div className="pagehead rec-head">
-            <span className="eyebrow rec-eyebrow">{TS[lang].eyebrow}</span>
-            <h1 className="r3h1">{t.title}</h1>
-          </div>
-          <div className="panel r3notyet">
-            {i && s ? (
-              <div className="rec-sum">
-                <span className="hint">{t.date}</span>
-                <b>{tgl(tanggalWib(s).tanggal, lang)}</b>
-                <span className="hint">{t.time}</span>
-                <b>
-                  {tanggalWib(s).jam}
-                  {i.endsAt && ` ${t.to} ${jam(Date.parse(i.endsAt))}`} WIB
-                </b>
-                <span className="hint">{t.room}</span>
-                <b>{i.title}</b>
-              </div>
-            ) : (
-              <p className="empty-note empty-note--sm">{t.noRoom}</p>
-            )}
-            <p className="hint">{t.hint}</p>
+      <div className="v2">
+        <RecruitmentHeader
+          lang={lang}
+          path={typeof location === "undefined" ? "/" : location.pathname}
+        />
+      </div>
+      <main id="main" className="page-main">
+        <div className="v2">
+          <div className="wrap">
+            <section className="card tes-belum">
+              <TimerIcon aria-hidden="true" />
+              <h1>{t.title}</h1>
+              {i && s ? (
+                <dl className="figs">
+                  <div>
+                    <dt>{t.date}</dt>
+                    <dd>{tgl(s.tanggal, lang)}</dd>
+                  </div>
+                  <div>
+                    <dt>{t.time}</dt>
+                    <dd>
+                      {s.jam}
+                      {i.endsAt && ` ${t.to} ${tanggalWib(new Date(i.endsAt)).jam}`} WIB
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t.room}</dt>
+                    <dd>{i.title}</dd>
+                  </div>
+                </dl>
+              ) : (
+                <p>{t.noRoom}</p>
+              )}
+              <p className="small">{t.hint}</p>
+              <a className="btn" href={href(lang, "/recruitment")}>
+                {TS[lang].back}
+              </a>
+            </section>
           </div>
         </div>
       </main>
@@ -97,138 +112,116 @@ export function NotOpen({ lang, tv }: { lang: Lang; tv: TestView }) {
   );
 }
 
+const ATURAN = [ArrowsOutIcon, CheckIcon, TimerIcon];
+
+/** The last answers that never arrived: said where the seat waits, until the next part. */
+function Hilang({ n, lang }: { n: number; lang: Lang }) {
+  return n > 0 ? (
+    <div className="gbanner gbanner--warn tes-hilang" role="alert">
+      <p>{TS[lang].over.upLost(n)}</p>
+    </div>
+  ) : null;
+}
+
 /** Between check-in and the parts, and between two parts */
 export function Lobby({
   lang,
+  onLang,
   tv,
   phase,
-  motion,
+  hilang,
+  onLayar,
 }: {
   lang: Lang;
+  onLang: (to: Lang) => void;
   tv: TestView;
   phase: SeatPhase;
-  motion: Motion;
+  /** Answers of the last part that never reached the server */
+  hilang: number;
+  /** Back to full screen; null while the page is in it */
+  onLayar: (() => void) | null;
 }) {
   const t = TS[lang];
   const l = t.lobby;
   const plan = tv.plan;
   const doneKey: PartKey | null = phase.k === "wait" ? phase.part : null;
   const di = doneKey ? plan.findIndex((p) => p.key === doneKey) : -1;
-  const elsewhere = new Set(tv.closedElsewhere);
+  const elsewhere = new Set<PartKey>(tv.closedElsewhere);
   // The next part this seat still has to do: the part after the one that ended, skipping those it did in another room.
-  const next = plan.slice(di + 1).find((p) => !elsewhere.has(p.key as never)) ?? null;
-  const tot = plan.reduce((a, p) => a + p.minutes, 0);
+  const next = plan.slice(di + 1).find((p) => !elsewhere.has(p.key)) ?? null;
+  const susulan = elsewhere.size > 0;
   // The last part ended and none is left for this seat: say so, instead of "waiting for the pengawas to start".
   const allDone = doneKey !== null && next === null;
-  const when = tv.info?.startsAt ? new Date(tv.info.startsAt) : null;
   return (
-    <div className="r3gate r3lobby" data-m={motion}>
-      <div className="r3lobby__in">
-        <div className="r3lobby__l">
-          <div className="stack" style={{ gap: 6 }}>
-            <span className="eyebrow rec-eyebrow">{elsewhere.size ? l.susulan : t.eyebrow}</span>
-            <h1 className="r3title">
-              {doneKey ? l.done(t.part[doneKey].l) : elsewhere.size ? l.susulanTitle : l.checkedIn}
-            </h1>
-            <div className="r3wait">
-              <i className="r3wait__dot" aria-hidden="true" />
-              <b>{allDone ? l.allDone : l.waiting}</b>
-              {next && (
-                <span className="hint">
-                  · {l.next} {t.part[next.key].l}, {t.minutes(next.minutes)}
-                </span>
-              )}
-            </div>
-          </div>
-          {elsewhere.size > 0 && <p className="lede">{l.susulanBody}</p>}
-          <div className="r3seat" aria-label={l.seat}>
-            <span className="r3seat__c">
-              <UserIcon size={16} aria-hidden="true" />
-              {tv.me.nama}
+    <Layar>
+      <Bahasa lang={lang} onLang={onLang} />
+      <div className="tes-lobi">
+        {susulan && <p className="eyebrow">{l.susulan}</p>}
+        <h1>{doneKey ? l.done(t.part[doneKey].l) : susulan ? l.susulanTitle : l.checkedIn}</h1>
+        <p className="tes-tunggu" role="status">
+          <b>{allDone ? l.allDone : l.waiting}</b>
+          {next && (
+            <span className="small">
+              · {l.next} {t.part[next.key].l}, {t.minutes(next.minutes)}
             </span>
-            {tv.info?.title && (
-              <span className="r3seat__c">
-                <MonitorIcon size={16} aria-hidden="true" />
-                {tv.info.title}
-              </span>
-            )}
-            {when && (
-              <span className="r3seat__c">
-                <ClockIcon size={16} aria-hidden="true" />
-                {tgl(tanggalWib(when).tanggal, lang)}
-              </span>
-            )}
+          )}
+        </p>
+        <Hilang n={hilang} lang={lang} />
+        {onLayar && !allDone && (
+          <div className="gbanner gbanner--warn" role="status">
+            <p>{l.layar}</p>
+            <button type="button" className="btn btn--primary" onClick={onLayar}>
+              {t.over.coverTitle}
+            </button>
           </div>
-        </div>
-        <div className="r3lobby__r">
-          <div className="panel r3tl">
-            <div className="panel__head">
-              <h2 className="panel__title">{l.tonight}</h2>
-              <span className="hint">{l.tonightHint(tot)}</span>
-            </div>
-            <ol className="r3tl__bar">
-              {plan.map((p, i) => (
+        )}
+        {susulan && <p className="muted">{l.susulanBody}</p>}
+        <p className="muted">
+          {[tv.me.nama, tv.info?.title].filter(Boolean).join(" · ")}
+          {tv.info?.startsAt && ` · ${tgl(tanggalWib(new Date(tv.info.startsAt)).tanggal, lang)}`}
+        </p>
+        <section className="card" aria-labelledby="tes-malam">
+          <div className="card__head">
+            <h2 id="tes-malam">{l.tonight}</h2>
+            <span className="small">{l.tonightHint(plan.reduce((a, p) => a + p.minutes, 0))}</span>
+          </div>
+          <ol className="tes-malam">
+            {plan.map((p, i) => {
+              const usai = elsewhere.has(p.key) || i <= di;
+              return (
                 <li
                   key={p.key}
-                  style={{ flexGrow: p.minutes }}
-                  data-st={
-                    elsewhere.has(p.key as never) || i <= di
-                      ? "done"
-                      : next && p.key === next.key
-                        ? "next"
-                        : "later"
-                  }
+                  data-st={usai ? "selesai" : p.key === next?.key ? "berikut" : "nanti"}
                 >
-                  <i />
                   <b>{t.part[p.key].l}</b>
-                  <span className="hint num">
-                    {p.minutes} {t.minShort} · {t.questions(p.count ?? 0)}
+                  <span className="small">
+                    {t.minutes(p.minutes)} · {t.questions(p.count ?? 0)}
                   </span>
+                  {usai && (
+                    <span className="small">{nasibBagian(tv, p.key, lang) ?? t.fin.skipped}</span>
+                  )}
                 </li>
-              ))}
-            </ol>
-            <ul className="r3rules r3rules--grid">
-              {[ArrowsOutIcon, FloppyDiskIcon, TimerIcon].map((Ic, i) => (
-                <li key={i}>
-                  <span className="r3rules__ic">
-                    <Ic />
-                  </span>
-                  <span>{l.rule[i]}</span>
-                </li>
-              ))}
-            </ul>
-            {!doneKey && <span className="hint">{l.lcBoard}</span>}
-          </div>
-          {elsewhere.size > 0 && (
-            <div className="panel">
-              <ul className="r3chks">
-                {plan.map((p) =>
-                  elsewhere.has(p.key as never) ? (
-                    <CheckRow key={p.key} st="ok" title={t.part[p.key].l} sub={l.doneElsewhere} />
-                  ) : (
-                    <CheckRow
-                      key={p.key}
-                      st="todo"
-                      title={t.part[p.key].l}
-                      sub={l.tonightOnly(p.minutes)}
-                    />
-                  ),
-                )}
-              </ul>
-            </div>
-          )}
-        </div>
+              );
+            })}
+          </ol>
+          <ul className="tes-aturan">
+            {ATURAN.map((Ikon, i) => (
+              <li key={i}>
+                <Ikon aria-hidden="true" />
+                <span>{l.rule[i]}</span>
+              </li>
+            ))}
+          </ul>
+          {next?.key === "livecode" && <p className="small">{l.lcBoard}</p>}
+        </section>
       </div>
-    </div>
+    </Layar>
   );
 }
 
-export function Finished({ lang, tv, motion }: { lang: Lang; tv: TestView; motion: Motion }) {
+export function Finished({ lang, tv, hilang }: { lang: Lang; tv: TestView; hilang: number }) {
   const t = TS[lang];
   const f = t.fin;
-  const room: RoomPublic | null = tv.room;
-  const seat = tv.seat;
-  const first = tv.me.nama.split(/\s+/)[0] ?? tv.me.nama;
   // The test is over: there has to be a way off this screen (2026-11-07, "no back? or close?")
   const [fs, setFs] = useState(false);
   useEffect(() => {
@@ -237,59 +230,53 @@ export function Finished({ lang, tv, motion }: { lang: Lang; tv: TestView; motio
     document.addEventListener("fullscreenchange", on);
     return () => document.removeEventListener("fullscreenchange", on);
   }, []);
-  const line = (k: PartKey): { ok: boolean; sub: string } => {
-    if (k === "livecode") {
-      const r = room?.runs.livecode;
-      return { ok: !!r, sub: r ? f.lc : f.skipped };
-    }
-    const handed = seat?.done[k];
-    if (handed != null) return { ok: true, sub: f.handed(jam(handed)) };
-    const r = room?.runs[k];
-    if (seat?.started[k] !== undefined && r?.endedAt != null)
-      return { ok: true, sub: f.timeUp(jam(r.endedAt)) };
-    if (seat?.started[k] !== undefined) return { ok: true, sub: f.lc };
-    return { ok: false, sub: f.skipped };
-  };
   return (
-    <div className="r3gate" data-m={motion}>
-      <div className="panel panel--raised r3gate__card r3fin">
-        <span className="r3over__ic" data-tone="ok">
-          <SealCheckIcon />
-        </span>
-        <div className="stack" style={{ gap: 4 }}>
-          <h1 className="r3h1">{f.title}</h1>
-          <p className="lede">{f.body(first)}</p>
+    <Layar>
+      <div className="tes-masuk">
+        <div>
+          <span className="tes-segel">
+            <SealCheckIcon aria-hidden="true" />
+          </span>
+          <h1>{f.title}</h1>
+          <p>{f.body(tv.me.nama.split(/\s+/)[0] ?? tv.me.nama)}</p>
+          <p className="muted">{f.nextBody}</p>
+          <Hilang n={hilang} lang={lang} />
+          <div className="acts">
+            <a className="btn btn--primary btn--lg" href={href(lang, "/recruitment")}>
+              <ArrowLeftIcon aria-hidden="true" />
+              {f.back}
+            </a>
+            {fs && (
+              <button
+                type="button"
+                className="btn btn--lg"
+                onClick={() => void document.exitFullscreen?.()}
+              >
+                <ArrowsInIcon aria-hidden="true" />
+                {f.exitFs}
+              </button>
+            )}
+          </div>
         </div>
-        <ul className="r3chks">
-          {tv.plan.map((p) => {
-            const x = line(p.key);
-            return (
-              <CheckRow key={p.key} st={x.ok ? "ok" : "todo"} title={t.part[p.key].l} sub={x.sub} />
-            );
-          })}
-        </ul>
-        <div className="rec-note">
-          <b>{f.next}</b>
-          <span>{f.nextBody}</span>
-        </div>
-        <span className="hint">{f.board}</span>
-        <div className="row r3fin__acts" style={{ flexWrap: "wrap", gap: 10 }}>
-          {fs && (
-            <button
-              type="button"
-              className="btn btn--inverse btn--lg"
-              onClick={() => void document.exitFullscreen?.()}
-            >
-              <ArrowsInIcon size={22} aria-hidden="true" />
-              <span className="btn__label">{f.exitFs}</span>
-            </button>
-          )}
-          <a className="btn btn--primary btn--lg" href={href(lang, "/recruitment")}>
-            <ArrowLeftIcon size={22} aria-hidden="true" />
-            <span className="btn__label">{f.back}</span>
-          </a>
-        </div>
+        <section className="card" aria-labelledby="tes-akhir">
+          <h2 id="tes-akhir">{t.lobby.tonight}</h2>
+          <ul className="tes-cek tes-akhir">
+            {tv.plan.map((p) => {
+              const nasib = nasibBagian(tv, p.key, lang);
+              const Ikon = nasib ? CheckIcon : MinusIcon;
+              return (
+                <li key={p.key} data-st={nasib ? "ok" : "todo"}>
+                  <Ikon aria-hidden="true" />
+                  <span>
+                    <b>{t.part[p.key].l}</b>
+                    <span className="small">{nasib ?? f.skipped}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       </div>
-    </div>
+    </Layar>
   );
 }

@@ -223,7 +223,6 @@ async def hunter(url: str, gid: int, beacon: Beacon, stop: asyncio.Event,
                 "snr": round(random.uniform(4, 11), 1),
                 "tx": sent_at,
                 "rx": timestamp(),
-                "ip": f"192.168.4.{10 + gid}",
             }))
 
 
@@ -298,7 +297,6 @@ async def hunter_jalur(url: str, gid: int, beacon: Beacon, stop: asyncio.Event,
                 "grup": gid, "seq": seq, "rssi": raw, "halus": round(smoothed, 1),
                 "snr": round(max(-12.0, min(12.0, snr)), 1),
                 "tx": sent_at, "rx": timestamp(),
-                "ip": f"192.168.4.{20 + gid}",
             }))
 
 

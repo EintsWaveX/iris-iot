@@ -21,15 +21,14 @@
  *   the page it was pressed on, see lib/signin.ts), otherwise the role's
  *   home (Dasbor or Konsol). A student in the International class with no
  *   language choice of their own lands on the English pages.
+ * - "Saya CaAs" (DECISIONS 30, only while an Open Recruitment is on; `?caas=1` turns it on): NIM and Kode CaAs, a
+ *   sign-in of its own that lands on the recruitment side.
  * - Someone already signed in who opens /login goes straight on.
  */
-import { CaretRightIcon } from "@phosphor-icons/react";
 import { useEffect, useState, type FormEvent } from "react";
-import SegmentedControl from "./ui/SegmentedControl";
 import KodeSesiDialog from "./KodeSesiDialog";
-import KodeAsistenField from "./KodeAsistenField";
 import TujuanMasukDialog from "./TujuanMasukDialog";
-import PasswordField from "./ui/PasswordField";
+import PasswordField from "./v2/PasswordField";
 import {
   dict,
   getJson,
@@ -45,11 +44,19 @@ import { langForKelas, pathForLang, type Lang } from "../lib/kelas";
 import { readLangPref } from "../lib/hooks";
 import { sesiSekarang } from "../lib/sesi-sekarang";
 import { namaAsisten } from "../lib/people";
-import { isSignInPath } from "../lib/signin";
-import "./SignIn.css";
+import { jamServer } from "../lib/jam";
+import { tujuanMasuk } from "../lib/signin";
 import { aturKelompokDari, tampil } from "../lib/nomor-tampil";
+import Badge from "./v2/Badge";
+import Field from "./v2/Field";
+import KodeBox from "./v2/KodeBox";
+import { isFail, recGet, recPost } from "../lib/recruitment/client";
+import { KODE_CAAS_DEF, rapikanKode } from "../lib/recruitment/kode-caas";
+import type { AccountResponse, EditionResponse } from "../lib/recruitment/types";
 
 type Role = "praktikan" | "asisten";
+/** What a Kode CaAs looks like this edition; the default while the answer is on its way. */
+type BentukKode = NonNullable<EditionResponse["kodeCaas"]>;
 type Stage = "login" | "set-password" | "welcome";
 
 const T = dict({
@@ -68,6 +75,25 @@ const T = dict({
     needKode: "Isi tiga huruf kode asistenmu dulu.",
     salahA: "Kode asisten atau kata sandi tidak cocok.",
     pwLabel: "Kata sandi",
+    caas: {
+      saya: "Saya CaAs",
+      sayaD: "Peserta Open Recruitment masuk dengan Kode CaAs dari Panitia.",
+      kode: "Kode CaAs",
+      kotak: (i: number) => (i === 1 ? "Huruf jurusan" : `Angka ke-${i - 1}`),
+      bentuk: (n: number, jur: string, contoh: string) =>
+        `Huruf jurusan lalu ${["", "", "dua", "tiga", "empat"][n]} angka: ${jur}. Contoh ${contoh}.`,
+      format: (n: number, huruf: string) =>
+        `Kode CaAs berisi huruf jurusan (${huruf}) lalu ${["", "", "dua", "tiga", "empat"][n]} angka.`,
+      atau: " atau ",
+      salah: "NIM atau Kode CaAs tidak cocok.",
+      ramai: (d: number) =>
+        `Terlalu banyak kode salah dari jaringan ini, bukan hanya darimu. Coba lagi dalam ${Math.ceil(d / 60)} menit, pakai jaringan lain, atau minta Panitia membuka kuncimu.`,
+      tunggu: (d: number) =>
+        `Terlalu banyak kode salah. Coba lagi dalam ${d < 60 ? `${d} detik` : `${Math.ceil(d / 60)} menit`}.`,
+      kunci: "Akunmu terkunci karena kodenya terlalu sering salah. Minta Panitia membukanya.",
+      tutup: "Open Recruitment sedang tidak dibuka.",
+      consent: "Dengan masuk, kehadiran, berkas dan hasil tesmu dicatat untuk seleksi. Baca",
+    },
     submit: "Masuk",
     needNim: "Isi NIM dulu.",
     needPw: "Isi kata sandi dulu.",
@@ -115,6 +141,7 @@ const T = dict({
     belumAda: "belum ada",
     go: "Masuk ke Praktikum",
     goDash: "Ke Dasbor",
+    lanjut: "Lanjut",
     offline: "Tidak dapat menghubungi server.",
     codes: {
       format_salah: "Formatnya belum benar. Periksa kembali isiannya.",
@@ -125,9 +152,11 @@ const T = dict({
       tidak_ada_sesi:
         "Belum ada sesi yang berjalan. Masuk bisa dilakukan begitu asisten memulai sesi di jam praktikummu.",
       tidak_terdaftar: "NIM ini tidak ada di roster sesi yang berjalan. Tanyakan ke asistenmu.",
-      mode_tot:
-        "Asisten sedang latihan TOT, jadi kamu belum bisa ikut praktikum. Pilih Lihat-lihat Saja untuk tetap masuk dan mengumpulkan TP.",
+      mode_tot: "Akun latihan ini hanya bisa dipakai saat Mode TOT menyala.",
+      nonaktif:
+        "Akunmu ditandai Nonaktif, jadi belum bisa masuk. Kalau keliru, minta Admin mengubahnya di halaman Tim.",
       terlalu_pendek: "Kata sandi minimal 8 karakter.",
+      sudah_diatur: "Kata sandi aslimu sudah diatur. Ganti lewat halaman Akun.",
       galat_server: "Server sedang bermasalah. Coba lagi sesaat lagi.",
     } as Record<string, string>,
     fallback: "Masuk gagal. Coba lagi.",
@@ -147,6 +176,26 @@ const T = dict({
     needKode: "Enter your three-letter assistant code first.",
     salahA: "The assistant code or password does not match.",
     pwLabel: "Password",
+    caas: {
+      saya: "I am a CaAs",
+      sayaD: "Open Recruitment candidates sign in with the CaAs code from the committee.",
+      kode: "CaAs code",
+      kotak: (i: number) => (i === 1 ? "Programme letter" : `Digit ${i - 1}`),
+      bentuk: (n: number, jur: string, contoh: string) =>
+        `Your programme's letter, then ${["", "", "two", "three", "four"][n]} digits: ${jur}. For example ${contoh}.`,
+      format: (n: number, huruf: string) =>
+        `A CaAs code is your programme's letter (${huruf}), then ${["", "", "two", "three", "four"][n]} digits.`,
+      atau: " or ",
+      salah: "The NIM or the CaAs code does not match.",
+      ramai: (d: number) =>
+        `Too many wrong codes from this network, not only from you. Try again in ${Math.ceil(d / 60)} m, use another network, or ask the committee to open your account.`,
+      tunggu: (d: number) =>
+        `Too many wrong codes. Try again in ${d < 60 ? `${d} s` : `${Math.ceil(d / 60)} m`}.`,
+      kunci: "Your account is locked after too many wrong codes. Ask the committee to open it.",
+      tutup: "Open Recruitment is not open right now.",
+      consent:
+        "Signing in records your attendance, documents and test results for the selection. Read the",
+    },
     submit: "Sign in",
     needNim: "Enter your NIM first.",
     needPw: "Enter your password first.",
@@ -194,6 +243,7 @@ const T = dict({
     belumAda: "not yet",
     go: "Go to the Practicum",
     goDash: "To the Dashboard",
+    lanjut: "Continue",
     offline: "Could not reach the server.",
     codes: {
       format_salah: "That format is not right. Check what you typed.",
@@ -204,9 +254,11 @@ const T = dict({
       tidak_ada_sesi:
         "No session is running yet. You can sign in once an assistant starts the session for your slot.",
       tidak_terdaftar: "This NIM isn't on the running session's roster. Ask your assistant.",
-      mode_tot:
-        "The Asisten are in a TOT practice run, so you can't join the practicum yet. Pick Just Look Around to sign in and still hand in your TP.",
+      mode_tot: "This practice account only works while TOT Mode is on.",
+      nonaktif:
+        "Your account is marked Inactive, so you can't sign in. If that is a mistake, ask an Admin to change it on the Team page.",
       terlalu_pendek: "The password needs at least 8 characters.",
+      sudah_diatur: "You already set your own password. Change it on the Account page.",
       galat_server: "The server is having trouble. Try again in a moment.",
     } as Record<string, string>,
     fallback: "Sign-in failed. Try again.",
@@ -226,6 +278,24 @@ const T = dict({
     needKode: "先填你的三个字母助教代码。",
     salahA: "助教代码或密码不对。",
     pwLabel: "密码",
+    caas: {
+      saya: "我是 CaAs",
+      sayaD: "参加招募的同学用委员会发的 CaAs 代码登录。",
+      kode: "CaAs 代码",
+      kotak: (i: number) => (i === 1 ? "专业字母" : `第 ${i - 1} 位数字`),
+      bentuk: (n: number, jur: string, contoh: string) =>
+        `专业字母加 ${n} 位数字：${jur}。例如 ${contoh}。`,
+      format: (n: number, huruf: string) => `CaAs 代码是专业字母（${huruf}）加 ${n} 位数字。`,
+      atau: " 或 ",
+      salah: "学号或 CaAs 代码不对。",
+      ramai: (d: number) =>
+        `此网络上的错误代码太多，不只是你造成的。请在 ${Math.ceil(d / 60)} 分钟后再试、换一个网络，或联系委员会解锁。`,
+      tunggu: (d: number) =>
+        `代码错误次数太多。请在 ${d < 60 ? `${d} 秒` : `${Math.ceil(d / 60)} 分钟`}后再试。`,
+      kunci: "代码错误次数太多，账号已锁定。请联系委员会解锁。",
+      tutup: "招募目前没有开放。",
+      consent: "登录后，你的出勤、文件和测试结果会被记录用于选拔。请阅读",
+    },
     submit: "登录",
     needNim: "先填 NIM。",
     needPw: "先填密码。",
@@ -269,6 +339,7 @@ const T = dict({
     belumAda: "还没有",
     go: "去实验页",
     goDash: "去仪表盘",
+    lanjut: "继续",
     offline: "连不上服务器。",
     codes: {
       format_salah: "格式不对。检查一下你输入的内容。",
@@ -278,25 +349,27 @@ const T = dict({
       kode_salah: "签到码不对。再看一下前方屏幕。",
       tidak_ada_sesi: "现在还没有课。助教开始你那节课后就能登录。",
       tidak_terdaftar: "这个 NIM 不在正在进行的这节课名单里。问问你的助教。",
-      mode_tot: "助教正在进行 TOT 练习，暂时不能参加实验。选择“只是看看”即可登录并继续提交 TP。",
+      mode_tot: "这个练习账号只有在 TOT 模式开启时才能使用。",
+      nonaktif: "你的账号已标记为停用，无法登录。如果有误，请让管理员在团队页面修改。",
       terlalu_pendek: "密码至少要 8 个字符。",
+      sudah_diatur: "你已经设置过自己的密码。请在账号页面修改。",
       galat_server: "服务器出了点问题。稍后再试。",
     } as Record<string, string>,
     fallback: "登录失败，再试一次。",
   },
 });
 
+/** "E, T atau B" */
+const daftarAtau = (x: string[], atau: string) =>
+  x.length > 1 ? x.slice(0, -1).join(", ") + atau + x[x.length - 1] : (x[0] ?? "");
+/** An example with the second jurusan's letter: T07 (T007 with three digits). */
+const contohKode = (b: BentukKode) =>
+  (b.jurusan[1] ?? b.jurusan[0]).huruf + "7".padStart(b.digit, "0");
+
 function destination(role: Role, lang: Lang, kelas: string | null): string {
-  const next = new URLSearchParams(location.search).get("next");
-  const path =
-    next && next.startsWith("/") && !next.startsWith("//") && !isSignInPath(next.split("?")[0])
-      ? next
-      : role === "asisten"
-        ? "/session"
-        : "/dashboard";
   const pref = readLangPref();
   const want: Lang = pref ?? (kelas ? langForKelas(kelas as "reguler" | "internasional") : lang);
-  return pathForLang(path, want);
+  return tujuanMasuk(new URLSearchParams(location.search).get("next"), role, want);
 }
 
 export default function SignInPage({ lang = "id" }: { lang?: Lang }) {
@@ -306,6 +379,10 @@ export default function SignInPage({ lang = "id" }: { lang?: Lang }) {
   const [nim, setNim] = useState("");
   const [kodeA, setKodeA] = useState("");
   const [password, setPassword] = useState("");
+  const [caas, setCaas] = useState(false);
+  const [kodeC, setKodeC] = useState("");
+  /** null: no Open Recruitment on this site now (or not known yet), so nothing to switch on */
+  const [bentuk, setBentuk] = useState<BentukKode | null>(null);
   const [err, setErr] = useState<{
     field: "nim" | "pw" | "kode" | "form";
     msg: string;
@@ -321,20 +398,20 @@ export default function SignInPage({ lang = "id" }: { lang?: Lang }) {
       ? "praktikum"
       : null,
   );
-  // Someone else's session (bukan_sesimu): this NIM waits for its own.
-  const [gerbang, setGerbang] = useState<{ nim: string; sampai: number } | null>(null);
+  // Someone else's session (bukan_sesimu): this NIM waits for its own; `pesan` shows whenever that NIM is in the field.
+  const [gerbang, setGerbang] = useState<{ nim: string; sampai: number; pesan: string } | null>(
+    null,
+  );
   useEffect(() => {
     if (!gerbang) return;
     const id = window.setTimeout(
-      () => {
-        setGerbang(null);
-        setErr(null);
-      },
-      Math.min(Math.max(0, gerbang.sampai - Date.now()), 2 ** 31 - 1),
+      () => setGerbang(null),
+      Math.min(Math.max(0, gerbang.sampai - jamServer()), 2 ** 31 - 1),
     );
     return () => window.clearTimeout(id);
   }, [gerbang]);
-  const tertahan = !!gerbang && role === "praktikan" && gerbang.nim === nim.trim().toUpperCase();
+  const tertahan =
+    !!gerbang && role === "praktikan" && !caas && gerbang.nim === nim.trim().toUpperCase();
   const [kodeSt, setKodeSt] = useState<{ sisa: number; detik: number; pesan: string | null }>({
     sisa: 2,
     detik: 0,
@@ -354,9 +431,10 @@ export default function SignInPage({ lang = "id" }: { lang?: Lang }) {
   } | null>(null);
 
   // Already signed in: nothing to do here, go on to where they were headed.
-  // Unless the app sent them to sign in again (?ulang=1, lib/signin).
+  // Unless the app sent them to sign in again (?ulang=1, lib/signin), or as a CaAs, which is a sign-in of its own.
   useEffect(() => {
-    if (new URLSearchParams(location.search).has("ulang")) return;
+    const q = new URLSearchParams(location.search);
+    if (q.has("ulang") || q.has("caas")) return;
     getJson<{ ok: boolean; role?: string }>("/api/auth/me")
       .then((me) => {
         if (me.ok && (me.role === "asisten" || me.role === "praktikan"))
@@ -364,6 +442,75 @@ export default function SignInPage({ lang = "id" }: { lang?: Lang }) {
       })
       .catch(() => {});
   }, [lang]);
+
+  useEffect(() => {
+    const minta = new URLSearchParams(location.search).has("caas");
+    void recGet<EditionResponse>("edition").then((e) => {
+      if (!isFail(e) && !e.edition)
+        return minta ? setErr({ field: "form", msg: t.caas.tutup }) : undefined;
+      setBentuk((!isFail(e) && e.kodeCaas) || KODE_CAAS_DEF);
+      if (minta) setCaas(true);
+    });
+    if (!minta) return;
+    // Sent here to sign in as a CaAs: whoever still is one goes on.
+    void recGet<AccountResponse>("account").then((a) => {
+      if (!isFail(a) && a.account) keRekrutmen();
+    });
+  }, [lang]);
+
+  const keRekrutmen = () =>
+    location.replace(
+      tujuanMasuk(new URLSearchParams(location.search).get("next"), "caas", readLangPref() ?? lang),
+    );
+
+  async function masukCaas() {
+    if (loading || !bentuk) return;
+    const n = nim.trim();
+    if (!n) {
+      document.getElementById("login-nim")?.focus();
+      return setErr({ field: "nim", msg: t.needNim });
+    }
+    // A code given before the setting got more digits is shorter than the row; that is fine.
+    const kode = rapikanKode(kodeC);
+    if (!kode)
+      return setErr({
+        field: "kode",
+        msg: t.caas.format(
+          bentuk.digit,
+          daftarAtau(
+            bentuk.jurusan.map((j) => j.huruf),
+            t.caas.atau,
+          ),
+        ),
+      });
+    setErr(null);
+    setLoading(true);
+    const r = await recPost<AccountResponse>("account-signin", { nim: n, kode });
+    if (!isFail(r)) {
+      meChanged();
+      return keRekrutmen();
+    }
+    setLoading(false);
+    if (r.kode === "data_salah")
+      return setErr({
+        field: r.field === "nim" ? "nim" : "kode",
+        msg: r.field === "nim" ? t.codes.format_salah : t.caas.salah,
+      });
+    if (r.kode === "salah") return setErr({ field: "kode", msg: t.caas.salah });
+    setErr({
+      field: "form",
+      msg:
+        r.kode === "terlalu_sering"
+          ? (r.jaringan ? t.caas.ramai : t.caas.tunggu)(Number(r.detik) || 30)
+          : r.kode === "terkunci_panitia"
+            ? t.caas.kunci
+            : r.kode === "tidak_ada_edisi"
+              ? t.caas.tutup
+              : r.kode === "offline"
+                ? t.offline
+                : t.fallback,
+    });
+  }
 
   function finish(r: Role, kelas: string | null, path?: string) {
     meChanged();
@@ -379,14 +526,17 @@ export default function SignInPage({ lang = "id" }: { lang?: Lang }) {
 
   function submitLogin(ev: FormEvent) {
     ev.preventDefault();
-    void masuk();
+    void (role === "praktikan" && caas ? masukCaas() : masuk());
   }
 
   async function masuk(kodeSesi?: string, pilih?: "praktikum" | "lihat") {
     if (loading) return;
     const mau = pilih ?? tujuan;
     const n = nim.trim();
-    if (role === "praktikan" && !n) return setErr({ field: "nim", msg: t.needNim });
+    if (role === "praktikan" && !n) {
+      document.getElementById("login-nim")?.focus();
+      return setErr({ field: "nim", msg: t.needNim });
+    }
     if (role === "asisten" && !/^[A-Z]{3}$/.test(kodeA))
       return setErr({ field: "kode", msg: t.needKode });
     if (role === "asisten" && !password) return setErr({ field: "pw", msg: t.needPw });
@@ -433,8 +583,11 @@ export default function SignInPage({ lang = "id" }: { lang?: Lang }) {
         setKodeBuka(false);
         if (data.kode === "bukan_sesimu" && data.sesiBerikutnya) {
           const nb = data.sesiBerikutnya;
-          setGerbang({ nim: n.toUpperCase(), sampai: Date.parse(nb.bukaPada) });
-          setErr({ field: "nim", msg: t.bukanSesimu(tanggalPanjang(nb.tanggal, lang), nb.buka) });
+          setGerbang({
+            nim: n.toUpperCase(),
+            sampai: Date.parse(nb.bukaPada),
+            pesan: t.bukanSesimu(tanggalPanjang(nb.tanggal, lang), nb.buka),
+          });
           return;
         }
         if (role === "asisten")
@@ -474,8 +627,10 @@ export default function SignInPage({ lang = "id" }: { lang?: Lang }) {
         asisten: mine ? (hasil.asisten ?? null) : null,
         lihat: !!data.lihat,
       });
+      setKodeBuka(false);
       setStage("welcome");
     } catch {
+      setKodeBuka(false); // the reason shows on the card, not behind the dialog
       setErr({ field: "form", msg: t.offline });
     } finally {
       setLoading(false);
@@ -512,244 +667,305 @@ export default function SignInPage({ lang = "id" }: { lang?: Lang }) {
         ? t.welcome(welcome.nama)
         : t.title;
 
+  // A praktikan outside a session goes on to where they were headed; the button says Dasbor only when that is the Dasbor.
+  const keDasbor =
+    stage === "welcome" &&
+    destination("praktikan", lang, null) === tujuanMasuk(null, "praktikan", readLangPref() ?? lang);
+  const tekan = (r: Role) => {
+    setRole(r);
+    setErr(null);
+  };
   return (
-    <section className="panel panel--key panel--raised signin">
-      {stage === "welcome" && welcome?.sesi && (
-        <span className="pill pill--ok signin__badge">
-          <span className="dot dot--ok" aria-hidden="true" />
-          {t.inSession}
-        </span>
-      )}
-      <h1 className="signin__title">{title}</h1>
-      {stage === "login" && (
-        <form onSubmit={submitLogin} className="login-form" noValidate>
-          <SegmentedControl
-            value={role}
-            onValueChange={(next) => {
-              setRole(next as Role);
-              setErr(null);
-            }}
-            options={[
-              { value: "praktikan", label: t.praktikan },
-              { value: "asisten", label: t.asisten },
-            ]}
-            aria-label={t.role}
-          />
-
-          {role === "asisten" ? (
-            <KodeAsistenField
-              value={kodeA}
-              onChange={(v) => {
-                setKodeA(v);
-                if (err?.field === "kode") setErr(null);
-              }}
-              onEnter={() => void masuk()}
-              label={t.kodeA}
-              letter={t.huruf}
-              error={err?.field === "kode" ? err.msg : undefined}
-            />
-          ) : (
-            <div className="field" data-invalid={err?.field === "nim" ? "yes" : undefined}>
-              <label className="field__label" htmlFor="login-nim">
-                {t.nim}
-              </label>
-              <input
-                id="login-nim"
-                className="field__input login-form__nim"
-                value={nim}
-                onChange={(ev) => setNim(ev.target.value.replace(/\s/g, ""))}
-                placeholder={t.nimPh}
-                autoComplete="username"
-                inputMode="numeric"
-                autoFocus
-                aria-invalid={err?.field === "nim" || undefined}
-                aria-describedby="login-nim-msg"
-              />
-              <p
-                id="login-nim-msg"
-                className={err?.field === "nim" ? "field__error" : "field__hint"}
-                role={err?.field === "nim" ? "alert" : undefined}
-              >
-                {err?.field === "nim" ? err.msg : ""}
-              </p>
-            </div>
-          )}
-
-          {role === "praktikan" && (
-            <TujuanMasukDialog
-              open={tujuanBuka}
-              onOpenChange={setTujuanBuka}
-              lang={lang}
-              t={t.tujuanD}
-              busy={loading}
-              onPilih={(v) => {
-                setTujuan(v);
-                setTujuanBuka(false);
-                void masuk(undefined, v);
-              }}
-            />
-          )}
-
-          {role === "praktikan" && (
-            <KodeSesiDialog
-              open={kodeBuka}
-              onOpenChange={(o) => {
-                setKodeBuka(o);
-                // Backing out of the code is backing out of joining: ask again.
-                if (!o) setTujuan(null);
-              }}
-              lang={lang}
-              t={t.kodeD}
-              sisaPercobaan={kodeSt.sisa}
-              sisaDetik={kodeSt.detik}
-              pesan={kodeSt.pesan}
-              busy={loading}
-              onSubmit={(k) => void masuk(k, "praktikum")}
-            />
-          )}
-
-          {role === "asisten" && (
-            <PasswordField
-              label={t.pwLabel}
-              value={password}
-              onChange={setPassword}
-              autoComplete="current-password"
-              error={err?.field === "pw" ? err.msg : undefined}
-              lang={lang}
-            />
-          )}
-
-          {err?.field === "form" && (
-            <p className="field__error" role="alert">
-              {err.msg}
-            </p>
-          )}
-
-          {tertahan && (
-            <button
-              type="button"
-              className="btn btn--ghost login-form__lihat"
-              disabled={loading}
-              onClick={() => {
-                setTujuan("lihat");
-                void masuk(undefined, "lihat");
-              }}
-            >
-              {t.lihatSaja}
-              <CaretRightIcon size={16} weight="bold" className="btn__go" aria-hidden="true" />
-            </button>
-          )}
-
-          <button
-            type="submit"
-            className="btn btn--primary btn--lg login-form__submit"
-            data-loading={loading ? "yes" : "no"}
-            disabled={loading || tertahan}
-          >
-            <span className="btn__label">{t.submit}</span>
-            <span className="btn__spinner" aria-hidden="true" />
-          </button>
-          <p className="login-form__consent">
-            {t.consent} <a href={href(lang, "/privacy")}>{t.consentLink}</a>.
-          </p>
-        </form>
-      )}
-
-      {stage === "set-password" && (
-        <form onSubmit={submitSetPassword} className="login-form" noValidate>
-          <p className="login-form__lede">{t.setLede}</p>
-          <PasswordField
-            label={t.newPw}
-            value={pw1}
-            onChange={setPw1}
-            autoComplete="new-password"
-            meter
-            hint={t.min8}
-            error={setErrMsg?.field === 1 ? setErrMsg.msg : undefined}
-            lang={lang}
-            autoFocus
-          />
-          <PasswordField
-            label={t.newPw2}
-            value={pw2}
-            onChange={setPw2}
-            autoComplete="new-password"
-            error={setErrMsg?.field === 2 ? setErrMsg.msg : undefined}
-            lang={lang}
-          />
-          {setErrMsg?.field === 0 && (
-            <p className="field__error" role="alert">
-              {setErrMsg.msg}
-            </p>
-          )}
-          <div className="login-form__actions">
-            <button
-              type="button"
-              className="btn btn--ghost"
-              onClick={() => finish("asisten", null)}
-            >
-              {t.later}
-            </button>
-            <button
-              type="submit"
-              className="btn btn--primary"
-              data-loading={loading ? "yes" : "no"}
-              disabled={loading}
-            >
-              <span className="btn__label">{t.setBtn}</span>
-              <span className="btn__spinner" aria-hidden="true" />
-            </button>
-          </div>
-        </form>
-      )}
-
-      {stage === "welcome" && welcome && (
-        <div className="login-welcome" aria-live="polite">
-          {welcome.sesi ? (
-            <div className="login-welcome__stats">
-              <div className="stat">
-                <b>{t.modul(welcome.sesi.modul)}</b>
-                <span className="stat__label">{MODUL_NAMA[welcome.sesi.modul]}</span>
-              </div>
-              <div className="stat">
-                <b
-                  style={
-                    welcome.kelompok
-                      ? { color: `var(--group-${tampil(welcome.kelompok)})` }
-                      : undefined
-                  }
+    <div className="v2">
+      <div className="wrap masuk9">
+        <section
+          className="card login9"
+          aria-labelledby="masuk-h"
+          aria-live={stage === "welcome" ? "polite" : undefined}
+        >
+          {stage === "welcome" && welcome?.sesi && <Badge tone="ok">{t.inSession}</Badge>}
+          <h1 id="masuk-h">{title}</h1>
+          {stage === "login" && (
+            <form onSubmit={submitLogin} className="login9__f" noValidate>
+              <div className="seg seg--big login9__role" role="group" aria-label={t.role}>
+                <button
+                  type="button"
+                  aria-pressed={role === "praktikan"}
+                  disabled={loading}
+                  onClick={() => tekan("praktikan")}
                 >
-                  {welcome.kelompok
-                    ? t.group(welcome.kelompok, KELOMPOK_NAMA[tampil(welcome.kelompok)])
-                    : "-"}
-                </b>
-                <span className="stat__label">
-                  {t.asistenL(welcome.asisten ? namaAsisten(welcome.asisten) : t.belumAda)}
-                </span>
+                  {t.praktikan}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={role === "asisten"}
+                  disabled={loading}
+                  onClick={() => tekan("asisten")}
+                >
+                  {t.asisten}
+                </button>
               </div>
-            </div>
-          ) : (
-            <div className="banner">
-              <span>{welcome.lihat ? t.lihatBanner : t.noSession}</span>
+              {role === "praktikan" ? (
+                <>
+                  <Field
+                    label={t.nim}
+                    error={tertahan ? gerbang?.pesan : err?.field === "nim" ? err.msg : undefined}
+                  >
+                    <input
+                      id="login-nim"
+                      className="mono login9__nim"
+                      value={nim}
+                      onChange={(ev) => {
+                        setNim(ev.target.value.replace(/\s/g, ""));
+                        setErr(null);
+                      }}
+                      placeholder={t.nimPh}
+                      autoComplete="username"
+                      inputMode="numeric"
+                      autoFocus
+                    />
+                  </Field>
+                  {bentuk && (
+                    <label className="switch">
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        checked={caas}
+                        disabled={loading}
+                        onChange={(ev) => {
+                          setCaas(ev.target.checked);
+                          setErr(null);
+                        }}
+                      />
+                      <span>
+                        <b>{t.caas.saya}</b>
+                        <span className="small">{t.caas.sayaD}</span>
+                      </span>
+                    </label>
+                  )}
+                  {bentuk && caas && (
+                    <div className="fld">
+                      <span id="login-caas-l">{t.caas.kode}</span>
+                      <KodeBox
+                        id="login-caas"
+                        value={kodeC}
+                        onChange={(v) => {
+                          setKodeC(v);
+                          if (err?.field === "kode") setErr(null);
+                        }}
+                        onEnter={() => void masukCaas()}
+                        jenis={["huruf", "angka"]}
+                        n={1 + bentuk.digit}
+                        labelledBy="login-caas-l"
+                        tiap={t.caas.kotak}
+                        describedBy="login-caas-ket"
+                        invalid={err?.field === "kode"}
+                      />
+                      {err?.field === "kode" ? (
+                        <p id="login-caas-ket" className="fld__error" role="alert">
+                          {err.msg}
+                        </p>
+                      ) : (
+                        <span id="login-caas-ket" className="small">
+                          {t.caas.bentuk(
+                            bentuk.digit,
+                            bentuk.jurusan
+                              .map((j) => `${j.huruf} ${j.nama.replace(/^Teknik /, "")}`)
+                              .join(", "),
+                            contohKode(bentuk),
+                          )}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="fld">
+                    <span id="login-kode-l">{t.kodeA}</span>
+                    <KodeBox
+                      key="asisten"
+                      id="login-kode"
+                      value={kodeA}
+                      onChange={(v) => {
+                        setKodeA(v);
+                        if (err?.field === "kode") setErr(null);
+                      }}
+                      onEnter={() => void masuk()}
+                      jenis="huruf"
+                      n={3}
+                      labelledBy="login-kode-l"
+                      tiap={t.huruf}
+                      describedBy={err?.field === "kode" ? "login-kode-msg" : undefined}
+                      invalid={err?.field === "kode"}
+                      autoFocus
+                      autoComplete="username"
+                    />
+                    {err?.field === "kode" && (
+                      <p id="login-kode-msg" className="fld__error" role="alert">
+                        {err.msg}
+                      </p>
+                    )}
+                  </div>
+                  <PasswordField
+                    label={t.pwLabel}
+                    value={password}
+                    onChange={setPassword}
+                    autoComplete="current-password"
+                    error={err?.field === "pw" ? err.msg : undefined}
+                    lang={lang}
+                  />
+                </>
+              )}
+              {err?.field === "form" && (
+                <p className="fld__error" role="alert">
+                  {err.msg}
+                </p>
+              )}
+              {tertahan && (
+                <button
+                  type="button"
+                  className="btn btn--lg"
+                  disabled={loading}
+                  onClick={() => {
+                    setTujuan("lihat");
+                    void masuk(undefined, "lihat");
+                  }}
+                >
+                  {t.lihatSaja}
+                </button>
+              )}
+              <button
+                type="submit"
+                className="btn btn--primary btn--lg"
+                disabled={loading || tertahan}
+              >
+                {loading ? t.kodeD.checking : t.submit}
+              </button>
+              <p className="small login9__note">
+                {role === "praktikan" && caas ? t.caas.consent : t.consent}{" "}
+                <a href={href(lang, "/privacy")}>{t.consentLink}</a>.
+              </p>
+            </form>
+          )}
+
+          {stage === "set-password" && (
+            <form onSubmit={submitSetPassword} className="login9__f" noValidate>
+              <p className="login9__lede">{t.setLede}</p>
+              <PasswordField
+                label={t.newPw}
+                value={pw1}
+                onChange={setPw1}
+                autoComplete="new-password"
+                meter
+                hint={t.min8}
+                error={setErrMsg?.field === 1 ? setErrMsg.msg : undefined}
+                lang={lang}
+                autoFocus
+              />
+              <PasswordField
+                label={t.newPw2}
+                value={pw2}
+                onChange={setPw2}
+                autoComplete="new-password"
+                error={setErrMsg?.field === 2 ? setErrMsg.msg : undefined}
+                lang={lang}
+              />
+              {setErrMsg?.field === 0 && (
+                <p className="fld__error" role="alert">
+                  {setErrMsg.msg}
+                </p>
+              )}
+              <div className="login9__two">
+                <button
+                  type="button"
+                  className="btn btn--lg"
+                  onClick={() => finish("asisten", null)}
+                >
+                  {t.later}
+                </button>
+                <button type="submit" className="btn btn--primary btn--lg" disabled={loading}>
+                  {loading ? t.kodeD.checking : t.setBtn}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {stage === "welcome" && welcome && (
+            <div className="login9__f">
+              {welcome.sesi ? (
+                <div className="login9__two">
+                  <div className="login9__kotak">
+                    <b>{t.modul(welcome.sesi.modul)}</b>
+                    <span className="small">{MODUL_NAMA[welcome.sesi.modul]}</span>
+                  </div>
+                  <div className="login9__kotak">
+                    <b
+                      style={
+                        welcome.kelompok
+                          ? { color: `var(--group-${tampil(welcome.kelompok)})` }
+                          : undefined
+                      }
+                    >
+                      {welcome.kelompok
+                        ? t.group(welcome.kelompok, KELOMPOK_NAMA[tampil(welcome.kelompok)])
+                        : "-"}
+                    </b>
+                    <span className="small">
+                      {t.asistenL(welcome.asisten ? namaAsisten(welcome.asisten) : t.belumAda)}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <p className="login9__lede">{welcome.lihat ? t.lihatBanner : t.noSession}</p>
+              )}
+              <button
+                type="button"
+                className="btn btn--primary btn--lg"
+                onClick={() =>
+                  welcome.sesi
+                    ? finish(
+                        "praktikan",
+                        welcome.sesi.kelas ?? null,
+                        `/modules/${welcome.sesi.modul}?step=setup`,
+                      )
+                    : finish("praktikan", null)
+                }
+              >
+                {welcome.sesi ? t.go : keDasbor ? t.goDash : t.lanjut}
+              </button>
             </div>
           )}
-          <button
-            type="button"
-            className="btn btn--primary btn--lg btn--block"
-            onClick={() =>
-              welcome.sesi
-                ? finish(
-                    "praktikan",
-                    welcome.sesi.kelas ?? null,
-                    `/modules/${welcome.sesi.modul}?step=setup`,
-                  )
-                : finish("praktikan", null, "/dashboard")
-            }
-          >
-            {welcome.sesi ? t.go : t.goDash}
-          </button>
-        </div>
-      )}
-    </section>
+        </section>
+      </div>
+
+      <TujuanMasukDialog
+        open={tujuanBuka}
+        onClose={() => setTujuanBuka(false)}
+        lang={lang}
+        t={t.tujuanD}
+        busy={loading}
+        onPilih={(v) => {
+          setTujuan(v);
+          setTujuanBuka(false);
+          void masuk(undefined, v);
+        }}
+      />
+      <KodeSesiDialog
+        open={kodeBuka}
+        onClose={() => {
+          // Backing out of the code is backing out of joining: ask again. The page closing it is not.
+          if (kodeBuka) setTujuan(null);
+          setKodeBuka(false);
+        }}
+        lang={lang}
+        t={t.kodeD}
+        sisaPercobaan={kodeSt.sisa}
+        sisaDetik={kodeSt.detik}
+        pesan={kodeSt.pesan}
+        busy={loading}
+        onSubmit={(k) => void masuk(k, "praktikum")}
+      />
+    </div>
   );
 }

@@ -5,6 +5,8 @@
  * (api/_lib/recruitment-s5.ts) feeds it the codes already taken.
  */
 
+import type { KeepUnit } from "./settings.js";
+
 export const KODE_RE = /^[A-Z]{3}$/;
 
 export const normKode = (v: unknown): string =>
@@ -88,9 +90,18 @@ export function tutupOtomatis(revealAt: Date | null, hari: number): Date | null 
   return revealAt ? new Date(revealAt.getTime() + hari * 86_400_000) : null;
 }
 
-/** When the documents and answers are purged: the retention months after the edition closed. */
-export function simpanSampai(tutup: Date, bulan: number): Date {
+/** Until when the documents and answers are kept: so many days or months after the edition closed. */
+export function simpanSampai(tutup: Date, lama: number, satuan: KeepUnit): Date {
   const d = new Date(tutup);
-  d.setUTCMonth(d.getUTCMonth() + bulan);
+  if (satuan === "hari") d.setUTCDate(d.getUTCDate() + lama);
+  else d.setUTCMonth(d.getUTCMonth() + lama);
   return d;
 }
+
+/** Until when an accepted CaAs may ask for another code; null when that is not offered, or nothing was announced. */
+export const batasUsul = (revealAt: Date | null, hari: number): Date | null =>
+  hari > 0 ? tutupOtomatis(revealAt, hari) : null;
+
+/** Somebody the examiners were not sure of: worth a second look before the list is confirmed. */
+export const ragu = (s: { wawancaraVerdict: string | null; mengajarVerdict: string | null }) =>
+  s.wawancaraVerdict === "ragu" || s.mengajarVerdict === "ragu";

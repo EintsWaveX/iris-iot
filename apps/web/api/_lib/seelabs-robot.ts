@@ -6,7 +6,7 @@
  * GET  (none)        my connection, plus my latest jobs
  * GET  ?sesiId=      the robot's state for each group of a session
  * GET  ?baca=        the read-back's state for each group of a session (2026-10-17)
- * GET  ?sumber=1     Sumber SeeLabs (Pencipta, Admin): switch, keys, accounts, log
+ * GET  ?sumber=1     Periksa SeeLabs (Pencipta, Admin): switch, keys, accounts, log, Cocokkan Nilai
  * POST { aksi: "hubung", segel, sidik, bawaan }   connect my account (then an uji)
  * POST { aksi: "putus" }                           forget my seal and my waiting jobs
  * POST { aksi: "uji" }                             sign in again to check
@@ -38,6 +38,7 @@ import {
   akunAktif,
   akunUntukPeriksa,
   antreBaca,
+  cocokSemester,
   bacaanSesi,
   bacaBukti,
   bacaSesi,
@@ -1056,6 +1057,8 @@ export async function handleRobotGet(req: ApiRequest, res: ApiResponse, session:
       akun,
       tarik: tarik ? { pada: tarik.pada ?? null, oleh: tarik.oleh ?? null } : null,
       log: log.map(ringkasTugas),
+      // Periksa SeeLabs › Cocokkan Nilai
+      cocok: await cocokSemester(db),
     });
     return;
   }

@@ -8,7 +8,8 @@ import { tri } from "../lib/labels";
  */
 import { getEntry } from "astro:content";
 import Base from "../layouts/Base.astro";
-import Dashboard, { type ModulInfo } from "../components/dashboard/Dashboard";
+import Dasbor from "../components/dashboard/v2/Dasbor";
+import type { ModulInfo } from "../components/dashboard/v2/jenis";
 import { getSketchSource } from "../lib/sketches";
 import { parseBlanks } from "../lib/blanks";
 import { bahasaKonten, type Lang } from "../lib/kelas";
@@ -44,7 +45,7 @@ for (const n of [1, 2, 3, 4]) {
   lang={lang}
   cosmosScene="kerja"
 >
-  <main id="main" class="page-col page-main">
-    <Dashboard client:load lang={lang} modules={modules} />
+  <main id="main" class="page-main">
+    <Dasbor client:load lang={lang} modules={modules} />
   </main>
 </Base>

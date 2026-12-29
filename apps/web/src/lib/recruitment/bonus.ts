@@ -10,7 +10,7 @@
  * questions shown is 1 minute a question: 13 min 7 s left, 12 right, 8 wrong and none blank gives
  * 13 + 12 - 8 - 0 = 17. A question left blank counts as -1, like a wrong one (user, 2026-11-07:
  * handing in an empty part used to keep the whole time bonus). Blank questions do not take
- * anything from the part's own score. Each bonus question is worth half of a normal one
+ * anything from the part's own score. Each bonus question is worth a set percent of a normal one
  * (bonusWorth, scoring.ts), and the bonuses are drawn at random from the rest.
  */
 
@@ -29,12 +29,9 @@ export interface BonusQuote {
   quota: number;
 }
 
-/** A bonus question is worth 1 / BONUS_OVER of a normal one (half). */
-export const BONUS_OVER = 2;
-export const BONUS_SHARE = 1 / BONUS_OVER;
-
-/** A bonus problem's points: half of its normal worth, never below 1. */
-export const bonusWorth = (points: number) => Math.max(1, Math.round(points * BONUS_SHARE));
+/** A bonus problem's points: `persen` of its normal worth (exam settings), never below 1. */
+export const bonusWorth = (points: number, persen: number) =>
+  Math.max(1, Math.round((points * persen) / 100));
 
 export function bonusQuota(i: {
   leftMs: number;
@@ -60,10 +57,8 @@ export function bonusQuota(i: {
   };
 }
 
-/** The offer is made at most this many times: a Yes ends it, a No asks once more, a second No ends it */
-export const BONUS_ASKS = 2;
-/** True while a seat that said No `declines` times may still be asked */
-export const declinesLeft = (declines: number) => declines < BONUS_ASKS;
+/** True while a seat that said No `declines` times may still be asked; a Yes ends it at once. */
+export const declinesLeft = (declines: number, tanya: number) => declines < tanya;
 
 /**
  * What a seat is told about the offer (15 Nov 2026): that there is one, and nothing else. Not how

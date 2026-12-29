@@ -97,6 +97,7 @@ describe("the console's filters", () => {
     ]);
     expect(c).toEqual({
       semua: 5,
+      perhatian: 2,
       keluar: 1,
       kejadian: 2,
       keputusan: 0,
@@ -203,6 +204,16 @@ describe("the room console's attention list and counters (9 Nov 2026)", () => {
       keputusan: 1,
       ditahan: 1,
     });
+  });
+  it("one filter gathers every seat with a reason", () => {
+    const n = countFilters([
+      tile(),
+      tile({ open: true, held: true }),
+      tile({ pending: true }),
+      tile({ level: 1 }),
+      tile({ checkedIn: false, connected: false }),
+    ]);
+    expect(n.perhatian).toBe(2);
   });
   it("the held filter lists held seats", () => {
     expect(matchFilter("ditahan", tile({ held: true }))).toBe(true);

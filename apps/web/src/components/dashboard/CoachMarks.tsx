@@ -9,12 +9,13 @@ import { createPortal } from "react-dom";
 import type { Lang } from "../../lib/kelas";
 import { dict } from "../../lib/app";
 import { DS } from "./dashStrings";
+import "./coach-marks.css";
 
 const KEY = "iris-coach-v2";
 
 // Phase 9 (mockup p-dash tour): the next step card and the Live card. Titles
 // and text come from the dashboard strings.
-const SEL = [".dash__next", ".dash__live-cta"];
+const SEL = [".das-next", ".das-live .btn"];
 const STEPS = Object.fromEntries(
   (Object.keys(DS) as Lang[]).map((l) => [
     l,

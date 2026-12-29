@@ -5,7 +5,7 @@
  * same room.ts functions the server asks, so the page and the API cannot
  * disagree about when a seat's time is over. Pure.
  */
-import type { PartKey, PartRun, RoomState } from "./exam-types.js";
+import type { ClockRules, PartKey, PartRun, RoomState } from "./exam-types.js";
 import { GRACE_MS, normalize, seatLeft } from "./room.js";
 import type { RoomPublic, RunPublic } from "./room-relay.js";
 
@@ -90,7 +90,7 @@ export function hms(ms: number): string {
     .join(":");
 }
 
-/** Gold under 2 minutes, red under 30 s */
-export function tone(leftMs: number): "" | "warn" | "danger" {
-  return leftMs <= 30_000 ? "danger" : leftMs <= 120_000 ? "warn" : "";
+/** Gold, then red, at the seconds left the exam settings say */
+export function tone(leftMs: number, jam: ClockRules): "" | "warn" | "danger" {
+  return leftMs <= jam.merahDetik * 1000 ? "danger" : leftMs <= jam.emasDetik * 1000 ? "warn" : "";
 }

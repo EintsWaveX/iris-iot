@@ -35,6 +35,7 @@ import {
   bandingkanBap,
   barisBap,
   jedaBaca,
+  kolomBeda,
   nilaiTersimpan,
   RAMAI_JAM,
   rencanaTerima,
@@ -696,6 +697,51 @@ export async function bacaSesi(db: Db, sesiId: number) {
       nama: Object.fromEntries((g?.baris ?? []).map((b) => [b.nim, b.nama])),
     };
   });
+}
+
+/** Periksa SeeLabs › Cocokkan Nilai: this semester's groups by read state, and each group SeeLabs flags with where it
+ *  differs (one load per flagged session; the rest are counted only). */
+export async function cocokSemester(db: Db) {
+  const semester = semesterDariTanggal(hariIniWib());
+  const rows = (
+    await db
+      .select({ r: seelabsBaca, tanggal: sesi.tanggal })
+      .from(seelabsBaca)
+      .innerJoin(sesi, eq(sesi.id, seelabsBaca.sesiId))
+  ).filter((x) => semesterDariTanggal(x.tanggal) === semester);
+  const hitung = { sama: 0, beda: 0, hilang: 0, hanya_seelabs: 0 };
+  for (const { r } of rows) hitung[r.status] += 1;
+  const flag = rows.map((x) => x.r).filter((r) => r.status !== "sama");
+  const data = new Map(
+    (await Promise.all([...new Set(flag.map((f) => f.sesiId))].map((id) => muatSeelabs(db, id))))
+      .filter((d): d is NonNullable<typeof d> => !!d)
+      .map((d) => [d.sesi.id, d]),
+  );
+  const baris = flag.flatMap((f) => {
+    const d = data.get(f.sesiId);
+    if (!d) return [];
+    const g = d.kelompok.find((x) => x.nomor === f.kelompokNomor);
+    const iris = Object.fromEntries((g?.baris ?? []).map((b) => [b.nim, nilaiTersimpan(b.skor)]));
+    const nama = new Map((g?.baris ?? []).map((b) => [b.nim, b.nama]));
+    return [
+      {
+        sesiId: f.sesiId,
+        nomor: f.kelompokNomor,
+        modul: d.sesi.modul,
+        tanggal: d.sesi.tanggal,
+        slot: d.sesi.slot,
+        jenis: d.sesi.jenis,
+        status: f.status,
+        penilai: g?.penilai ?? null,
+        beda: kolomBeda(iris, f.seelabs).map((x) => ({ ...x, nama: nama.get(x.nim) ?? x.nim })),
+      },
+    ];
+  });
+  const terakhir = rows.reduce<Date | null>(
+    (a, { r }) => (!a || r.dibacaPada > a ? r.dibacaPada : a),
+    null,
+  );
+  return { dibaca: terakhir?.toISOString() ?? null, hitung, baris };
 }
 
 /** My inbox's read-back rows: flagged groups I score, and Rekap BAP flags

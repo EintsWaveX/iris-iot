@@ -28,6 +28,7 @@ export const PR = dict({
       struktur_terkunci:
         "Test, contoh, batas dan Reference Solution soal yang sudah dibagikan tidak bisa diubah.",
       versi_lama: "Orang lain mengubah soal ini lebih dulu. Coba lagi.",
+      ruang_berjalan: "Ada ruang yang sedang berjalan, jadi soal yang siap belum bisa diubah.",
     } as ErrMap,
     add: "Tambah Soal",
     empty: "Belum ada soal Live Coding. Pasang bawaan di Pengaturan, atau tambah sendiri.",
@@ -127,11 +128,12 @@ export const PR = dict({
     deleted: "Soal dihapus.",
     queued: "Dikirim ke judge.",
     problemsHead: "Masalah yang perlu dibereskan",
-    fixTests: "Hapus test yang sama",
+    fixTests: "Hapus Test yang Sama",
     fixTestsDone: (n: number) =>
       `${n} test yang sama dihapus. Tambah test baru kalau kurang dari 3.`,
     err: {
       versi_lama: "Orang lain menyimpan soal ini lebih dulu. Muat ulang.",
+      ruang_berjalan: "Ada ruang yang sedang berjalan, jadi soal yang siap belum bisa diubah.",
       struktur_terkunci: "Test, contoh, batas dan Reference Solution sudah dikunci.",
       sudah_tampil: "Soal yang sudah dibagikan tidak bisa dihapus.",
       belum_dicek: "Reference Solution belum dicek dan cocok.",
@@ -141,6 +143,7 @@ export const PR = dict({
       other: "Belum berhasil. Coba lagi.",
     } as ErrMap,
     field: {
+      en_tidak_lengkap: "teks English harus lengkap: Soal, Format Input, dan Format Output",
       kosong: "tidak boleh kosong",
       terlalu_panjang: "terlalu panjang",
       tingkat_salah: "tingkat tidak dikenal",
@@ -174,6 +177,7 @@ export const PR = dict({
       struktur_terkunci:
         "The tests, samples, limits and Reference Solution of a dealt problem can't change.",
       versi_lama: "Someone else changed this problem first. Try again.",
+      ruang_berjalan: "A room is running, so a ready problem can't change yet.",
     } as ErrMap,
     add: "Add Problem",
     empty:
@@ -280,6 +284,7 @@ export const PR = dict({
       `${n} matching test${n === 1 ? "" : "s"} removed. Add new ones if fewer than 3 are left.`,
     err: {
       versi_lama: "Someone else saved this problem first. Reload.",
+      ruang_berjalan: "A room is running, so a ready problem can't change yet.",
       struktur_terkunci: "Tests, samples, limits and the Reference Solution are locked.",
       sudah_tampil: "A problem that was dealt can't be deleted.",
       belum_dicek: "The Reference Solution has not been checked and matched.",
@@ -289,6 +294,7 @@ export const PR = dict({
       other: "That did not work. Try again.",
     } as ErrMap,
     field: {
+      en_tidak_lengkap: "the English text must be complete: problem, input and output",
       kosong: "can't be empty",
       terlalu_panjang: "is too long",
       tingkat_salah: "has an unknown tier",
@@ -321,6 +327,7 @@ export const PR = dict({
       en_tidak_lengkap: "英文文本必须完整：Soal、Input 和 Output",
       struktur_terkunci: "已发出的题目不能更改测试、示例、限制和 Reference Solution。",
       versi_lama: "别人先改了这道题，请再试一次。",
+      ruang_berjalan: "有考场正在进行，已就绪的题目暂时不能修改。",
     } as ErrMap,
     add: "添加题目",
     empty: "还没有现场编程题。请在设置里安装默认题目，或自己添加。",
@@ -419,6 +426,7 @@ export const PR = dict({
     fixTestsDone: (n: number) => `已删除 ${n} 个重复测试。如果少于 3 个，请再添加。`,
     err: {
       versi_lama: "别人先保存了这道题，请刷新。",
+      ruang_berjalan: "有考场正在进行，已就绪的题目暂时不能修改。",
       struktur_terkunci: "测试、样例、限制和参考解答已锁定。",
       sudah_tampil: "已经发出的题目不能删除。",
       belum_dicek: "参考解答还没有检查并吻合。",
@@ -428,6 +436,7 @@ export const PR = dict({
       other: "没有成功，请重试。",
     } as ErrMap,
     field: {
+      en_tidak_lengkap: "英文文本必须完整：题目、输入和输出",
       kosong: "不能为空",
       terlalu_panjang: "太长",
       tingkat_salah: "难度未知",

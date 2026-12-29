@@ -1,32 +1,24 @@
 /**
- * "Butuh Bantuan Hari Ini", since Phase 10 rows of the Konsol inbox (Phase 9 Stage 4, mockup
- * c-home HelpCard), from GET /api/session/penugasan:
- *
- * - today's slots with an excused Asisten or an open group: Saya Bantu
- *   sends a Sukarela offer; the slot's Asisten or a Manager confirms. My
- *   offer shows as waiting, accepted (with the SeeLabs Input Jaga reminder)
- *   or declined;
- * - requests to me (someone asked me to cover a group): Terima or Tolak;
- * - offers waiting for me to confirm, on a slot I teach (or any slot with
- *   the Schedule right): Terima or Tolak.
- *
- * Nothing shows when there is nothing to do.
+ * Help between assistants on the Konsol home, from GET /api/session/penugasan: requests to me, offers I may confirm,
+ * and today's slots with an excused Asisten or an open group, where Saya Bantu sends a Sukarela offer.
  */
 import { useState } from "react";
-import { CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react";
-import Dialog from "../ui/Dialog";
+import { HandHeartIcon, HandWavingIcon } from "@phosphor-icons/react";
+import Dialog from "../v2/Dialog";
 import { dict, getJson, postJson, tanggalPanjang } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import { SLOT_MULAI } from "../../lib/jadwal";
+import { SESI_CAP_MENIT, SLOT_MULAI } from "../../lib/jadwal";
+import { menitWib } from "../../lib/jam";
 import { hariLabel, kelasLabel, kelompokLabel, slotLabel } from "../../lib/labels";
 import type { Kelas, Lang } from "../../lib/kelas";
 import type { TugasInfo } from "../../lib/penugasan-minggu";
+import { menitDariJam } from "../../lib/sesi-mulai";
+import Baris from "./home/Baris";
 
 const B = dict({
   id: {
-    title: "Butuh Bantuan Hari Ini",
-    volunteer: "Sukarela",
-    slotLine: (hari: string, slot: number, kelas: string) => `${hari} · Slot ${slot} · ${kelas}`,
+    needLine: (slot: number) => `Slot ${slot} hari ini butuh bantuan`,
+    mineLine: (slot: number) => `Tawaranmu untuk slot ${slot}`,
     izin: (who: string) => `${who} izin, belum ada pengganti.`,
     short: (n: number) =>
       n === 1 ? "1 kelompok belum punya asisten." : `${n} kelompok belum punya asisten.`,
@@ -47,21 +39,17 @@ const B = dict({
     send: "Kirim Tawaran",
     sent: "Tawaran terkirim ke asisten slot dan Pengelola.",
     cancel: "Batal",
-    reqTitle: "Permintaan untukmu",
-    reqLine: (who: string, g: string, when: string) =>
-      `${who} memintamu menggantikan ${g} · ${when}`,
+    reqLine: (who: string, g: string) => `${who} memintamu menggantikan di ${g}`,
     offerLine: (who: string) => `${who} menawarkan bantuan`,
     accept: "Terima",
     decline: "Tolak",
     acceptedToast: "Diterima. Jadwal hari ini ikut berubah.",
     declinedToast: "Ditolak.",
-    hint: "Sukarela dicatat dan dibayar sama seperti asisten tetap: hadir, pasangan kelompok, nilai, dan Audit.",
     fail: "Tidak bisa sekarang. Coba lagi.",
   },
   en: {
-    title: "Help Needed Today",
-    volunteer: "Volunteer",
-    slotLine: (hari: string, slot: number, kelas: string) => `${hari} · Slot ${slot} · ${kelas}`,
+    needLine: (slot: number) => `Slot ${slot} needs help today`,
+    mineLine: (slot: number) => `Your offer for slot ${slot}`,
     izin: (who: string) => `${who} is excused, no cover yet.`,
     short: (n: number) =>
       n === 1 ? "1 group has no assistant." : `${n} groups have no assistant.`,
@@ -82,20 +70,17 @@ const B = dict({
     send: "Send the Offer",
     sent: "Offer sent to the slot's assistants and the Managers.",
     cancel: "Cancel",
-    reqTitle: "Requests for you",
-    reqLine: (who: string, g: string, when: string) => `${who} asks you to cover ${g} · ${when}`,
+    reqLine: (who: string, g: string) => `${who} asks you to cover ${g}`,
     offerLine: (who: string) => `${who} offers to help`,
     accept: "Accept",
     decline: "Decline",
     acceptedToast: "Accepted. Today's schedule follows.",
     declinedToast: "Declined.",
-    hint: "Volunteers are recorded and paid like regular assistants: attendance, group pairing, scores and Audit.",
     fail: "Not possible right now. Try again.",
   },
   zh: {
-    title: "今天需要帮忙",
-    volunteer: "志愿",
-    slotLine: (hari: string, slot: number, kelas: string) => `${hari} · 第 ${slot} 节 · ${kelas}`,
+    needLine: (slot: number) => `今天第 ${slot} 节需要帮忙`,
+    mineLine: (slot: number) => `你对第 ${slot} 节的请求`,
     izin: (who: string) => `${who} 请假，还没有人代课。`,
     short: (n: number) => `${n} 个组还没有助教。`,
     help: "我来帮忙",
@@ -115,14 +100,12 @@ const B = dict({
     send: "发送请求",
     sent: "已发给这个时段的助教和主管。",
     cancel: "取消",
-    reqTitle: "给你的请求",
-    reqLine: (who: string, g: string, when: string) => `${who} 请你代课${g} · ${when}`,
+    reqLine: (who: string, g: string) => `${who} 请你代课${g}`,
     offerLine: (who: string) => `${who} 想来帮忙`,
     accept: "接受",
     decline: "拒绝",
     acceptedToast: "已接受。今天的课表跟着更新。",
     declinedToast: "已拒绝。",
-    hint: "志愿助教和固定助教一样记录和计酬：出勤、小组配对、分数和审计。",
     fail: "现在不行。再试一次。",
   },
 });
@@ -151,7 +134,19 @@ interface Penugasan {
 export function useBantuan() {
   return usePoll(
     () =>
-      getJson<{ ok: boolean } & Penugasan>("/api/session/penugasan").then((d) => (d.ok ? d : null)),
+      getJson<{ ok: boolean } & Penugasan>("/api/session/penugasan").then((d) =>
+        // A slot that is over calls for no one new; an offer already made can still be answered, so it is recorded.
+        d.ok
+          ? {
+              ...d,
+              bantu: d.bantu.filter(
+                (r) =>
+                  r.saya !== null ||
+                  menitWib() < menitDariJam(SLOT_MULAI[r.slot]!) + SESI_CAP_MENIT,
+              ),
+            }
+          : null,
+      ),
     60_000,
     true,
     ["jadwal", "tim"],
@@ -162,24 +157,18 @@ export function jumlahBantuan(d: Penugasan | null | undefined): number {
   return d ? d.bantu.length + d.permintaan.length + d.tawaran.length : 0;
 }
 
-/**
- * Phase 10 (c11-home): the same help as rows of the Konsol inbox,
- * "Menunggumu": requests to me, offers to confirm, then slots short of an
- * Asisten. Each keeps its own buttons and the ask dialog.
- */
+/** The help as rows of "Menunggumu": requests to me, offers to confirm, then slots short of an Asisten. */
 export default function HelpRows({
   lang,
   nama,
   poll,
   onChanged,
-  tags,
 }: {
   lang: Lang;
   /** "Full Name (CODE)" for a NIM. */
   nama: (nim: string | null) => string;
   poll: ReturnType<typeof useBantuan>;
   onChanged: () => void;
-  tags: { bantu: string; minta: string; tawar: string };
 }) {
   const t = B[lang];
   const [ask, setAsk] = useState<SlotBantu | null>(null);
@@ -207,10 +196,10 @@ export default function HelpRows({
   }
 
   const answer = (aksi: "jawab" | "konfirmasi", id: number) => (
-    <span className="todo10__acts">
+    <>
       <button
         type="button"
-        className="btn btn--primary btn--sm"
+        className="btn btn--small btn--primary"
         disabled={busy}
         onClick={() => void kirim({ aksi, id, terima: true }, t.acceptedToast)}
       >
@@ -218,103 +207,87 @@ export default function HelpRows({
       </button>
       <button
         type="button"
-        className="btn btn--sm"
+        className="btn btn--small"
         disabled={busy}
         onClick={() => void kirim({ aksi, id, terima: false }, t.declinedToast)}
       >
         {t.decline}
       </button>
-    </span>
+    </>
   );
 
   return (
     <>
       {d.permintaan.map((x) => (
-        <li key={`p${x.id}`} className="elog__row todo10__row">
-          <span className="elog__tag mono" data-tone="violet">
-            {tags.minta}
-          </span>
-          <span className="elog__text">
-            {t.reqLine(nama(x.dimintaOleh), kelompokLabel(x.kelompokNomor ?? 1, lang), when(x))}
-          </span>
+        <Baris
+          key={`p${x.id}`}
+          Icon={HandWavingIcon}
+          judul={t.reqLine(nama(x.dimintaOleh), kelompokLabel(x.kelompokNomor ?? 1, lang))}
+          sub={when(x)}
+        >
           {answer("jawab", x.id)}
-        </li>
+        </Baris>
       ))}
       {d.tawaran.map((x) => (
-        <li key={`t${x.id}`} className="elog__row todo10__row">
-          <span className="elog__tag mono" data-tone="violet">
-            {tags.tawar}
-          </span>
-          <span className="elog__text">
-            {t.offerLine(nama(x.nim))} · {when(x)}
-          </span>
+        <Baris
+          key={`t${x.id}`}
+          Icon={HandWavingIcon}
+          judul={t.offerLine(nama(x.nim))}
+          sub={when(x)}
+        >
           {answer("konfirmasi", x.id)}
-        </li>
+        </Baris>
       ))}
       {d.bantu.map((r) => {
         const mine = d.milikku.find((m) => m.jadwalId === r.jadwalId);
+        const isi =
+          r.saya === "diminta"
+            ? t.pending
+            : r.saya === "diterima"
+              ? t.accepted(r.slot)
+              : r.saya === "ditolak"
+                ? t.declined(nama(r.oleh))
+                : r.izin.length
+                  ? t.izin(r.izin.map((x) => nama(x.nim)).join(", "))
+                  : t.short(r.kosong.length);
         return (
-          <li key={`b${r.jadwalId}`} className="elog__row todo10__row">
-            <span className="elog__tag mono" data-tone="violet">
-              {tags.bantu}
-            </span>
-            <span className="elog__text">
-              {t.slotLine(hariLabel(r.hari, lang), r.slot, kelasLabel(r.kelas, lang))} ·{" "}
-              {SLOT_MULAI[r.slot]}.{" "}
-              {r.izin.length
-                ? t.izin(r.izin.map((x) => nama(x.nim)).join(", "))
-                : t.short(r.kosong.length)}
-              {r.saya === "diminta" && <span className="todo10__st">{t.pending}</span>}
-              {r.saya === "diterima" && (
-                <span className="todo10__st">
-                  <CheckCircleIcon size={14} aria-hidden="true" /> {t.accepted(r.slot)}
-                </span>
-              )}
-              {r.saya === "ditolak" && (
-                <span className="todo10__st" style={{ color: "var(--danger)" }}>
-                  <XCircleIcon size={14} aria-hidden="true" /> {t.declined(nama(r.oleh))}
-                </span>
-              )}
-            </span>
+          <Baris
+            key={`b${r.jadwalId}`}
+            Icon={HandHeartIcon}
+            info
+            judul={r.saya ? t.mineLine(r.slot) : t.needLine(r.slot)}
+            sub={`${SLOT_MULAI[r.slot]} · ${kelasLabel(r.kelas, lang)}. ${isi}`}
+          >
             {r.saya === "diminta" && mine ? (
-              <span className="todo10__acts">
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  disabled={busy}
-                  onClick={() => void kirim({ aksi: "batal", id: mine.id }, t.withdrawn)}
-                >
-                  {t.withdraw}
-                </button>
-              </span>
+              <button
+                type="button"
+                className="btn btn--small"
+                disabled={busy}
+                onClick={() => void kirim({ aksi: "batal", id: mine.id }, t.withdrawn)}
+              >
+                {t.withdraw}
+              </button>
             ) : r.saya === null ? (
-              <span className="todo10__acts">
-                <button
-                  type="button"
-                  className="btn btn--primary btn--sm"
-                  onClick={() => setAsk(r)}
-                >
-                  {t.help}
-                </button>
-              </span>
+              <button type="button" className="btn btn--small" onClick={() => setAsk(r)}>
+                {t.help}
+              </button>
             ) : null}
-          </li>
+          </Baris>
         );
       })}
       <Dialog
         open={!!ask}
-        onOpenChange={(o) => !o && setAsk(null)}
+        onClose={() => setAsk(null)}
         title={t.askTitle}
-        description={
+        sub={
           ask
             ? `${hariLabel(ask.hari, lang)} · ${slotLabel(ask.slot, lang)} · ${SLOT_MULAI[ask.slot]}`
             : undefined
         }
-        size="sm"
         lang={lang}
         actions={
           <>
-            <button type="button" className="btn btn--ghost" onClick={() => setAsk(null)}>
+            <button type="button" className="btn" onClick={() => setAsk(null)}>
               {t.cancel}
             </button>
             <button
@@ -332,7 +305,7 @@ export default function HelpRows({
         }
       >
         {ask && (
-          <ul className="helpbullets">
+          <ul className="kpoints">
             {t.askBullets(ask.slot).map((x) => (
               <li key={x}>{x}</li>
             ))}

@@ -10,14 +10,14 @@
  * - useTangkapan / CaptureList: the saved captures, read only.
  */
 import { useCallback, useEffect, useState } from "react";
-import { CopySimpleIcon, FileCsvIcon } from "@phosphor-icons/react";
-import Dialog from "../ui/Dialog";
-import IconButton from "../ui/IconButton";
-import TabLine from "../ui/TabLine";
-import Fade from "../ui/Fade";
-import { useMinWidth } from "../../lib/hooks";
+import { CameraIcon, CopySimpleIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
+import Dialog from "../v2/Dialog";
+import Tabs from "../v2/Tabs";
+import { getJson, postJson } from "../../lib/app";
+import { tampil } from "../../lib/nomor-tampil";
 import { useSiaran } from "../../lib/siaran";
 import type { Lang } from "../../lib/kelas";
+import { unduhCsv } from "../../lib/csv";
 import type { LiveRecord } from "../../lib/live-records";
 import {
   JARAK,
@@ -167,24 +167,6 @@ export function DistTable({
 const KOSONG: JarakBaris[] = [0, 1, 2].map(() => ({ real: "", halus: null, est: null, obs: null }));
 const terisi = (m: JarakBaris) => m.real !== "" || m.halus !== null || m.obs !== null;
 
-function unduhCsv(tsv: string, name: string) {
-  const csv = tsv
-    .split("\n")
-    .map((l) =>
-      l
-        .split("\t")
-        .map((c) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c))
-        .join(","),
-    )
-    .join("\n");
-  const url = URL.createObjectURL(new Blob([`﻿${csv}`], { type: "text/csv" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
 export function CaptureDialog({
   lang,
   modul,
@@ -206,7 +188,6 @@ export function CaptureDialog({
   kelompok?: number;
 }) {
   const t = CV[lang];
-  const wide = useMinWidth(640);
   const [snap, setSnap] = useState<{ rows: JRow[]; at: Date }>(() => ({
     rows: [],
     at: new Date(),
@@ -214,6 +195,9 @@ export function CaptureDialog({
   const [tab, setTab] = useState<"paket" | "jarak">("paket");
   const [marks, setMarks] = useState<JarakBaris[]>(KOSONG);
   const [busy, setBusy] = useState(false);
+  /** What is on screen is in the journal */
+  const [tersimpan, setTersimpan] = useState(false);
+  useEffect(() => setTersimpan(false), [snap, marks]);
 
   const take = useCallback(
     () => setSnap({ rows: barisJurnal(modul, records), at: new Date() }),
@@ -244,34 +228,23 @@ export function CaptureDialog({
     const jobs: { jenis: "paket" | "jarak"; baris: Record<string, unknown>[] }[] = [];
     if (snap.rows.length) jobs.push({ jenis: "paket", baris: snap.rows });
     if (modul === 4 && marks.some(terisi))
-      jobs.push({
-        jenis: "jarak",
-        baris: marks.map((m, i) => ({
-          posisi: i + 1,
-          real: m.real,
-          halus: m.halus,
-          est: m.est,
-          obs: m.obs,
-        })),
-      });
-    if (!jobs.length) return;
+      jobs.push({ jenis: "jarak", baris: marks.map((m, i) => ({ posisi: i + 1, ...m })) });
     setBusy(true);
     try {
       for (const j of jobs) {
-        const r = await fetch("/api/session/tangkapan", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ modul, ...j, ...(kelompok ? { kelompok } : {}) }),
+        const d = await postJson<{ ok: boolean; kode?: string }>("/api/session/tangkapan", {
+          modul,
+          ...j,
+          ...(kelompok ? { kelompok } : {}),
         });
-        const d = (await r.json().catch(() => ({ ok: false }))) as { ok: boolean; kode?: string };
-        if (!d.ok) {
-          window.Toast?.show(d.kode === "tidak_ada_sesi" ? t.noSession : t.failed, "danger");
-          return;
-        }
+        if (!d.ok)
+          return void window.Toast?.show(
+            d.kode === "tidak_ada_sesi" ? t.noSession : t.failed,
+            "danger",
+          );
       }
-      window.Toast?.show(t.saved, "ok");
+      setTersimpan(true);
       onSaved();
-      onOpenChange(false);
     } catch {
       window.Toast?.show(t.failed, "danger");
     } finally {
@@ -280,50 +253,57 @@ export function CaptureDialog({
   }
 
   const canSave = snap.rows.length > 0 || (modul === 4 && marks.some(terisi));
-  const body = (
-    <div className="stack capture">
-      <div className="row row--between">
-        <span className="hint">
-          {snap.rows.length ? t.taken(jam(snap.at), snap.rows.length) : t.none}
-        </span>
-        <span className="row capture__tools">
-          <IconButton sm icon={CopySimpleIcon} label={t.copy} onClick={() => void salin()} />
-          <IconButton
-            sm
-            icon={FileCsvIcon}
-            label={t.csv}
-            onClick={() =>
-              unduhCsv(
-                tsv(),
-                `tangkapan-modul${modul}-kelompok${group}${tab === "jarak" ? "-jarak" : ""}.csv`,
-              )
-            }
-          />
-        </span>
-      </div>
+  return (
+    <Dialog
+      open={open}
+      onClose={() => onOpenChange(false)}
+      title={t.title}
+      sub={`${t.desc(modul)} ${snap.rows.length ? t.taken(jam(snap.at), snap.rows.length) : t.none}`}
+      size="wide"
+      lang={lang}
+      actions={
+        <>
+          <span className="small dlg__left" role="status">
+            {tersimpan ? (kelompok ? t.savedFor : t.saved) : ""}
+          </span>
+          <button type="button" className="btn" onClick={() => onOpenChange(false)}>
+            {t.close}
+          </button>
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={!canSave || busy || tersimpan}
+            onClick={() => void simpan()}
+          >
+            {busy ? t.saving : t.save}
+          </button>
+        </>
+      }
+    >
       {modul === 4 && (
-        <TabLine
-          seg
-          value={tab}
-          onChange={setTab}
+        <Tabs
           label={t.title}
+          value={tab}
+          onChange={(v) => setTab(v as typeof tab)}
           tabs={[
-            { v: "paket", label: t.tabPacket },
-            { v: "jarak", label: t.tabDist },
+            { id: "paket", label: t.tabPacket },
+            { id: "jarak", label: t.tabDist },
           ]}
         />
       )}
-      <Fade k={tab}>
-        {tab === "jarak" ? (
-          <div className="stack">
-            <DistTable lang={lang} marks={marks} setMarks={setMarks} />
-            <p className="hint">{t.nowHalus(halus, est)}</p>
-            <div className="capture__marks">
+      {tab === "jarak" ? (
+        <>
+          <DistTable lang={lang} marks={marks} setMarks={setMarks} />
+          <div className="capmark">
+            <p className="small">
+              {t.nowHalus(halus, est)} {t.distHint}
+            </p>
+            <span className="acts">
               {posRows.map((p, i) => (
                 <button
                   key={p}
                   type="button"
-                  className="btn btn--secondary btn--sm"
+                  className="btn btn--small"
                   disabled={halus === null}
                   onClick={() =>
                     setMarks(marks.map((x, k) => (k === i ? { ...x, halus, est } : x)))
@@ -332,54 +312,54 @@ export function CaptureDialog({
                   {t.mark(p)}
                 </button>
               ))}
-            </div>
-            <p className="hint">{t.distHint}</p>
+            </span>
           </div>
-        ) : snap.rows.length ? (
-          <JTable lang={lang} modul={modul} rows={snap.rows} />
-        ) : null}
-      </Fade>
-    </div>
-  );
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={t.title}
-      description={wide ? t.desc(modul) : undefined}
-      sheet={!wide}
-      size="lg"
-      lang={lang}
-      alt={
+        </>
+      ) : (
+        !!snap.rows.length && <JTable lang={lang} modul={modul} rows={snap.rows} />
+      )}
+      <div className="acts capacts">
         <button
           type="button"
-          className="btn btn--secondary"
+          className="btn btn--small"
+          disabled={tab === "paket" ? !snap.rows.length : !marks.some(terisi)}
+          onClick={() => void salin()}
+        >
+          <CopySimpleIcon aria-hidden="true" />
+          {t.copy}
+        </button>
+        <button
+          type="button"
+          className="btn btn--small"
+          disabled={tab === "paket" ? !snap.rows.length : !marks.some(terisi)}
           onClick={() => {
-            take();
-            window.Toast?.show(t.againDone);
+            const [kepala, ...isi] = tsv()
+              .split("\n")
+              .map((l) => l.split("\t"));
+            unduhCsv(
+              `tangkapan-modul${modul}-kelompok${tampil(group)}${tab === "jarak" ? "-jarak" : ""}.csv`,
+              kepala,
+              isi,
+            );
           }}
         >
-          {t.again}
+          <DownloadSimpleIcon aria-hidden="true" />
+          {t.csv}
         </button>
-      }
-      actions={
-        <>
-          <button type="button" className="btn btn--ghost" onClick={() => onOpenChange(false)}>
-            {t.close}
-          </button>
+        {tab === "paket" && (
           <button
             type="button"
-            className="btn btn--primary"
-            disabled={!canSave || busy}
-            onClick={() => void simpan()}
+            className="btn btn--small"
+            onClick={() => {
+              take();
+              window.Toast?.show(t.againDone);
+            }}
           >
-            {busy ? t.saving : t.save}
+            <CameraIcon aria-hidden="true" />
+            {t.again}
           </button>
-        </>
-      }
-    >
-      {body}
+        )}
+      </div>
     </Dialog>
   );
 }
@@ -412,9 +392,8 @@ export function useTangkapan(
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
-    fetch(url)
-      .then((r) => r.json())
-      .then((d: { ok: boolean; tangkapan?: Tangkapan[] }) => {
+    getJson<{ ok: boolean; tangkapan?: Tangkapan[] }>(url)
+      .then((d) => {
         if (alive) setRows(d.ok ? (d.tangkapan ?? []) : []);
       })
       .catch(() => alive && setRows([]));

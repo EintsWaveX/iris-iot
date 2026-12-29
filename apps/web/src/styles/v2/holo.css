@@ -1,0 +1,256 @@
+/* IRIS web v2: the holographic layer (owner, 2026-12-11): an iridescent sweep that moves only on intent. Ported from docs/design/v2/holo.css; every rule sits under .v2 (DECISIONS 42). */
+
+/* every :hover effect sits behind (hover: hover) and (pointer: fine): a tap would leave it stuck on */
+.v2 {
+  /* ---------- primary button: an iridescent fill that drifts while hovered, a light sheen passing once, a lift */
+  .btn--primary {
+    @apply relative isolate overflow-hidden;
+    transition:
+      transform 0.35s var(--ease-out),
+      box-shadow 0.35s var(--ease-out),
+      background-color 0.2s;
+  }
+  .btn--primary::before {
+    content: "";
+    @apply absolute inset-0 -z-10 opacity-0 transition-opacity duration-300;
+    background: var(--holo);
+    background-size: 200% 100%;
+  }
+  .btn--primary::after {
+    content: "";
+    @apply absolute inset-y-0 -left-1/2 w-1/3 -z-10 pointer-events-none opacity-0;
+    background: linear-gradient(
+      100deg,
+      transparent,
+      rgb(var(--rgb-255-255-255) / 0.55),
+      transparent
+    );
+    transform: skewX(-18deg);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn--primary:not(:disabled):is(:hover, :focus-visible) {
+      transform: translateY(-2px);
+      box-shadow: var(--holo-glow);
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn--primary:not(:disabled):is(:hover, :focus-visible)::before {
+      @apply opacity-100;
+      animation: holo-drift 5s linear infinite;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn--primary:not(:disabled):hover::after {
+      animation: holo-sheen 0.9s var(--ease-out) 1;
+    }
+  }
+  .btn--primary:not(:disabled):active {
+    transform: translateY(0) scale(0.98);
+    transition-duration: 0.1s;
+  }
+
+  /* ---------- quiet buttons and controls: a soft glow ring on keyboard focus */
+  .btn:focus-visible,
+  .icon-btn:focus-visible,
+  .seg button:focus-visible,
+  .tabs [role="tab"]:focus-visible {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+
+  /* ---------- an interactive card shows a holographic edge and lifts; a static card stays still */
+  :is(a.card, button.card) {
+    transition:
+      transform 0.35s var(--ease-out),
+      box-shadow 0.35s var(--ease-out),
+      border-color 0.2s;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :is(a.card, button.card):hover {
+      transform: translateY(-2px);
+      border-color: transparent;
+      box-shadow: var(--holo-glow);
+      background:
+        linear-gradient(var(--surface-2), var(--surface-2)) padding-box,
+        var(--holo) border-box;
+    }
+  }
+
+  /* ---------- secondary button (owner, 2026-12-19): the primary's sweep runs on its border instead of its fill, with the same lift */
+  .btn:not(.btn--primary, .btn--danger, .btn--ghost, .btn--text, .btn--text-danger) {
+    transition:
+      transform 0.35s var(--ease-out),
+      box-shadow 0.35s var(--ease-out),
+      background-color 0.2s,
+      border-color 0.2s;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:not(
+        .btn--primary,
+        .btn--danger,
+        .btn--ghost,
+        .btn--text,
+        .btn--text-danger,
+        :disabled,
+        [aria-disabled="true"]
+      ):is(:hover, :focus-visible) {
+      transform: translateY(-2px);
+      box-shadow: var(--holo-glow);
+      border-color: transparent;
+      background:
+        linear-gradient(var(--surface-2), var(--surface-2)) padding-box,
+        var(--holo) border-box;
+      background-size:
+        100% 100%,
+        200% 100%;
+      animation: holo-edge 5s linear infinite;
+    }
+  }
+  .btn:not(
+      .btn--primary,
+      .btn--danger,
+      .btn--ghost,
+      .btn--text,
+      .btn--text-danger,
+      :disabled,
+      [aria-disabled="true"]
+    ):active {
+    transform: translateY(0) scale(0.98);
+    transition-duration: 0.1s;
+  }
+
+  /* ---------- nav: a thin iridescent line (DESIGN.md allows a sweep as a thin edge) that drifts like the primary's fill. Hover grows a
+     part of it from the centre; the current item holds it whole, and between pages it slides across (the view transition below) */
+  .nav a::after,
+  .nav__more::after {
+    content: "";
+    @apply absolute inset-x-3 -bottom-px h-0.5 rounded-pill pointer-events-none;
+    background: var(--holo);
+    background-size: 200% 100%;
+    transform: scaleX(0);
+    opacity: 0;
+    transition:
+      transform 0.35s var(--ease-out),
+      opacity 0.2s;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nav a:hover::after,
+    .nav__more:hover::after {
+      transform: scaleX(0.55);
+      opacity: 0.6;
+      animation: holo-drift 5s linear infinite;
+    }
+  }
+  /* held still: a loop on every page's current item was the Dashboard idle-loop finding (idle-loops.test.ts) */
+  .nav a[aria-current]::after,
+  .nav__more[aria-current]::after {
+    transform: none;
+    opacity: 1;
+  }
+  .nav a[aria-current],
+  .nav__more[aria-current] {
+    box-shadow: none;
+  }
+  .nav:not([hidden]) a[aria-current] {
+    view-transition-name: nav-current;
+  }
+
+  /* a holographic sheen along the bottom edge of a hero zone */
+  .holo-edge {
+    @apply relative;
+  }
+  .holo-edge::after {
+    content: "";
+    @apply absolute inset-x-0 bottom-0 h-px opacity-70;
+    background: var(--holo);
+  }
+
+  /* ---------- still: system reduced motion or the Low Detail setting */
+  @media (prefers-reduced-motion: reduce) {
+    .btn--primary,
+    .btn--primary::before,
+    .btn--primary::after,
+    :is(a.card, button.card),
+    .btn,
+    .nav a::after,
+    .nav__more::after {
+      animation: none !important;
+      transition: none;
+      transform: none;
+    }
+  }
+  html[data-detail="ldm"] & .btn--primary::before,
+  html[data-detail="ldm"] & .btn--primary::after,
+  html[data-detail="ldm"] & .btn,
+  html[data-detail="ldm"] & .nav a::after {
+    animation: none !important;
+  }
+}
+
+@keyframes holo-drift {
+  to {
+    background-position: 200% 0;
+  }
+} /* size 2x, moved one whole repeat: the last frame is the first */
+@keyframes holo-sheen {
+  0% {
+    opacity: 1;
+    left: -50%;
+  }
+  100% {
+    opacity: 0;
+    left: 130%;
+  }
+}
+@keyframes holo-edge {
+  to {
+    background-position:
+      0 0,
+      200% 0;
+  }
+}
+
+:root {
+  /* the owner's gradient template (2026-12-20, measured from the "$125" sample): blue, mint, a white peak, pink, violet,
+     periwinkle, and back to blue, so a drifting fill has no seam. All light: fills behind dark ink, edges and glow, never as text. */
+  --holo-b: var(--hex-459cff);
+  --holo-c: var(--hex-85ffd5);
+  --holo-w: var(--hex-f4f7fe);
+  --holo-m: var(--hex-ffb4e7);
+  --holo-v: var(--hex-ba8cfd);
+  --holo-p: var(--hex-8c9eff);
+  --holo: linear-gradient(
+    110deg,
+    var(--holo-b),
+    var(--holo-c) 20%,
+    var(--holo-w) 38%,
+    var(--holo-m) 55%,
+    var(--holo-v) 74%,
+    var(--holo-p) 88%,
+    var(--holo-b)
+  );
+  --holo-glow: 0 12px 32px -12px color-mix(in srgb, var(--accent) 75%, var(--holo-v));
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* on a light page the pastels vanish into white: the same hues, deeper, and the white peak becomes a pale periwinkle */
+html[data-theme="light"] {
+  --holo-b: var(--hex-2f86f0);
+  --holo-c: var(--hex-2fc79c);
+  --holo-w: var(--hex-a9bdf2);
+  --holo-m: var(--hex-ec7fc7);
+  --holo-v: var(--hex-9b6cf5);
+  --holo-p: var(--hex-6f84f5);
+}
+
+/* Moving between pages (same site): the current nav item slides to its new place, the rest crossfades. Chrome; others just load. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-group(nav-current) {
+  animation-duration: 0.4s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}

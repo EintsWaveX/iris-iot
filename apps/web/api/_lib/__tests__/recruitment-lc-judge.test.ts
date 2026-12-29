@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import {
-  JUDGE_TUNGGU_USAI_MS,
   kapJudgeConfig,
   kirimKode,
   sapuJudgeMati,
@@ -212,7 +211,7 @@ describe("kirimKode", () => {
 describe("sapuJudgeMati and sapuKlaim: a judge that never comes back", () => {
   const dialect = new PgDialect();
   const teks = (q: unknown) => dialect.sqlToQuery(q as SQL);
-  function merekam(jawab: unknown[]) {
+  function merekam(jawab: unknown[], setelan: unknown[] = []) {
     const dilihat: { text: string; params: unknown[] }[] = [];
     const db = {
       execute: (q: unknown) => {
@@ -220,6 +219,7 @@ describe("sapuJudgeMati and sapuKlaim: a judge that never comes back", () => {
         dilihat.push({ text: t.sql, params: t.params });
         return Promise.resolve(jawab.shift() ?? []);
       },
+      select: () => ({ from: () => ({ where: async () => setelan }) }),
     } as unknown as Db;
     return { db, dilihat };
   }
@@ -230,8 +230,16 @@ describe("sapuJudgeMati and sapuKlaim: a judge that never comes back", () => {
     expect(await sapuJudgeMati(db, { now })).toBe(2);
     expect(dilihat[0].text).toContain("'judge_mati'");
     expect(dilihat[0].text).toContain("'finished'");
-    expect(dilihat[0].params).toContain(now - JUDGE_TUNGGU_USAI_MS);
+    expect(dilihat[0].params).toContain(now - 15 * 60_000);
     expect(dilihat[0].text).not.toContain("AND r.id =");
+  });
+
+  it("waits as long as the Aturan Penilaian say", async () => {
+    const nilai = { cekPersen: 20, cekOrang: 5, judgeDiam: 120, judgeTutup: 5 };
+    const { db, dilihat } = merekam([], [{ kunci: "rec:penilaian", nilai }]);
+    const now = 10_000_000;
+    await sapuJudgeMati(db, { now });
+    expect(dilihat[0].params).toContain(now - 5 * 60_000);
   });
 
   it("Tutup Antrean skips the grace time and stays inside one room", async () => {

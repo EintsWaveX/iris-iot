@@ -1,5 +1,5 @@
 /** Shapes and small helpers the Server page's parts share (Phase 9 Stage 5). */
-import { jamMenit, localeOf, postJson, tanggalPanjang } from "../../lib/app";
+import { HttpError, jamMenit, localeOf, postJson, tanggalPanjang } from "../../lib/app";
 import { hariIniWib } from "../../lib/jadwal";
 import { tri } from "../../lib/labels";
 import type { Lang } from "../../lib/kelas";
@@ -104,13 +104,8 @@ export interface Bisa {
   server: boolean;
   /** The Full view, settings, clearing logs, registering a PC. */
   full: boolean;
-  /** Konsol PC: every Asisten may ask or join (2026-10-05). */
-  konsol: boolean;
-  /** Opens and joins without an approver: the Pencipta, the Inti, DEV. */
+  /** Opens Konsol PC without an approver and cuts off someone else's: the Pencipta, the Inti, DEV. */
   istimewa: boolean;
-  pencipta: boolean;
-  /** Cutting off someone else's console: the Pencipta, the Inti or DEV. */
-  putus: boolean;
   badges: string[];
   admin: boolean;
   nim: string;
@@ -150,16 +145,15 @@ export function rinciUsang(
   });
 }
 
-export const TONE_PILL = {
-  ok: "pill--ok",
-  off: "pill--danger",
-  bad: "pill--danger",
-  wait: "pill--warn",
-} as const;
+export const TONE_BADGE = { ok: "ok", off: "danger", bad: "danger", wait: "warn" } as const;
 
 export const BERJALAN = (p: Perintah) => p.status === "menunggu" || p.status === "terkirim";
 
-export function terakhirDari(d: Detail, aksi: string, layanan?: string): Perintah | undefined {
+export function terakhirDari(
+  d: Pick<Detail, "perintah" | "terakhir">,
+  aksi: string,
+  layanan?: string,
+): Perintah | undefined {
   const cocok = (p: Perintah) =>
     p.aksi === aksi && (layanan === undefined || (p.argumen?.layanan ?? "") === layanan);
   // The page's own command list is newer than `terakhir` when a result just
@@ -171,7 +165,11 @@ export function terakhirDari(d: Detail, aksi: string, layanan?: string): Perinta
   return a.id > b.id ? a : b;
 }
 
-export function sedangBerjalan(d: Detail, aksi: string, layanan?: string): boolean {
+export function sedangBerjalan(
+  d: Pick<Detail, "perintah">,
+  aksi: string,
+  layanan?: string,
+): boolean {
   return d.perintah.some(
     (p) =>
       p.aksi === aksi &&
@@ -199,8 +197,8 @@ export async function kirim(
     if (!r.ok) window.Toast?.show(pesan(t, r.kode), "danger");
     else if (toast) window.Toast?.show(toast, "ok");
     return r.ok;
-  } catch {
-    window.Toast?.show(t.notSent, "danger");
+  } catch (e) {
+    window.Toast?.show(e instanceof HttpError && e.kode ? pesan(t, e.kode) : t.notSent, "danger");
     return false;
   }
 }

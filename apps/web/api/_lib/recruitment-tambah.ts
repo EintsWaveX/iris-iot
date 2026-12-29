@@ -1,12 +1,11 @@
 /**
  * Tambah CaAs (user, 2026-10-25): while the team's Google Form is the way in
  * (src/lib/recruitment/formulir.ts), the Pencipta and the Admin tier
- * (hakPenuh) add each candidate by hand: the oprec account with a password
- * they choose and hand over, the form's answers as the biodata, then each
- * PDF downloaded from the form's Drive and uploaded again here. The candidate
- * then signs in on /recruitment with that NIM and password like anyone else.
+ * (hakPenuh) add each candidate by hand: the form's answers as the biodata, then
+ * each PDF downloaded from the form's Drive and uploaded again here. IRIS makes
+ * the Kode CaAs they sign in with (recruitment-akun.ts); the Panitia send it.
  *
- * POST /api/recruitment/candidate-add       { nim, nama, sandi, biodata, ubah? }
+ * POST /api/recruitment/candidate-add       { nim, nama, biodata, ubah? }  answers the code
  * POST /api/recruitment/candidate-ticket    { id, kind, ukuran, sha256, halaman? }
  * POST /api/recruitment/candidate-document  { id, kind, tiket }
  * POST /api/recruitment/candidate-delete    { id }  a CaAs added by mistake (nothing opened yet)
@@ -19,23 +18,34 @@ import { and, eq, sql } from "drizzle-orm";
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody, pgErrorCode } from "./http.js";
 import { getDb } from "../../src/lib/db.js";
-import { hashPasswordAsync, writeAudit, type SessionPayload } from "../../src/lib/auth.js";
+import { writeAudit, type SessionPayload } from "../../src/lib/auth.js";
 import {
   asisten,
   recAccount,
-  recTeam,
   recAcceptance,
   recCandidate,
   recDocument,
   recStageResult,
+  recTeam,
 } from "../../src/lib/schema.js";
-import { cekNama, cekNimOprec, cekSandi } from "../../src/lib/recruitment/akun.js";
+import { cekNama, cekNimOprec } from "../../src/lib/recruitment/akun.js";
+import { daftarAngkatan } from "../../src/lib/recruitment/pendaftaran.js";
 import { cekBiodataFormulir } from "../../src/lib/recruitment/validate.js";
 import { DOC_KINDS, type CandidateStatus, type DocKind } from "../../src/lib/recruitment/types.js";
 import { kunciRekrutmen } from "../../src/lib/tp-r2.js";
-import { tolak, wajibEdisi, muatKandidat, type Db } from "./recruitment-data.js";
+import {
+  berkasDikunci,
+  muatKandidat,
+  setelahBerkas,
+  simpanDokumen,
+  tolak,
+  wajibEdisi,
+  type Db,
+} from "./recruitment-data.js";
+import { pembagiKode } from "./recruitment-akun.js";
+import { konteksLatihan } from "./recruitment-latihan-ctx.js";
 import { muatPelaku, wajibHak, type PelakuServer } from "./recruitment-rights.js";
-import { aturanDokumen } from "./recruitment-settings.js";
+import { aturanDokumen, bacaSetting } from "./recruitment-settings.js";
 import { bacaTiketRek, buatTiketRek, cekParamTiket, periksaBerkas } from "./recruitment-unggah.js";
 import { SimpanGalat, simpanSiap, tiketUnggah } from "./tp-simpan.js";
 
@@ -107,7 +117,7 @@ export async function handleHapusKandidat(req: ApiRequest, res: ApiResponse, s: 
     .where(and(eq(recAcceptance.candidateId, k.id), sql`${recAcceptance.promotedAt} is not null`))
     .limit(1);
   if (dibuka || jadi) return tolak(res, "sudah_ada_hasil", 409);
-  // A group goes with its leader, files included: another one has to lead it first.
+  // A group goes with its leader, scores and files included: another one has to lead it first.
   const [hilang] = await db
     .delete(recCandidate)
     .where(
@@ -147,7 +157,7 @@ export async function handleHapusKandidat(req: ApiRequest, res: ApiResponse, s: 
 /**
  * Take one uploaded file off a CaAs (a wrong PDF put in by hand). Full rights only.
  * Their approval stands only while the required files are all there, so removing a
- * required one sends an approved CaAs at the document check back to waiting.
+ * required one sends an approved CaAs back to waiting, until Berkas is locked.
  * The PDF in R2 stays until the edition's cleanup (the key is its hash, and a
  * twin upload may share it).
  */
@@ -171,12 +181,7 @@ export async function handleHapusBerkas(req: ApiRequest, res: ApiResponse, s: Se
   await db.delete(recDocument).where(eq(recDocument.id, ada.id));
   let status: CandidateStatus = k.status;
   if (k.status === "approved" && (await aturanDokumen(db)).required.includes(kind)) {
-    const [c] = await db
-      .select({ stage: recCandidate.currentStage })
-      .from(recCandidate)
-      .where(eq(recCandidate.id, k.id))
-      .limit(1);
-    if (c?.stage === "berkas") {
+    if (!(await berkasDikunci(db, k.id))) {
       await db
         .update(recCandidate)
         .set({ status: "applied", reviewNote: null, reviewedBy: null, reviewedAt: null })
@@ -200,10 +205,26 @@ export async function handleCatatanKandidat(req: ApiRequest, res: ApiResponse, s
   if (!k) return tolak(res, "tidak_ditemukan", 404);
   const teks = typeof b.note === "string" ? b.note.trim() : "";
   if (teks.length > 2000) return tolak(res, "data_salah", 400, { field: "note" });
-  await db
+  // `dari` is the note the writer started from: a colleague's newer one is never written over unseen.
+  const dari = typeof b.dari === "string" ? b.dari.trim() : null;
+  const [ditulis] = await db
     .update(recCandidate)
     .set({ panitiaNote: teks || null })
-    .where(eq(recCandidate.id, k.id));
+    .where(
+      and(
+        eq(recCandidate.id, k.id),
+        dari === null ? undefined : sql`coalesce(${recCandidate.panitiaNote}, '') = ${dari}`,
+      ),
+    )
+    .returning({ id: recCandidate.id });
+  if (!ditulis) {
+    const [kini] = await db
+      .select({ note: recCandidate.panitiaNote })
+      .from(recCandidate)
+      .where(eq(recCandidate.id, k.id))
+      .limit(1);
+    return tolak(res, "berubah", 409, { note: kini?.note ?? "" });
+  }
   await writeAudit(s.nim, "rec_kandidat_catatan", { id: k.id, kosong: !teks });
   return void res.status(200).json({ ok: true });
 }
@@ -255,11 +276,14 @@ export async function handleTambahKandidat(req: ApiRequest, res: ApiResponse, s:
   const nama = cekNama(b.nama);
   if (!nama) return tolak(res, "data_salah", 400, { field: "nama" });
   const ubah = b.ubah === true;
-  // A new candidate needs a password; a correction keeps the old one unless a new one comes.
-  const sandiAda = typeof b.sandi === "string" && b.sandi.length > 0;
-  if ((!ubah || sandiAda) && !cekSandi(b.sandi))
-    return tolak(res, "data_salah", 400, { field: "sandi" });
-  const bio = cekBiodataFormulir(b.biodata);
+  const set = await bacaSetting(db, "kodeCaas");
+  const lama = await muatKandidat(db, edisi.id, nim);
+  const punya = ubah ? lama?.biodata.angkatan : undefined;
+  const bio = cekBiodataFormulir(
+    b.biodata,
+    set.jurusan.map((j) => j.prodi),
+    [...daftarAngkatan(await bacaSetting(db, "pendaftaran")), ...(punya ? [punya] : [])],
+  );
   if (!bio.ok) return tolak(res, "data_salah", 400, { field: bio.field });
 
   // Asisten are never candidates.
@@ -270,55 +294,53 @@ export async function handleTambahKandidat(req: ApiRequest, res: ApiResponse, s:
     .limit(1);
   if (a) return tolak(res, "nim_asisten", 409);
 
-  const lama = await muatKandidat(db, edisi.id, nim);
   if (ubah && !lama) return tolak(res, "tidak_ditemukan", 404);
   if (!ubah && lama) return tolak(res, "sudah_daftar", 409, { id: lama.id });
-  const [akun] = await db.select().from(recAccount).where(eq(recAccount.nim, nim)).limit(1);
-  // Someone's own account (made before the form took over) is theirs: not overwritten by a new add.
-  if (!ubah && akun?.passHash) return tolak(res, "akun_ada", 409);
 
-  const hash = sandiAda ? await hashPasswordAsync(b.sandi as string) : null;
-  let baris: { id: number };
+  let baris: { id: number; kode: string | null } | null;
   try {
     baris = await db.transaction(async (tx) => {
-      if (!akun) {
-        await tx.insert(recAccount).values({ nim, nama, passHash: hash });
-      } else {
-        // A new password signs every device out (versi), like Reset Akun.
-        await tx
-          .update(recAccount)
-          .set({
-            nama,
-            ...(hash
-              ? { passHash: hash, klaimHash: null, versi: sql`${recAccount.versi} + 1` }
-              : {}),
-          })
-          .where(eq(recAccount.nim, nim));
-      }
+      const beri = await pembagiKode(tx, edisi.id, set);
+      // Read again under a lock: Ganti Kode may have just given a new one.
+      const [kini] = lama
+        ? await tx
+            .select({ kode: recCandidate.kode, biodata: recCandidate.biodata })
+            .from(recCandidate)
+            .where(eq(recCandidate.id, lama.id))
+            .for("update")
+        : [];
+      // A code once given stays, also when the jurusan is corrected: the CaAs may have it already.
+      const kode = kini?.kode ?? beri(bio.biodata.prodi);
+      if (!kode && !lama) return null;
+      const akun = tx.insert(recAccount).values({ nim, nama });
+      // The account is shared with the live edition: practice may add one, never rename one.
+      await (konteksLatihan()
+        ? akun.onConflictDoNothing()
+        : akun.onConflictDoUpdate({ target: recAccount.nim, set: { nama } }));
       if (lama) {
         await tx
           .update(recCandidate)
-          .set({ biodata: { ...lama.biodata, ...bio.biodata } })
+          .set({ biodata: { ...kini?.biodata, ...bio.biodata }, kode })
           .where(eq(recCandidate.id, lama.id));
-        return { id: lama.id };
+        return { id: lama.id, kode };
       }
       const [k] = await tx
         .insert(recCandidate)
-        .values({ editionId: edisi.id, nim, biodata: bio.biodata })
+        .values({ editionId: edisi.id, nim, biodata: bio.biodata, kode })
         .returning({ id: recCandidate.id });
-      return k;
+      return { id: k.id, kode };
     });
   } catch (e) {
     if (pgErrorCode(e) === "23505") return tolak(res, "sudah_daftar", 409);
     throw e;
   }
-  // Never the password, not even its length.
+  if (!baris) return tolak(res, "kode_habis", 409, { prodi: true });
+  // Never the code.
   await writeAudit(s.nim, ubah ? "rec_kandidat_ubah" : "rec_kandidat_tambah", {
     nim,
     id: baris.id,
-    sandiBaru: !!hash,
   });
-  res.status(200).json({ ok: true, candidate: { id: baris.id, nim, nama } });
+  res.status(200).json({ ok: true, candidate: { ...baris, nim, nama } });
 }
 
 /** Step 1 of a Panitia upload: where to PUT one PDF for this candidate. */
@@ -378,18 +400,8 @@ export async function handleDokumenPanitia(req: ApiRequest, res: ApiResponse, s:
   if (hasil === "bukan_pdf") return tolak(res, "bukan_pdf", 422);
   if (hasil !== "ok") return tolak(res, "berkas_kurang", 422);
 
-  const nilai = { r2Key: t.k, size: t.n, sha256: t.s, uploadedAt: new Date() };
-  const [d] = await db
-    .insert(recDocument)
-    .values({ candidateId: k.id, kind: t.kind, ...nilai })
-    .onConflictDoUpdate({ target: [recDocument.candidateId, recDocument.kind], set: nilai })
-    .returning();
-  // A changed file needs a fresh look from Admin, as when the candidate sends it.
-  let status = k.status;
-  if (k.status === "revision" || k.status === "approved") {
-    await db.update(recCandidate).set({ status: "applied" }).where(eq(recCandidate.id, k.id));
-    status = "applied";
-  }
+  const d = await simpanDokumen(db, k.id, t);
+  const status = await setelahBerkas(db, k, await aturanDokumen(db));
   await writeAudit(s.nim, "rec_dokumen_panitia", { nim: k.nim, kind: t.kind, ukuran: t.n });
   res.status(200).json({
     ok: true,

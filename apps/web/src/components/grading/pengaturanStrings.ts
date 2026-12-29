@@ -67,6 +67,44 @@ const id = {
   pjSampai: (w: string) => `Sampai ${w}`,
   pjModul: (m: number) => `Modul ${m}`,
   ubah: "Ubah",
+  // The Module 4 quiz's numbers (KuisAturan.tsx)
+  kuis: {
+    judul: "Kuis Modul 4",
+    ringkas: (n: number, d: number, dari: string, acak: boolean) =>
+      `${n} soal · ${d} detik · ${dari}${acak ? " · acak" : ""}`,
+    hint: "Angka awal tiap kuis. Asisten yang memegang kuis masih bisa mengubahnya di lobi.",
+    ubah: "Ubah Angka Kuis",
+    dialogSub: "Berlaku mulai kuis berikutnya yang dibuka di lobi.",
+    disimpan: "Angka kuis disimpan.",
+    bawaan: "Kembalikan Bawaan",
+    awalH: "Awal di Lobi",
+    poinH: "Poin di Papan Skor",
+    lainH: "Nilai TA dan Ruang",
+    sumber: "Soal dari",
+    semua: "Semua Tipe",
+    tipe: (x: string) => `Tipe ${x}`,
+    acak: "Acak Urutan",
+    label: {
+      jumlah: "Jumlah Soal",
+      detik: "Waktu Tiap Soal",
+      hitung: "Hitung Mundur",
+      poin: "Poin Tertinggi",
+      poinMin: "Poin Terendah",
+      bonus: "Bonus Berturut-turut",
+      bonusMaks: "Bonus Paling Banyak",
+      taCepat: "Porsi Kecepatan",
+      pemain: "Pemain Paling Banyak",
+    } as Record<string, string>,
+    ket: {
+      hitung: "Sebelum tiap soal.",
+      poin: "Jawaban benar yang langsung masuk.",
+      poinMin: "Jawaban benar di detik terakhir.",
+      bonus: "Tambahan tiap jawaban benar kedua dan seterusnya.",
+      taCepat: "Bagian dari 100 nilai TA yang ditentukan kecepatan.",
+    } as Record<string, string>,
+    satuan: (k: string, n: string) =>
+      k === "jumlah" ? `${n} soal` : k === "detik" || k === "hitung" ? `${n} detik` : n,
+  },
 };
 
 export type PengaturanT = typeof id;
@@ -135,6 +173,43 @@ const en: PengaturanT = {
   pjSampai: (w) => `Until ${w}`,
   pjModul: (m) => `Module ${m}`,
   ubah: "Change",
+  kuis: {
+    judul: "Module 4 Quiz",
+    ringkas: (n, d, dari, acak) =>
+      `${n} questions · ${d} seconds · ${dari}${acak ? " · shuffled" : ""}`,
+    hint: "What each quiz starts from. The Assistant running it can still change these in the lobby.",
+    ubah: "Change Quiz Numbers",
+    dialogSub: "Applies from the next quiz opened in the lobby.",
+    disimpan: "Quiz numbers saved.",
+    bawaan: "Restore Defaults",
+    awalH: "Start of the Lobby",
+    poinH: "Points on the Scoreboard",
+    lainH: "TA Score and Room",
+    sumber: "Questions from",
+    semua: "All Types",
+    tipe: (x) => `Type ${x}`,
+    acak: "Shuffle",
+    label: {
+      jumlah: "Number of Questions",
+      detik: "Time per Question",
+      hitung: "Countdown",
+      poin: "Most Points",
+      poinMin: "Fewest Points",
+      bonus: "Streak Bonus",
+      bonusMaks: "Largest Bonus",
+      taCepat: "Speed Share",
+      pemain: "Most Players",
+    },
+    ket: {
+      hitung: "Before each question.",
+      poin: "A right answer given at once.",
+      poinMin: "A right answer in the last second.",
+      bonus: "Added for each right answer in a row from the second on.",
+      taCepat: "How much of the 100 TA points depends on speed.",
+    },
+    satuan: (k, n) =>
+      k === "jumlah" ? `${n} questions` : k === "detik" || k === "hitung" ? `${n} seconds` : n,
+  },
 };
 
 const zh: PengaturanT = {
@@ -198,6 +273,42 @@ const zh: PengaturanT = {
   pjSampai: (w) => `截止到 ${w}`,
   pjModul: (m) => `模块 ${m}`,
   ubah: "修改",
+  kuis: {
+    judul: "模块 4 测验",
+    ringkas: (n, d, dari, acak) => `${n} 题 · ${d} 秒 · ${dari}${acak ? " · 随机" : ""}`,
+    hint: "每次测验的初始数值。主持测验的助教仍可在大厅中更改。",
+    ubah: "更改测验数值",
+    dialogSub: "从下一次在大厅打开的测验起生效。",
+    disimpan: "测验数值已保存。",
+    bawaan: "恢复默认",
+    awalH: "大厅初始设置",
+    poinH: "排行榜积分",
+    lainH: "TA 成绩与房间",
+    sumber: "题目来源",
+    semua: "全部类型",
+    tipe: (x) => `类型 ${x}`,
+    acak: "随机顺序",
+    label: {
+      jumlah: "题目数量",
+      detik: "每题时间",
+      hitung: "倒计时",
+      poin: "最高积分",
+      poinMin: "最低积分",
+      bonus: "连对奖励",
+      bonusMaks: "奖励上限",
+      taCepat: "速度占比",
+      pemain: "玩家上限",
+    },
+    ket: {
+      hitung: "每题开始之前。",
+      poin: "立即答对时的积分。",
+      poinMin: "最后一秒答对时的积分。",
+      bonus: "从连续第二次答对起，每次增加的积分。",
+      taCepat: "100 分 TA 成绩中由速度决定的部分。",
+    },
+    satuan: (k, n) =>
+      k === "jumlah" ? `${n} 题` : k === "detik" || k === "hitung" ? `${n} 秒` : n,
+  },
 };
 
 export const PT: Record<"id" | "en" | "zh", PengaturanT> = { id, en, zh };

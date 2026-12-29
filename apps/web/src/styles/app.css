@@ -99,7 +99,6 @@ summary,
   .journey__star,
   .blankchip,
   .mtx__c,
-  .mtx__g,
   .rp-thsort,
   .h11inbox {
     position: relative;
@@ -108,7 +107,6 @@ summary,
   .journey__star::after,
   .blankchip::after,
   .mtx__c::after,
-  .mtx__g::after,
   .rp-thsort::after,
   .h11inbox::after {
     content: "";
@@ -127,7 +125,6 @@ summary,
 .drawer,
 .drawer__body,
 .popover__panel,
-.console-pop,
 .minibar__pop,
 .appnav__menu {
   overscroll-behavior: contain;
@@ -358,7 +355,6 @@ body > .page-main {
   min-width: 0;
 }
 
-.grid-2,
 .grid-3,
 .grid-auto {
   display: grid;
@@ -367,9 +363,6 @@ body > .page-main {
 }
 
 @media (min-width: 820px) {
-  .grid-2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -526,15 +519,13 @@ body > .page-main {
 /* "Live" dots: a ring that grows and fades. It used to animate box-shadow, which the main thread repaints every
    frame (and kept the page from ever going idle); the ring is now a pseudo-element moved by transform and opacity.
    The ring takes the dot's own colour. */
-.minibar__dot,
 .dot--pulse,
 .rec-labpc__dot,
 .rec-oprec__dot {
   position: relative;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion-tier="0"])
-    :is(.appnav__live-dot, .minibar__dot, .dot--pulse, .rec-labpc__dot, .rec-oprec__dot)::after {
+  :root:not([data-motion-tier="0"]) :is(.dot--pulse, .rec-labpc__dot, .rec-oprec__dot)::after {
     animation: live-ring 2s ease-out infinite;
     background: inherit;
     border-radius: 50%;
@@ -667,11 +658,6 @@ samp {
 .acode--sukarela:not(.acode--me) {
   background: color-mix(in srgb, var(--violet) 28%, var(--surface-4));
   color: color-mix(in srgb, var(--violet) 45%, var(--text));
-}
-
-.code-badge--empty {
-  border-style: dashed;
-  color: var(--text-faint);
 }
 
 /* A group's colour stripe: set --g to var(--group-N). */

@@ -142,6 +142,16 @@ describe("things used once", () => {
     expect(jenis(a, "balas").map((m) => (m as { ok: boolean }).ok)).toEqual([true, true]);
   });
 
+  it("remembers a sign-in key of the SeeLabs gate for the two hours it lives", () => {
+    let t = 1_000_000;
+    const { utama, tambah, jenis } = siapkan({ now: () => t });
+    const a = tambah(1);
+    utama.terima(1, { i: "sekali", r: 1, kunci: "k", ttl: 121 * 60_000 });
+    t += 119 * 60_000;
+    utama.terima(1, { i: "sekali", r: 2, kunci: "k", ttl: 121 * 60_000 });
+    expect(jenis(a, "balas").map((m) => (m as { ok: boolean }).ok)).toEqual([true, false]);
+  });
+
   it("shares a small value with the other workers, and with one that starts later", () => {
     let t = 1_000;
     const { utama, tambah, jenis } = siapkan({ now: () => t });

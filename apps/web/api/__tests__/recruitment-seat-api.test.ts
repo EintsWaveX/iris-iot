@@ -12,6 +12,7 @@ import {
   recCandidate,
   recEdition,
   recExamConfig,
+  recExamLog,
   recExamRoom,
   recExamSeat,
   recPartRef,
@@ -37,6 +38,7 @@ const nama = new Map<unknown, string>([
   [recCandidate, "candidate"],
   [recEdition, "edition"],
   [recExamConfig, "config"],
+  [recExamLog, "log"],
   [recExamRoom, "room"],
   [recExamSeat, "seat"],
   [recPartRef, "partref"],
@@ -80,7 +82,7 @@ function tulisan(op: string, t: unknown) {
   };
   p.returning = () => p;
   p.then = (ok: (v: unknown) => unknown) => {
-    if (op === "insert" && tabel === "answer") return ok([{ rev: 1 }]);
+    if (op === "insert" && tabel === "answer") return ok(rows["i:answer"] ?? [{ rev: 1 }]);
     const r = rows[`w:${tabel}`] ?? rows[tabel];
     return ok(typeof r === "function" ? r() : (r ?? []));
   };
@@ -324,6 +326,49 @@ describe("test-warning (the seat saw it)", () => {
   });
 });
 
+describe("test-help (Panggil Asisten)", () => {
+  const catatan = () => tulis.filter((x) => x.op === "insert" && x.tabel === "log");
+  it("writes one line in the room log and tells the console, also before the check-in", async () => {
+    rows.seat = [];
+    const r = await jalan("test-help", {});
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ ok: true, baru: true });
+    expect(catatan()).toHaveLength(1);
+    expect(catatan()[0].nilai).toMatchObject({
+      roomId: 7,
+      who: "caas",
+      act: "panggil",
+      params: { candidateId: 11 },
+    });
+    expect(JSON.stringify(r.antre)).toContain("catatan");
+  });
+  it("a second press within the minute says so and writes nothing", async () => {
+    rows.log = [{ act: "panggil" }];
+    const r = await jalan("test-help", {});
+    expect(r.body).toEqual({ ok: true, baru: false });
+    expect(catatan()).toHaveLength(0);
+  });
+  it("a call after somebody came is a new one, also within the minute", async () => {
+    rows.log = [{ act: "datang" }];
+    expect((await jalan("test-help", {})).body).toEqual({ ok: true, baru: true });
+    expect(catatan()).toHaveLength(1);
+  });
+  it("a room that is not open, is over, or does not exist takes no call", async () => {
+    for (const [stage, kode] of [
+      ["setup", "ruang_belum_dibuka"],
+      ["finished", "ruang_selesai"],
+    ] as const) {
+      state = { ...state, stage };
+      rows.room = [kamar()];
+      expect((await jalan("test-help", {})).body.kode).toBe(kode);
+    }
+    rows.room = [];
+    rows.seat = [];
+    expect((await jalan("test-help", {})).body.kode).toBe("ruang_belum_dibuka");
+    expect(catatan()).toHaveLength(0);
+  });
+});
+
 describe("test-answer", () => {
   const body = (o: Record<string, unknown> = {}) => ({
     part: "logika",
@@ -437,6 +482,14 @@ describe("test-answer", () => {
     const r = await jalan("test-answer", body());
     expect(r.body.warn).toBe("tab_lain");
     expect(JSON.stringify(r.antre)).toContain("pelanggaran");
+  });
+  it("refuses an answer older than the one another device left, and hands that one back", async () => {
+    // The guarded upsert touched no row: what is stored is newer and from another tab
+    rows["i:answer"] = [];
+    rows.answer = [{ value: { pick: "bb" }, rev: 4 }];
+    const r = await jalan("test-answer", body({ rev: 1 }));
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ kode: "basi", value: { pick: "bb" }, rev: 4 });
   });
   it("says nothing of another tab after a minute", async () => {
     rows.seat = [seat({ tab: "tab-bbbb", tabAt: new Date(Date.now() - 2 * MIN) })];

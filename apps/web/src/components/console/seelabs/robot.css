@@ -542,24 +542,3 @@
   color: var(--warn);
   font-weight: 700;
 }
-/* The score table's row under a flagged group (NilaiTable): the panel takes
-   the scroll area's visible width and stays in view, so its text never
-   widens the table. */
-.ntable__scroll:has(.ntable__baca) {
-  container-type: inline-size;
-}
-.ntable__grid .ntable__baca > td {
-  background: var(--surface-1);
-  padding: 12px 0 16px;
-  text-align: left;
-  white-space: normal;
-}
-.ntable__grid .ntable__baca .slr-baca {
-  white-space: normal;
-  left: 16px;
-  position: sticky;
-  width: calc(100cqi - 32px);
-}
-.ncards > .slr-baca {
-  margin-top: 4px;
-}

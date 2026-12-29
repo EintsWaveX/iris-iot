@@ -51,6 +51,10 @@ export function eventColor(e: Pick<RecEvent, "kind" | "color">): string {
 const DAY_MS = 86_400_000;
 const utc = (d: string) => Date.parse(`${d}T00:00:00Z`);
 
+/** Subject to Change: the dates of the stages after Wawancara are not fixed yet (coordinator, 28 Oct 2026). */
+export const bisaGeser = (stage: string | null): boolean =>
+  stage === "tubes" || stage === "mengajar" || stage === "penerimaan";
+
 /** A date moved by n days. */
 export function addDays(d: string, n: number): string {
   return new Date(utc(d) + n * DAY_MS).toISOString().slice(0, 10);

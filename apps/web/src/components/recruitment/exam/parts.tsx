@@ -12,11 +12,9 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import type { PartKey } from "../../../lib/recruitment/exam-types";
 import type { Lang } from "../../../lib/kelas";
+import { DEFAULT_EXAM_CONFIG } from "../../../lib/recruitment/exam-types";
 import { hms, tone } from "../../../lib/recruitment/seat-state";
-import type { PlanPart } from "../../../lib/recruitment/seat-types";
-import type { SaveState } from "../../../lib/recruitment/seat-answers";
 import { TS } from "./testStrings";
 
 export type Motion = "full" | "ldm" | "reduce";
@@ -41,60 +39,12 @@ export function Timer({
       className={"r3timer" + (big ? " r3timer--big" : "")}
       role="timer"
       aria-live="off"
-      data-tone={frozen ? "" : tone(left)}
+      data-tone={frozen ? "" : tone(left, DEFAULT_EXAM_CONFIG.jam)}
       data-frozen={frozen ? "yes" : "no"}
     >
       <small>{label ?? (frozen ? t.paused : t.timeLeft)}</small>
       <b className="num">{hms(left)}</b>
     </span>
-  );
-}
-
-export function SaveChip({ s, lang }: { s: SaveState; lang: Lang }) {
-  const t = TS[lang].run;
-  const text = { ok: t.saved, ing: t.saving, wait: t.unsent, closed: t.closed }[s];
-  return (
-    <span className="r3save" data-s={s} role="status">
-      <i className="r3save__dot" />
-      {text}
-    </span>
-  );
-}
-
-export function LiveChip({ lang }: { lang: Lang }) {
-  const t = TS[lang].run;
-  return (
-    <span className="r3conn" role="img" aria-label={t.liveDown} title={t.liveDownTip}>
-      <i />
-      <span className="r3conn__t">{t.liveDown}</span>
-    </span>
-  );
-}
-
-/** Tonight's parts in a list with the current one marked (the runner's rail) */
-export function PartsMini({
-  plan,
-  cur,
-  lang,
-}: {
-  plan: PlanPart[];
-  cur: PartKey | null;
-  lang: Lang;
-}) {
-  const t = TS[lang];
-  const ci = plan.findIndex((p) => p.key === cur);
-  return (
-    <ol className="r3parts">
-      {plan.map((p, i) => (
-        <li key={p.key} data-st={i < ci ? "done" : i === ci ? "now" : "next"}>
-          <i />
-          <span className="grow">{t.part[p.key].l}</span>
-          <span className="hint num">
-            {p.minutes} {t.minShort}
-          </span>
-        </li>
-      ))}
-    </ol>
   );
 }
 

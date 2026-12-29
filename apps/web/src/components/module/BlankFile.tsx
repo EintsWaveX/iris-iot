@@ -1,12 +1,8 @@
 /**
- * One sketch of the Code step (mockups p-module › Code and p12-module): the
- * file switch, a ring of blanks right, the pin panel toggle and the
- * download on one head row; status badges (right, wrong, empty, hints) that
- * jump to the next blank in that state; a chip per blank that jumps to its
- * line; the code with a line gutter, where every line holding a blank keeps
- * a faint band in its blank's state colour and the line you are on breathes.
- * Beside the code (under it below 1280) the picked blank's card and the
- * group's hints.
+ * One sketch of the Kode step (page 08b): the files with their counts, a row
+ * per blank with its line and state, the picked blank's detail and the
+ * download on the left; the code with its blanks on the right. Below 1280 or
+ * widened the same parts stack around the code (`samping` false).
  *
  * Help around a blank, never its answer:
  * - its line's comment, always;
@@ -44,11 +40,8 @@ import {
   ArrowsOutSimpleIcon,
   CheckIcon,
   DownloadSimpleIcon,
-  KeyIcon,
-  QuestionIcon,
   SidebarSimpleIcon,
   SparkleIcon,
-  StarIcon,
 } from "@phosphor-icons/react";
 import type { BlankSegment, Segment } from "../../lib/blanks";
 import { BLANK_MARK, detectLang, tokenize, type Token } from "../../lib/highlight";
@@ -60,9 +53,6 @@ import {
 } from "../../lib/group-identity";
 import { jaringanValid, type Jaringan } from "../../lib/jaringan";
 import { usePerburuan } from "./HuntStep";
-import IconButton from "../ui/IconButton";
-import Pill from "../ui/Pill";
-import { ProgressRing } from "../ui/Display";
 import type { Lang } from "../../lib/kelas";
 import { C } from "./codeStrings";
 import { openSignIn } from "../../lib/signin";
@@ -134,7 +124,6 @@ interface Bantu {
 }
 
 type St = "empty" | "ok" | "bad" | "peer" | "key";
-type Hitung = "right" | "wrong" | "empty" | "hint";
 
 type Item = { t: "tok"; tok: Token; text: string } | { t: "blank"; seg: BlankSegment };
 
@@ -151,13 +140,14 @@ interface Props {
   files: BerkasEntry[];
   onPick: (slug: string) => void;
   showKeys: boolean;
-  /** The pin panel toggle on the head row. */
-  /** The editor widened over the side column (Phase 21; wide screens only). */
-  lebar: boolean;
-  onLebar: () => void;
-  wide: boolean;
-  /** Pin dan Skema folded to one row: in the side column, or under the code. */
-  side?: ReactNode;
+  /** Each file's blanks right so far; absent for an Asisten, who fills none. */
+  progres?: Record<string, number>;
+  /** The list and the detail stand beside the code instead of around it. */
+  samping: boolean;
+  /** Widens the code, or brings the side back; only where a side fits. */
+  onLebar?: () => void;
+  /** Opens Pin dan Skema. */
+  onPins: () => void;
   /** Lihat Sebagai Praktikan: the group an Asisten acts for (own = full control). */
   wakil?: { nomor: number; own: boolean };
   /** An Asisten's pick of whose file to read (group identity lines, keys). */
@@ -171,21 +161,14 @@ function shortLabel(judul: string): string {
   return judul.split(":")[0].trim();
 }
 
-/** The file name, free to wrap after each underscore on a narrow switch. */
-function FileName({ f }: { f: BerkasEntry }) {
-  if (!f.path) return <>{shortLabel(f.judul)}</>;
-  const parts = f.path.split("_");
-  return (
-    <>
-      {parts.map((x, i) => (
-        <Fragment key={i}>
-          {i > 0 && <wbr />}
-          {i < parts.length - 1 ? `${x}_` : x}
-        </Fragment>
-      ))}
-    </>
-  );
+/** "modul2_websocket_esp32.ino" to "ESP32": the part that tells a module's two files apart. */
+function namaPendek(f: BerkasEntry): string {
+  const x = f.path?.split(".")[0].split("_").pop();
+  if (!x) return shortLabel(f.judul);
+  return /\d/.test(x) ? x.toUpperCase() : x[0].toUpperCase() + x.slice(1);
 }
+
+const jumlahBlank = (f: BerkasEntry) => f.segments.filter((x) => x.kind === "blank").length;
 
 function saveBlob(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
@@ -452,16 +435,20 @@ export default function BlankFile(p: Props) {
   // The key, the explanation and the hint, for an Asisten.
   useEffect(() => {
     if (mode !== "asisten") return;
+    let alive = true;
     fetch(`/api/modul/kunci?modul=${modul}&berkas=${berkas}&kelompok=${lihat ?? 1}&lang=${lang}`)
       .then((r) => r.json())
       .then((d) => {
-        if (!mounted.current) return;
+        if (!alive) return; // another group was picked meanwhile
         if (d.ok) {
           setKunci(d.kunci);
           setBantu(d.bantu ?? {});
         } else if (p.showKeys) toast(t.keyError, "warn");
       })
-      .catch(() => p.showKeys && toast(t.keyError, "warn"));
+      .catch(() => alive && p.showKeys && toast(t.keyError, "warn"));
+    return () => {
+      alive = false;
+    };
   }, [mode, modul, berkas, lihat, lang]);
 
   const keys = mode === "asisten" && p.showKeys && kunci !== null;
@@ -647,7 +634,7 @@ export default function BlankFile(p: Props) {
     requestAnimationFrame(() => {
       const scroller = box.current;
       const el = scroller?.querySelector<HTMLElement>(`[data-blank="${n}"]`);
-      const ln = el?.closest<HTMLElement>(".cl");
+      const ln = el?.closest<HTMLElement>(".kline");
       if (!scroller || !el || !ln) return;
       scroller.scrollTop = Math.max(0, ln.offsetTop - scroller.clientHeight / 2 + 20);
       const er = el.getBoundingClientRect();
@@ -658,7 +645,7 @@ export default function BlankFile(p: Props) {
       // The code and the blank card beside it come in together, just under
       // the sticky bars (the grid's scroll-margin-top).
       if (page && (r.top < 80 || r.bottom > window.innerHeight))
-        (scroller.closest(".codegrid") ?? scroller).scrollIntoView({
+        (scroller.closest(".kode7__grid") ?? scroller).scrollIntoView({
           block: "start",
           behavior: "smooth",
         });
@@ -672,26 +659,9 @@ export default function BlankFile(p: Props) {
     if (n !== undefined) jump(n);
   }
 
-  /** Blanks per status badge, in number order. */
-  const per: Record<Hitung, number[]> = {
-    right: nomors.filter((n) => ["ok", "peer"].includes(stOf(n))),
-    wrong: nomors.filter((n) => stOf(n) === "bad"),
-    empty: nomors.filter((n) => stOf(n) === "empty"),
-    hint: nomors.filter((n) => adaBantuan(n)),
-  };
-
-  /** The next blank after the one you are on with that status, wrapping. */
-  function lompat(k: Hitung) {
-    const list = per[k];
-    if (list.length === 0) return;
-    const now = target === null ? -1 : nomors.indexOf(target);
-    const next = list.find((n) => nomors.indexOf(n) > now) ?? list[0];
-    jump(next, k !== "right");
-  }
-
   async function download() {
     if (!complete) {
-      toast(t.downloadFirst, "warn");
+      toast(mode === "asisten" ? t.keysOff : t.downloadFirst, "warn");
       return;
     }
     const url =
@@ -720,7 +690,8 @@ export default function BlankFile(p: Props) {
     return (
       <span
         key={`b${n}`}
-        className={`blank blank--${s}`}
+        className="gapin"
+        data-st={s}
         data-blank={n}
         data-flash={flash.includes(n) ? "yes" : undefined}
         data-checking={e?.checking ? "yes" : undefined}
@@ -763,11 +734,7 @@ export default function BlankFile(p: Props) {
             }
           }}
         />
-        {s === "ok" && (
-          <span className="blank__tick" aria-hidden="true">
-            <CheckIcon size={14} weight="bold" />
-          </span>
-        )}
+        {s === "ok" && <CheckIcon weight="bold" aria-hidden="true" />}
       </span>
     );
   }
@@ -803,164 +770,184 @@ export default function BlankFile(p: Props) {
     return out;
   }
 
-  const nb = total;
-  // Done mode's "History, read only" banner is the page's own (ModuleSteps).
-  const banner = locked ? (
-    <div className="banner banner--warn">
-      <span>
-        {lockedReason === "sesiBerubah"
-          ? t.newSession
-          : lockedReason === "terkunci"
-            ? t.locked
-            : t.signIn}
-      </span>
-      {lockedReason !== "terkunci" && (
-        <button
-          type="button"
-          className="btn btn--sm"
-          onClick={() => openSignIn(undefined, { ikut: lockedReason === "sesiBerubah" })}
-        >
-          {t.signInBtn}
-        </button>
-      )}
-    </div>
-  ) : null;
-
+  const kataSt = (n: number) => {
+    const x = stOf(n);
+    return x === "ok" || x === "peer"
+      ? t.stRight
+      : x === "bad"
+        ? t.stWrong(state[n]?.salah || 1)
+        : x === "key"
+          ? t.stKey
+          : t.stEmpty;
+  };
   const pilih = target !== null && nomors.includes(target) ? target : (nomors[0] ?? null);
   const pilihSeg = blanks.find((b) => b.nomor === pilih);
-  const kartu =
-    pilih !== null && pilihSeg ? (
-      <BlankCard
-        t={t}
-        mode={mode}
-        n={pilih}
-        st={stOf(pilih)}
-        line={(lineOf.get(pilih) ?? 0) + 1}
-        tip={pilihSeg.hint}
-        e={state[pilih]}
-        kunci={keys ? (kunci?.[pilih] ?? "") : null}
-        bantu={bantu[pilih]}
-      />
-    ) : null;
-  const log =
-    mode !== "asisten" ? (
-      <HintLog t={t} nomors={nomors} state={state} onJump={(n) => jump(n)} />
-    ) : null;
-
-  // Beside the code: a wide screen that hasn't widened the editor.
-  const samping = p.wide && !p.lebar;
+  const semua = p.files.reduce((x, f) => x + jumlahBlank(f), 0);
+  const benar = p.files.reduce((x, f) => x + (p.progres?.[f.slug] ?? 0), 0);
 
   return (
     <div
-      className="stack codestep__file"
+      className="kode7__isi"
       style={grup ? ({ "--g": `var(--group-${nomorTampil(grup)})` } as CSSProperties) : undefined}
     >
-      {banner}
-      {modul === 4 && mode === "now" && !locked && (
-        <>
-          {jaringan && (
-            <p className="hint">{jaringan === "iris_iot" ? t.huntNetIrisIot : t.huntNetInternet}</p>
+      {/* "History, read only" is the page's own banner (ModuleSteps). */}
+      {locked && (
+        <div className="gbanner gbanner--warn" role="status">
+          <p>
+            {lockedReason === "sesiBerubah"
+              ? t.newSession
+              : lockedReason === "terkunci"
+                ? t.locked
+                : t.signIn}
+          </p>
+          {lockedReason !== "terkunci" && (
+            <button
+              type="button"
+              className="btn btn--small"
+              onClick={() => openSignIn(undefined, { ikut: lockedReason === "sesiBerubah" })}
+            >
+              {t.signInBtn}
+            </button>
           )}
-          <p className="hint">{kunciPapan ? t.huntKeyFilled : t.huntKeyLater}</p>
-        </>
+        </div>
       )}
-      <div className={samping ? "codegrid codegrid--side" : "codegrid"}>
-        <div className="panel codecard">
-          {/* Phase 21 (f6): the file tabs and the Baris chips live inside the
-              editor, so they are always exactly its width. */}
-          <div className="codehead">
-            {p.files.length > 1 ? (
-              <div
-                className="seg codehead__files"
-                role="tablist"
-                aria-label={t.file}
-                data-segfit="off"
-              >
+      {modul === 4 && mode === "now" && !locked && (
+        <div className="kode7__hunt small">
+          {jaringan && <p>{jaringan === "iris_iot" ? t.huntNetIrisIot : t.huntNetInternet}</p>}
+          <p>{kunciPapan ? t.huntKeyFilled : t.huntKeyLater}</p>
+        </div>
+      )}
+      <div className="kode7__grid" data-samping={p.samping ? "" : undefined}>
+        <aside className={p.samping ? "card" : undefined}>
+          <div className="kpick">
+            {p.files.length > 1 && (
+              <div className="seg" role="group" aria-label={t.file}>
                 {p.files.map((f) => (
                   <button
                     key={f.slug}
                     type="button"
-                    role="tab"
-                    aria-selected={f.slug === berkas}
-                    onClick={() => p.onPick(f.slug)}
+                    aria-pressed={f.slug === berkas}
                     title={shortLabel(f.judul)}
+                    onClick={() => p.onPick(f.slug)}
                   >
-                    <span className="codehead__name">
-                      <FileName f={f} />
-                    </span>
+                    {namaPendek(f)}
+                    {p.progres && (
+                      <>
+                        {" "}
+                        <span className="n mono">
+                          {p.progres[f.slug] ?? 0}/{jumlahBlank(f)}
+                        </span>
+                      </>
+                    )}
                   </button>
                 ))}
               </div>
-            ) : (
-              <b className="codehead__name codehead__single" title={shortLabel(file.judul)}>
-                <FileName f={file} />
-              </b>
             )}
-            {mode === "asisten" && (
-              <ProgressRing
-                value={shownRight}
-                max={nb}
-                color="var(--ok)"
-                label={`${shownRight}/${nb}`}
-              />
+            {p.progres && semua > 0 && (
+              <div className="kprog">
+                <span aria-hidden="true">
+                  <i style={{ width: `${(benar / semua) * 100}%` }} />
+                </span>
+                <b>{t.progress(benar, semua)}</b>
+              </div>
             )}
           </div>
-          <div className="blanknav" role="list" aria-label={t.lines}>
-            {nomors.map((n) => {
-              return (
-                <span role="listitem" key={n}>
-                  <button
-                    type="button"
-                    className="blankchip"
-                    data-st={stOf(n)}
-                    aria-current={n === target ? "true" : undefined}
-                    onClick={() => jump(n)}
-                  >
-                    <span className="blankchip__dot" aria-hidden="true" />
-                    {t.line((lineOf.get(n) ?? 0) + 1)}
-                    <span className="hint">({n})</span>
-                    {mode !== "asisten" && adaBantuan(n) ? (
-                      <SparkleIcon className="blankchip__ic" size={15} aria-label={t.hint} />
-                    ) : null}
-                  </button>
-                </span>
-              );
-            })}
+          <ol className="gaps" aria-label={t.lines}>
+            {nomors.map((n) => (
+              <li key={n}>
+                <button
+                  type="button"
+                  aria-current={n === pilih ? "true" : undefined}
+                  onClick={() => jump(n)}
+                >
+                  <span className="gaps__n mono">({n})</span>{" "}
+                  <span className="small">{t.line((lineOf.get(n) ?? 0) + 1)}</span>{" "}
+                  <span className="kst" data-st={stOf(n)}>
+                    {mode !== "asisten" && adaBantuan(n) && <SparkleIcon aria-label={t.hint} />}
+                    {kataSt(n)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          {pilih !== null && pilihSeg && (
+            <BlankCard
+              t={t}
+              mode={mode}
+              n={pilih}
+              st={stOf(pilih)}
+              kata={kataSt(pilih)}
+              line={(lineOf.get(pilih) ?? 0) + 1}
+              tip={pilihSeg.hint}
+              e={state[pilih]}
+              kunci={keys ? (kunci?.[pilih] ?? "") : null}
+              bantu={bantu[pilih]}
+            />
+          )}
+          <div className="kkaki">
+            {mode !== "asisten" && total > 0 && (
+              <span className="small">{complete ? t.allRight : t.downloadLocked}</span>
+            )}
+            <span className="acts">
+              <button
+                type="button"
+                className={complete ? "btn btn--small btn--primary" : "btn btn--small"}
+                aria-disabled={!complete || undefined}
+                onClick={() => void download()}
+              >
+                <DownloadSimpleIcon aria-hidden="true" />
+                {t.download}
+              </button>
+              <button type="button" className="btn btn--small" onClick={p.onPins}>
+                {t.pins}
+              </button>
+            </span>
+          </div>
+        </aside>
+        <div className="kmain">
+          <div className="kmain__bar">
+            <b className="mono">{file.path ?? shortLabel(file.judul)}</b>
+            {mode === "now" && !locked && !complete && <span className="small">{t.keysHint}</span>}
+            {p.onLebar && (
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={p.samping ? t.widen : t.sideShow}
+                title={p.samping ? t.widen : t.sideShow}
+                onClick={p.onLebar}
+              >
+                {p.samping ? (
+                  <ArrowsOutSimpleIcon aria-hidden="true" />
+                ) : (
+                  <SidebarSimpleIcon aria-hidden="true" />
+                )}
+              </button>
+            )}
           </div>
           <div
-            className="code"
+            className="codev"
             ref={box}
             tabIndex={0}
+            role="region"
             aria-label={`${t.code}: ${shortLabel(file.judul)}`}
-            data-loading={loaded ? undefined : "yes"}
+            aria-busy={!loaded}
           >
             {lines.map((items, i) => {
               const ks = items.flatMap((it) => (it.t === "blank" ? [it.seg.nomor] : []));
-              const sts = ks.map(stOf);
-              const tgt = target !== null && ks.includes(target);
-              const todo =
-                ks.length > 0 && sts.some((x) => x !== "ok" && x !== "peer" && x !== "key");
-              const lst = tgt
-                ? stOf(target)
-                : ks.length
-                  ? (sts.find((x) => x === "bad") ?? sts[0])
-                  : undefined;
               const bawah = ks.flatMap(notes);
               return (
                 <Fragment key={i}>
                   <div
-                    className={`cl${todo ? " cl--todo" : ""}${tgt ? " cl--target" : ""}${ks.length ? " cl--blank" : ""}`}
-                    data-st={lst}
+                    className="kline"
+                    data-n={i + 1}
+                    data-on={target !== null && ks.includes(target) ? "" : undefined}
                   >
-                    <span className="ln" aria-hidden="true">
-                      {i + 1}
-                    </span>
-                    <span className="cl__t">
+                    <span>
                       {items.map((it, j) =>
                         it.t === "blank" ? (
                           renderBlank(it.seg)
                         ) : it.tok.kind ? (
-                          <span key={j} className={`tok tok--${it.tok.kind}`}>
+                          <span key={j} className={`tok--${it.tok.kind}`}>
                             {it.text}
                           </span>
                         ) : (
@@ -970,111 +957,25 @@ export default function BlankFile(p: Props) {
                       {items.length === 0 && " "}
                     </span>
                   </div>
-                  {bawah.length > 0 && <div className="clnotes">{bawah}</div>}
+                  {bawah.length > 0 && <div className="kcat">{bawah}</div>}
                 </Fragment>
               );
             })}
           </div>
           {mode === "now" && lastPeer && (
-            <div className="codefoot">
-              <span className="codefoot__peer">{t.peer}</span>
-              <span className="hint">
-                {lastPeer.oleh
-                  ? t.peerBy(lastPeer.oleh, lastPeer.nomor)
-                  : lastPeer.asisten
-                    ? t.peerAsisten(lastPeer.nomor)
-                    : t.peerSome(lastPeer.nomor)}
-              </span>
-            </div>
+            <p className="kmain__kaki small" role="status">
+              <b>{t.peer}</b>{" "}
+              {lastPeer.oleh
+                ? t.peerBy(lastPeer.oleh, lastPeer.nomor)
+                : lastPeer.asisten
+                  ? t.peerAsisten(lastPeer.nomor)
+                  : t.peerSome(lastPeer.nomor)}
+            </p>
           )}
-          {/* Phase 21 (f6, f8): the counts as one quiet status line, the
-              editor's help, download and widen at its right. */}
-          <div className="codefoot codefoot--bar">
-            {mode !== "asisten" && (
-              <span className="codestat" role="group" aria-label={t.countLabel} aria-live="polite">
-                {(
-                  [
-                    ["right", t.badgeRight],
-                    ["wrong", t.badgeWrong],
-                    ["empty", t.badgeEmpty],
-                    ["hint", t.badgeHint],
-                  ] as [Hitung, string][]
-                ).map(([k, label]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    className="codestat__b"
-                    data-k={k}
-                    disabled={per[k].length === 0}
-                    aria-label={t.jumpNext(label, per[k].length)}
-                    title={t.jumpNext(label, per[k].length)}
-                    onClick={() => lompat(k)}
-                  >
-                    <b className="num">
-                      {k === "right" ? `${per.right.length}/${nb}` : per[k].length}
-                    </b>{" "}
-                    {label.toLowerCase()}
-                  </button>
-                ))}
-              </span>
-            )}
-            <span className="grow" />
-            {mode === "now" && !locked && !complete && (
-              <IconButton
-                icon={QuestionIcon}
-                sm
-                kind="ghost"
-                label={t.keysHint}
-                onClick={() => window.Toast?.show(t.keysHint, "info")}
-              />
-            )}
-            <IconButton
-              icon={DownloadSimpleIcon}
-              sm
-              label={complete ? t.download : t.downloadLocked}
-              kind={complete ? undefined : "ghost"}
-              onClick={() => void download()}
-            />
-            {p.wide && (
-              <IconButton
-                icon={p.lebar ? SidebarSimpleIcon : ArrowsOutSimpleIcon}
-                sm
-                label={p.lebar ? t.sideShow : t.widen}
-                pressed={p.lebar}
-                onClick={p.onLebar}
-              />
-            )}
-          </div>
         </div>
-        {samping && (
-          <aside className="stack codeside">
-            {kartu}
-            {log}
-            {p.side}
-          </aside>
-        )}
       </div>
-
-      {!samping && (
-        <div className="codebelow">
-          {kartu}
-          {log}
-          {p.side}
-        </div>
-      )}
-
-      {complete && total > 0 ? (
-        <div className="banner banner--ok codestep__done">
-          <StarIcon aria-hidden="true" />
-          <b>{t.allRight}</b>
-          <span className="grow" />
-          <button type="button" className="btn btn--primary" onClick={() => void download()}>
-            {t.download}
-          </button>
-        </div>
-      ) : null}
-      <span className="visually-hidden" role="status">
-        {t.progress(shownRight, nb)}
+      <span className="sr" role="status">
+        {t.progress(shownRight, total)}
       </span>
     </div>
   );
@@ -1084,8 +985,9 @@ function toast(msg: string, tone: "ok" | "warn" | "danger") {
   window.Toast?.show(msg, tone);
 }
 
-/* ------------------------------------------------------- under a line */
+type T = (typeof C)["id"];
 
+/** A hint or the explanation, under the blank's line and in its detail. */
 function Note({
   tone,
   label,
@@ -1093,38 +995,33 @@ function Note({
   jawaban,
   t,
 }: {
-  tone: "hint" | "ok" | "asisten";
+  tone: "hint" | "ok";
   label: string;
   text: string;
-  /** From the third wrong try: the answer, bold in the code font. */
-  jawaban?: string;
+  /** From the third wrong try: the answer. */ jawaban?: string;
   t?: T;
 }) {
   return (
-    <div className="clnote" data-tone={tone}>
-      <span>
-        <b>{label}</b> <KodeTeks teks={text} />
-        {jawaban && t && (
-          <>
-            {text ? " " : ""}
-            {t.answerIs}
-            <b className="kode-jawab">{jawaban}</b>
-          </>
-        )}
-      </span>
-    </div>
+    <p className="knote" data-tone={tone}>
+      <b>{label}</b> <KodeTeks teks={text} />
+      {jawaban && t && (
+        <>
+          {text ? " " : ""}
+          {t.answerIs}
+          <b className="kode-jawab">{jawaban}</b>
+        </>
+      )}
+    </p>
   );
 }
 
-/* ------------------------------------------------------ the blank card */
-
-type T = (typeof C)["id"];
-
+/** The picked blank: its state, who filled it, and the help it has earned. */
 function BlankCard(p: {
   t: T;
   mode: CodeMode;
   n: number;
   st: St;
+  kata: string;
   line: number;
   tip: string;
   e: BlankState | undefined;
@@ -1132,71 +1029,56 @@ function BlankCard(p: {
   bantu: Bantu | undefined;
 }) {
   const { t, n, st, e } = p;
-  const pill =
-    st === "ok" || st === "peer" ? (
-      <Pill tone="ok">
-        <CheckIcon size={14} weight="bold" aria-hidden="true" />
-        {t.stRight}
-      </Pill>
-    ) : st === "bad" ? (
-      <Pill tone="warn">{t.stWrong(e?.salah || 1)}</Pill>
-    ) : st === "key" ? (
-      <Pill tone="violet">{t.stKey}</Pill>
-    ) : (
-      <Pill>{t.stEmpty}</Pill>
-    );
-
   return (
-    <section className="panel pblank" data-st={st} aria-live="polite">
-      <div className="pblank__head">
-        <h3 className="panel__title">{t.blankTitle(n)}</h3>
-        {pill}
+    <section className="bdet" aria-live="polite">
+      <div className="bdet__head">
+        <h3>{t.blankTitle(n)}</h3>
+        <span className="kst" data-st={st}>
+          {p.kata}
+        </span>
       </div>
-      <p className="hint">{t.lineTip(p.line, p.tip)}</p>
+      <p className="small">{t.lineTip(p.line, p.tip)}</p>
 
       {p.mode === "asisten" ? (
         <>
           {p.kunci !== null ? (
-            <div className="pblank__key">
-              <KeyIcon aria-hidden="true" />
-              <span className="pblank__txt">
-                <b>{t.keyLabel}</b>
-                <code className="mono">{p.kunci}</code>
-                {(p.bantu?.juga.length ?? 0) > 0 && (
-                  <span className="hint">
-                    {t.accepted}: <code className="mono">{p.bantu!.juga.join(", ")}</code>
-                  </span>
-                )}
-              </span>
-            </div>
+            <p>
+              <b>{t.keyLabel}</b> <code className="mono">{p.kunci}</code>
+              {(p.bantu?.juga.length ?? 0) > 0 && (
+                <span className="small">
+                  {" "}
+                  {t.accepted}: <code className="mono">{p.bantu!.juga.join(", ")}</code>
+                </span>
+              )}
+            </p>
           ) : (
-            <p className="hint">{t.keysOff}</p>
+            <p className="small">{t.keysOff}</p>
           )}
           {p.kunci !== null && p.bantu?.kenapa && (
-            <Box tone="ok" label={t.explain} text={p.bantu.kenapa} />
+            <Note tone="ok" label={t.explain} text={p.bantu.kenapa} />
           )}
           {([1, 2, 3] as const).map((k) => {
             const teks = p.bantu?.[k === 1 ? "bantuan1" : k === 2 ? "bantuan" : "bantuan3"];
-            return teks ? <Box key={k} tone="hint" label={t.hintStudents(k)} text={teks} /> : null;
+            return teks ? <Note key={k} tone="hint" label={t.hintStudents(k)} text={teks} /> : null;
           })}
-          {p.bantu && <p className="hint">{t.hintStudentsAnswer}</p>}
+          {p.bantu && <p className="small">{t.hintStudentsAnswer}</p>}
         </>
       ) : (
         <>
           {st === "bad" && e?.isi && (
-            <p className="hint">
+            <p className="small">
               {t.lastAnswer}: <code className="mono">{e.isi}</code>
             </p>
           )}
           {e?.oleh && e.pada && st !== "empty" && (
-            <p className="hint">{t.filledBy(e.oleh, jamMenit(e.pada))}</p>
+            <p className="small">{t.filledBy(e.oleh, jamMenit(e.pada))}</p>
           )}
           {e?.benar ? (
-            e.kenapa && <Box tone="ok" label={t.explain} text={e.kenapa} />
+            e.kenapa && <Note tone="ok" label={t.explain} text={e.kenapa} />
           ) : (
             <>
               {e?.bantuanKe ? (
-                <Box
+                <Note
                   tone="hint"
                   label={t.hintTier(e.bantuanKe)}
                   text={e.bantuan ?? ""}
@@ -1205,13 +1087,13 @@ function BlankCard(p: {
                 />
               ) : (
                 p.mode === "now" && (
-                  <p className="hint">
+                  <p className="small">
                     {t.hintLocked(Math.max(1, SALAH_UNTUK_BANTUAN1 - (e?.salah ?? 0)))}
                   </p>
                 )
               )}
               {p.mode === "now" && !!e?.bantuanKe && e.bantuanKe < 3 && (
-                <p className="hint">
+                <p className="small">
                   {t.hintNext(
                     Math.max(
                       1,
@@ -1224,110 +1106,6 @@ function BlankCard(p: {
             </>
           )}
         </>
-      )}
-    </section>
-  );
-}
-
-function Box({
-  tone,
-  label,
-  text,
-  jawaban,
-  t,
-}: {
-  tone: "hint" | "ok" | "asisten";
-  label: string;
-  text: string;
-  /** From the third wrong try: the answer, bold in the code font. */
-  jawaban?: string;
-  t?: T;
-}) {
-  return (
-    <div className="pblank__box" data-tone={tone}>
-      <span className="pblank__txt">
-        <b>{label}</b>
-        {text && (
-          <span>
-            <KodeTeks teks={text} />
-          </span>
-        )}
-        {jawaban && t && (
-          <span>
-            {t.answerIs}
-            <b className="kode-jawab">{jawaban}</b>
-          </span>
-        )}
-      </span>
-    </div>
-  );
-}
-
-/* --------------------------------------------------------- the hint log */
-
-function HintLog(p: {
-  t: T;
-  nomors: number[];
-  state: Record<number, BlankState>;
-  onJump: (n: number) => void;
-}) {
-  const { t } = p;
-  const rows: {
-    key: string;
-    at: string;
-    n: number;
-    tone: string;
-    text: string;
-    jawaban?: string;
-  }[] = [];
-  for (const n of p.nomors) {
-    const e = p.state[n];
-    if (e?.bantuanKe && !e.benar)
-      rows.push({
-        key: `b${n}`,
-        at: e.pada ?? "",
-        n,
-        tone: "hint",
-        text: e.bantuan ?? "",
-        jawaban: e.bantuanJawaban,
-      });
-  }
-  rows.sort((a, b) => a.at.localeCompare(b.at));
-
-  return (
-    <section className="panel hintlog">
-      <div className="pblank__head">
-        <h3 className="panel__title">{t.logTitle}</h3>
-        <Pill>{rows.length}</Pill>
-      </div>
-      {rows.length === 0 ? (
-        <p className="hint">{t.logEmpty}</p>
-      ) : (
-        <ol className="hintlog__list">
-          {rows.map((r) => (
-            <li key={r.key}>
-              <button
-                type="button"
-                className="hintlog__row"
-                data-tone={r.tone}
-                onClick={() => p.onJump(r.n)}
-              >
-                <time className="mono hint">{r.at ? jamMenit(r.at) : ""}</time>
-                <span className="hintlog__tag mono">({r.n})</span>
-                <span className="hintlog__text">
-                  <KodeTeks teks={r.text} />
-                  {r.jawaban && (
-                    <>
-                      {r.text ? " " : ""}
-                      {t.answerIs}
-                      <b className="kode-jawab">{r.jawaban}</b>
-                    </>
-                  )}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
       )}
     </section>
   );

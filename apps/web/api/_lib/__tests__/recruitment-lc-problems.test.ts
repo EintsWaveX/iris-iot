@@ -36,13 +36,14 @@ function scripted(answers: unknown[][]) {
       Promise.resolve(answers.shift() ?? []).then(res, rej);
     return t;
   };
-  const db = {
+  const db: Record<string, unknown> = {
     select: () => chain("select"),
     update: () => chain("update"),
     insert: () => chain("insert"),
     delete: () => chain("delete"),
-  } as unknown as Db;
-  return { db, calls };
+    transaction: (f: (tx: unknown) => unknown) => f(db),
+  };
+  return { db: db as unknown as Db, calls };
 }
 
 function ctx(db: Db, body: unknown, query: Record<string, unknown> = {}) {
@@ -184,6 +185,16 @@ describe("simpanMasalah", () => {
     });
     await simpanMasalah(a.k);
     expect(a.out.body.kode).toBe("struktur_terkunci");
+    // Scores are worked out from the problem's points on every read.
+    const mahal = draft();
+    mahal.body.points = 900;
+    const c = ctx(scripted([[row({ shownAt: new Date(5) })]]).db, {
+      id: 5,
+      version: 3,
+      draft: mahal,
+    });
+    await simpanMasalah(c.k);
+    expect(c.out.body.kode).toBe("struktur_terkunci");
     const text = draft();
     text.title = "Jumlah Dua Bilangan Bulat";
     const b = ctx(scripted([[row({ shownAt: new Date(5) })], [row({ version: 4 })]]).db, {
@@ -266,7 +277,7 @@ describe("imporMasalah and eksporMasalah", () => {
   it("a changed hidden test updates the problem, clears the check and lands as a draft whatever the file says", async () => {
     const changed = draft();
     changed.tests[0].output = "999\n";
-    const { db, calls } = scripted([[stored()], [row({ version: 4, checkOk: null })]]);
+    const { db, calls } = scripted([[stored()], [], [row({ version: 4, checkOk: null })]]);
     const { k, out } = ctx(db, {
       text: file([{ id: 5, ...changed, status: "ready" }]),
       dry: false,
@@ -284,7 +295,7 @@ describe("imporMasalah and eksporMasalah", () => {
   it("text-only edits keep a Terverifikasi problem Siap", async () => {
     const fixed = draft();
     fixed.body.statement = "Baca dua bilangan bulat a dan b, lalu cetak jumlahnya.";
-    const { db, calls } = scripted([[stored({ status: "ready" })], [row({ version: 4 })]]);
+    const { db, calls } = scripted([[stored({ status: "ready" })], [], [row({ version: 4 })]]);
     const { k, out } = ctx(db, {
       text: file([{ id: 5, ...fixed, status: "ready" }]),
       dry: false,
@@ -300,7 +311,7 @@ describe("imporMasalah and eksporMasalah", () => {
   it("refuses to change the tests of a problem a seat was dealt, and creates new ones as drafts", async () => {
     const changed = draft();
     changed.tests[0].output = "999\n";
-    const { db, calls } = scripted([[stored({ shownAt: new Date(5) })], [row({ id: 9 })]]);
+    const { db, calls } = scripted([[stored({ shownAt: new Date(5) })], [], [row({ id: 9 })]]);
     const { k, out } = ctx(db, {
       text: file([{ id: 5, ...changed }, { title: "Soal Baru Sekali" }]),
       dry: false,
@@ -308,6 +319,14 @@ describe("imporMasalah and eksporMasalah", () => {
     await imporMasalah(k);
     const items = out.body.items as { action: string; errors: { kode: string }[] }[];
     expect(items[0].errors[0].kode).toBe("struktur_terkunci");
+    const mahal = draft();
+    mahal.body.points = 900;
+    const p = ctx(scripted([[stored({ shownAt: new Date(5) })], []]).db, {
+      text: file([{ id: 5, ...mahal }]),
+      dry: true,
+    });
+    await imporMasalah(p.k);
+    expect((p.out.body.items as typeof items)[0].errors[0]?.kode).toBe("struktur_terkunci");
     expect(items[1].action).toBe("create");
     expect(calls.find((c) => c.op === "insert")!.values).toMatchObject({
       status: "draft",

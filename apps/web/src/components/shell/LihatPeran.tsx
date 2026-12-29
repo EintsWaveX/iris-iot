@@ -2,13 +2,13 @@
  * Lihat sebagai Peran (lib/lihat-peran.ts): the account menu's picker of the
  * eight presets, and the bar under the nav while a preview runs.
  */
-import { useEffect, useRef, useState } from "react";
-import Dialog from "../ui/Dialog";
+import { useState } from "react";
+import { EyeIcon } from "@phosphor-icons/react";
+import Dialog from "../v2/Dialog";
 import { dict, type Me } from "../../lib/app";
 import { PRESET_PERAN, type PresetPeran } from "../../lib/hak";
 import type { Lang } from "../../lib/kelas";
 import { mulaiLihatPeran, selesaiLihatPeran } from "../../lib/lihat-peran";
-import "./LihatPeran.css";
 
 export const LP = dict({
   id: {
@@ -109,7 +109,7 @@ export const LP = dict({
   },
 });
 
-/** The picker: one card per preset, then Lihat starts the preview. */
+/** The picker: one card per preset, then Lihat starts the preview (mockup 01-shell #d-peran). */
 export function LihatPeranDialog({
   lang,
   open,
@@ -124,13 +124,12 @@ export function LihatPeranDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onClose={() => onOpenChange(false)}
       title={t.judul}
-      description={t.desc}
       lang={lang}
       actions={
         <>
-          <button type="button" className="btn btn--ghost" onClick={() => onOpenChange(false)}>
+          <button type="button" className="btn" onClick={() => onOpenChange(false)}>
             {t.batal}
           </button>
           <button type="button" className="btn btn--primary" onClick={() => mulaiLihatPeran(pilih)}>
@@ -139,18 +138,18 @@ export function LihatPeranDialog({
         </>
       }
     >
-      <div className="lperan" role="radiogroup" aria-label={t.peran}>
+      <p className="small">{t.desc}</p>
+      <div className="role-preview__list" role="group" aria-label={t.peran}>
         {PRESET_PERAN.map((p) => (
           <button
             key={p}
             type="button"
-            role="radio"
-            className="lperan__o"
-            aria-checked={p === pilih}
+            className="role-preview__opt"
+            aria-pressed={p === pilih}
             onClick={() => setPilih(p)}
           >
             <b>{t.nama[p]}</b>
-            <span className="hint">{t.ket[p]}</span>
+            <span className="small">{t.ket[p]}</span>
           </button>
         ))}
       </div>
@@ -158,35 +157,24 @@ export function LihatPeranDialog({
   );
 }
 
-/** The bar under the nav on every page while a preview runs. */
+/** The rail under the header on every page while a preview runs (mockup 01-shell .rail.peran). */
 export function LihatPeranBar({ lang, me }: { lang: Lang; me: Me }) {
   const t = LP[lang];
-  // The page alerts and the Asisten mini bar stick under this bar, not over it.
-  const barRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const el = barRef.current;
-    const root = document.documentElement;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => {
-      root.style.setProperty("--lperan-h", `${el.offsetHeight}px`);
-      root.style.setProperty("--minibar-h", `${el.offsetHeight}px`);
-    });
-    ro.observe(el);
-    return () => {
-      ro.disconnect();
-      root.style.setProperty("--lperan-h", "0px");
-      root.style.setProperty("--minibar-h", "0px");
-    };
-  }, [!!me.lihatPeran]);
   if (!me.lihatPeran) return null;
   return (
-    <div ref={barRef} className="lperan-bar" role="region" aria-label={t.wilayah}>
-      <span>
-        {t.bar} <b>{t.nama[me.lihatPeran]}</b>. {t.barHint}
-      </span>
-      <button type="button" className="btn btn--sm" onClick={() => selesaiLihatPeran()}>
-        {t.kembali}
-      </button>
+    <div className="rail role-preview" role="region" aria-label={t.wilayah}>
+      <div className="wrap rail__in">
+        <EyeIcon size={20} aria-hidden="true" />
+        <p>
+          <b>
+            {t.bar} {t.nama[me.lihatPeran]}.
+          </b>{" "}
+          <span>{t.barHint}</span>
+        </p>
+        <button type="button" className="btn btn--small" onClick={() => selesaiLihatPeran()}>
+          {t.kembali}
+        </button>
+      </div>
     </div>
   );
 }

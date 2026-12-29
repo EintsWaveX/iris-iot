@@ -1,212 +1,90 @@
 /**
- * One server (Phase 9 Stage 5; Phase 10 head, mockup s12-server): the back
- * link, then one hero card: a status ring (up, off or new with the
- * heartbeat's age), the status, server number and session badges, the name
- * with its agent protocol and bundle, the Compact/Full switch (Full only
- * with the full right, remembered in this browser), the location, LAN,
- * heartbeat, uptime and notes, and a glance row (services, the last Ready
- * check, site updates, the PC clock) with Run the Ready Check and PC
- * Console. The tab line follows. The detail is polled every 6 s and handed
- * to the tab.
+ * One PC Server: its head (how it stands, where it is, who looks after it), its figures, and five tabs. The page asks again
+ * every minute, takes each heartbeat as it lands, and hands the same detail to every tab. The open tab lives in the address
+ * (lib/server-tab.ts).
  */
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import {
-  CaretRightIcon,
-  ClockIcon,
-  IdentificationBadgeIcon,
-  MapPinIcon,
-  NoteIcon,
-  PlugsConnectedIcon,
-  TerminalWindowIcon,
-} from "@phosphor-icons/react";
-import Pill from "../ui/Pill";
-import { dict } from "../../lib/app";
-import { durasiLabel, modulLabel, nil } from "../../lib/labels";
-import Nil from "../ui/Nil";
-import { svcTone } from "./ops";
-import {
-  bacaBundel,
-  bacaHasilSiap,
-  bacaKondisi,
-  barisPembaruan,
-  jamServer,
-} from "../../lib/server-shared";
-import "./server12.css";
-
-/* Phase 10 (s12-server): the hero's words. */
-const SH = dict({
-  id: {
-    up: "HIDUP",
-    off: "MATI",
-    neu: "BARU",
-    num: (n: number) => `Server #${n}`,
-    inUse: (m: string) => `Dipakai sesi ${m}`,
-    sub: (p: string, b: string) => `agen protokol ${p} · bundel ${b}`,
-    subWait: "Belum pernah mengirim denyut. Lanjutkan pemasangannya dari server ini.",
-    upSince: "Menyala sejak",
-    svcOk: (n: number) => `${n} layanan sehat`,
-    svcNone: "Layanan belum dilaporkan",
-    svcBad: (n: number) => `${n} layanan gagal`,
-    readyOk: (m: string) => `Siap untuk ${m}`,
-    readyAll: "Lulus cek siap",
-    readyFail: (n: number) => `${n} cek perlu dibereskan`,
-    readyNone: "Belum dicek",
-    upd: (n: number) => (n ? `${n} pembaruan` : "Semua terbaru"),
-    clockOk: (ms: string) => `Jam selisih ${ms}`,
-    clockBad: (ms: string) => `Jam selisih ${ms}`,
-    clockUnsynced: "Jam belum selaras",
-    runReady: "Cek Siap Praktikum",
-    konsol: "Konsol PC Server",
-  },
-  en: {
-    up: "UP",
-    off: "OFF",
-    neu: "NEW",
-    num: (n: number) => `Server #${n}`,
-    inUse: (m: string) => `In use by a ${m} session`,
-    sub: (p: string, b: string) => `agent protocol ${p} · bundle ${b}`,
-    subWait: "Hasn't sent a heartbeat yet. Continue its setup from this server.",
-    upSince: "Up for",
-    svcOk: (n: number) => `${n} services healthy`,
-    svcNone: "Services not reported yet",
-    svcBad: (n: number) => `${n} services failed`,
-    readyOk: (m: string) => `Ready for ${m}`,
-    readyAll: "Ready check passed",
-    readyFail: (n: number) => `${n} checks to fix`,
-    readyNone: "Not checked yet",
-    upd: (n: number) => (n ? `${n} updates` : "All up to date"),
-    clockOk: (ms: string) => `Clock ${ms} apart`,
-    clockBad: (ms: string) => `Clock ${ms} apart`,
-    clockUnsynced: "Clock not synced",
-    runReady: "Run the Ready Check",
-    konsol: "PC Server Console",
-  },
-  zh: {
-    up: "运行",
-    off: "离线",
-    neu: "新",
-    num: (n: number) => `服务器 #${n}`,
-    inUse: (m: string) => `${m}的课正在使用`,
-    sub: (p: string, b: string) => `代理协议 ${p} · 程序包 ${b}`,
-    subWait: "还没发送过心跳。从这台服务器继续安装。",
-    upSince: "已运行",
-    svcOk: (n: number) => `${n} 个服务正常`,
-    svcNone: "还没报告服务",
-    svcBad: (n: number) => `${n} 个服务失败`,
-    readyOk: (m: string) => `${m}已就绪`,
-    readyAll: "就绪检查通过",
-    readyFail: (n: number) => `${n} 项要处理`,
-    readyNone: "还没检查",
-    upd: (n: number) => (n ? `${n} 个更新` : "都是最新"),
-    clockOk: (ms: string) => `时钟相差 ${ms}`,
-    clockBad: (ms: string) => `时钟相差 ${ms}`,
-    clockUnsynced: "时钟未同步",
-    runReady: "上课就绪检查",
-    konsol: "PC 服务器控制台",
-  },
-});
-
-/** "Lokasi, Alamat LAN dan Catatan" in the page language */
-function daftar(items: string[], lang: Lang): string {
-  return new Intl.ListFormat(localeOf(lang), { type: "conjunction" }).format(items);
-}
-
-/** "40 ms", "2,1 s", "2 min" for the PC clock's offset. */
-function selisih(ms: number, lang: Lang): string {
-  const a = Math.abs(ms);
-  if (a < 1000) return `${Math.round(a)} ms`;
-  if (a < 120_000)
-    return `${(a / 1000).toLocaleString(lang === "en" ? "en-GB" : "id-ID", { maximumFractionDigits: 1 })} s`;
-  return durasiLabel(Math.round(a / 60_000), lang);
-}
-import * as ToggleGroup from "@radix-ui/react-toggle-group";
-import "../ui/SegmentedControl.css";
-import "../ui/Tabs.css";
-import BackButton from "../ui/BackButton";
-import Fade from "../ui/Fade";
-import { OfflineBanner } from "../ui/Display";
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
+import Badge from "../v2/Badge";
+import StateView from "../v2/StateView";
+import Tabs from "../v2/Tabs";
+import Lalu from "../ui/Lalu";
+import { getJson, href, HttpError, localeOf, useTick } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import { getJson, href, localeOf, sejak, useTick } from "../../lib/app";
-import { useBatas } from "../../lib/siaran";
-import { perintahHabisPada } from "../../lib/server-shared";
 import type { Lang } from "../../lib/kelas";
+import { durasiLabel, modulLabel } from "../../lib/labels";
 import { useDirektori } from "../../lib/people";
+import { alamatServer, bacaTab, type TabServer } from "../../lib/server-tab";
+import { bacaHasilSiap, barisPembaruan, perintahHabisPada } from "../../lib/server-shared";
+import { useBatas } from "../../lib/siaran";
 import { isOnline, useDenyutLangsung, type Bisa, type Detail } from "./data";
-import Overview from "./Overview";
-import Ready from "./Ready";
-import Settings from "./Settings";
 import Enroll from "./Enroll";
+import Gauges from "./Gauges";
 import KonsolPc, { KonsolBanner } from "./konsol/KonsolPc";
 import { konsolBerakhirPada, type KonsolData } from "./konsol/data";
+import Overview, { OfflineCard } from "./Overview";
+import Ready from "./Ready";
+import Settings from "./Settings";
 import { S } from "./strings";
-import { S12 } from "./server12Strings";
-
-export type Tab = "ringkasan" | "siap" | "pengaturan" | "konsol";
-const KUNCI_DETAIL = "iris-srv-detail";
-
-function bacaTab(tabs: Tab[]): Tab {
-  const h = typeof location !== "undefined" ? location.hash.slice(1) : "";
-  return (tabs as string[]).includes(h) ? (h as Tab) : "ringkasan";
-}
+import Updates from "./Updates";
 
 export default function ServerDetail({
   lang,
   id,
   bisa,
   onBack,
-  dari = null,
+  dari,
 }: {
   lang: Lang;
   id: number;
   bisa: Bisa;
   onBack: () => void;
-  /** "persiapan": opened from a readiness check, which Ready links back to. */
-  dari?: string | null;
+  dari: string | null;
 }) {
   const t = S[lang];
-  const now = useTick(1_000);
-  // Pengaturan is for the full Server view; Konsol for whoever may ask for it.
-  const TABS = useMemo<Tab[]>(
-    () => [
-      "ringkasan",
-      "siap",
-      ...(bisa.full ? (["pengaturan"] as const) : []),
-      ...(bisa.konsol ? (["konsol"] as const) : []),
-    ],
-    [bisa.full, bisa.konsol],
-  );
-  const [tab, setTab] = useState<Tab>(() => bacaTab(TABS));
-  const [autoCmd, setAutoCmd] = useState(false);
+  const [tab, setTab] = useState<TabServer>(() => bacaTab(location.search, location.hash));
+  // The Konsol stays mounted once opened: leaving the tab must not drop a running terminal.
+  const [konsolBuka, setKonsolBuka] = useState(tab === "kon");
   const [setup, setSetup] = useState(false);
-  const [lengkap, setLengkap] = useState(() => {
-    try {
-      return localStorage.getItem(KUNCI_DETAIL) === "full";
-    } catch {
-      return false;
-    }
-  });
-  const full = bisa.full && lengkap;
+  const [hilang, setHilang] = useState(false);
 
+  function go(next: TabServer) {
+    setTab(next);
+    if (next === "kon") setKonsolBuka(true);
+    history.replaceState(null, "", alamatServer(id, next, dari));
+  }
   useEffect(() => {
-    const on = () => setTab(bacaTab(TABS));
-    window.addEventListener("hashchange", on);
-    return () => window.removeEventListener("hashchange", on);
-  }, [TABS]);
+    const baca = () => {
+      const x = bacaTab(location.search, location.hash);
+      setTab(x);
+      if (x === "kon") setKonsolBuka(true);
+    };
+    window.addEventListener("popstate", baca);
+    window.addEventListener("hashchange", baca);
+    return () => {
+      window.removeEventListener("popstate", baca);
+      window.removeEventListener("hashchange", baca);
+    };
+  }, []);
 
   const poll = usePoll(
     async () => {
-      const d = await getJson<{ ok: boolean } & Detail>(`/api/server/${id}`);
-      if (!d.ok) throw new Error("gone");
-      return d as Detail;
+      try {
+        const d = await getJson<{ ok: boolean } & Detail>(`/api/server/${id}`);
+        if (!d.ok) throw new HttpError("404");
+        return d as Detail;
+      } catch (e) {
+        if (e instanceof HttpError && e.message === "404") setHilang(true);
+        throw e;
+      }
     },
     60_000,
-    true,
+    !hilang,
     ["server"],
     0,
     id,
   );
   const data = poll.data;
-  // Each beat lands as it comes (the gauges, services, the age), Phase 12.
   useDenyutLangsung(
     true,
     (d) => {
@@ -221,14 +99,13 @@ export default function ServerDetail({
     },
     poll.refresh,
   );
-  // The next open command to run out, and the Konsol request or console
-  // to end: each is a moment the page asks again by itself.
+  // The next command to run out, and the Konsol request or console to end: each is a moment the page asks again by itself.
   const habis = useMemo(() => {
-    const t = (data?.perintah ?? []).map(perintahHabisPada).filter((x): x is number => x !== null);
-    return t.length ? Math.min(...t) : null;
+    const x = (data?.perintah ?? []).map(perintahHabisPada).filter((v): v is number => v !== null);
+    return x.length ? Math.min(...x) : null;
   }, [data?.perintah]);
   useBatas(habis, ["server"]);
-  // Phase 9 Stage 9: Konsol PC's state, for the tab and the banner.
+  useTick(5_000); // Online turns into Offline by the clock, also when no answer comes
   const konsol = usePoll(
     async () => {
       const d = await getJson<KonsolData | { ok: false }>(`/api/server/${id}?aksi=konsol`);
@@ -236,352 +113,214 @@ export default function ServerDetail({
       return { d: d as KonsolData, pada: Date.now() };
     },
     60_000,
-    true,
+    !hilang,
     ["server"],
     0,
     id,
   );
   const kd = konsol.data?.d ?? null;
+  const dibaca = konsol.data?.pada ?? 0;
   useBatas(konsolBerakhirPada(kd, konsol.data?.pada ?? null), ["server"]);
   const dir = useDirektori();
   const siapa = (n: string | null) => (n ? dir.nama(n) : "");
 
-  useEffect(() => {
-    if (poll.errors >= 3 && !data) {
-      window.Toast?.show(t.notFound, "danger");
-      onBack();
-    }
-  }, [poll.errors, data, onBack, t.notFound]);
-
-  function go(next: Tab) {
-    setTab(next);
-    history.replaceState(null, "", `#${next}`);
-  }
-
-  function setDetail(v: string) {
-    if (!bisa.full || !v) return;
-    setLengkap(v === "full");
-    try {
-      localStorage.setItem(KUNCI_DETAIL, v);
-    } catch {
-      /* private mode: the switch still works for this visit */
-    }
-  }
-
-  if (!data) {
+  const kembali = (
+    <a
+      className="back10"
+      href={href(lang, `/servers${alamatServer(null, "ring", dari)}`)}
+      onClick={(e: MouseEvent) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        onBack();
+      }}
+    >
+      <ArrowLeftIcon aria-hidden="true" />
+      {t.back}
+    </a>
+  );
+  if (hilang)
     return (
-      <div className="stack stack--lg" aria-busy="true">
-        <span className="skeleton" style={{ height: 120 }} />
-        <span className="skeleton" style={{ height: 360 }} />
-      </div>
+      <>
+        {kembali}
+        <StateView kind="error" title={t.notFound} body={t.goneBody} />
+      </>
     );
-  }
+  if (!data)
+    return (
+      <>
+        {kembali}
+        {poll.errors > 0 ? (
+          <StateView
+            kind="error"
+            title={t.loadFailPc}
+            body={t.loadFailBody}
+            action={
+              <button type="button" className="btn" onClick={poll.refresh}>
+                {t.retry}
+              </button>
+            }
+          />
+        ) : (
+          <StateView kind="loading" title={t.loading} />
+        )}
+      </>
+    );
 
   const s = data.server;
   const hb = data.denyutTerakhir;
   const st = !s.terdaftar ? "wait" : isOnline(hb, data.batasLuringDetik) ? "on" : "off";
-
-  const sh = SH[lang];
-  const protokol =
-    typeof s.infoSistem?.protokol === "number" ? String(s.infoSistem.protokol) : null;
-  const bundel = bacaBundel(s.agenVersi).aso?.slice(0, 7) ?? null;
-  // The glance row: services, the last Ready check, site updates, the clock.
-  const layanan = Object.values(hb?.layanan ?? {});
-  const svcGagal = layanan.filter((x) => svcTone(x) === "bad").length;
-  const svcSehat = layanan.filter((x) => svcTone(x) === "ok").length;
+  const fakta: ReactNode[] = [
+    s.lokasi,
+    s.alamatLan && <span className="mono">{s.alamatLan}</span>,
+    st === "on" && !!hb?.uptimeSec && t.upSince(durasiLabel(Math.floor(hb.uptimeSec / 60), lang)),
+    hb && <Lalu iso={hb.pada} lang={lang} fmt={t.beat} />,
+    data.sesiModul !== null && <b>{t.inUse(modulLabel(data.sesiModul, lang))}</b>,
+  ].filter(Boolean);
+  const kosong = [!s.lokasi && t.location, !s.penanggungJawab && t.pic].filter(
+    (x): x is string => !!x,
+  );
   const siap = bacaHasilSiap(data.siapRiwayat[0]?.keluaran);
   const perlu = barisPembaruan(s.infoSistem, s.agenVersi, data.situsIot, data.bundelTerbit).filter(
     (b) => b.status === "perlu",
   ).length;
-  const jam = jamServer(bacaKondisi(s.kondisi));
-  const glance: ["ok" | "warn" | "bad", string][] = [
-    svcGagal
-      ? ["bad", sh.svcBad(svcGagal)]
-      : layanan.length
-        ? ["ok", sh.svcOk(svcSehat)]
-        : ["warn", sh.svcNone],
-    !siap
-      ? ["warn", sh.readyNone]
-      : siap.lulus
-        ? ["ok", data.sesiModul ? sh.readyOk(modulLabel(data.sesiModul, lang)) : sh.readyAll]
-        : ["warn", sh.readyFail(siap.gagal)],
-    [perlu ? "warn" : "ok", sh.upd(perlu)],
-    ...(jam.ms !== null || hb
-      ? [
-          (jam.meleset
-            ? ["warn", sh.clockBad(selisih(jam.ms ?? 0, lang))]
-            : jam.ms === null && hb?.jamSelaras === false
-              ? ["warn", sh.clockUnsynced]
-              : ["ok", sh.clockOk(jam.ms !== null ? selisih(jam.ms, lang) : "< 1 s")]) as [
-            "ok" | "warn",
-            string,
-          ],
-        ]
-      : []),
-  ];
-
-  // Location, LAN address, uptime and the person in charge in one row; the
-  // notes, often long, on their own row below (2026-10-09, 2026-10-12).
-  const loc = [
-    { k: "lokasi", ic: MapPinIcon, l: t.location, v: s.lokasi, mono: false },
-    { k: "lan", ic: PlugsConnectedIcon, l: t.lan, v: s.alamatLan, mono: true },
-    {
-      k: "uptime",
-      ic: ClockIcon,
-      l: sh.upSince,
-      v: hb?.uptimeSec ? durasiLabel(Math.floor(hb.uptimeSec / 60), lang) : null,
-      mono: false,
-    },
-    { k: "pj", ic: IdentificationBadgeIcon, l: t.pic, v: s.penanggungJawab, mono: false },
-    { k: "catatan", ic: NoteIcon, l: t.notes, v: s.catatan, mono: false },
-  ];
-  // Filled facts show; the empty ones are named once, with where to fill them.
-  const isi = loc.filter((x) => x.v);
-  const kosong = loc.filter((x) => !x.v && x.k !== "uptime");
-  // The short facts (all but the notes) share one row on a wide screen.
-  const pendek = isi.filter((x) => x.k !== "catatan").length;
-  const s12 = S12[lang];
-
-  const sw = (
-    <ToggleGroup.Root
-      type="single"
-      className="segmented"
-      value={full ? "full" : "min"}
-      onValueChange={setDetail}
-      aria-label={t.detail}
+  const p = { lang, id, data, refresh: poll.refresh, bisa, siapa };
+  const panel = (k: TabServer, isi: ReactNode) => (
+    <div
+      role="tabpanel"
+      id={`p-${k}`}
+      aria-labelledby={`t-${k}`}
+      hidden={tab !== k}
+      className="panel10"
     >
-      <ToggleGroup.Item className="segmented__item" value="min">
-        {t.compact}
-      </ToggleGroup.Item>
-      <ToggleGroup.Item className="segmented__item" value="full">
-        <TerminalWindowIcon size={17} aria-hidden="true" />
-        {t.full}
-      </ToggleGroup.Item>
-    </ToggleGroup.Root>
+      {isi}
+    </div>
   );
 
   return (
-    <div className="srv srv--detail">
-      <OfflineBanner
-        errors={poll.ditolak ? 0 : poll.errors}
-        text={t.offlineBanner}
-        retry={poll.refresh}
-        retryLabel={t.retry}
-      />
-      <div className="stack">
-        {kd?.aktif && kd.aktif.oleh !== bisa.nim && (
-          <KonsolBanner
-            lang={lang}
-            row={kd.aktif}
-            dibaca={konsol.data?.pada ?? 0}
-            bisaPutus={bisa.putus}
-            refresh={konsol.refresh}
-            onJoin={tab === "konsol" ? undefined : () => go("konsol")}
-          />
+    <>
+      {kembali}
+      {poll.errors > 1 && !poll.ditolak && (
+        <p className="gbanner gbanner--warn pch10__kabar" role="status">
+          {t.offlineBanner}
+        </p>
+      )}
+      {kd?.aktif && kd.aktif.oleh !== bisa.nim && (
+        <KonsolBanner
+          lang={lang}
+          row={kd.aktif}
+          dibaca={dibaca}
+          bisaPutus={bisa.istimewa}
+          refresh={konsol.refresh}
+          onJoin={tab === "kon" ? undefined : () => go("kon")}
+        />
+      )}
+      <header className="pch10">
+        <h1>
+          {s.nama}
+          <Badge tone={st === "on" ? "ok" : st === "off" ? "danger" : "muted"}>
+            {st === "on" ? t.online : st === "off" ? t.offline : t.waiting}
+          </Badge>
+        </h1>
+        <p>
+          {fakta.map((x, i) => (
+            <span key={i}>{x}</span>
+          ))}
+        </p>
+        {(s.penanggungJawab || s.catatan) && (
+          <p>
+            {s.penanggungJawab && <span>{t.picIs(s.penanggungJawab)}</span>}
+            {s.catatan && <span>{s.catatan}</span>}
+          </p>
         )}
-        <BackButton lang={lang} label={t.back} href={href(lang, "/servers")} onClick={onBack} />
-        <section className="panel panel--key panel--raised s12hero">
-          <div className="s12hero__top">
-            <div className="srv12ring" data-off={st === "on" ? "no" : "yes"} aria-hidden="true">
-              <span className="srv12ring__dot" />
-              <b className="mono">{st === "on" ? sh.up : st === "off" ? sh.off : sh.neu}</b>
-              <span className="hint">
-                {st === "wait" || !hb?.pada ? <Nil dot /> : sejak(hb.pada, lang, now)}
-              </span>
-            </div>
-            <div className="s12hero__id">
-              <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-                <span className="stchip" data-st={st}>
-                  <span
-                    className={`dot ${st === "on" ? "dot--ok dot--pulse" : st === "off" ? "dot--danger" : "dot--warn"}`}
-                    aria-hidden="true"
-                  />
-                  {st === "on" ? t.online : st === "off" ? t.offline : t.waiting}
-                </span>
-                <Pill>{sh.num(s.id)}</Pill>
-                {st === "on" && data.sesiModul && (
-                  <Pill tone="accent">{sh.inUse(modulLabel(data.sesiModul, lang))}</Pill>
-                )}
-              </div>
-              <h1 className="page-header__title s12hero__name">{s.nama}</h1>
-              {(st === "wait" || protokol || bundel) && (
-                <span className="hint">
-                  {st === "wait" ? sh.subWait : sh.sub(protokol ?? nil(lang), bundel ?? nil(lang))}
-                </span>
-              )}
-            </div>
-            {/* Ringkas and Lengkap only for the full Server view. */}
-            {bisa.full && <div className="detailsw s12hero__side">{sw}</div>}
-          </div>
-          <div
-            className="locstrip s12facts"
-            data-ganjil={pendek % 2 ? "yes" : undefined}
-            style={{ "--n": Math.max(1, pendek) } as CSSProperties}
-          >
-            {isi.map((x) => (
-              <span key={x.k} className="locstrip__i" data-k={x.k}>
-                <x.ic size={20} aria-hidden="true" />
-                <span>
-                  <small>{x.l}</small>
-                  <b className={x.mono ? "mono" : undefined}>{x.v}</b>
-                </span>
-              </span>
-            ))}
-            {kosong.length > 0 && (
-              <span className="locstrip__i s12facts__empty">
-                <span className="hint">
-                  {s12.factsEmpty(
-                    daftar(
-                      kosong.map((x) => x.l),
-                      lang,
-                    ),
-                  )}
-                </span>
-                {bisa.full && (
-                  <button
-                    type="button"
-                    className="btn btn--sm btn--ghost"
-                    onClick={() => go("pengaturan")}
-                  >
-                    {s12.factsFill}
-                    <CaretRightIcon
-                      size={16}
-                      weight="bold"
-                      className="btn__go"
-                      aria-hidden="true"
-                    />
-                  </button>
-                )}
-              </span>
-            )}
-          </div>
-          {st !== "wait" && (
-            <div className="s12glance">
-              {glance.map(([tone, text]) => (
-                <span key={text} className="s12glance__i" data-t={tone}>
-                  <span
-                    className={`dot dot--${tone === "ok" ? "ok" : tone === "bad" ? "danger" : "warn"}`}
-                    aria-hidden="true"
-                  />
-                  {text}
-                </span>
-              ))}
-              <span className="grow" />
-              <button type="button" className="btn btn--primary" onClick={() => go("siap")}>
-                {sh.runReady}
-              </button>
-              {bisa.konsol && (
-                <button type="button" className="btn" onClick={() => go("konsol")}>
-                  {sh.konsol}
-                </button>
-              )}
-            </div>
-          )}
-        </section>
-        {st === "wait" && bisa.full && (
-          <div className="banner banner--warn srv-setupban">
-            <PlugsConnectedIcon size={20} aria-hidden="true" />
-            <span>{t.setupBanner}</span>
-            <button type="button" className="btn btn--sm" onClick={() => setSetup(true)}>
-              {t.setupContinue}
+        {bisa.full && kosong.length > 0 && (
+          <p className="pch10__isi">
+            {t.notFilled(
+              new Intl.ListFormat(localeOf(lang), { type: "conjunction" }).format(kosong),
+            )}{" "}
+            <button type="button" className="linkbtn" onClick={() => go("atur")}>
+              {t.fill}
             </button>
-          </div>
+          </p>
         )}
-        {setup && (
-          <Enroll
-            lang={lang}
-            server={{ id: s.id, kode: s.kode, nama: s.nama }}
-            onClose={() => {
-              setSetup(false);
-              poll.refresh();
-            }}
-          />
-        )}
-        <div className="tabs-scroll">
-          <nav className="tabs" role="tablist" aria-label={t.tabsLabel}>
-            {TABS.map((k, i) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                className="tabs__tab"
-                aria-selected={tab === k}
-                tabIndex={tab === k ? 0 : -1}
-                onClick={() => go(k)}
-                onKeyDown={(e) => {
-                  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-                  const n =
-                    TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
-                  go(n);
-                  const list = e.currentTarget.parentElement;
-                  requestAnimationFrame(() =>
-                    (list?.querySelector('[aria-selected="true"]') as HTMLElement | null)?.focus(),
-                  );
-                }}
-              >
-                {t.tabs[k]}
-              </button>
-            ))}
-          </nav>
+      </header>
+      {st === "wait" && bisa.full && (
+        <div className="gbanner gbanner--warn pch10__kabar">
+          <span>{t.setupBanner}</span>
+          <button type="button" className="btn btn--small" onClick={() => setSetup(true)}>
+            {t.setupContinue}
+          </button>
         </div>
-      </div>
-
-      <Fade k={tab}>
-        {tab === "ringkasan" && (
-          <Overview
-            lang={lang}
-            id={id}
-            data={data}
-            refresh={poll.refresh}
-            bisa={bisa}
-            full={full}
-            siapa={siapa}
-            autoCmd={autoCmd}
-            onAutoCmd={() => setAutoCmd(false)}
-            onJournal={() => go("pengaturan")}
-            onTab={go}
+      )}
+      {st === "on" ? <Gauges lang={lang} data={data} /> : <OfflineCard lang={lang} data={data} />}
+      <Tabs
+        label={t.tabsLabel}
+        panels
+        value={tab}
+        onChange={(k) => go(k as TabServer)}
+        tabs={[
+          { id: "ring", label: t.tabs.ring },
+          {
+            id: "siap",
+            label: t.tabs.siap,
+            dot: siap
+              ? {
+                  tone: siap.lulus ? "ok" : "warn",
+                  label: siap.lulus ? t.tabReady : t.tabFix(siap.gagal),
+                }
+              : undefined,
+          },
+          { id: "pemb", label: t.tabs.pemb, n: perlu || undefined, tone: "warn" },
+          { id: "atur", label: t.tabs.atur },
+          {
+            id: "kon",
+            label: t.tabs.kon,
+            dot: kd?.aktif ? { tone: "warn", label: t.tabOpen } : undefined,
+          },
+        ]}
+      />
+      {panel("ring", tab === "ring" && <Overview {...p} />)}
+      {panel("siap", tab === "siap" && <Ready {...p} dari={dari} onUpdates={() => go("pemb")} />)}
+      {panel("pemb", tab === "pemb" && <Updates {...p} onSetup={() => setSetup(true)} />)}
+      {panel("atur", tab === "atur" && <Settings {...p} onDeleted={onBack} />)}
+      {panel(
+        "kon",
+        konsolBuka && !kd && konsol.errors > 0 ? (
+          <StateView
+            kind="error"
+            title={t.loadFailKon}
+            body={t.loadFailBody}
+            action={
+              <button type="button" className="btn" onClick={konsol.refresh}>
+                {t.retry}
+              </button>
+            }
           />
-        )}
-        {tab === "siap" && (
-          <Ready
-            lang={lang}
-            id={id}
-            data={data}
-            refresh={poll.refresh}
-            bisa={bisa}
-            siapa={siapa}
-            dari={dari}
-          />
-        )}
-        {tab === "konsol" && bisa.konsol && (
-          <KonsolPc
-            lang={lang}
-            serverId={id}
-            serverNama={s.nama}
-            data={kd}
-            dibaca={konsol.data?.pada ?? 0}
-            refresh={konsol.refresh}
-            badges={bisa.badges}
-            admin={bisa.admin}
-            onOverview={() => go("ringkasan")}
-          />
-        )}
-        {tab === "pengaturan" && bisa.full && (
-          <Settings
-            lang={lang}
-            id={id}
-            data={data}
-            refresh={poll.refresh}
-            bisa={bisa}
-            full={full}
-            onDeleted={onBack}
-            onCommands={() => {
-              setAutoCmd(true);
-              go("ringkasan");
-            }}
-          />
-        )}
-      </Fade>
-    </div>
+        ) : (
+          konsolBuka && (
+            <KonsolPc
+              lang={lang}
+              serverId={id}
+              serverNama={s.nama}
+              data={kd}
+              dibaca={dibaca}
+              refresh={konsol.refresh}
+              badges={bisa.badges}
+              admin={bisa.admin}
+              onOverview={() => go("ring")}
+            />
+          )
+        ),
+      )}
+      {setup && (
+        <Enroll
+          lang={lang}
+          server={{ id: s.id, kode: s.kode, nama: s.nama }}
+          onClose={() => {
+            setSetup(false);
+            poll.refresh();
+          }}
+        />
+      )}
+    </>
   );
 }

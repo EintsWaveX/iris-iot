@@ -13,9 +13,9 @@
  * Signed in:
  * GET  /api/recruitment/calendar     the events this viewer may see
  *
- * Oprec accounts (api/_lib/recruitment-akun.ts):
- * GET  /api/recruitment/account      { account: { nim, nama } | null }
- * POST /api/recruitment/account-signup | account-signin | account-signout | account-password
+ * CaAs accounts, NIM and Kode CaAs (api/_lib/recruitment-akun.ts):
+ * GET  /api/recruitment/account      { account: { nim, nama, kode } | null }
+ * POST /api/recruitment/account-signin | account-signout
  *
  * Candidates, signed in with their oprec account (never the practicum session):
  * GET  /api/recruitment/me           my candidacy, documents and envelopes
@@ -40,7 +40,8 @@
  * POST /api/recruitment/visibility   { hidden }  Sembunyikan Oprec (api/_lib/recruitment-sembunyi.ts)
  * GET  /api/recruitment/settings     editable settings (docs, envelope wording, Cutting start)
  * POST /api/recruitment/setting-save | setting-reset   { key, value? }  by role (api/_lib/recruitment-settings.ts)
- * POST /api/recruitment/account-reset { nim }  forget an oprec password (approve right)
+ * POST /api/recruitment/account-reset { nim }  a new Kode CaAs (approve right, like the next two)
+ * POST /api/recruitment/account-unlock { nim } | account-codes
  * GET  /api/recruitment/rights-config | POST rights-save | rights-reset   Hak Akses, the Ketua and the Pencipta (api/_lib/recruitment-hak.ts)
  *
  * hakPenuh, while the Google Form is the way in (api/_lib/recruitment-tambah.ts):
@@ -51,11 +52,12 @@
  * deleting an event whose stage has started asks for `confirm: true` and is
  * written to rec_event_log.
  */
-import { and, asc, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, ilike, inArray, ne, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { ApiRequest, ApiResponse } from "../_lib/http.js";
 import { jsonBody, noStore, pgErrorCode, requireMethod } from "../_lib/http.js";
 import { currentSession, requireRole } from "../_lib/session.js";
-import { guardTutup } from "../_lib/recruitment-s5.js";
+import { guardTutup, muatAkhir } from "../_lib/recruitment-s5.js";
 import { handleHakBaca, handleHakSimpan } from "../_lib/recruitment-hak.js";
 import { denganSiaran } from "../_lib/siaran.js";
 import { muatOrang } from "../_lib/hak.js";
@@ -63,20 +65,25 @@ import { getDb } from "../../src/lib/db.js";
 import { writeAudit, type SessionPayload } from "../../src/lib/auth.js";
 import {
   praktikan,
+  recAcceptance,
   recAccount,
+  recAttendance,
   recCandidate,
   recCommittee,
   recDocument,
+  recSlot,
   recSlotAssignment,
+  recPair,
   recSlotExaminer,
+  recStageResult,
   recEvent,
   recEventLog,
   recSlotChange,
-  recStageResult,
+  type RecCandidateRow,
 } from "../../src/lib/schema.js";
 import { susunBanner, lite, type BannerViewer } from "../../src/lib/recruitment/banner.js";
-import { revealAtFor } from "../../src/lib/recruitment/cutting.js";
 import { gateOpen, tahapSudahMulai, visibleEvents } from "../../src/lib/recruitment/gates.js";
+import { revealAtFor } from "../../src/lib/recruitment/cutting.js";
 import { fogEvents, fogLimit } from "../../src/lib/recruitment/fog.js";
 import { cekBiodata, cekEvent, cekNimRek, cekTanggal } from "../../src/lib/recruitment/validate.js";
 import {
@@ -92,8 +99,11 @@ import {
   type RecEvent,
   type Viewer,
   type ViewerKind,
+  type EventSaveRequest,
 } from "../../src/lib/recruitment/types.js";
 import { handleS3 } from "../_lib/recruitment-s3.js";
+import { presentasiEvent } from "../../src/lib/recruitment/tubes.js";
+import { geserMeja } from "../_lib/recruitment-s7-panel.js";
 import { denganLatihan, handleLatihan, konteksLatihan } from "../_lib/recruitment-latihan.js";
 import { bolehDuduk } from "../../src/lib/recruitment/rights.js";
 import { standing } from "../../src/lib/recruitment/standing.js";
@@ -106,15 +116,17 @@ import {
   muatDokumen,
   muatEdisiHidup,
   muatEvents,
+  berkasDikunci,
   muatBerkas,
   muatKandidat,
-  muatKursi,
   muatKolam,
   muatKursiSemua,
   muatEventSendiri,
   muatHasilBanyak,
   muatStanding,
   muatWaktuGagal,
+  setelahBerkas,
+  simpanDokumen,
   eventDariRow,
   tolak,
   wajibEdisi,
@@ -134,6 +146,7 @@ import {
 } from "../_lib/recruitment-unggah.js";
 import { SimpanGalat, simpanSiap, tiketUnggah, urlBaca } from "../_lib/tp-simpan.js";
 import { aturanDokumen, bacaSetting } from "../_lib/recruitment-settings.js";
+import { bolehUbah } from "../../src/lib/recruitment/settings.js";
 import {
   handleSettingReset,
   handleSettingSave,
@@ -160,9 +173,11 @@ import {
   handleAmplopBuka,
   handleBukaKunci,
   handleCuttingRinci,
+  muatRiwayat,
   handleHasil,
   handleKunci,
   handleUsul,
+  kodePerNim,
 } from "../_lib/recruitment-cutting.js";
 import {
   handleHadir,
@@ -183,12 +198,13 @@ import {
   handleUbah,
 } from "../_lib/recruitment-slots.js";
 import {
+  antre,
   handleAkun,
-  handleBuatAkun,
-  handleGantiSandi,
+  handleBuatKode,
+  handleBukaKunciAkun,
+  handleGantiKode,
   handleKeluarAkun,
   handleMasukAkun,
-  handleResetAkun,
   namaKandidat,
   sesiOprec,
   wajibOprec,
@@ -225,8 +241,7 @@ async function kenali(
     if (!o) return { kind: "visitor", pelaku: null, viewer: { kind: "visitor" } };
     const k = await muatKandidat(db, edisi.id, o.nim);
     const kind: ViewerKind = k ? "candidate" : "praktikan";
-    const sendiri = k ? await muatEventSendiri(db, k.id) : [];
-    return { kind, pelaku: null, viewer: { kind, ownEventIds: sendiri } };
+    return { kind, pelaku: null, viewer: { kind } };
   }
   const pelaku = await muatPelaku(db, edisi.id, s.nim);
   const panitia = anggotaPanitia(pelaku);
@@ -272,7 +287,7 @@ async function handleBanner(req: ApiRequest, res: ApiResponse) {
             status: lihat!.status,
             stage: lihat!.stage,
             cutAt: lihat!.status === "out" ? await muatWaktuGagal(db, k.id, now) : null,
-            ownEventIds: await muatEventSendiri(db, k.id),
+            ownEventIds: await muatEventSendiri(db, k.id, lihat!),
             envelope: !!amplop?.envelopes.some((a) => !a.opened),
           }
         : null,
@@ -312,6 +327,20 @@ async function mintaTerbuka(db: ReturnType<typeof getDb>, editionId: number) {
   return r?.n ?? 0;
 }
 
+/** The stages whose results are locked, and those already announced (the rail of the Panitia's panel). */
+async function kunciTahap(db: ReturnType<typeof getDb>, editionId: number) {
+  const rows = await db
+    .select({
+      stage: recStageResult.stage,
+      umum: sql<boolean>`bool_or(${recStageResult.revealAt} <= ${new Date().toISOString()}::timestamptz)`,
+    })
+    .from(recStageResult)
+    .innerJoin(recCandidate, eq(recCandidate.id, recStageResult.candidateId))
+    .where(and(eq(recCandidate.editionId, editionId), eq(recStageResult.locked, true)))
+    .groupBy(recStageResult.stage);
+  return Object.fromEntries(rows.map((r) => [r.stage, r.umum ? "umum" : "kunci"]));
+}
+
 async function handleEdisi(req: ApiRequest, res: ApiResponse) {
   const db = getDb();
   const s = currentSession(req);
@@ -327,6 +356,14 @@ async function handleEdisi(req: ApiRequest, res: ApiResponse) {
     });
   }
   const { kind, pelaku } = await kenali(db, edisi, s, o);
+  const bolehTambah = !!pelaku && (pelaku.penuh || pelaku.hak.documents);
+  const kodeCaas = await bacaSetting(db, "kodeCaas");
+  const { formulir, grupLine, dari, sampai, target } = await bacaSetting(db, "pendaftaran");
+  // Codes given before the number of digits went down still need their boxes.
+  const [terpanjang] = await db
+    .select({ n: sql<number>`coalesce(max(length(${recCandidate.kode})), 0)::int` })
+    .from(recCandidate)
+    .where(eq(recCandidate.editionId, edisi.id));
   res.status(200).json({
     ok: true,
     edition: edisi,
@@ -345,13 +382,25 @@ async function handleEdisi(req: ApiRequest, res: ApiResponse) {
       pelaku.hak.plotting && {
         plotRequests: await mintaTerbuka(db, edisi.id),
       }),
+    ...(pelaku && anggotaPanitia(pelaku) && { kunci: await kunciTahap(db, edisi.id) }),
     // The documents asked for (Atur Berkas): the candidate page and the Panitia read the same list.
     docs: await bacaSetting(db, "docs"),
+    kodeCaas: {
+      digit: Math.max(kodeCaas.digit, (terpanjang?.n ?? 0) - 1),
+      jurusan: kodeCaas.jurusan.map((j) => ({ huruf: j.huruf, nama: j.nama })),
+    },
+    daftar: { formulir, grupLine },
+    ...(pelaku?.hak.candidates && { target }),
     // Only an Asisten gets this far while it is on (the router answers everyone else).
     ...(s?.role === "asisten" && {
       hidden: await oprecTersembunyi(db),
       canHide: bolehSembunyikan(pelaku),
-      canAdd: !!pelaku && (pelaku.penuh || pelaku.hak.documents),
+      canAdd: bolehTambah,
+      ...(bolehTambah && {
+        canDocs: bolehUbah("docs", pelaku!),
+        angkatan: { dari, sampai },
+        jurusan: kodeCaas.jurusan.map((k) => ({ prodi: k.prodi, nama: k.nama })),
+      }),
     }),
   });
 }
@@ -363,13 +412,18 @@ async function handleKalender(req: ApiRequest, res: ApiResponse, s: SessionPaylo
   const o = s?.role === "asisten" ? null : await sesiOprec(req, db);
   const { viewer } = await kenali(db, edisi, s, o);
   const events = await muatEvents(db, edisi.id);
-  let tampil = visibleEvents(events, viewer);
+  let tampil: RecEvent[];
   // The fog: a CaAs (or a visitor) gets the dates up to the next stage, never the rest.
   if (viewer.kind === "visitor" || viewer.kind === "praktikan" || viewer.kind === "candidate") {
     const k = o ? await muatKandidat(db, edisi.id, o.nim) : null;
     const lihat = k ? await muatStanding(db, events, k, new Date(), true) : null;
-    tampil = fogEvents(tampil, fogLimit(lihat), viewer.ownEventIds ?? []);
-  }
+    const sendiri = k ? await muatEventSendiri(db, k.id, lihat!) : [];
+    tampil = fogEvents(
+      visibleEvents(events, { ...viewer, ownEventIds: sendiri }),
+      fogLimit(lihat),
+      sendiri,
+    );
+  } else tampil = visibleEvents(events, viewer);
   res.status(200).json({
     ok: true,
     edition: edisi,
@@ -389,6 +443,7 @@ async function handleSaya(req: ApiRequest, res: ApiResponse, s: SessionPayload) 
       documents: [],
       envelopes: [],
       pending: [],
+      akhir: null,
       daftarOpen: false,
       now: new Date().toISOString(),
     });
@@ -399,20 +454,22 @@ async function handleSaya(req: ApiRequest, res: ApiResponse, s: SessionPayload) 
   const amplop = k ? await muatAmplop(db, k.id, now) : { envelopes: [], pending: [] };
   // Status and stage as the candidate has seen them: an envelope not opened yet changes nothing here.
   const lihat = k ? await muatStanding(db, events, k, now, true) : null;
+  const berkasDibuka = amplop.envelopes.some((a) => a.stage === "berkas" && a.opened);
   res.status(200).json({
     ok: true,
     edition: edisi,
     candidate: k ? { ...kandidatSendiri(k), status: lihat!.status, stage: lihat!.stage } : null,
     // The ids are the candidate's own: berkas answers 404 for anyone else's.
-    // The Admin's mark on each file reaches the CaAs only while a fix is asked (a re-upload clears it).
+    // The Admin's mark on each file reaches the CaAs while a fix is asked, and once their Berkas envelope is opened.
     documents: k
       ? (await muatDokumen(db, k.id)).map((d) => ({
           ...d,
-          verdict: lihat?.status === "revision" ? (d.verdict ?? null) : null,
+          verdict: lihat?.status === "revision" || berkasDibuka ? (d.verdict ?? null) : null,
         }))
       : [],
     envelopes: amplop.envelopes,
     pending: amplop.pending,
+    akhir: k && lihat!.status === "accepted" ? await muatAkhir(db, edisi.id, k.id, now) : null,
     daftarOpen: gateOpen(events, "daftar", now),
     words: await bacaSetting(db, "words"),
     now: now.toISOString(),
@@ -441,6 +498,7 @@ async function handleDaftarKandidat(req: ApiRequest, res: ApiResponse, s: Sessio
     .select({
       id: recCandidate.id,
       nim: recCandidate.nim,
+      kode: recCandidate.kode,
       nama: namaKandidat,
       status: recCandidate.status,
       stage: recCandidate.currentStage,
@@ -456,7 +514,13 @@ async function handleDaftarKandidat(req: ApiRequest, res: ApiResponse, s: Sessio
     .where(
       and(
         eq(recCandidate.editionId, edisi.id),
-        q ? or(ilike(namaKandidat, cocok), ilike(recCandidate.nim, cocok)) : undefined,
+        q
+          ? or(
+              ilike(namaKandidat, cocok),
+              ilike(recCandidate.nim, cocok),
+              ilike(recCandidate.kode, cocok),
+            )
+          : undefined,
       ),
     )
     .orderBy(asc(recCandidate.appliedAt), asc(recCandidate.id));
@@ -479,6 +543,7 @@ async function handleDaftarKandidat(req: ApiRequest, res: ApiResponse, s: Sessio
       return {
         id: r.id,
         nim: r.nim,
+        kode: r.kode,
         nama: r.nama ?? "",
         kelas: r.biodata?.kelas ?? null,
         angkatan: r.biodata?.angkatan ?? null,
@@ -516,12 +581,14 @@ async function handleKandidatRinci(req: ApiRequest, res: ApiResponse, s: Session
   const lengkap = !!p?.hak.documents;
   const dokumen = lengkap ? await muatBerkas(db, k.id) : null;
   const aturan = await aturanDokumen(db);
-  const st = await muatStanding(db, await muatEvents(db, edisi.id), k, new Date());
+  const events = await muatEvents(db, edisi.id);
+  const st = await muatStanding(db, events, k, new Date());
   res.status(200).json({
     ok: true,
     candidate: {
       id: k.id,
       nim: k.nim,
+      kode: k.kode,
       nama: r.nama ?? "",
       // The practicum roster's name for this NIM, if any: a name that differs
       // from the account's is the sign of someone signing up as another (Berkas review).
@@ -537,13 +604,16 @@ async function handleKandidatRinci(req: ApiRequest, res: ApiResponse, s: Session
       potensiCut: k.potensiCut,
       revisions: k.revisionRound,
       reviewNote: k.reviewNote,
-      reviewedBy: k.reviewedBy,
+      reviewedBy:
+        k.reviewedBy && ((await kodePerNim(db, [k.reviewedBy])).get(k.reviewedBy) ?? null),
       reviewedAt: k.reviewedAt ? k.reviewedAt.toISOString() : null,
       berkasScore: lengkap ? k.berkasScore : null,
       panitiaNote: k.panitiaNote,
     },
     biodata: lengkap ? k.biodata : null,
     documents: dokumen,
+    berkasLocked: await berkasDikunci(db, k.id),
+    riwayat: await muatRiwayat(db, k, events),
   });
 }
 
@@ -575,7 +645,21 @@ async function bolehLihatBerkasSlot(db: Db, nim: string, docId: number): Promise
       ),
     )
     .limit(1);
-  return rows.length > 0;
+  if (rows.length) return true;
+  const sebaris = alias(recSlotAssignment, "sebaris");
+  const pasangan = await db
+    .select({ n: recPair.slotId })
+    .from(recPair)
+    // The CaAs of the pair or anybody else there now, as long as the pair's own CaAs still sits in that shift.
+    .innerJoin(
+      sebaris,
+      and(eq(sebaris.slotId, recPair.slotId), eq(sebaris.candidateId, recPair.candidateId)),
+    )
+    .innerJoin(recSlotAssignment, eq(recSlotAssignment.slotId, recPair.slotId))
+    .innerJoin(recDocument, eq(recDocument.candidateId, recSlotAssignment.candidateId))
+    .where(and(eq(recDocument.id, docId), eq(recPair.asistenNim, nim)))
+    .limit(1);
+  return pasangan.length > 0;
 }
 
 /** A PDF as a 10 minute link, after the rights check: a candidate's own, or the documents right. */
@@ -629,6 +713,10 @@ async function handleBerkas(req: ApiRequest, res: ApiResponse, s: SessionPayload
 
 /* ================================================================= POST */
 
+/** Out, accepted or withdrawn, as far as the candidate knows: a closed envelope is not given away. */
+const selesai = async (db: Db, events: RecEvent[], k: RecCandidateRow, now: Date) =>
+  ["withdrawn", "out", "accepted"].includes((await muatStanding(db, events, k, now, true)).status);
+
 /** Step 1 of an upload: where to PUT one PDF. */
 async function handleTiket(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const db = getDb();
@@ -639,12 +727,12 @@ async function handleTiket(req: ApiRequest, res: ApiResponse, s: SessionPayload)
   if (!p.ok) return tolak(res, p.kode);
   const now = new Date();
   const k = await muatKandidat(db, edisi.id, s.nim);
-  const buka = gateOpen(await muatEvents(db, edisi.id), "daftar", now);
+  const events = await muatEvents(db, edisi.id);
+  if (k && (await selesai(db, events, k, now))) return tolak(res, "status_salah", 409);
   // Registration is open, or Admin asked this candidate for a revision.
-  if (!buka && k?.status !== "revision") return tolak(res, "jendela_tutup", 409);
+  if (!gateOpen(events, "daftar", now) && k?.status !== "revision")
+    return tolak(res, "jendela_tutup", 409);
   if (!k && !aturan.required.includes(p.kind)) return tolak(res, "format_salah");
-  if (k && ["withdrawn", "out", "accepted"].includes(k.status))
-    return tolak(res, "status_salah", 409);
   if (!simpanSiap()) return tolak(res, "penyimpanan_mati", 503);
 
   const kunci = kunciRekrutmen(edisi.id, s.nim, p.kind, p.sha256);
@@ -746,9 +834,11 @@ async function handleDokumen(req: ApiRequest, res: ApiResponse, s: SessionPayloa
   const b = jsonBody(req);
   const k = await muatKandidat(db, edisi.id, s.nim);
   if (!k) return tolak(res, "tidak_ditemukan", 404);
-  if (["withdrawn", "out", "accepted"].includes(k.status)) return tolak(res, "status_salah", 409);
-  const buka = gateOpen(await muatEvents(db, edisi.id), "daftar", new Date());
-  if (!buka && k.status !== "revision") return tolak(res, "jendela_tutup", 409);
+  const events = await muatEvents(db, edisi.id);
+  const now = new Date();
+  if (await selesai(db, events, k, now)) return tolak(res, "status_salah", 409);
+  if (!gateOpen(events, "daftar", now) && k.status !== "revision")
+    return tolak(res, "jendela_tutup", 409);
 
   const t = await bacaTiketRek(b.tiket, rahasia());
   if (!t || t.nim !== s.nim || t.ed !== edisi.id || t.kind !== b.kind)
@@ -763,36 +853,8 @@ async function handleDokumen(req: ApiRequest, res: ApiResponse, s: SessionPayloa
   if (hasil === "bukan_pdf") return tolak(res, "bukan_pdf", 422);
   if (hasil !== "ok") return tolak(res, "berkas_kurang", 422);
 
-  const [lama] = await db
-    .select()
-    .from(recDocument)
-    .where(and(eq(recDocument.candidateId, k.id), eq(recDocument.kind, t.kind)))
-    .limit(1);
-  const nilai = { r2Key: t.k, size: t.n, sha256: t.s, uploadedAt: new Date(), verdict: null };
-  // The file replaced stays reachable for Admin as V1, and the new one starts unchecked.
-  const gantian =
-    lama && lama.sha256 !== t.s
-      ? {
-          prevR2Key: lama.r2Key,
-          prevSize: lama.size,
-          prevSha256: lama.sha256,
-          prevUploadedAt: lama.uploadedAt,
-        }
-      : {};
-  const [d] = await db
-    .insert(recDocument)
-    .values({ candidateId: k.id, kind: t.kind, ...nilai })
-    .onConflictDoUpdate({
-      target: [recDocument.candidateId, recDocument.kind],
-      set: { ...nilai, ...gantian },
-    })
-    .returning();
-  // A changed file needs a fresh look from Admin.
-  let status = k.status;
-  if (k.status === "revision" || k.status === "approved") {
-    await db.update(recCandidate).set({ status: "applied" }).where(eq(recCandidate.id, k.id));
-    status = "applied";
-  }
+  const d = await simpanDokumen(db, k.id, t);
+  const status = await setelahBerkas(db, k, await aturanDokumen(db));
   await writeAudit(s.nim, "rec_dokumen", { kind: t.kind, ukuran: t.n });
   res.status(200).json({
     ok: true,
@@ -807,7 +869,15 @@ async function handleMundur(req: ApiRequest, res: ApiResponse, s: SessionPayload
   if (!edisi) return;
   const k = await muatKandidat(db, edisi.id, s.nim);
   if (!k) return tolak(res, "tidak_ditemukan", 404);
-  if (["withdrawn", "out", "accepted"].includes(k.status)) return tolak(res, "status_salah", 409);
+  if (await selesai(db, await muatEvents(db, edisi.id), k, new Date()))
+    return tolak(res, "status_salah", 409);
+  // An Asisten account outlives the application: the committee ends that one.
+  const [jadi] = await db
+    .select({ nim: recAcceptance.promotedNim })
+    .from(recAcceptance)
+    .where(eq(recAcceptance.candidateId, k.id))
+    .limit(1);
+  if (jadi?.nim) return tolak(res, "status_salah", 409);
   await db.update(recCandidate).set({ status: "withdrawn" }).where(eq(recCandidate.id, k.id));
   await writeAudit(s.nim, "rec_mundur", { edition: edisi.id });
   res.status(200).json({ ok: true, status: "withdrawn" });
@@ -823,7 +893,7 @@ async function handleTinjau(req: ApiRequest, res: ApiResponse, s: SessionPayload
   const b = jsonBody(req);
   const id = Number(b.id);
   if (!Number.isInteger(id) || id <= 0) return tolak(res, "data_salah", 400, { field: "id" });
-  if (b.decision !== "approve" && b.decision !== "revision" && b.decision !== "withdraw")
+  if (!["approve", "revision", "withdraw", "mark"].includes(b.decision as string))
     return tolak(res, "data_salah", 400, { field: "decision" });
   const catatan = typeof b.note === "string" ? b.note.trim() : "";
   if (catatan.length > 500) return tolak(res, "data_salah", 400, { field: "note" });
@@ -861,10 +931,17 @@ async function handleTinjau(req: ApiRequest, res: ApiResponse, s: SessionPayload
   if (!k) return tolak(res, "tidak_ditemukan", 404);
   if (!["applied", "revision", "approved"].includes(k.status))
     return tolak(res, "status_salah", 409);
+  // A decision about a file that was replaced or taken off meanwhile is not about what is there now.
+  if (typeof b.seen === "object" && b.seen !== null) {
+    const kini = new Map((await muatBerkas(db, k.id)).map((d) => [d.kind as string, d.uploadedAt]));
+    if (Object.entries(b.seen).some(([kind, at]) => kini.get(kind) !== at))
+      return tolak(res, "berubah", 409);
+  }
+  if ((b.decision === "withdraw" || b.decision === "revision") && (await berkasDikunci(db, k.id)))
+    return tolak(res, "terkunci", 409);
   // Batalkan Persetujuan (mockup): an approval goes back to waiting while the CaAs is still at the document check.
   if (b.decision === "withdraw") {
-    if (k.status !== "approved" || k.currentStage !== "berkas")
-      return tolak(res, "status_salah", 409);
+    if (k.status !== "approved") return tolak(res, "status_salah", 409);
     await db
       .update(recCandidate)
       .set({ status: "applied", reviewNote: null, reviewedBy: null, reviewedAt: null })
@@ -877,33 +954,36 @@ async function handleTinjau(req: ApiRequest, res: ApiResponse, s: SessionPayload
     const n = (await hitungDokumen(db, [k.id], wajib)).get(k.id) ?? 0;
     if (n < wajib.length) return tolak(res, "berkas_kurang", 409);
   }
-  const status = b.decision === "approve" ? "approved" : "revision";
-  await db
-    .update(recCandidate)
-    .set({
+  // `mark` keeps the marks and the score as they are made; it decides nothing.
+  const status =
+    b.decision === "approve" ? "approved" : b.decision === "revision" ? "revision" : k.status;
+  const set = {
+    ...(b.decision !== "mark" && {
       status,
       reviewNote: catatan || null,
       reviewedBy: s.nim,
       reviewedAt: new Date(),
-      ...(skor !== undefined ? { berkasScore: skor } : {}),
-      // Each new ask counts once; editing the note of an ask already open does not.
-      ...(status === "revision" && k.status !== "revision"
-        ? { revisionRound: sql`${recCandidate.revisionRound} + 1` }
-        : {}),
-    })
-    .where(eq(recCandidate.id, k.id));
+    }),
+    ...(skor !== undefined && { berkasScore: skor }),
+    // Each new ask counts once; editing the note of an ask already open does not.
+    ...(status === "revision" &&
+      k.status !== "revision" && { revisionRound: sql`${recCandidate.revisionRound} + 1` }),
+  };
+  if (Object.keys(set).length)
+    await db.update(recCandidate).set(set).where(eq(recCandidate.id, k.id));
   for (const [kind, v] of vonis)
     await db
       .update(recDocument)
       .set({ verdict: v })
       .where(and(eq(recDocument.candidateId, k.id), eq(recDocument.kind, kind)));
-  await writeAudit(s.nim, "rec_tinjau", { id: k.id, nim: k.nim, status });
+  if (b.decision !== "mark")
+    await writeAudit(s.nim, "rec_tinjau", { id: k.id, nim: k.nim, status });
   res.status(200).json({ ok: true, status });
 }
 
 /* ------------------------------------------------------------ calendar */
 
-type Perubahan = Omit<RecEvent, "id" | "sort"> & { sort?: number };
+type Perubahan = Omit<RecEvent, "id" | "sort" | "versi"> & { sort?: number };
 
 /**
  * The sealed envelopes that wait for this Pengumuman: locked, still closed, and set to its old time.
@@ -946,12 +1026,17 @@ function amplopIkut(
 /**
  * Writes one calendar change. When the event's stage has started it needs
  * `confirm: true` first, and the before and after go to rec_event_log.
+ * An event someone else changed meanwhile is refused with `berubah`.
  */
 async function ubahKalender(
   res: ApiResponse,
   s: SessionPayload,
   b: Record<string, unknown>,
-  jalan: (events: RecEvent[]) => { lama: RecEvent | null; baru: Perubahan | null } | "tidak_ada",
+  jalan: (
+    events: RecEvent[],
+  ) =>
+    | { lama: RecEvent | null; baru: Perubahan | null; dulu?: EventSaveRequest["dulu"] }
+    | "tidak_ada",
 ) {
   const db = getDb();
   const edisi = await wajibEdisi(res, db);
@@ -961,25 +1046,49 @@ async function ubahKalender(
   const events = await muatEvents(db, edisi.id);
   const hasil = jalan(events);
   if (hasil === "tidak_ada") return tolak(res, "tidak_ditemukan", 404);
-  const { lama, baru } = hasil;
-  const now = new Date();
-  const semua = amplopIkut(db, edisi.id, events, lama, baru, now);
-  for (const a of semua) {
-    const boleh = p!.hak[a.hak];
-    if (boleh && a.ke > now) continue;
-    const [x] = await db.select({ n: count() }).from(recStageResult).where(a.yang);
-    // A time that has passed would open the sealed results at once, and nothing closes them again.
-    if (x?.n) return boleh ? tolak(res, "amplop_lewat", 409) : tolak(res, "amplop_hak", 403);
+  const { lama, baru, dulu } = hasil;
+  const berubah = async () => {
+    const kini = (await muatEvents(db, edisi.id)).find((e) => e.id === lama!.id) ?? null;
+    return tolak(res, "berubah", 409, { event: kini });
+  };
+  if (lama && b.versi !== undefined && b.versi !== lama.versi) return berubah();
+  // Deleting an event deletes its attendance and unties its rooms, and no undo brings those back.
+  if (lama && !baru) {
+    const [[h], [r]] = await Promise.all([
+      db
+        .select({ n: count() })
+        .from(recAttendance)
+        .where(and(eq(recAttendance.eventId, lama.id), ne(recAttendance.via, "uji"))),
+      db.select({ n: count() }).from(recSlot).where(eq(recSlot.eventId, lama.id)),
+    ]);
+    if (h?.n || r?.n)
+      return tolak(res, "acara_dipakai", 409, { hadir: h?.n ?? 0, ruang: r?.n ?? 0 });
   }
-  // One locked since that count stays on its time when the caller may not move it.
+  const now = new Date();
+  const hitung = async (daftar: ReturnType<typeof amplopIkut>) => {
+    let n = 0;
+    for (const a of daftar) {
+      const [x] = await db.select({ n: count() }).from(recStageResult).where(a.yang);
+      n += x?.n ?? 0;
+    }
+    return n;
+  };
+  const semua = amplopIkut(db, edisi.id, events, lama, baru, now);
+  // One locked after this count stays on its time: `ikut` leaves out what the caller may not move.
+  if (await hitung(semua.filter((a) => !p!.hak[a.hak]))) return tolak(res, "amplop_hak", 403);
+  // A time that has passed would open the sealed results at once, and no undo closes them again.
+  const terbuka = await hitung(semua.filter((a) => a.ke <= now));
+  if (terbuka) return tolak(res, "amplop_lewat", 409, { amplop: terbuka });
   const ikut = semua.filter((a) => a.ke > now && p!.hak[a.hak]);
   const mulai =
     (!!lama && tahapSudahMulai(events, lama, now)) ||
     (!!baru && tahapSudahMulai(events, baru, now));
-  if (mulai && b.confirm !== true)
+  if (mulai && b.confirm !== true) {
     return tolak(res, "perlu_konfirmasi", 409, {
       event: lite((lama ?? { ...baru!, id: 0, sort: 0 }) as RecEvent),
+      amplop: await hitung(ikut),
     });
+  }
 
   let tersimpan: RecEvent | null = null;
   let amplop = 0;
@@ -987,35 +1096,54 @@ async function ubahKalender(
     updatedBy: s.nim,
     updatedAt: now,
   };
+  // The version goes into the write itself: two saves at the same instant cannot both pass the check above.
+  const versiIni = lama && [
+    eq(recEvent.id, lama.id),
+    eq(recEvent.editionId, edisi.id),
+    sql`date_trunc('milliseconds', ${recEvent.updatedAt}) = ${lama.versi}::timestamptz`,
+  ];
   if (baru && lama) {
     const r = await db.transaction(async (tx) => {
       const [x] = await tx
         .update(recEvent)
         .set({ ...baru, color: baru.color, ...ditulis })
-        .where(and(eq(recEvent.id, lama.id), eq(recEvent.editionId, edisi.id)))
+        .where(and(...versiIni!))
         .returning();
-      for (const a of ikut)
-        amplop += (
-          await tx
-            .update(recStageResult)
-            .set({ revealAt: a.ke })
-            .where(a.yang)
-            .returning({ id: recStageResult.id })
-        ).length;
+      if (x)
+        for (const a of ikut)
+          amplop += (
+            await tx
+              .update(recStageResult)
+              .set({ revealAt: a.ke })
+              .where(a.yang)
+              .returning({ id: recStageResult.candidateId })
+          ).length;
+      if (x && lama.id === presentasiEvent(events)?.id)
+        await geserMeja(tx as unknown as Db, edisi.id, baru);
       return x;
     });
+    if (!r) return berubah();
     tersimpan = eventDariRow(r);
   } else if (baru) {
     const sort = Math.max(-1, ...events.map((e) => e.sort)) + 1;
+    if (dulu) {
+      const [x] = await db.select({ n: sql<string>`last_value` }).from(sql`rec_event_id_seq`);
+      if (dulu.id > Number(x?.n ?? 0)) return tolak(res, "data_salah", 400, { field: "dulu" });
+    }
     const [r] = await db
       .insert(recEvent)
-      .values({ ...baru, editionId: edisi.id, sort, ...ditulis })
+      .values({ ...baru, sort, ...dulu, editionId: edisi.id, ...ditulis })
+      .onConflictDoNothing()
       .returning();
+    if (!r)
+      return tolak(res, "berubah", 409, { event: events.find((e) => e.id === dulu?.id) ?? null });
     tersimpan = eventDariRow(r);
   } else if (lama) {
-    await db
+    const hilang = await db
       .delete(recEvent)
-      .where(and(eq(recEvent.id, lama.id), eq(recEvent.editionId, edisi.id)));
+      .where(and(...versiIni!))
+      .returning({ id: recEvent.id });
+    if (!hilang.length) return berubah();
   }
   if (mulai) {
     await db.insert(recEventLog).values({
@@ -1032,7 +1160,7 @@ async function ubahKalender(
     logged: mulai,
     amplop,
   });
-  res.status(200).json({ ok: true, event: tersimpan, logged: mulai });
+  res.status(200).json({ ok: true, event: tersimpan, logged: mulai, amplop });
 }
 
 async function handleAcaraSimpan(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
@@ -1042,10 +1170,18 @@ async function handleAcaraSimpan(req: ApiRequest, res: ApiResponse, s: SessionPa
   const id = b.id === undefined || b.id === null ? null : Number(b.id);
   if (id !== null && (!Number.isInteger(id) || id <= 0))
     return tolak(res, "data_salah", 400, { field: "id" });
+  const d = b.dulu as EventSaveRequest["dulu"];
+  if (d && !(Number.isInteger(d.id) && d.id > 0 && Number.isInteger(d.sort) && d.sort >= 0))
+    return tolak(res, "data_salah", 400, { field: "dulu" });
+  const dulu = d && { id: d.id, sort: d.sort };
   return ubahKalender(res, s, b, (events) => {
     const lama = id === null ? null : (events.find((e) => e.id === id) ?? null);
     if (id !== null && !lama) return "tidak_ada";
-    return { lama, baru: bersih.event };
+    const gates =
+      b.gates !== undefined
+        ? bersih.event.gates
+        : (lama?.gates ?? (bersih.event.kind === "registration" ? (["daftar"] as const) : []));
+    return { lama, baru: { ...bersih.event, gates: [...gates] }, dulu };
   });
 }
 
@@ -1059,7 +1195,7 @@ async function handleAcaraGeser(req: ApiRequest, res: ApiResponse, s: SessionPay
   return ubahKalender(res, s, b, (events) => {
     const lama = events.find((e) => e.id === id);
     if (!lama) return "tidak_ada";
-    const { id: _id, sort: _sort, ...sisa } = lama;
+    const { id: _id, sort: _sort, versi: _versi, ...sisa } = lama;
     return { lama, baru: { ...sisa, startsOn: b.startsOn as string, endsOn: b.endsOn as string } };
   });
 }
@@ -1075,6 +1211,24 @@ async function handleAcaraHapus(req: ApiRequest, res: ApiResponse, s: SessionPay
 }
 
 /* ------------------------------------------------------------ committee */
+
+/** One change to the committee's seats at a time, so a star or a move never crosses a colleague's. */
+const antreKursi = (tx: Pick<ReturnType<typeof getDb>, "execute">, edisiId: number) =>
+  antre(tx, `rec-kursi|${edisiId}`);
+
+/** The seat as it is written: in practice `muatKursi` gives whoever practices the Ketua's seat, which is on no list. */
+async function kursiTertulis(
+  tx: Pick<ReturnType<typeof getDb>, "select">,
+  edisiId: number,
+  nim: string,
+) {
+  const [r] = await tx
+    .select({ division: recCommittee.division, title: recCommittee.title })
+    .from(recCommittee)
+    .where(and(eq(recCommittee.editionId, edisiId), eq(recCommittee.asistenNim, nim)))
+    .limit(1);
+  return r ?? null;
+}
 
 async function handleDuduk(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const db = getDb();
@@ -1102,37 +1256,38 @@ async function handleDuduk(req: ApiRequest, res: ApiResponse, s: SessionPayload)
 
   const target = await muatOrang(b.nim);
   if (!target || !bolehDuduk(target.status)) return tolak(res, "bukan_asisten", 404);
-  const lama = await muatKursi(db, edisi.id, target.nim);
-  if (lama?.division === "ketua" && !p.hak.seatKetua)
-    return tolak(res, "tanpa_hak", 403, { hak: "seatKetua" });
   const bintang = division === "ketua" || division === "wakil" ? false : b.isKoor === true;
 
+  let tolakan: [kode: string, status: number, extra?: Record<string, unknown>] | null;
   try {
-    await db.transaction(async (tx) => {
+    tolakan = await db.transaction(async (tx) => {
+      await antreKursi(tx, edisi.id);
+      const lama = await kursiTertulis(tx, edisi.id, target.nim);
+      if (lama?.division === "ketua" && !p.hak.seatKetua)
+        return ["tanpa_hak", 403, { hak: "seatKetua" }];
+      if (b.dari !== undefined && b.dari !== (lama?.division ?? null)) return ["berubah", 409];
+      // A star or a click in the same division leaves the title as it is, unless one is sent.
+      const title = b.title === undefined && lama?.division === division ? lama.title : judul;
       if (bintang)
         await tx
           .update(recCommittee)
           .set({ isKoor: false })
           .where(and(eq(recCommittee.editionId, edisi.id), eq(recCommittee.division, division)));
+      const isi = { division, isKoor: bintang, title, seatedBy: s.nim };
       await tx
         .insert(recCommittee)
-        .values({
-          editionId: edisi.id,
-          asistenNim: target.nim,
-          division,
-          isKoor: bintang,
-          title: judul,
-          seatedBy: s.nim,
-        })
+        .values({ editionId: edisi.id, asistenNim: target.nim, ...isi })
         .onConflictDoUpdate({
           target: [recCommittee.editionId, recCommittee.asistenNim],
-          set: { division, isKoor: bintang, title: judul, seatedBy: s.nim, seatedAt: new Date() },
+          set: { ...isi, seatedAt: new Date() },
         });
+      return null;
     });
   } catch (e) {
     if (pgErrorCode(e) === "23505") return tolak(res, "ketua_sudah_ada", 409);
     throw e;
   }
+  if (tolakan) return tolak(res, ...tolakan);
   await writeAudit(s.nim, "rec_duduk", { nim: target.nim, division, isKoor: bintang });
   res.status(200).json({ ok: true, seats: await muatKursiSemua(db, edisi.id) });
 }
@@ -1145,14 +1300,22 @@ async function handleCabut(req: ApiRequest, res: ApiResponse, s: SessionPayload)
   if (!p || (!p.hak.board && !p.hak.seatKetua)) return tolak(res, "tanpa_hak", 403);
   const b = jsonBody(req);
   if (!cekNimRek(b.nim)) return tolak(res, "data_salah", 400, { field: "nim" });
-  const kursi = await muatKursi(db, edisi.id, b.nim);
-  if (!kursi) return tolak(res, "tidak_ditemukan", 404);
-  if (kursi.division === "ketua" && !p.hak.seatKetua)
-    return tolak(res, "tanpa_hak", 403, { hak: "seatKetua" });
-  await db
-    .delete(recCommittee)
-    .where(and(eq(recCommittee.editionId, edisi.id), eq(recCommittee.asistenNim, b.nim)));
-  await writeAudit(s.nim, "rec_cabut", { nim: b.nim, division: kursi.division });
+  const nim = b.nim;
+  const hasil = await db.transaction(async (tx) => {
+    await antreKursi(tx, edisi.id);
+    const kursi = await kursiTertulis(tx, edisi.id, nim);
+    if (b.dari !== undefined && b.dari !== (kursi?.division ?? null)) return "berubah";
+    if (!kursi) return "tidak_ditemukan";
+    if (kursi.division === "ketua" && !p.hak.seatKetua) return "tanpa_hak";
+    await tx
+      .delete(recCommittee)
+      .where(and(eq(recCommittee.editionId, edisi.id), eq(recCommittee.asistenNim, nim)));
+    return kursi;
+  });
+  if (hasil === "berubah") return tolak(res, hasil, 409);
+  if (hasil === "tidak_ditemukan") return tolak(res, hasil, 404);
+  if (hasil === "tanpa_hak") return tolak(res, hasil, 403, { hak: "seatKetua" });
+  await writeAudit(s.nim, "rec_cabut", { nim, division: hasil.division });
   res.status(200).json({ ok: true, seats: await muatKursiSemua(db, edisi.id) });
 }
 
@@ -1191,22 +1354,16 @@ async function handler(req: ApiRequest, res: ApiResponse) {
     return handleBerkas(req, res, s);
   }
 
-  // Oprec accounts: sign up, sign in, sign out, who am I.
+  // CaAs accounts: sign in, sign out, who am I.
   if (aksi === "account") {
     if (!requireMethod(req, res, "GET")) return;
     return handleAkun(req, res);
   }
-  if (aksi === "account-signup") {
-    if (!requireMethod(req, res, "POST")) return;
-    return handleBuatAkun(req, res);
-  }
   if (aksi === "account-signin") {
     if (!requireMethod(req, res, "POST")) return;
+    // Every Asisten hands out codes in the practice edition: they open nothing.
+    if (konteksLatihan()) return tolak(res, "latihan_tidak_bisa", 403);
     return handleMasukAkun(req, res);
-  }
-  if (aksi === "account-password") {
-    if (!requireMethod(req, res, "POST")) return;
-    return handleGantiSandi(req, res);
   }
   if (aksi === "account-signout") {
     if (!requireMethod(req, res, "POST")) return;
@@ -1320,6 +1477,7 @@ async function handler(req: ApiRequest, res: ApiResponse) {
   if (
     (aksi === "visibility" ||
       aksi === "account-reset" ||
+      aksi === "account-unlock" ||
       aksi === "rights-save" ||
       aksi === "rights-reset") &&
     konteksLatihan()
@@ -1345,7 +1503,9 @@ async function handler(req: ApiRequest, res: ApiResponse) {
       e.id,
     );
   }
-  if (aksi === "account-reset") return handleResetAkun(req, res, s);
+  if (aksi === "account-reset") return handleGantiKode(req, res, s);
+  if (aksi === "account-unlock") return handleBukaKunciAkun(req, res, s);
+  if (aksi === "account-codes") return handleBuatKode(req, res, s);
   if (aksi === "candidate-add") return handleTambahKandidat(req, res, s);
   if (aksi === "candidate-delete") return handleHapusKandidat(req, res, s);
   if (aksi === "candidate-note") return handleCatatanKandidat(req, res, s);

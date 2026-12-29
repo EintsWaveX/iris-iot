@@ -1,15 +1,19 @@
 /**
- * Check-in on /recruitment/test (mockup r3-checkin, EXAM-ENGINE 5.5): one
- * card, no steps. The checks start on their own (the name first, then the
- * server round trip, the live link, the laptop clock and the lab PC's C
- * judge), so nobody presses Lanjut to learn the server answered. One press
- * then asks for full screen, which the browser only allows from a click, and
- * records the three steps (fullscreen, connection, name) the console's seat
- * tile fills its dots from. A failed server check stops the button and
- * offers Coba Lagi; the judge and the browser only warn.
+ * Check-in on /recruitment/test (mockup 13-tes, EXAM-ENGINE 5.5): who you are on the left, the checks
+ * on the right. The checks start on their own, so nobody presses Lanjut to learn the server answered.
+ * One press asks for full screen, which the browser only allows from a click, and records the three
+ * steps (fullscreen, connection, name) the console's seat tile fills its dots from. A failed server
+ * check offers Coba Lagi; the judge, a second screen and the browser only warn.
  */
 import { useEffect, useRef, useState } from "react";
-import { ArrowsOutIcon, HandWavingIcon, WarningIcon, WifiHighIcon } from "@phosphor-icons/react";
+import {
+  ArrowsOutIcon,
+  CheckIcon,
+  CircleNotchIcon,
+  ClockIcon,
+  WarningIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import type { Lang } from "../../../lib/kelas";
 import { selisihJam } from "../../../lib/jam";
 import { isFail, recGet } from "../../../lib/recruitment/client";
@@ -17,9 +21,9 @@ import type { SeatLink } from "../../../lib/recruitment/seat-client";
 import type { TestView } from "../../../lib/recruitment/seat-types";
 import { tanggalWib } from "../../../lib/recruitment/gates";
 import { screenCount } from "../../../lib/recruitment/seat-lockdown";
-import { tgl } from "../shared";
-import { CheckRow, type Motion } from "./parts";
-import { postCheckin, toast } from "./seatApi";
+import { tgl } from "../waktu";
+import { Bahasa, Layar } from "./Frame";
+import { callHelp, postCheckin, toast } from "./seatApi";
 import { TS } from "./testStrings";
 
 /** The lab computers run Chrome; anything else only gets a warning row */
@@ -31,7 +35,7 @@ function chromium(): boolean {
     : /Chrome\/|Edg\//.test(navigator.userAgent);
 }
 
-export function roomLine(tv: TestView, lang: Lang): string {
+function roomLine(tv: TestView, lang: Lang): string {
   const i = tv.info;
   if (!i) return "";
   const parts = [i.title];
@@ -46,17 +50,26 @@ export function roomLine(tv: TestView, lang: Lang): string {
   return parts.join(" · ");
 }
 
+const TANDA = {
+  ok: CheckIcon,
+  warn: WarningIcon,
+  bad: XIcon,
+  wait: CircleNotchIcon,
+  todo: ClockIcon,
+};
+type St = keyof typeof TANDA;
+
 export default function CheckIn({
   lang,
+  onLang,
   tv,
-  motion,
   link,
   enter,
   refresh,
 }: {
   lang: Lang;
+  onLang: (to: Lang) => void;
   tv: TestView;
-  motion: Motion;
   link: SeatLink;
   enter: () => Promise<boolean>;
   refresh: () => void;
@@ -101,17 +114,43 @@ export default function CheckIn({
     };
   }, [round]);
 
-  const serverSt = rtt === null ? "wait" : rtt === false ? "bad" : "ok";
-  const liveOk = link === "live";
+  const failed = rtt === false;
+  const jalan = rtt !== null && !failed;
   // The live channel belongs to a seat, and the seat is made by the first check-in: until then there is
   // nothing to connect, which is not a fault (2026-11-07: it showed "Belum tersambung" as a warning).
   const noSeat = tv.seat === null;
-  const liveSt = liveOk ? "ok" : noSeat ? "todo" : liveWait && link !== "mati" ? "wait" : "warn";
-  const clockSt = rtt === null ? "wait" : "ok";
-  const judgeSt = rtt === null ? "wait" : tv.judge ? "ok" : "warn";
-  const failed = rtt === false;
-  const ready = rtt !== null && rtt !== false && liveSt !== "wait";
-  const hero = failed ? "gagal" : ready ? "nama" : "sambungan";
+  const liveSt: St =
+    link === "live" ? "ok" : noSeat ? "todo" : liveWait && link !== "mati" ? "wait" : "warn";
+  const ready = jalan && liveSt !== "wait";
+  const rows: [St, string, string][] = [
+    [
+      rtt === null ? "wait" : failed ? "bad" : "ok",
+      t.server,
+      rtt === null ? t.wait : failed ? t.serverDown : t.serverOk(rtt as number),
+    ],
+    [
+      jalan ? "ok" : "wait",
+      t.clock,
+      jalan ? t.clockOk(Math.round(Math.abs(selisihJam()) / 1000)) : t.waiting,
+    ],
+    [
+      jalan ? (tv.judge ? "ok" : "warn") : "wait",
+      t.judge,
+      jalan ? (tv.judge ? t.judgeOk : t.judgeBad) : t.waiting,
+    ],
+  ];
+  if (screens !== "unknown")
+    rows.push([
+      screens === "more" ? "warn" : "ok",
+      t.screens,
+      screens === "more" ? t.screensBad : t.screensOk,
+    ]);
+  if (!okBrowser.current) rows.push(["warn", t.browser, t.browserBad]);
+  rows.push([
+    liveSt,
+    t.live,
+    { ok: t.liveOk, todo: t.liveLater, wait: t.waiting, warn: t.liveBad, bad: t.liveBad }[liveSt],
+  ]);
 
   // One press: full screen (needs this click), then the three steps the server keeps.
   async function masuk() {
@@ -123,8 +162,9 @@ export default function CheckIn({
         setErr(TS[lang].reason[kode] ?? t.failed);
         if (kode in TS[lang].reason) refresh();
       };
+      // The step the server kept says nothing about this page: a reload left full screen.
+      if (!document.fullscreenElement && !(await enter())) return setErr(t.fsFail);
       if (!c.fullscreen) {
-        if (!(await enter())) return setErr(t.fsFail);
         const f = await postCheckin("fullscreen");
         if (!f.ok) return gagal(f.kode);
       }
@@ -143,112 +183,84 @@ export default function CheckIn({
       setBusy(false);
     }
   }
+  const panggil = async () => {
+    const baru = await callHelp();
+    if (baru === null) toast(t.callFail, "warn");
+    else toast(baru ? t.called : t.calledBefore);
+  };
 
   return (
-    <div className="r3gate" data-m={motion}>
-      <div className="panel panel--raised r3gate__card r3gate__card--check">
-        <div className="n7t-gatehead">
-          <span className="n7t-hero" data-s={hero} key={hero} aria-hidden="true">
-            <i />
-            <i />
+    <Layar>
+      <Bahasa lang={lang} onLang={onLang} />
+      <div className="tes-masuk">
+        <div>
+          <h1>{t.title}</h1>
+          <p className="muted">{roomLine(tv, lang)}</p>
+          <dl className="card tes-siapa">
+            <div>
+              <dt>{t.name}</dt>
+              <dd>{tv.me.nama}</dd>
+            </div>
+            <div>
+              <dt>NIM</dt>
+              <dd className="mono">{tv.me.nim}</dd>
+            </div>
+          </dl>
+          <p className="muted">{t.fsNote}</p>
+          {err && (
+            <p className="fld__error" role="alert">
+              {err}
+            </p>
+          )}
+          <div className="acts">
             {failed ? (
-              <WarningIcon size={30} />
-            ) : ready ? (
-              <ArrowsOutIcon size={30} />
-            ) : (
-              <WifiHighIcon size={30} />
-            )}
-          </span>
-          <div className="stack" style={{ gap: 4, minWidth: 0 }}>
-            <span className="eyebrow rec-eyebrow">{TS[lang].eyebrow}</span>
-            <h1 className="r3h1">{t.title}</h1>
-            <span className="hint">{roomLine(tv, lang)}</span>
-          </div>
-        </div>
-        <ul className="r3chks" aria-label={t.checksLabel}>
-          <CheckRow
-            st="ok"
-            title={tv.me.nama}
-            sub={tv.me.nim}
-            act={
               <button
                 type="button"
-                className="r3chk__act"
-                onClick={() => toast(t.notMeToast, "warn")}
+                className="btn btn--primary btn--lg"
+                onClick={() => setRound((n) => n + 1)}
               >
-                {t.notMe}
+                {t.retry}
               </button>
-            }
-          />
-          <CheckRow
-            st={serverSt}
-            title={t.server}
-            sub={rtt === null ? t.wait : rtt === false ? t.serverDown : t.serverOk(rtt)}
-          />
-          <CheckRow
-            st={liveSt}
-            title={t.live}
-            sub={
-              liveOk ? t.liveOk : noSeat ? t.liveLater : liveSt === "wait" ? t.waiting : t.liveBad
-            }
-          />
-          <CheckRow
-            st={clockSt}
-            title={t.clock}
-            sub={rtt === null ? t.waiting : t.clockOk((Math.abs(selisihJam()) / 1000).toFixed(1))}
-          />
-          {!okBrowser.current && <CheckRow st="warn" title={t.browser} sub={t.browserBad} />}
-          {screens !== "unknown" && (
-            <CheckRow
-              st={screens === "more" ? "warn" : "ok"}
-              title={t.screens}
-              sub={screens === "more" ? t.screensBad : t.screensOk}
-            />
-          )}
-          <CheckRow
-            st={judgeSt}
-            title={t.judge}
-            sub={rtt === null ? t.waiting : tv.judge ? t.judgeOk : t.judgeBad}
-          />
-        </ul>
-        <div className="stack">
-          <div className="row r3gate__help">
-            <span className="hint">{t.help}</span>
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              onClick={() => toast(t.callToast, "warn")}
-            >
-              <HandWavingIcon size={16} aria-hidden="true" />
-              <span className="btn__label">{t.callAsisten}</span>
+            ) : (
+              <button
+                type="button"
+                className="btn btn--primary btn--lg"
+                disabled={busy || !ready}
+                onClick={() => void masuk()}
+              >
+                <ArrowsOutIcon aria-hidden="true" />
+                {ready ? t.enter : t.checking}
+              </button>
+            )}
+            <button type="button" className="btn btn--ghost" onClick={() => void panggil()}>
+              {t.notMe}
             </button>
           </div>
-          <span className="hint">{t.fsNote}</span>
-          {err && (
-            <span className="field__error" role="alert">
-              {err}
-            </span>
-          )}
-          {failed ? (
-            <button
-              type="button"
-              className="btn btn--primary btn--lg"
-              onClick={() => setRound((n) => n + 1)}
-            >
-              {t.retry}
+          <p className="small">
+            {t.help}{" "}
+            <button type="button" className="linkbtn" onClick={() => void panggil()}>
+              {t.callAsisten}
             </button>
-          ) : (
-            <button
-              type="button"
-              className="btn btn--primary btn--lg"
-              disabled={busy || !ready}
-              onClick={() => void masuk()}
-            >
-              {ready ? t.enter : t.checking}
-            </button>
-          )}
+          </p>
         </div>
+        <section className="card" aria-labelledby="tes-cek">
+          <h2 id="tes-cek">{t.checksLabel}</h2>
+          <ul className="tes-cek">
+            {rows.map(([st, title, sub]) => {
+              const Ikon = TANDA[st];
+              return (
+                <li key={title} data-st={st}>
+                  <Ikon aria-hidden="true" />
+                  <span>
+                    <b>{title}</b>
+                    <span className="small">{sub}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       </div>
-    </div>
+    </Layar>
   );
 }

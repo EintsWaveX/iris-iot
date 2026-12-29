@@ -2,6 +2,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
+import tailwindcss from "@tailwindcss/vite";
 import { phosphorWeights } from "./vite/phosphor-weights.ts";
 
 // IRIS_PROFILE_BUILD=1 builds for CPU profiling: unminified with sourcemaps, into dist-profile/ so it never
@@ -16,8 +17,8 @@ export default defineConfig({
   // strategy, every link (checked in the built ClientRouter script). Setting it here as well adds an
   // inline script, which the CSP would need a hash for (vercel.json, scripts/check_csp_hashes.mjs).
   vite: {
-    // Cuts the thin and light drawings out of every Phosphor icon (see the file).
-    plugins: [phosphorWeights()],
+    // Cuts the thin and light drawings out of every Phosphor icon (see the file); Tailwind builds the v2 CSS (DECISIONS 41).
+    plugins: [phosphorWeights(), tailwindcss()],
     // Dependencies only some islands import. Without this, the dev server
     // discovers them on first visit and answers "504 Outdated Optimize Dep",
     // leaving that page's island unhydrated until a restart.
@@ -43,8 +44,9 @@ export default defineConfig({
       ...(profile ? { minify: false, sourcemap: true } : {}),
       // Fonts always ship as files. A few Noto Sans SC subsets are under
       // Vite's 4 KB inline limit and became data: URLs, which the CSP's
-      // `font-src 'self'` blocks on every page.
-      assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
+      // `font-src 'self'` blocks on every page. Page scripts (.js) ship as files too: Astro inlines a small
+      // bundled <script>, and the CSP's script-src (hashes only, no 'unsafe-inline') then blocks it.
+      assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf|js)$/.test(file) ? false : undefined),
       // One chunk per module group (15 Nov 2026). It used to merge: from 2026-10-11 the shared code of two
       // or more islands was folded into a few big chunks, because every file was a Vercel edge request on
       // the first visit after a deploy (Hobby: 1M a month). On the PC that quota is gone, and the merge

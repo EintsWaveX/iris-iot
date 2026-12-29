@@ -49,10 +49,7 @@ export const RX = dict({
       match: "Pasangkan",
       fitb: "Isi Celah",
     } as Record<Format, string>,
-    lang: { cpp: "C++", py: "Python", any: "C++ atau Python", text: "Teks" } as Record<
-      string,
-      string
-    >,
+    lang: { c: "C", text: "Teks" } as Record<string, string>,
   },
   en: {
     multiHint: "Pick every one that's right. There can be more than one.",
@@ -82,7 +79,7 @@ export const RX = dict({
     fitbFilled: (n: number, m: number) => `${n} of ${m} blanks filled`,
     blank: (n: number) => `Blank ${n}`,
     voidTitle: "This question was withdrawn",
-    voidBody: "The Panitia withdrew it for everyone. It doesn't count, so you can move on.",
+    voidBody: "The committee withdrew it for everyone. It doesn't count, so you can move on.",
     qOf: (i: number, n: number) => `Question ${i} of ${n}`,
     flag: "Flag",
     flagged: "Flagged",
@@ -95,10 +92,7 @@ export const RX = dict({
       match: "Match Pairs",
       fitb: "Fill in the Blanks",
     } as Record<Format, string>,
-    lang: { cpp: "C++", py: "Python", any: "C++ or Python", text: "Text" } as Record<
-      string,
-      string
-    >,
+    lang: { c: "C", text: "Text" } as Record<string, string>,
   },
   zh: {
     multiHint: "选出所有正确的选项，可以不止一个。",
@@ -139,9 +133,6 @@ export const RX = dict({
       match: "配对题",
       fitb: "填空题",
     } as Record<Format, string>,
-    lang: { cpp: "C++", py: "Python", any: "C++ 或 Python", text: "文本" } as Record<
-      string,
-      string
-    >,
+    lang: { c: "C", text: "文本" } as Record<string, string>,
   },
 });

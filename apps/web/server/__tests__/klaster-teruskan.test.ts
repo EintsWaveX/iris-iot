@@ -87,11 +87,15 @@ describe("passing a socket to the leader", () => {
     const lead = await pemimpin();
     const port = await pengikut(lead.port);
     await sambung(port, "/kuis/ws?b=en", {
-      headers: { Cookie: "iris_session=abc", Origin: "https://games.example", "X-Lain": "1" },
+      headers: {
+        Cookie: "__Host-iris_session=abc",
+        Origin: "https://games.example",
+        "X-Lain": "1",
+      },
     });
     const h = lead.dilihat[0];
     expect(h.url).toBe("/kuis/ws?b=en");
-    expect(h.cookie).toBe("iris_session=abc");
+    expect(h.cookie).toBe("__Host-iris_session=abc");
     expect(h.origin).toBe("https://games.example");
     expect(h["x-lain"]).toBe("1");
     expect(h.host).toBe(`127.0.0.1:${port}`);

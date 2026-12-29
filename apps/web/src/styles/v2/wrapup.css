@@ -1,0 +1,29 @@
+/* Numbered steps in a row (mockup 04 .wrapup): the one to do now is lit, the done ones carry a check. The Konsol after a session, and page 05's module steps. */
+.v2 {
+  .wrapup {
+    @apply col-span-full m-0 p-0 list-none grid grid-cols-4 gap-3 max-desktop:grid-cols-2 max-tablet:grid-cols-1;
+  }
+  .wrapup li {
+    @apply grid grid-cols-[auto_minmax(0,1fr)] content-start items-center gap-x-3 gap-y-1.5 p-4 rounded-card border border-hairline bg-page;
+  }
+  .wrapup li > .small,
+  .wrapup li > .btn {
+    @apply col-start-2 m-0 justify-self-start;
+  }
+  .wrapup__n {
+    @apply grid place-items-center size-8 rounded-full border-2 border-hairline-strong font-mono font-bold text-[0.9rem] text-muted;
+  }
+  .wrapup__n svg {
+    @apply size-4 fill-current;
+  }
+  .wrapup li[data-st="done"] .wrapup__n {
+    @apply border-ok text-ok;
+    background: linear-gradient(var(--ok-soft), var(--ok-soft)), var(--bg);
+  }
+  .wrapup li[data-st="now"] {
+    @apply border-accent shadow-[0_0_0_3px_var(--accent-soft)];
+  }
+  .wrapup li[data-st="now"] .wrapup__n {
+    @apply border-accent bg-accent text-accent-ink;
+  }
+}

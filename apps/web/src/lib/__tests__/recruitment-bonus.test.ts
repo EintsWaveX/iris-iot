@@ -20,14 +20,7 @@ import {
 } from "../recruitment/exam-config";
 import { drawBonus, drawBonusProblems, drawSeed } from "../recruitment/draw";
 import { ONE, ZERO, frac } from "../recruitment/frac";
-import {
-  BONUS_SHARE,
-  bonusQuota,
-  bonusWorth,
-  declinesLeft,
-  OFFER,
-  BONUS_ASKS,
-} from "../recruitment/bonus";
+import { bonusQuota, bonusWorth, declinesLeft, OFFER } from "../recruitment/bonus";
 import { StrikeTracker, isScreenshotKey, STRIKE_KINDS } from "../recruitment/seat-lockdown";
 import { scorePart, type SeatPart } from "../recruitment/scoring";
 
@@ -279,10 +272,10 @@ describe("bonusQuota (time left, right, wrong and blank)", () => {
     ).toBe(5);
   });
 
-  it("a bonus question is worth half, and a half problem is never worth less than 1 point", () => {
-    expect(BONUS_SHARE).toBe(0.5);
-    expect(bonusWorth(800)).toBe(400);
-    expect(bonusWorth(1)).toBe(1);
+  it("a bonus problem is worth the percent that is set, never less than 1 point", () => {
+    expect(bonusWorth(800, 50)).toBe(400);
+    expect(bonusWorth(500, 25)).toBe(125);
+    expect(bonusWorth(1, 10)).toBe(1);
   });
 });
 
@@ -348,11 +341,8 @@ describe("what a seat is told about the offer (never a score)", () => {
     expect(JSON.stringify(OFFER)).not.toMatch(/quota|correct|wrong|blank|time/);
   });
 
-  it("asks twice at most, then stops", () => {
-    expect(BONUS_ASKS).toBe(2);
-    expect(declinesLeft(0)).toBe(true);
-    expect(declinesLeft(1)).toBe(true);
-    expect(declinesLeft(2)).toBe(false);
-    expect(declinesLeft(7)).toBe(false);
+  it("asks as often as is set, then stops", () => {
+    expect([0, 1, 2, 7].map((n) => declinesLeft(n, 2))).toEqual([true, true, false, false]);
+    expect([0, 1].map((n) => declinesLeft(n, 1))).toEqual([true, false]);
   });
 });

@@ -11,7 +11,7 @@ type PartNames = { logika: string; fitb: string; kodingan: string; mikro: string
 export const PN = dict({
   id: {
     title: "Penilaian",
-    lede: "Nilai Tes Tulis dan Live Coding tiap peserta. Selama belum difinalkan, angkanya Sementara: bobot soal ikut berubah tiap kali ada peserta yang selesai.",
+    lede: "Angkanya masih bergerak: bobot soal ikut berubah tiap kali ada peserta yang selesai.",
     tabs: { scores: "Nilai", stats: "Statistik Soal", spread: "Sebaran", aria: "Bagian Penilaian" },
     provisional: "Sementara",
     final: "Final",
@@ -26,7 +26,7 @@ export const PN = dict({
       name: "Peserta",
       logika: "PU & IoT",
       fitb: "FITB",
-      debugging: "Debugging",
+      debugging: "Code Tracing",
       livecode: "Live Coding",
       phase1: "Tahap 1",
       total: "Total",
@@ -37,11 +37,11 @@ export const PN = dict({
     flags: {
       absent: "tidak membuka bagian ini",
       empty: "semua soalnya dibatalkan",
-      belum: "menunggu dua lembar nilai",
+      belum: "menunggu judge",
       tanpa: "tidak sampai Live Coding",
       rubrik: "lembar nilai tidak cocok dengan rubrik",
     },
-    outOf: (n: number) => `dari ${n}`,
+    outOf: (n: number | string) => `dari ${n}`,
     // Finalkan
     finalize: "Finalkan Nilai",
     finalizeTitle: "Finalkan Semua Nilai?",
@@ -74,7 +74,7 @@ export const PN = dict({
           : b.kode === "potongan_menunggu"
             ? `${b.seats} peserta punya potongan nilai pelanggaran yang belum diputuskan. Buka ruangnya, kursi pesertanya, lalu Terapkan atau Bebaskan.`
             : b.kode === "nilai_lc_kurang"
-              ? `${b.seats} peserta masih menunggu judge untuk Live Coding. Tunggu judge hidup, atau buka ruangnya, tab Penilaian, lalu Tutup Antrean.`
+              ? `${b.seats} peserta masih menunggu judge untuk Live Coding. Tunggu judge hidup, atau buka ruangnya, bagian Judge, lalu Tutup Antrean.`
               : b.kode === "slot_tanpa_ruang"
                 ? `${b.slots} malam Tes Tulis punya peserta tapi belum punya ruang.`
                 : b.kode === "peserta_tanpa_kursi"
@@ -84,6 +84,11 @@ export const PN = dict({
       nilai_final: "Nilai sudah dibekukan. Buka beku dulu.",
       sudah_final: "Nilai sudah difinalkan.",
       belum_final: "Nilai belum difinalkan.",
+      beku_lain:
+        "Nilai sudah dibuka dan difinalkan lagi oleh orang lain. Tutup ini dan baca dulu yang baru.",
+      sudah_batal: "Soal ini sudah dibatalkan oleh orang lain.",
+      tidak_batal: "Soal ini sudah dipulihkan oleh orang lain.",
+      tidak_ada: "Soal ini sudah tidak ada.",
       perlu_catatan: "Tulis catatannya dulu.",
       tanpa_hak: "Bagian ini untuk Akademik dan Ketua.",
       generic: "Belum berhasil. Coba lagi sebentar lagi.",
@@ -127,8 +132,7 @@ export const PN = dict({
     voidDone: "Soal dibatalkan",
     unvoidDone: "Soal dipulihkan",
     // spread
-    spreadLede:
-      "Berapa peserta di tiap rentang nilai. Tiap batang satu rentang, tabel di bawahnya memuat angka yang sama.",
+    spreadLede: "Berapa peserta di tiap rentang nilai. Yang belum dinilai tidak ikut dihitung.",
     spreadFor: (name: string, n: number) => `Sebaran ${name}, ${n} peserta`,
     bin: (a: number, b: number, n: number) => `${a} sampai ${b}: ${n} peserta`,
     median: "Median",
@@ -138,10 +142,40 @@ export const PN = dict({
     hideTable: "Sembunyikan Tabel",
     binHead: "Rentang",
     countHead: "Peserta",
+    singkat: {
+      absent: "tidak dibuka",
+      empty: "soal dibatalkan",
+      belum: "menunggu judge",
+      tanpa: "tidak ikut",
+      rubrik: "perlu dicek",
+    } as Record<string, string>,
+    perluCek: "Perlu Dicek",
+    putuskan: "Putuskan Potongan",
+    takCocok: "Tidak ada yang cocok",
+    takCocokIsi: "Ubah pencarian atau saringannya.",
+    memuat: "Memuat nilai",
+    gagal: "Penilaian belum bisa dimuat",
+    cobaLagi: "Coba Lagi",
+    cekKunci: "Cek Kunci",
+    baca: "Cara Membaca Angkanya",
+    peserta: (n: number) => `${n} peserta`,
+    aturan: {
+      judul: "Aturan Penilaian",
+      kunci: "Tanda Cek Kunci",
+      persen: "Yang benar kurang dari",
+      orang: "Paling sedikit yang mendapat soalnya",
+      orangSatuan: (n: number) => `${n} peserta`,
+      judge: "Menunggu Judge",
+      diam: "Dianggap mati setelah diam",
+      tutup: "Antrean ditutup sendiri setelah ruang selesai",
+      detik: (n: number) => `${n} detik`,
+      menit: (n: number) => `${n} menit`,
+      disimpan: "Aturan penilaian disimpan.",
+    },
   },
   en: {
     title: "Scoring",
-    lede: "Written test and Live Coding scores for every candidate. Until they are finalised the numbers are Provisional: question weights move as each candidate finishes.",
+    lede: "The numbers still move: question weights change as each candidate finishes.",
     tabs: {
       scores: "Scores",
       stats: "Question Statistics",
@@ -161,7 +195,7 @@ export const PN = dict({
       name: "Candidate",
       logika: "GK & IoT",
       fitb: "FITB",
-      debugging: "Debugging",
+      debugging: "Code Tracing",
       livecode: "Live Coding",
       phase1: "Phase 1",
       total: "Total",
@@ -172,11 +206,11 @@ export const PN = dict({
     flags: {
       absent: "never opened this part",
       empty: "every question was withdrawn",
-      belum: "waiting for two sheets",
+      belum: "waiting for the judge",
       tanpa: "never reached Live Coding",
       rubrik: "a sheet no longer fits the rubric",
     },
-    outOf: (n: number) => `out of ${n}`,
+    outOf: (n: number | string) => `out of ${n}`,
     finalize: "Finalise Scores",
     finalizeTitle: "Finalise All Scores?",
     finalizeBody:
@@ -208,7 +242,7 @@ export const PN = dict({
           : b.kode === "potongan_menunggu"
             ? `${b.seats} candidate(s) have a violation cut nobody has decided yet. Open the room, the candidate's seat, then Apply or Waive.`
             : b.kode === "nilai_lc_kurang"
-              ? `${b.seats} candidate(s) still wait for the judge on Live Coding. Wait for the judge, or open the room, its Grading tab, and press Close Queue.`
+              ? `${b.seats} candidate(s) still wait for the judge on Live Coding. Wait for the judge, or open the room, its Judge part, and press Close Queue.`
               : b.kode === "slot_tanpa_ruang"
                 ? `${b.slots} Written Test evening(s) have candidates but no room yet.`
                 : b.kode === "peserta_tanpa_kursi"
@@ -218,6 +252,11 @@ export const PN = dict({
       nilai_final: "The scores are frozen. Unfreeze first.",
       sudah_final: "The scores are already final.",
       belum_final: "The scores are not final.",
+      beku_lain:
+        "Somebody unfroze and finalised the scores again. Close this and read the new ones first.",
+      sudah_batal: "Somebody already voided this question.",
+      tidak_batal: "Somebody already restored this question.",
+      tidak_ada: "This question no longer exists.",
       perlu_catatan: "Write the note first.",
       tanpa_hak: "This part is for Akademik and the Ketua.",
       generic: "That did not work. Try again in a moment.",
@@ -259,8 +298,7 @@ export const PN = dict({
     voidNotePh: "For example: the key for blank 2 is wrong, 'z' is also right.",
     voidDone: "Question withdrawn",
     unvoidDone: "Question restored",
-    spreadLede:
-      "How many candidates fall in each score range. One bar per range; the table below holds the same numbers.",
+    spreadLede: "How many candidates fall in each score range. Who is not scored yet is left out.",
     spreadFor: (name: string, n: number) => `${name} distribution, ${n} candidates`,
     bin: (a: number, b: number, n: number) => `${a} to ${b}: ${n} candidates`,
     median: "Median",
@@ -270,10 +308,40 @@ export const PN = dict({
     hideTable: "Hide Table",
     binHead: "Range",
     countHead: "Candidates",
+    singkat: {
+      absent: "not opened",
+      empty: "questions withdrawn",
+      belum: "waiting for the judge",
+      tanpa: "did not take part",
+      rubrik: "needs a look",
+    },
+    perluCek: "Needs a Look",
+    putuskan: "Decide the Cut",
+    takCocok: "Nothing matches",
+    takCocokIsi: "Change the search or the filter.",
+    memuat: "Loading the scores",
+    gagal: "The scores could not load",
+    cobaLagi: "Try Again",
+    cekKunci: "Check Key",
+    baca: "How to Read the Numbers",
+    peserta: (n: number) => `${n} candidates`,
+    aturan: {
+      judul: "Scoring Rules",
+      kunci: "The Check Key Mark",
+      persen: "Fewer got it right than",
+      orang: "At least this many had the question",
+      orangSatuan: (n: number) => `${n} candidates`,
+      judge: "Waiting for the Judge",
+      diam: "Counts as gone after a silence of",
+      tutup: "The queue closes by itself after the room ends",
+      detik: (n: number) => `${n} seconds`,
+      menit: (n: number) => `${n} minutes`,
+      disimpan: "Scoring rules saved.",
+    },
   },
   zh: {
     title: "评分",
-    lede: "每位候选人的笔试与现场编程分数。在最终确定之前，分数为暂定：每有人完成，题目权重就会变动。",
+    lede: "分数仍会变动：每有人完成，题目权重就会改变。",
     tabs: { scores: "分数", stats: "题目统计", spread: "分布", aria: "评分分区" },
     provisional: "暂定",
     final: "最终",
@@ -299,11 +367,11 @@ export const PN = dict({
     flags: {
       absent: "没有打开这个部分",
       empty: "所有题目都已作废",
-      belum: "等待两份评分表",
+      belum: "等待评测",
       tanpa: "没有进入现场编程",
       rubrik: "有评分表与评分标准不符",
     },
-    outOf: (n: number) => `满分 ${n}`,
+    outOf: (n: number | string) => `满分 ${n}`,
     finalize: "最终确定分数",
     finalizeTitle: "最终确定所有分数？",
     finalizeBody:
@@ -334,7 +402,7 @@ export const PN = dict({
           : b.kode === "potongan_menunggu"
             ? `还有 ${b.seats} 位候选人的违规扣分尚未决定。请打开考场和该考生的座位，然后选择“执行”或“免除”。`
             : b.kode === "nilai_lc_kurang"
-              ? `还有 ${b.seats} 位候选人的现场编程仍在等待评测机。请等评测机恢复，或打开该考场的“评分”页并点击“关闭队列”。`
+              ? `还有 ${b.seats} 位候选人的现场编程仍在等待评测机。请等评测机恢复，或打开该考场的“评测”部分并点击“关闭队列”。`
               : b.kode === "slot_tanpa_ruang"
                 ? `还有 ${b.slots} 个笔试场次有候选人却还没有考场。`
                 : b.kode === "peserta_tanpa_kursi"
@@ -344,6 +412,10 @@ export const PN = dict({
       nilai_final: "分数已冻结，请先解冻。",
       sudah_final: "分数已经最终确定。",
       belum_final: "分数尚未最终确定。",
+      beku_lain: "其他人已解冻并重新定稿。请先关闭并查看新的分数。",
+      sudah_batal: "此题已被其他人作废。",
+      tidak_batal: "此题已被其他人恢复。",
+      tidak_ada: "此题已不存在。",
       perlu_catatan: "请先写备注。",
       tanpa_hak: "此部分仅限学术组和主席。",
       generic: "没有成功，请稍后再试。",
@@ -372,7 +444,7 @@ export const PN = dict({
     voidNotePh: "例如：第 2 空的答案键有误，“z”也正确。",
     voidDone: "题目已作废",
     unvoidDone: "题目已恢复",
-    spreadLede: "每个分数区间有多少候选人。每根柱子一个区间，下方表格是同样的数字。",
+    spreadLede: "每个分数区间有多少候选人。尚未评分的不计入。",
     spreadFor: (name: string, n: number) => `${name}分布，${n} 位候选人`,
     bin: (a: number, b: number, n: number) => `${a} 到 ${b}：${n} 位候选人`,
     median: "中位数",
@@ -382,5 +454,35 @@ export const PN = dict({
     hideTable: "隐藏表格",
     binHead: "区间",
     countHead: "候选人",
+    singkat: {
+      absent: "未打开",
+      empty: "题目已作废",
+      belum: "等待评测",
+      tanpa: "未参加",
+      rubrik: "需检查",
+    },
+    perluCek: "需要检查",
+    putuskan: "决定扣分",
+    takCocok: "没有匹配项",
+    takCocokIsi: "请更改搜索或筛选。",
+    memuat: "正在加载分数",
+    gagal: "无法加载分数",
+    cobaLagi: "重试",
+    cekKunci: "检查答案键",
+    baca: "如何阅读这些数字",
+    peserta: (n: number) => `${n} 位候选人`,
+    aturan: {
+      judul: "评分规则",
+      kunci: "检查答案键标记",
+      persen: "答对比例低于",
+      orang: "至少有多少人抽到该题",
+      orangSatuan: (n: number) => `${n} 位候选人`,
+      judge: "等待评测机",
+      diam: "无响应多久后视为离线",
+      tutup: "考场结束后队列自动关闭",
+      detik: (n: number) => `${n} 秒`,
+      menit: (n: number) => `${n} 分钟`,
+      disimpan: "评分规则已保存。",
+    },
   },
 });

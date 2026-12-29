@@ -231,7 +231,7 @@ export async function mulaiOtomatis(
           modul,
           slot: s.slot,
           draftId: null,
-          // Every Module 4 session may run the hunt (AsistenHome's start does the same).
+          // Every Module 4 session may run the hunt (the Konsol's start does the same).
           butuhAp: modul === 4,
         },
         AKTOR_OTOMATIS,

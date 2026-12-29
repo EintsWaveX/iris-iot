@@ -72,11 +72,10 @@ export function EdgeGlow({
   const vio = glowTint(tint);
   return (
     <div
-      className="r3glow"
+      className="tes-cahaya"
       data-lv={glowLevel(left, total)}
-      data-frozen={frozen ? "yes" : undefined}
+      data-frozen={frozen || undefined}
       data-m={motion}
-      data-vio={vio ? String(Math.min(3, Math.floor(tint))) : undefined}
       style={
         {
           "--g": glowReach(left, total).toFixed(3),
@@ -88,7 +87,7 @@ export function EdgeGlow({
       }
       aria-hidden="true"
     >
-      {vio && <i className="r3glow__vio" />}
+      {vio && <i />}
     </div>
   );
 }

@@ -1,11 +1,6 @@
-/**
- * The editor's two building blocks: a text in three languages (small
- * ID / EN / ZH tabs over one box; an empty language marks its tab and, once
- * a save was tried, says what is missing), and a photo slot that shows the
- * photo and picks, shrinks and uploads a new one.
- */
-import { useId, useRef, useState, type CSSProperties } from "react";
-import { CircleNotchIcon, ImageIcon } from "@phosphor-icons/react";
+/** The editor's parts: a text in three languages, the photo button, the save bar, and the list beside each form. */
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { CircleNotchIcon, PlusIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../lib/kelas";
 import {
   BAHASA_TEKS,
@@ -14,156 +9,284 @@ import {
   type Foto,
   type TeksTiga,
 } from "../../lib/profil";
+import type { Jaga } from "../schedule/v2/fokus";
+import Badge from "../v2/Badge";
+import type { Form } from "./draf";
 import { E } from "./editorStrings";
-import { FotoGagal, unggahFoto } from "./fotoUnggah";
+import { FotoGagal, unggahFoto, type GagalFoto } from "./fotoUnggah";
 
 export const TEKS_KOSONG: TeksTiga = { id: "", en: "", zh: "" };
 
-export function toast(msg: string, tone: "ok" | "danger" = "ok") {
-  window.Toast?.show(msg, tone);
+/** What every tab gets from the page. */
+export interface TabProps {
+  lang: Lang;
+  jaga: React.RefObject<Jaga | null>;
+  /** Goes there, or asks first when something is not saved. */
+  pergi: (ke: () => void) => void;
+  muat: () => void;
 }
 
-export function TriField({
-  lang,
-  label,
-  value,
-  onChange,
-  maks,
-  long,
-  tried,
-}: {
+/** One text, three languages: a language without a text is marked, and a refused save opens it. */
+export function Tri(p: {
   lang: Lang;
   label: string;
   value: TeksTiga;
   onChange: (v: TeksTiga) => void;
   maks: number;
   long?: boolean;
-  /** A save was tried: show what is still missing. */
-  tried?: boolean;
+  dicoba: number;
 }) {
-  const t = E[lang];
-  const [b, setB] = useState<Lang>(lang);
+  const t = E[p.lang];
+  const [b, setB] = useState<Lang>(p.lang);
   const id = useId();
-  const kosong = bahasaKosong(value);
+  const kosong = bahasaKosong(p.value);
+  const salah = p.dicoba > 0 && kosong.length > 0;
+  useEffect(() => {
+    if (p.dicoba && kosong.length && !kosong.includes(b)) setB(kosong[0]!);
+  }, [p.dicoba]);
   const props = {
     id,
-    className: long ? "field__input field__textarea" : "field__input",
-    value: value[b],
-    maxLength: maks,
+    value: p.value[b],
+    maxLength: p.maks,
+    lang: b === "zh" ? "zh-Hans" : b,
     placeholder: kosong.includes(b) ? t.wajib : undefined,
-    "aria-invalid": tried && kosong.includes(b) ? true : undefined,
-    onChange: (e: { target: { value: string } }) => onChange({ ...value, [b]: e.target.value }),
+    "aria-invalid": salah && kosong.includes(b) ? true : undefined,
+    "aria-describedby": salah ? `${id}-e` : undefined,
+    onChange: (e: { target: { value: string } }) => p.onChange({ ...p.value, [b]: e.target.value }),
   };
   return (
-    <div className="field pl-tri" data-invalid={tried && kosong.length ? "yes" : undefined}>
-      <div className="pl-tri__head">
-        <label className="field__label" htmlFor={id}>
-          {label}
-        </label>
-        <div className="pl-tri__tabs" role="tablist" aria-label={`${label}, ${t.bahasa}`}>
+    <div className="fld prof-tri">
+      <div className="prof-tri__h">
+        <label htmlFor={id}>{p.label}</label>
+        <div className="seg" role="group" aria-label={`${p.label}, ${t.bahasa}`}>
           {BAHASA_TEKS.map((x) => (
             <button
               key={x}
               type="button"
-              role="tab"
-              aria-selected={b === x}
+              aria-pressed={b === x}
+              data-kosong={kosong.includes(x) || undefined}
               onClick={() => setB(x)}
             >
               {x.toUpperCase()}
-              {kosong.includes(x) && <i aria-label={t.kosong} />}
+              {kosong.includes(x) && <span className="sr"> {t.kosong}</span>}
             </button>
           ))}
         </div>
       </div>
-      {long ? <textarea rows={4} {...props} /> : <input {...props} />}
-      {tried && kosong.length > 0 && (
-        <span className="field__error">
+      {p.long ? <textarea rows={5} {...props} /> : <input {...props} />}
+      {salah && (
+        <p className="fld__error" id={`${id}-e`} role="alert">
           {t.kurang(
-            label,
+            p.label,
             kosong.map((x) => x.toUpperCase()),
           )}
-        </span>
+        </p>
       )}
     </div>
   );
 }
 
-/** A photo slot: shows `foto`, and on pick uploads and hands back the new one. */
-export function FotoPilih({
-  lang,
-  foto,
-  label,
-  nama,
-  ratio,
-  onFoto,
-  onHapus,
-  compact,
-}: {
+/** Picks, shrinks and uploads photos, and hands each over as it lands; a file that fails is named, the others go on. */
+export function PilihFoto(p: {
   lang: Lang;
-  foto: Foto | null;
-  label: string;
-  /** Used in the uploaded file's name. */
   nama: string;
-  ratio: string;
+  label: string;
+  untuk?: string;
+  ikon?: ReactNode;
+  maks?: number;
   onFoto: (f: Foto) => void | Promise<void>;
-  onHapus?: () => void;
-  compact?: boolean;
+  onSibuk?: (b: boolean) => void;
 }) {
-  const t = E[lang];
+  const t = E[p.lang];
   const input = useRef<HTMLInputElement | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function pilih(file: File | undefined) {
-    if (!file) return;
-    setBusy(true);
-    try {
-      await onFoto(await unggahFoto(file, nama));
-    } catch (err) {
-      toast(t[err instanceof FotoGagal ? err.kode : "gagalUnggah"], "danger");
-    } finally {
-      setBusy(false);
-      if (input.current) input.current.value = "";
+  const [naik, setNaik] = useState<[number, number] | null>(null);
+  async function pilih(files: File[]) {
+    if (!files.length) return;
+    const list = files.slice(0, p.maks ?? 1);
+    const gagal = new Map<GagalFoto, string[]>();
+    p.onSibuk?.(true);
+    for (const [i, f] of list.entries()) {
+      setNaik([i + 1, list.length]);
+      try {
+        await p.onFoto(await unggahFoto(f, p.nama));
+      } catch (err) {
+        const kode = err instanceof FotoGagal ? err.kode : "gagalUnggah";
+        gagal.set(kode, [...(gagal.get(kode) ?? []), f.name]);
+      }
     }
+    setNaik(null);
+    p.onSibuk?.(false);
+    for (const [kode, nama] of gagal)
+      window.Toast?.show(`${nama.join(", ")}: ${t[kode]}`, "danger");
+    if (files.length > list.length) window.Toast?.show(t.fotoBanyak(list.length), "danger");
   }
-
   return (
-    <div
-      className="pl-pick"
-      style={{ aspectRatio: ratio } as CSSProperties}
-      data-busy={busy ? "yes" : undefined}
-    >
-      {foto && <img src={foto.kecil} alt="" decoding="async" />}
+    <>
       <button
         type="button"
-        className={`pl-pick__btn${foto ? " pl-pick__btn--over" : ""}`}
+        className="btn btn--small"
+        disabled={!!naik}
+        aria-busy={!!naik || undefined}
+        aria-label={p.untuk && !naik ? `${p.label}: ${p.untuk}` : undefined}
         onClick={() => input.current?.click()}
-        disabled={busy}
-        aria-label={`${foto ? t.gantiFoto : t.pilihFoto}: ${label}`}
       >
-        {busy ? (
-          <CircleNotchIcon className="ctl-spin" size={24} aria-label={t.mengunggah} />
-        ) : foto ? (
-          <span className="pl-pick__swap">{t.gantiFoto}</span>
-        ) : (
-          <>
-            <ImageIcon size={compact ? 22 : 28} aria-hidden="true" />
-            <span>{label}</span>
-            {!compact && <span className="hint">{t.jenisFoto}</span>}
-          </>
-        )}
+        {naik ? <CircleNotchIcon className="prof-putar" aria-hidden="true" /> : p.ikon}
+        {naik ? (naik[1] > 1 ? `${t.mengunggah} ${naik[0]}/${naik[1]}` : t.mengunggah) : p.label}
       </button>
-      {foto && onHapus && !busy && (
-        <button type="button" className="pl-pick__del btn btn--ghost btn--sm" onClick={onHapus}>
-          {t.hapusFoto}
-        </button>
-      )}
       <input
         ref={input}
         type="file"
         accept={FOTO_TIPE_MASUK.join(",")}
+        multiple={(p.maks ?? 1) > 1}
         hidden
-        onChange={(e) => pilih(e.target.files?.[0])}
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])];
+          e.target.value = "";
+          void pilih(files);
+        }}
       />
+    </>
+  );
+}
+
+/** Comes up once something is not saved; a new entry can be dropped from it too. */
+export function SaveBar<T>({
+  lang,
+  form: f,
+  onBatal,
+}: {
+  lang: Lang;
+  form: Form<T>;
+  onBatal?: () => void;
+}) {
+  const t = E[lang];
+  if (!f.kotor && !onBatal) return null;
+  return (
+    <div className="savebar">
+      <Badge tone="warn">{t.belum}</Badge>
+      <span className="acts">
+        <button
+          type="button"
+          className="btn"
+          disabled={f.busy}
+          onClick={() => {
+            f.batal();
+            onBatal?.();
+          }}
+        >
+          {t.batal}
+        </button>
+        <button
+          type="button"
+          className="btn btn--primary"
+          disabled={!f.kotor || f.busy || f.naik}
+          aria-busy={f.busy || undefined}
+          onClick={() => void f.simpan()}
+        >
+          {t.simpan}
+        </button>
+      </span>
     </div>
+  );
+}
+
+export const BARU = "baru";
+export type Pilih<K> = K | typeof BARU | null;
+
+/** Which entry is open: the newest at first, a new one once the data has it, and another when a colleague deleted it. */
+export function usePilihan<T extends { id: number }>(list: T[], jaga: TabProps["jaga"]) {
+  const [sel, setSel] = useState<Pilih<number>>(list[0]?.id ?? null);
+  const [tunggu, setTunggu] = useState<number | null>(null);
+  /** The form's key: a new entry getting its id is not another entry, so what I type meanwhile stays. */
+  const [kunci, setKunci] = useState(0);
+  const ke = (x: Pilih<number>) => {
+    setSel(x);
+    setKunci((n) => n + 1);
+  };
+  const kini = list.find((x) => x.id === sel) ?? null;
+  const hilang = typeof sel === "number" && !kini;
+  useEffect(() => {
+    if (tunggu && list.some((x) => x.id === tunggu)) {
+      setSel(tunggu);
+      setTunggu(null);
+    } else if (!tunggu && !jaga.current && (hilang || (sel === null && list.length)))
+      ke(list[0]?.id ?? null);
+  });
+  return {
+    sel,
+    kini,
+    hilang,
+    pilih: (x: Pilih<number>) => {
+      setTunggu(null);
+      ke(x);
+    },
+    /** Saved, but not in the list yet. */
+    tunggu,
+    tersimpan: setTunggu,
+    kunci,
+  };
+}
+
+export function Daftar<K extends string | number>(p: {
+  label: string;
+  items: { id: K; judul: string; sub?: string }[];
+  sel: Pilih<K>;
+  onPilih: (x: K) => void;
+  tambah?: { label: string; on: () => void };
+}) {
+  return (
+    <nav className="card prof-daftar" aria-label={p.label}>
+      <ul>
+        {p.items.map((x) => (
+          <li key={x.id}>
+            <button type="button" aria-pressed={x.id === p.sel} onClick={() => p.onPilih(x.id)}>
+              <b>{x.judul}</b>
+              {x.sub && <span className="small">{x.sub}</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {p.tambah && (
+        <button
+          type="button"
+          className="btn btn--small prof-tambah"
+          aria-pressed={p.sel === BARU}
+          onClick={p.tambah.on}
+        >
+          <PlusIcon aria-hidden="true" />
+          {p.tambah.label}
+        </button>
+      )}
+    </nav>
+  );
+}
+
+/** The large photo of a form with its buttons, or an empty frame that says what it takes. */
+export function Gambar({
+  lang,
+  foto,
+  alt,
+  children,
+}: {
+  lang: Lang;
+  foto: Foto | null;
+  alt: string;
+  children: ReactNode;
+}) {
+  return (
+    <figure className="prof-gambar">
+      {foto ? (
+        <img
+          src={foto.kecil}
+          srcSet={`${foto.kecil} 480w, ${foto.besar} 1600w`}
+          sizes="(max-width: 1100px) 92vw, 720px"
+          alt={alt}
+          decoding="async"
+        />
+      ) : (
+        <span className="small">{E[lang].jenisFoto}</span>
+      )}
+      <figcaption>{children}</figcaption>
+    </figure>
   );
 }

@@ -1,54 +1,20 @@
 /**
- * The whole Tes Tulis result of one CaAs inside the Cutting drawer (15 Nov 2026): the total, each part
- * with what it gave, every question and how it went, and the Live Coding problems. Panitia only. The CaAs
- * never sees any of it: the candidate side of the test shows no score, in any form.
+ * One CaAs's Tes Tulis in full: the total, each part, every question and the Live Coding problems. Panitia only: the CaAs never sees any
+ * of it, in any form.
  */
-import { useState } from "react";
-import Pill from "../../../ui/Pill";
 import type { Lang } from "../../../../lib/kelas";
-import type { SeatPartDetail, TesDetail } from "../../../../lib/recruitment/score-api";
+import type { TesDetail } from "../../../../lib/recruitment/score-api";
+import Badge from "../../../v2/Badge";
 import { PN } from "../tes/penilaian/penilaianStrings";
 import { CW } from "./cutWhyStrings";
-import "../../recruitment-cutting.css";
 
-const DATA_V = { full: "ok", partial: "mid", wrong: "fix", blank: "none", void: "none" } as const;
-
-function Questions({ lang, p }: { lang: Lang; p: SeatPartDetail }) {
-  const t = CW[lang].tes;
-  const [open, setOpen] = useState(false);
-  if (p.questions.length === 0) return <p className="empty-note empty-note--sm">{t.noQ}</p>;
-  return (
-    <>
-      <button
-        type="button"
-        className="rec-link"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        {open ? t.hideQ : t.showQ(p.questions.length)}
-      </button>
-      {open && (
-        <ul className="cwd__list cwd__qs">
-          {p.questions.map((q) => (
-            <li key={q.q}>
-              <span>
-                {q.title || t.noTitle}
-                <small className="hint cwd__qmeta">
-                  {q.format} · {q.lang.toUpperCase()}
-                  {q.bonus ? ` · ${t.bonus}` : ""}
-                </small>
-              </span>
-              <span className="num">{t.points(q.got, q.max)}</span>
-              <span className="cwd__list-v" data-v={DATA_V[q.state]}>
-                {t.state[q.state]}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  );
-}
+const NADA = {
+  full: "ok",
+  partial: "warn",
+  wrong: "danger",
+  blank: "muted",
+  void: "muted",
+} as const;
 
 export default function TesResult({
   lang,
@@ -57,109 +23,129 @@ export default function TesResult({
 }: {
   lang: Lang;
   tes: TesDetail | null;
-  /** The interview's reveal card: scores and right, wrong and empty counts, without the question lines */
-  compact?: boolean;
+  /** Scores and counts without the question lines (the interview's sheet) */ compact?: boolean;
 }) {
-  const t = CW[lang].tes;
-  const pn = PN[lang];
-  const sec = (children: React.ReactNode) => (
-    <section className="cwd__sec">
-      <div className="cwd__sechead">
-        <h4 className="label-caps">{t.title}</h4>
-        {!compact && <span className="hint">{t.hint}</span>}
-      </div>
-      {children}
-    </section>
-  );
-  if (!tes) return sec(<p className="empty-note empty-note--sm">{t.none}</p>);
-  return sec(
-    <>
-      <dl className="cwd__facts">
-        <div className="cwd__fact">
-          <dt>{t.total}</dt>
-          <dd>
-            <span className="num">{tes.total}</span>{" "}
-            <small className="hint">{pn.outOf(tes.caps.total)}</small>{" "}
-            <Pill tone={tes.final ? "ok" : "warn"}>{tes.final ? t.final : t.provisional}</Pill>
-          </dd>
-        </div>
-        <div className="cwd__fact">
-          <dt>{t.written}</dt>
-          <dd>
-            <span className="num">{tes.phase1}</span>{" "}
-            <small className="hint">{pn.outOf(tes.caps.written)}</small>
-          </dd>
-        </div>
-        <div className="cwd__fact">
-          <dt>{t.live}</dt>
-          <dd>
-            {tes.live.score !== null ? (
-              <>
-                <span className="num">{tes.live.score}</span>{" "}
-                <small className="hint">{pn.outOf(tes.live.cap)}</small>
-              </>
-            ) : (
-              <span className="hint">-</span>
-            )}
-          </dd>
-        </div>
+  const t = CW[lang].tes,
+    p = PN[lang];
+  if (!tes)
+    return (
+      <section className="pan-tes">
+        <h3>{t.title}</h3>
+        <p className="small">{t.none}</p>
+      </section>
+    );
+  const angka = [
+    [t.total, tes.total, tes.caps.total],
+    [t.written, tes.phase1, tes.caps.written],
+    [t.live, tes.live.score, tes.live.cap],
+  ] as const;
+  const { live } = tes;
+  return (
+    <section className="pan-tes">
+      <h3>
+        {t.title}{" "}
+        <Badge tone={tes.final ? "ok" : "warn"}>{tes.final ? t.final : t.provisional}</Badge>
+      </h3>
+      <dl className="figs">
+        {angka.map(([nama, n, dari]) => (
+          <div key={nama}>
+            <dt>{nama}</dt>
+            <dd>
+              {n === null ? (
+                "-"
+              ) : (
+                <>
+                  {n} <small>{p.outOf(dari)}</small>
+                </>
+              )}
+            </dd>
+          </div>
+        ))}
       </dl>
-      {tes.pending.length > 0 && <p className="hint">{t.pending}</p>}
-
-      {tes.parts.map((p) => (
-        <div key={p.part} className="stack stack--sm">
-          <h5 className="cwd__sub">
-            <b>{pn.part[p.part]}</b> · <span className="num">{p.score}</span>{" "}
-            <small className="hint">{pn.outOf(p.cap)}</small>
-          </h5>
-          {p.flag && <span className="hint">{pn.flags[p.flag]}</span>}
-          {p.cut !== undefined && p.was !== undefined && (
-            <span className="hint">{pn.cutOf(p.cut, p.was)}</span>
+      {tes.pending.length > 0 && <p className="small">{t.pending}</p>}
+      <ul className="pan-baris">
+        {tes.parts.map((x) => (
+          <li key={x.part}>
+            <span>
+              <b>{p.part[x.part]}</b>
+              {(compact || x.questions.length > 0) && (
+                <small>{t.counts(x.full, x.partial, x.wrong, x.blank, x.voided)}</small>
+              )}
+              {x.flag && <small>{p.flags[x.flag]}</small>}
+              {x.cut !== undefined && x.was !== undefined && <small>{p.cutOf(x.cut, x.was)}</small>}
+            </span>
+            <span className="num">
+              {x.score} <small>{p.outOf(x.cap)}</small>
+            </span>
+            {!compact && x.questions.length > 0 && (
+              <details className="pan-lipat">
+                <summary>{t.showQ(x.questions.length)}</summary>
+                <ul className="pan-baris">
+                  {x.questions.map((q) => (
+                    <li key={q.q}>
+                      <span>
+                        {q.title || t.noTitle}
+                        <small>
+                          {[q.format, q.lang.toUpperCase(), q.bonus && t.bonus]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </small>
+                      </span>
+                      <span className="num">
+                        {t.points(q.got, q.max)}{" "}
+                        <Badge tone={NADA[q.state]}>{t.state[q.state]}</Badge>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </li>
+        ))}
+        <li>
+          <span>
+            <b>{t.live}</b>
+            {live.problems.length === 0 && <small>{t.liveNone}</small>}
+            {live.flag && <small>{p.flags[live.flag]}</small>}
+            {live.cut && <small>{p.cutOf(live.cut.pct, live.cut.was)}</small>}
+          </span>
+          <span className="num">
+            {live.score === null ? (
+              "-"
+            ) : (
+              <>
+                {live.score} <small>{p.outOf(live.cap)}</small>
+              </>
+            )}
+          </span>
+          {live.problems.length > 0 && (
+            <details className="pan-lipat">
+              <summary>{t.showQ(live.problems.length)}</summary>
+              <ul className="pan-baris">
+                {live.problems.map((x) => (
+                  <li key={x.problemId}>
+                    <span>
+                      {x.title || t.noTitle}
+                      <small>
+                        {[
+                          x.passed !== null && x.total !== null
+                            ? t.tests(x.passed, x.total)
+                            : t.noSubmit,
+                          x.bonus && t.bonus,
+                          x.fails > 0 && t.fails(x.fails, x.lost),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    </span>
+                    <span className="num">{t.points(x.got, x.points)}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
-          {(compact || p.questions.length > 0) && (
-            <span className="hint">{t.counts(p.full, p.partial, p.wrong, p.blank, p.voided)}</span>
-          )}
-          {!compact && <Questions lang={lang} p={p} />}
-        </div>
-      ))}
-
-      <div className="stack stack--sm">
-        <h5 className="cwd__sub">
-          <b>{t.live}</b>
-          {tes.live.score !== null && (
-            <>
-              {" "}
-              · <span className="num">{tes.live.score}</span>{" "}
-              <small className="hint">{pn.outOf(tes.live.cap)}</small>
-            </>
-          )}
-        </h5>
-        {tes.live.flag && <span className="hint">{pn.flags[tes.live.flag]}</span>}
-        {tes.live.cut && (
-          <span className="hint">{pn.cutOf(tes.live.cut.pct, tes.live.cut.was)}</span>
-        )}
-        {tes.live.problems.length === 0 ? (
-          <p className="empty-note empty-note--sm">{t.liveNone}</p>
-        ) : (
-          <ul className="cwd__list cwd__qs">
-            {tes.live.problems.map((pr) => (
-              <li key={pr.problemId}>
-                <span>
-                  {pr.title || t.noTitle}
-                  <small className="hint cwd__qmeta">
-                    {pr.passed !== null && pr.total !== null
-                      ? t.tests(pr.passed, pr.total)
-                      : t.noSubmit}
-                    {pr.bonus ? ` · ${t.bonus}` : ""}
-                    {pr.fails > 0 ? ` · ${t.fails(pr.fails, pr.lost)}` : ""}
-                  </small>
-                </span>
-                <span className="num">{t.points(pr.got, pr.points)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </>,
+        </li>
+      </ul>
+    </section>
   );
 }

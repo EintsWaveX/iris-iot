@@ -4,6 +4,7 @@
  */
 import type { Lang } from "./kelas.js";
 import { BACKUP_DAYS, LAB_CONTACT, RETENTION_MONTHS } from "./lab.js";
+import { ACCEPT_DEFAULT } from "./recruitment/settings.js";
 
 export type LegalSection = { title: string; body: string[]; list?: string[] };
 export type LegalDoc = { title: string; lede: string; since: string; sections: LegalSection[] };
@@ -12,10 +13,20 @@ export type LegalDoc = { title: string; lede: string; since: string; sections: L
 // ---------- Shared Facts ----------
 // ---------- Shared Facts ----------
 
-const SINCE: Record<Lang, string> = {
-  id: "Berlaku sejak Sabtu, 10 Oktober 2026.",
-  en: "In effect since Saturday, 10 October 2026.",
-  zh: "自 2026 年 10 月 10 日（星期六）起生效。",
+/** Months that recruitment data is kept. The setting may be shorter; Panitia is warned before a longer one (Tutup.tsx). */
+const REC_MONTHS = ACCEPT_DEFAULT.keep;
+
+const SINCE: Record<"privacy" | "terms", Record<Lang, string>> = {
+  privacy: {
+    id: "Berlaku sejak Selasa, 29 Desember 2026.",
+    en: "In effect since Tuesday, 29 December 2026.",
+    zh: "自 2026 年 12 月 29 日（星期二）起生效。",
+  },
+  terms: {
+    id: "Berlaku sejak Sabtu, 10 Oktober 2026.",
+    en: "In effect since Saturday, 10 October 2026.",
+    zh: "自 2026 年 10 月 10 日（星期六）起生效。",
+  },
 };
 
 function reach(lang: Lang): string {
@@ -42,7 +53,7 @@ export function privacy(lang: Lang): LegalDoc {
     return {
       title: "Privacy Notice",
       lede: "This site runs the IRIS Laboratory IoT practicum. This page explains what we keep, why, who can see it, how long it stays, and how to ask for a copy or a deletion. We follow Indonesia's Personal Data Protection Law (Law No. 27 of 2022).",
-      since: SINCE.en,
+      since: SINCE.privacy.en,
       sections: [
         {
           title: "Who Runs It",
@@ -60,7 +71,8 @@ export function privacy(lang: Lang): LegalDoc {
             "Scores and the assistant's notes on your group.",
             "Your prelab assignment (TP): the PDF you upload, when you uploaded it, every earlier version, and its scores per question. IRIS keeps the files in Cloudflare R2 storage and opens them only for you and the assistants.",
             "Feedback: stored with your NIM so each session gets one feedback per person. Assistants see it without your name or NIM.",
-            "For assistants: name, NIM, assistant code, teaching slots, SeeLabs user name (never the SeeLabs password) and pay records.",
+            "For assistants: name, NIM, assistant code, teaching slots, SeeLabs user name and pay records. A SeeLabs password is kept only when an assistant connects the SeeLabs robot, sealed so that only the robot's PC can open it. When an assistant uses SeeLabs through the lab, IRIS records who and from when to when, never the password or what they did there.",
+            "If you apply to be an assistant: your recruitment account, the documents you upload, your test answers, your interview recordings and the committee's scores. Only the recruitment committee and the assistants it gives access use them.",
           ],
         },
         {
@@ -72,26 +84,28 @@ export function privacy(lang: Lang): LegalDoc {
         {
           title: "Who Sees It",
           body: [
-            "You see your own records. The assistants on duty see the groups they teach, and lab admins see everything they need to run the semester. Assistants enter your final scores into Telkom University's SeeLabs.",
+            "You see your own records. Every assistant can open the scores and reports of a session, and lab admins see everything they need to run the semester. Assistants enter your final scores into Telkom University's SeeLabs.",
           ],
         },
         {
           title: "Cookies and Browser Storage",
           body: [
-            "The site sets two cookies, both needed for it to work: your sign in session and your language. Your display choices (theme, detail, clock) stay in your browser's local storage. There are no advertising cookies, no trackers and no third party analytics, so there is no cookie banner.",
+            "The site sets at most four cookies, all only to make it work: your sign in session, your language, your recruitment account if you apply to be an assistant, and the recruitment practice mode for assistants. Your display choices (theme, detail, clock) stay in your browser's local storage. There are no advertising cookies, no trackers and no third party analytics, so there is no cookie banner.",
           ],
         },
         {
           title: "Services We Use",
           body: [
-            "Vercel hosts the site and stored files, Neon hosts the database, and Cloudflare carries the live console between the lab's PC Server and the site and stores the TP files. Pages that show a presentation or a circuit simulation embed Canva, Wokwi or Tinkercad, which may set their own cookies when you open them.",
+            "The site and its database run on the lab's own PC Server. Cloudflare connects that PC to the internet, carries the live console, and stores the TP files, the recruitment files and the encrypted nightly backups. Pages that show a presentation or a circuit simulation embed Canva, Wokwi or Tinkercad, which may set their own cookies when you open them.",
           ],
         },
         {
           title: "How Long",
           body: [
-            `Records are kept for one semester, ${RETENTION_MONTHS} months. Odd semesters run August to January and even ones February to July. On the first day of each new semester, everything from the previous one is deleted automatically: sessions, attendance, sign in records, answers, captures, scores, TP files, feedback, pay records, written reports, the schedule and the logs. A lab admin may delete a finished semester earlier.`,
-            `The encrypted nightly backups keep a copy for at most ${BACKUP_DAYS} more days, then they expire on their own. Scores already entered into SeeLabs follow Telkom University's own rules.`,
+            `Practicum records are kept for one semester, ${RETENTION_MONTHS} months. Odd semesters run August to January and even ones February to July. On the first day of each new semester, the practicum records of the previous one are deleted automatically: sessions, attendance, sign in records, answers, captures, scores, TP files, feedback, pay records, written reports, the schedule and the logs. A lab admin may delete a finished semester earlier.`,
+            "Assistant accounts and connected SeeLabs accounts are not tied to a semester. They stay until the lab deletes them, and you can ask for that at any time.",
+            `Recruitment data (your account, documents, answers, recordings and scores) is kept for up to ${REC_MONTHS} months after that recruitment closes, then the committee deletes it. You can ask for yours to be deleted sooner. If you were accepted, your assistant account stays.`,
+            `The nightly backups, on the lab's PC and encrypted in Cloudflare, keep a copy for at most ${BACKUP_DAYS} more days, then they expire on their own. Scores already entered into SeeLabs follow Telkom University's own rules.`,
           ],
         },
         {
@@ -114,7 +128,7 @@ export function privacy(lang: Lang): LegalDoc {
     return {
       title: "隐私声明",
       lede: "本站用于 IRIS 实验室的物联网实验课。本页说明我们保存哪些数据、用途、谁能看到、保存多久，以及如何申请副本或删除。我们遵守印度尼西亚《个人数据保护法》（2022 年第 27 号法律）。",
-      since: SINCE.zh,
+      since: SINCE.privacy.zh,
       sections: [
         {
           title: "管理方",
@@ -132,7 +146,8 @@ export function privacy(lang: Lang): LegalDoc {
             "成绩和助教对你小组的备注。",
             "预习作业（TP）：你上传的 PDF、上传时间、之前的每个版本，以及每题的成绩。IRIS 把文件存放在 Cloudflare R2 存储中，只对你和助教打开。",
             "反馈：与学号一起保存，确保每人每节课只提交一次。助教看到的反馈不显示姓名和学号。",
-            "助教：姓名、学号、助教代码、授课时段、SeeLabs 用户名（从不保存 SeeLabs 密码）和报酬记录。",
+            "助教：姓名、学号、助教代码、授课时段、SeeLabs 用户名和报酬记录。只有助教连接 SeeLabs 机器人时才保存 SeeLabs 密码，并且加密封存，只有机器人的电脑能打开。助教通过实验室使用 SeeLabs 时，IRIS 只记录使用者和起止时间，不记录密码和操作内容。",
+            "如果你报名成为助教：招募账号、你上传的材料、笔试答案、面试录音和委员会的评分。只供招募委员会和获得授权的助教使用。",
           ],
         },
         {
@@ -144,26 +159,28 @@ export function privacy(lang: Lang): LegalDoc {
         {
           title: "谁能看到",
           body: [
-            "你可以看到自己的记录。值班助教可以看到他们负责的小组，实验室管理员可以看到运行本学期所需的数据。助教会把最终成绩录入 Telkom University 的 SeeLabs。",
+            "你可以看到自己的记录。所有助教都可以打开课堂的成绩和报告，实验室管理员可以看到运行本学期所需的数据。助教会把最终成绩录入 Telkom University 的 SeeLabs。",
           ],
         },
         {
           title: "Cookie 与浏览器存储",
           body: [
-            "本站只设置两个必要的 cookie：登录会话和语言。显示设置（主题、细节、时钟）保存在浏览器的本地存储中。没有广告 cookie、没有追踪器，也没有第三方统计，所以没有 cookie 提示横幅。",
+            "本站最多设置四个 cookie，都只为让网站正常运行：登录会话、语言、报名助教时的招募账号，以及助教使用的招募练习模式。显示设置（主题、细节、时钟）保存在浏览器的本地存储中。没有广告 cookie、没有追踪器，也没有第三方统计，所以没有 cookie 提示横幅。",
           ],
         },
         {
           title: "使用的服务",
           body: [
-            "Vercel 托管网站和文件，Neon 托管数据库，Cloudflare 在实验室的 PC 服务器与本站之间传输实时控制台，并存放预习作业文件。显示演示文稿或电路仿真的页面会嵌入 Canva、Wokwi 或 Tinkercad，打开时它们可能设置自己的 cookie。",
+            "网站和数据库运行在实验室自己的 PC 服务器上。Cloudflare 把这台电脑接入互联网，传输实时控制台，并存放预习作业文件、招募文件和加密的每晚备份。显示演示文稿或电路仿真的页面会嵌入 Canva、Wokwi 或 Tinkercad，打开时它们可能设置自己的 cookie。",
           ],
         },
         {
           title: "保存多久",
           body: [
-            `记录只保存一个学期，即 ${RETENTION_MONTHS} 个月。第一学期为 8 月至次年 1 月，第二学期为 2 月至 7 月。每个新学期的第一天，上一学期的所有数据都会自动删除：课堂、出勤、登录记录、答案、采集数据、成绩、预习作业文件、反馈、报酬记录、书面报告、课表和日志。实验室管理员也可以提前删除已结束的学期。`,
-            `加密的每晚备份最多再保留 ${BACKUP_DAYS} 天，之后自动过期。已录入 SeeLabs 的成绩遵循 Telkom University 自己的规定。`,
+            `实验课记录只保存一个学期，即 ${RETENTION_MONTHS} 个月。第一学期为 8 月至次年 1 月，第二学期为 2 月至 7 月。每个新学期的第一天，上一学期的实验课记录都会自动删除：课堂、出勤、登录记录、答案、采集数据、成绩、预习作业文件、反馈、报酬记录、书面报告、课表和日志。实验室管理员也可以提前删除已结束的学期。`,
+            "助教账号和已连接的 SeeLabs 账号不随学期删除，会保留到实验室删除为止，你可以随时要求删除。",
+            `招募数据（账号、材料、答案、录音和评分）最多在该次招募结束后保存 ${REC_MONTHS} 个月，之后由委员会删除。你可以要求提前删除自己的数据。如果你被录取，助教账号会保留。`,
+            `每晚的备份（在实验室电脑上，以及加密存放在 Cloudflare）最多再保留 ${BACKUP_DAYS} 天，之后自动过期。已录入 SeeLabs 的成绩遵循 Telkom University 自己的规定。`,
           ],
         },
         {
@@ -180,7 +197,7 @@ export function privacy(lang: Lang): LegalDoc {
   return {
     title: "Kebijakan Privasi",
     lede: "Situs ini dipakai untuk praktikum IoT Laboratorium IRIS. Halaman ini menjelaskan data apa yang kami simpan, untuk apa, siapa yang bisa melihatnya, berapa lama disimpan, dan cara meminta salinan atau penghapusan. Kami mengikuti Undang Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi.",
-    since: SINCE.id,
+    since: SINCE.privacy.id,
     sections: [
       {
         title: "Siapa Pengelolanya",
@@ -198,7 +215,8 @@ export function privacy(lang: Lang): LegalDoc {
           "Nilai dan catatan asisten untuk kelompokmu.",
           "Tugas Pendahuluan (TP): PDF yang kamu unggah, kapan kamu mengunggahnya, setiap versi sebelumnya, dan nilai tiap soalnya. IRIS menyimpan berkasnya di penyimpanan Cloudflare R2 dan hanya membukanya untukmu dan asisten.",
           "Umpan balik: disimpan bersama NIM supaya satu orang hanya memberi satu umpan balik per sesi. Asisten melihatnya tanpa nama dan NIM.",
-          "Untuk asisten: nama, NIM, kode asisten, slot mengajar, nama akun SeeLabs (kata sandi SeeLabs tidak pernah disimpan) dan catatan honor.",
+          "Untuk asisten: nama, NIM, kode asisten, slot mengajar, nama akun SeeLabs dan catatan honor. Kata sandi SeeLabs hanya tersimpan kalau asisten menyambungkan robot SeeLabs, dalam bentuk terkunci yang cuma bisa dibuka PC robotnya. Kalau asisten memakai SeeLabs lewat lab, IRIS mencatat siapa dan dari kapan sampai kapan, bukan kata sandi atau yang dilakukan di sana.",
+          "Kalau kamu mendaftar jadi asisten: akun rekrutmenmu, berkas yang kamu unggah, jawaban tesmu, rekaman wawancaramu dan nilai dari Panitia. Hanya dipakai Panitia rekrutmen dan asisten yang diberi akses.",
         ],
       },
       {
@@ -210,26 +228,28 @@ export function privacy(lang: Lang): LegalDoc {
       {
         title: "Siapa yang Bisa Melihat",
         body: [
-          "Kamu melihat catatanmu sendiri. Asisten yang bertugas melihat kelompok yang mereka pegang, dan admin lab melihat yang dibutuhkan untuk menjalankan semester. Asisten memasukkan nilai akhirmu ke SeeLabs Telkom University.",
+          "Kamu melihat catatanmu sendiri. Semua asisten bisa membuka nilai dan laporan sesi, dan admin lab melihat yang dibutuhkan untuk menjalankan semester. Asisten memasukkan nilai akhirmu ke SeeLabs Telkom University.",
         ],
       },
       {
         title: "Cookie dan Penyimpanan di Peramban",
         body: [
-          "Situs ini memakai dua cookie, keduanya wajib supaya situs berjalan: sesi masukmu dan bahasamu. Pilihan tampilan (tema, detail latar, jam) disimpan di penyimpanan lokal peramban. Tidak ada cookie iklan, pelacak atau analitik pihak ketiga, jadi tidak ada spanduk cookie.",
+          "Situs ini memakai paling banyak empat cookie, semuanya hanya supaya situs berjalan: sesi masukmu, bahasamu, akun rekrutmenmu kalau kamu mendaftar jadi asisten, dan mode latihan rekrutmen untuk asisten. Pilihan tampilan (tema, detail latar, jam) disimpan di penyimpanan lokal peramban. Tidak ada cookie iklan, pelacak atau analitik pihak ketiga, jadi tidak ada spanduk cookie.",
         ],
       },
       {
         title: "Layanan yang Kami Pakai",
         body: [
-          "Vercel menyimpan situs dan berkas, Neon menyimpan basis data, dan Cloudflare meneruskan konsol langsung antara PC Server lab dan situs serta menyimpan berkas TP. Halaman yang menampilkan presentasi atau simulasi rangkaian memuat Canva, Wokwi atau Tinkercad, yang bisa memasang cookie sendiri saat kamu membukanya.",
+          "Situs dan basis datanya berjalan di PC Server lab sendiri. Cloudflare menghubungkan PC itu ke internet, meneruskan konsol langsung, dan menyimpan berkas TP, berkas rekrutmen serta cadangan malam yang terenkripsi. Halaman yang menampilkan presentasi atau simulasi rangkaian memuat Canva, Wokwi atau Tinkercad, yang bisa memasang cookie sendiri saat kamu membukanya.",
         ],
       },
       {
         title: "Berapa Lama Disimpan",
         body: [
-          `Catatan disimpan satu semester, yaitu ${RETENTION_MONTHS} bulan. Semester ganjil berjalan Agustus sampai Januari dan semester genap Februari sampai Juli. Pada hari pertama semester baru, semua data semester sebelumnya terhapus otomatis: sesi, kehadiran, catatan masuk, jawaban, data tangkapan, nilai, berkas TP, umpan balik, catatan honor, laporan tertulis, jadwal dan log. Admin lab boleh menghapus semester yang sudah selesai lebih awal.`,
-          `Cadangan malam yang terenkripsi menyimpan salinan paling lama ${BACKUP_DAYS} hari lagi, lalu kedaluwarsa sendiri. Nilai yang sudah masuk SeeLabs mengikuti aturan Telkom University.`,
+          `Catatan praktikum disimpan satu semester, yaitu ${RETENTION_MONTHS} bulan. Semester ganjil berjalan Agustus sampai Januari dan semester genap Februari sampai Juli. Pada hari pertama semester baru, catatan praktikum semester sebelumnya terhapus otomatis: sesi, kehadiran, catatan masuk, jawaban, data tangkapan, nilai, berkas TP, umpan balik, catatan honor, laporan tertulis, jadwal dan log. Admin lab boleh menghapus semester yang sudah selesai lebih awal.`,
+          "Akun asisten dan akun SeeLabs yang tersambung tidak ikut semester. Semuanya tersimpan sampai lab menghapusnya, dan kamu boleh memintanya kapan saja.",
+          `Data rekrutmen (akun, berkas, jawaban, rekaman dan nilaimu) disimpan paling lama ${REC_MONTHS} bulan sesudah rekrutmennya ditutup, lalu Panitia menghapusnya. Kamu boleh meminta datamu dihapus lebih awal. Kalau kamu diterima, akun asistenmu tetap ada.`,
+          `Cadangan malam, di PC lab dan terenkripsi di Cloudflare, menyimpan salinan paling lama ${BACKUP_DAYS} hari lagi, lalu kedaluwarsa sendiri. Nilai yang sudah masuk SeeLabs mengikuti aturan Telkom University.`,
         ],
       },
       {
@@ -262,7 +282,7 @@ export function terms(lang: Lang): LegalDoc {
     return {
       title: "Terms of Use",
       lede: "These terms cover everyone who uses this site: practicum students, assistants and visitors reading the modules.",
-      since: SINCE.en,
+      since: SINCE.terms.en,
       sections: [
         {
           title: "What the Site Is For",
@@ -303,7 +323,7 @@ export function terms(lang: Lang): LegalDoc {
         {
           title: "Content",
           body: [
-            "The modules, journals, slides and schematics belong to IRIS Laboratory. Use them for learning; ask the lab before publishing them elsewhere. Typefaces and icons keep their own open licences, listed in the footer.",
+            "The modules, journals, slides and schematics belong to IRIS Laboratory. Use them for learning; ask the lab before publishing them elsewhere. Typefaces and icons keep their own open licences, listed behind the version number at the bottom of the page.",
           ],
         },
         { title: "Questions", body: [reach("en")] },
@@ -314,7 +334,7 @@ export function terms(lang: Lang): LegalDoc {
     return {
       title: "使用条款",
       lede: "本条款适用于所有使用本站的人：实验课学生、助教以及阅读模块的访客。",
-      since: SINCE.zh,
+      since: SINCE.terms.zh,
       sections: [
         {
           title: "本站用途",
@@ -355,7 +375,7 @@ export function terms(lang: Lang): LegalDoc {
         {
           title: "内容",
           body: [
-            "模块、实验报告、幻灯片和电路图归 IRIS 实验室所有。可用于学习；在其他地方发布前请先询问实验室。字体和图标遵循各自的开源许可，见页脚。",
+            "模块、实验报告、幻灯片和电路图归 IRIS 实验室所有。可用于学习；在其他地方发布前请先询问实验室。字体和图标遵循各自的开源许可，点击页脚的版本号即可查看。",
           ],
         },
         { title: "问题", body: [reach("zh")] },
@@ -365,7 +385,7 @@ export function terms(lang: Lang): LegalDoc {
   return {
     title: "Ketentuan Penggunaan",
     lede: "Ketentuan ini berlaku untuk semua yang memakai situs ini: praktikan, asisten, dan pengunjung yang membaca modul.",
-    since: SINCE.id,
+    since: SINCE.terms.id,
     sections: [
       {
         title: "Situs Ini untuk Apa",
@@ -406,7 +426,7 @@ export function terms(lang: Lang): LegalDoc {
       {
         title: "Konten",
         body: [
-          "Modul, jurnal, slide dan skema milik Laboratorium IRIS. Silakan dipakai untuk belajar; minta izin lab sebelum menerbitkannya di tempat lain. Huruf dan ikon mengikuti lisensi terbukanya masing masing, tercantum di bagian bawah halaman.",
+          "Modul, jurnal, slide dan skema milik Laboratorium IRIS. Silakan dipakai untuk belajar; minta izin lab sebelum menerbitkannya di tempat lain. Huruf dan ikon mengikuti lisensi terbukanya masing masing, tercantum di balik nomor versi di bagian bawah halaman.",
         ],
       },
       { title: "Pertanyaan", body: [reach("id")] },

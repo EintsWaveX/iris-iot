@@ -11,7 +11,7 @@
  * same compare the unit tests pin (c-problem.ts). A broken or lying agent can only
  * lower a score, never raise one.
  */
-import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import {
   recCProblem,
   recCSubmission,
@@ -33,6 +33,7 @@ import { ruangUjian } from "../../src/lib/recruitment/room-relay.js";
 import type { PesanAliran } from "../../src/lib/aliran.js";
 import { kirimRelay, terbitkan } from "./aliran.js";
 import type { Db } from "./recruitment-data.js";
+import { bacaSetting } from "./recruitment-settings.js";
 /** A job claimed and unanswered this long goes back once, then fails agen_diam (9.4) */
 export const KLAIM_BASI_MS = 180_000;
 
@@ -129,8 +130,19 @@ export async function judgeSiaga(db: Db): Promise<boolean> {
 const testsOf = (kind: RecCSubmissionRow["kind"], p: { samples: CSample[]; tests: CTest[] }) =>
   kind === "run" ? p.samples : p.tests;
 
-/** A job still waiting this long after its room finished goes down with `judge_mati` (the lab PC never came back). */
-export const JUDGE_TUNGGU_USAI_MS = 15 * 60_000;
+/** The checks of a problem that is no longer the one they were queued for. */
+export async function batalkanCek(db: Pick<Db, "update">, problemId: number): Promise<void> {
+  await db
+    .update(recCSubmission)
+    .set({ status: "gagal", kode: "soal_berubah", finishedAt: new Date() })
+    .where(
+      and(
+        eq(recCSubmission.problemId, problemId),
+        eq(recCSubmission.kind, "check"),
+        inArray(recCSubmission.status, ["antre", "diambil"]),
+      ),
+    );
+}
 
 /**
  * Takes back a claimed job that sat too long (once) and fails it the second time. Runs on every
@@ -150,7 +162,8 @@ export async function sapuKlaim(db: Db, now = Date.now()): Promise<void> {
 
 /**
  * Fails the jobs of finished rooms that are still waiting for a judge that is not there, so the
- * scores stop waiting for them and Finalkan is not held up for ever. `paksa` skips the grace time
+ * scores stop waiting for them and Finalkan is not held up for ever. The grace time is the setting
+ * `penilaian.judgeTutup`; `paksa` skips it
  * (the Panitia pressing Tutup Antrean); `roomId` limits it to one room. Returns how many it failed.
  */
 export async function sapuJudgeMati(
@@ -158,13 +171,15 @@ export async function sapuJudgeMati(
   opt: { now?: number; roomId?: number; paksa?: boolean } = {},
 ): Promise<number> {
   const now = opt.now ?? Date.now();
-  const batas = opt.paksa ? now : now - JUDGE_TUNGGU_USAI_MS;
+  const tunggu = opt.paksa ? 0 : (await bacaSetting(db, "penilaian")).judgeTutup * 60_000;
+  const batas = now - tunggu;
   const hasil = await db.execute(sql`
     UPDATE rec_c_submission s SET status = 'gagal', kode = 'judge_mati', finished_at = now()
     FROM rec_exam_seat k JOIN rec_exam_room r ON r.id = k.room_id
     WHERE s.seat_id = k.id AND s.status IN ('antre', 'diambil')
       AND r.state ->> 'stage' = 'finished'
-      AND (r.state ->> 'finishedAt')::bigint <= ${batas}
+      AND greatest((r.state ->> 'finishedAt')::bigint,
+        coalesce(extract(epoch FROM s.requeued_at) * 1000, 0)) <= ${batas}
       ${opt.roomId ? sql`AND r.id = ${opt.roomId}` : sql``}
     RETURNING s.id
   `);
@@ -271,11 +286,12 @@ export async function terimaHasilJudge(
       // The room's judge tabs list the verdicts too; they do not ride the seat socket.
       await kirimRelay(["recjudge"]).catch(() => undefined);
     }
+    // Only for the problem this run was made of: somebody may have saved another version meanwhile.
     if (job.kind === "check" && won.length) {
       await db
         .update(recCProblem)
         .set({ checkedAt: new Date(), checkOk: outcome.compile.ok && passed === expected.length })
-        .where(eq(recCProblem.id, job.problemId));
+        .where(and(eq(recCProblem.id, job.problemId), eq(recCProblem.version, p.version)));
     }
   }
   return done;

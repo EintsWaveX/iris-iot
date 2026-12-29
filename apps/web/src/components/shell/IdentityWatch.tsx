@@ -17,8 +17,10 @@ import Dialog from "../ui/Dialog";
 import { dengarAkunLain, dict, getJson, meChanged, type Me, type SesiNow } from "../../lib/app";
 import { dengar } from "../../lib/siaran";
 import type { Lang } from "../../lib/kelas";
-import { isSignInPath, openSignIn } from "../../lib/signin";
+import { adaBelumSimpan } from "../../lib/belum-simpan";
+import { SESI_HABIS, isSignInPath, openSignIn } from "../../lib/signin";
 import { tampil } from "../../lib/nomor-tampil";
+import { isNimTot } from "../../lib/tot";
 
 const T = dict({
   id: {
@@ -27,6 +29,7 @@ const T = dict({
       `${n} masuk di tab lain pada peramban ini, jadi tab ini sekarang memakai akun tersebut.`,
     goneH: "Kamu sudah keluar",
     gone: "Sesi masuk berakhir atau kamu keluar di tab lain. Masuk lagi untuk melanjutkan.",
+    aman: "Yang belum disimpan tetap ada di tab ini. Masuk lagi lewat tab baru, lalu kembali ke sini.",
     newH: "Sesimu Sudah Dimulai",
     newB: "Sesi praktikummu sedang berjalan, tapi kamu belum masuk ke sesi ini. Masuk dengan kode sesi supaya jawaban dan kehadiranmu tercatat.",
     ikut: "Ikut Praktikum",
@@ -37,7 +40,9 @@ const T = dict({
     pindah: (n: number) =>
       `Asisten memindahkanmu ke Kelompok ${tampil(n)} untuk sesi ini saja; kelompok aslimu tidak berubah. Masuk lagi supaya jawaban dan kehadiranmu hari ini tercatat di Kelompok ${tampil(n)}.`,
     totH: "Sedang ada latihan TOT",
-    tot: "Asisten sedang latihan TOT, jadi akun Praktikan tidak bisa dipakai dulu. Kamu sudah dikeluarkan; masuk lagi setelah latihannya selesai.",
+    tot: "Asisten sedang latihan TOT, jadi kamu belum bisa ikut sesi dan sudah dikeluarkan. Masuk lagi untuk melihat hasilmu atau mengumpulkan TP.",
+    totAkhirH: "Latihan TOT selesai",
+    totAkhir: "Mode TOT dimatikan, jadi akun TOT ini sudah dikeluarkan.",
   },
   en: {
     swapH: "This tab switched accounts",
@@ -45,6 +50,7 @@ const T = dict({
       `${n} signed in on another tab in this browser, so this tab now uses that account.`,
     goneH: "You are signed out",
     gone: "Your sign-in ended or you signed out on another tab. Sign in again to continue.",
+    aman: "What you haven't saved stays in this tab. Sign in again in a new tab, then come back here.",
     newH: "Your Session Has Started",
     newB: "Your practicum session is running, but you aren't signed in to it yet. Sign in with the session code so your answers and attendance count.",
     ikut: "Join the Practicum",
@@ -55,7 +61,9 @@ const T = dict({
     pindah: (n: number) =>
       `An Asisten moved you to Group ${tampil(n)} for this session only; your own group doesn't change. Sign in again so today's answers and attendance count in Group ${tampil(n)}.`,
     totH: "A TOT practice run is on",
-    tot: "The Asisten are in a TOT practice run, so Praktikan accounts can't be used for now. You've been signed out; sign in again once it's over.",
+    tot: "The Asisten are in a TOT practice run, so you can't join a session yet and have been signed out. Sign in again to see your results or hand in your TP.",
+    totAkhirH: "The TOT practice run is over",
+    totAkhir: "TOT Mode was switched off, so this TOT account has been signed out.",
   },
   zh: {
     swapH: "这个标签页换了账号",
@@ -63,6 +71,7 @@ const T = dict({
       `${n} 在这个浏览器的另一个标签页登录了，所以这个标签页现在用的是那个账号。`,
     goneH: "你已经退出登录",
     gone: "你的登录已结束，或者你在另一个标签页退出了。重新登录才能继续。",
+    aman: "还没保存的内容会留在这个标签页。请在新标签页重新登录，然后回到这里。",
     newH: "你的课已经开始了",
     newB: "你的实验课正在进行，但你还没有登录这节课。用签到码登录，你的答案和出勤才会记上。",
     ikut: "参加实验",
@@ -73,7 +82,9 @@ const T = dict({
     pindah: (n: number) =>
       `助教只在本节课把你调到第 ${tampil(n)} 组，你原来的组不变。重新登录，今天的答案和出勤才会记在第 ${tampil(n)} 组。`,
     totH: "正在进行 TOT 练习",
-    tot: "助教正在进行 TOT 练习，学生账号暂时不能使用。你已被登出，练习结束后再登录。",
+    tot: "助教正在进行 TOT 练习，你暂时不能参加实验课，并已被登出。可以重新登录查看成绩或提交预习作业。",
+    totAkhirH: "TOT 练习已结束",
+    totAkhir: "TOT 模式已关闭，这个 TOT 账号已被登出。",
   },
 });
 
@@ -82,6 +93,7 @@ type Keadaan =
   | { jenis: "gone" }
   | { jenis: "baru" }
   | { jenis: "tot" }
+  | { jenis: "totAkhir" }
   | { jenis: "pindah"; ke: number }
   | null;
 
@@ -108,13 +120,16 @@ export default function IdentityWatch({
       } catch {
         return; // a failed check is not evidence of a swap
       }
-      if (d.ok && d.nim === nim) return;
+      // The same person again (signed in from another tab): go on where it stopped.
+      if (d.ok && d.nim === nim)
+        return setK((x) => (x && ["gone", "swap", "tot"].includes(x.jenis) ? null : x));
       // Mode TOT signed this Praktikan out (api/auth/me): say why.
       setK(
         d.ok
           ? { jenis: "swap", nama: d.nama ?? d.nim ?? "" }
           : d.kode === "mode_tot"
-            ? { jenis: "tot" }
+            ? // The switch signs out both ways: real Praktikan when it goes on, the dummies when it goes off.
+              { jenis: isNimTot(nim) ? "totAkhir" : "tot" }
             : { jenis: "gone" },
       );
     };
@@ -124,9 +139,12 @@ export default function IdentityWatch({
     // 60 s safety net or the next return to the tab (lib/siaran.ts).
     const lepas = dengarAkunLain(() => void cek());
     const lepasTot = dengar(["tot"], () => void cek());
+    const habis = () => void cek();
+    window.addEventListener(SESI_HABIS, habis);
     return () => {
       lepas();
       lepasTot();
+      window.removeEventListener(SESI_HABIS, habis);
     };
   }, [nim]);
 
@@ -151,6 +169,8 @@ export default function IdentityWatch({
     if (k.jenis === "baru") dismissedBaru.current = sesiKey;
     setK(null);
   };
+  // Leaving would drop what is being written: sign in beside it instead.
+  const tahan = k.jenis === "gone" && adaBelumSimpan();
   const title =
     k.jenis === "swap"
       ? t.swapH
@@ -158,9 +178,11 @@ export default function IdentityWatch({
         ? t.goneH
         : k.jenis === "tot"
           ? t.totH
-          : k.jenis === "pindah"
-            ? t.pindahH(k.ke)
-            : t.newH;
+          : k.jenis === "totAkhir"
+            ? t.totAkhirH
+            : k.jenis === "pindah"
+              ? t.pindahH(k.ke)
+              : t.newH;
   const body =
     k.jenis === "swap"
       ? t.swap(k.nama)
@@ -168,9 +190,11 @@ export default function IdentityWatch({
         ? t.gone
         : k.jenis === "tot"
           ? t.tot
-          : k.jenis === "pindah"
-            ? t.pindah(k.ke)
-            : t.newB;
+          : k.jenis === "totAkhir"
+            ? t.totAkhir
+            : k.jenis === "pindah"
+              ? t.pindah(k.ke)
+              : t.newB;
 
   return (
     <Dialog
@@ -188,7 +212,7 @@ export default function IdentityWatch({
               {t.nanti}
             </button>
           )}
-          {k.jenis === "swap" || k.jenis === "tot" ? (
+          {k.jenis === "swap" ? (
             <button type="button" className="btn btn--primary" onClick={() => location.reload()}>
               {t.muat}
             </button>
@@ -197,6 +221,7 @@ export default function IdentityWatch({
               type="button"
               className="btn btn--primary"
               onClick={() => {
+                if (tahan) return openSignIn(undefined, { tab: true });
                 close();
                 meChanged();
                 openSignIn(undefined, { ikut: k.jenis === "baru" || k.jenis === "pindah" });
@@ -209,7 +234,7 @@ export default function IdentityWatch({
       }
     >
       <div className="row row--nowrap" style={{ alignItems: "flex-start", gap: "var(--space-3)" }}>
-        <p style={{ margin: 0 }}>{body}</p>
+        <p style={{ margin: 0 }}>{tahan ? t.aman : body}</p>
       </div>
     </Dialog>
   );

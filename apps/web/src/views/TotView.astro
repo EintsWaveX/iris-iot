@@ -1,7 +1,7 @@
 ---
 /**
- * /tot, /en/tot and /zh/tot (2026-10-12): Mode TOT with full control, one
- * island (tot/TotPage.tsx). Every Asisten reads it; Pengelola and Admin act.
+ * /tot, /en/tot and /zh/tot : Mode TOT, one island (tot/TotPage.tsx).
+ * Every Asisten reads it; the Jadwal right acts.
  */
 import Base from "../layouts/Base.astro";
 import TotPage from "../components/tot/TotPage";
@@ -14,7 +14,7 @@ const { lang } = Astro.props;
 ---
 
 <Base noindex title="Mode TOT · IRIS IoT" lang={lang} cosmosScene="kerja">
-  <main id="main" class="page-col page-main">
+  <main id="main" class="page-main">
     <TotPage client:load lang={lang} />
   </main>
 </Base>

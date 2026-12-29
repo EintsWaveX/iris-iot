@@ -15,6 +15,7 @@
  * POST /api/auth/change-password { lama, baru }      — assistant-only, any time (P8 /account). Rate-limited like a login.
  * POST /api/auth/kuis-tiket   (no body) — signed in: a 60-second one-use ticket to open the Module 4 quiz
  *                              game (games.irisiotlab.com) already signed in.
+ * POST /api/auth/atur-ulang    { token, password } — a new password through the link ZSH made.
  * POST /api/auth/kuis-masuk    { tiket } — on the games host: trade the ticket for that host's own cookie.
  * POST /api/auth/galat         { pesan, sumber?, baris?, halaman? } — anyone: the browser reporting its
  *                              own uncaught error (2026-10-05, _lib/galat.ts). Capped per IP.
@@ -23,6 +24,7 @@ import type { ApiRequest, ApiResponse } from "../_lib/http.js";
 import { petaHak } from "../_lib/hak.js";
 import { requireMethod, jsonBody, clientIp, noStore } from "../_lib/http.js";
 import { currentSession, requireRole } from "../_lib/session.js";
+import { pakaiTautan } from "../_lib/zsh-akun.js";
 import {
   verifyPraktikanLogin,
   verifyAsistenLogin,
@@ -47,6 +49,7 @@ import { catatGalat } from "../_lib/galat.js";
 import { alasanTolakTot } from "../../src/lib/mode-tot.js";
 import { jalankanOtomatis } from "../_lib/retensi.js";
 import { pakaiTiket } from "../_lib/kuis-tiket.js";
+import { akhiriMilik } from "../_lib/seelabs-giliran.js";
 import { currentSesi } from "../../src/lib/sesi.js";
 
 async function handleMe(req: ApiRequest, res: ApiResponse) {
@@ -63,9 +66,7 @@ async function handleMe(req: ApiRequest, res: ApiResponse) {
   // Mode TOT: a Praktikan on the wrong side of the switch is signed out
   // here, and the page's identity check says why (IdentityWatch).
   const tolakTot =
-    session.role === "praktikan"
-      ? await alasanTolakTot(session.nim, session.exp, session.sesiId)
-      : null;
+    session.role === "praktikan" ? await alasanTolakTot(session.nim, session.exp) : null;
   if (tolakTot) {
     res.setHeader("Set-Cookie", clearSessionCookieHeader());
     res.status(200).json({ ok: false, kode: tolakTot });
@@ -223,6 +224,10 @@ async function handleAssistant(req: ApiRequest, res: ApiResponse) {
 async function handleLogout(req: ApiRequest, res: ApiResponse) {
   if (!requireMethod(req, res, "POST")) return;
 
+  // A turn at the SeeLabs gate ends with the sign-out; a fault there must not keep anyone signed in.
+  const session = currentSession(req);
+  if (session?.role === "asisten")
+    await akhiriMilik(session.nim).catch((err) => console.error("[api/auth/logout] gate:", err));
   res.setHeader("Set-Cookie", clearSessionCookieHeader());
   res.status(200).json({ ok: true });
 }
@@ -242,7 +247,10 @@ async function handleSetPassword(req: ApiRequest, res: ApiResponse) {
   }
 
   try {
-    await setAsistenPassword(session.nim, password);
+    if (!(await setAsistenPassword(session.nim, password, true))) {
+      res.status(200).json({ ok: false, kode: "sudah_diatur" });
+      return;
+    }
     await writeAudit(session.nim, "sandi_diatur");
     res.status(200).json({ ok: true });
   } catch (err) {
@@ -285,6 +293,18 @@ async function handleChangePassword(req: ApiRequest, res: ApiResponse) {
     console.error("[api/auth/change-password] unexpected error:", err);
     res.status(200).json({ ok: false, kode: "galat_server" });
   }
+}
+
+/** POST /api/auth/atur-ulang { token, password } -- the page behind ZSH's Atur Ulang Sandi link (api/_lib/zsh-akun.ts). */
+async function handleAturUlang(req: ApiRequest, res: ApiResponse) {
+  if (!requireMethod(req, res, "POST")) return;
+  const { token, password } = jsonBody(req);
+  if (typeof password !== "string" || password.length < MIN_PASSWORD_LEN)
+    return void res.status(200).json({ ok: false, kode: "terlalu_pendek" });
+  const nim = await pakaiTautan(token, password);
+  if (!nim) return void res.status(200).json({ ok: false, kode: "tautan_habis" });
+  await writeAudit(nim, "sandi_diatur", { tautan: true });
+  res.status(200).json({ ok: true });
 }
 
 /** Per IP, per function instance: enough for a real crash loop to show,
@@ -345,8 +365,7 @@ async function handleKuisTiket(req: ApiRequest, res: ApiResponse) {
     res.status(403).json({ ok: false, kode: "tidak_ada_kuis" });
     return;
   }
-  const { exp: _exp, ...isi } = session;
-  res.status(200).json({ ok: true, tiket: createKuisTiket(isi) });
+  res.status(200).json({ ok: true, tiket: createKuisTiket(session) });
 }
 
 /** POST /api/auth/kuis-masuk { tiket }: on the games host, trades a ticket for that host's own cookie. */
@@ -362,7 +381,10 @@ async function handleKuisMasuk(req: ApiRequest, res: ApiResponse) {
     res.status(403).json({ ok: false, kode: "tidak_ada_kuis" });
     return;
   }
-  res.setHeader("Set-Cookie", sessionCookieHeader(createSessionCookie(isi.payload)));
+  res.setHeader(
+    "Set-Cookie",
+    sessionCookieHeader(createSessionCookie(isi.payload, isi.payload.exp)),
+  );
   res.status(200).json({ ok: true, role: isi.payload.role });
 }
 
@@ -377,6 +399,7 @@ async function handler(req: ApiRequest, res: ApiResponse) {
   if (aksi === "logout") return handleLogout(req, res);
   if (aksi === "set-password") return handleSetPassword(req, res);
   if (aksi === "change-password") return handleChangePassword(req, res);
+  if (aksi === "atur-ulang") return handleAturUlang(req, res);
   if (aksi === "galat") return handleGalat(req, res);
   if (aksi === "kuis-tiket") return handleKuisTiket(req, res);
   if (aksi === "kuis-masuk") return handleKuisMasuk(req, res);

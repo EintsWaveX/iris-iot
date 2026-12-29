@@ -87,12 +87,18 @@ export interface LccBonus {
   taken: boolean;
   /** Time the seat needs left, ms; 0 means the round is off */
   minLeftMs: number;
+  /** As in BonusInfo */
+  tanya: number;
+  nilaiPersen: number;
 }
 
 export interface LccSelf {
   /** spin: the hand is shown, work: the editor is open */
   fase: "spin" | "kerja";
+  /** During the spin without texts, samples and starters */
   hand: LccProblem[];
+  /** The seat's own code as last kept on the server, by problem */
+  drafts: Record<number, { code: string; rev: number }>;
   bonus: LccBonus;
   /** The seat pressed Selesai */
   done: boolean;
@@ -101,6 +107,8 @@ export interface LccSelf {
   minutes: number;
   /** What a failed Submit costs, from the exam settings, so the page can say so */
   penalty: Penalty;
+  /** Code that was never sent goes to the judge at the end of the test */
+  autoSubmit: boolean;
   /** False when the PC agent has not said it can judge: a banner, the code is still kept */
   judgeReady: boolean;
   /** Every job waiting or being judged, in all rooms: with a job's `position`, "number 3 of 7" */
@@ -137,8 +145,12 @@ export interface LccRoomSeat {
   got: number;
   /** Submits and Run Samples waiting at the judge */
   waiting: number;
+  /** Submits the judge never answered */
+  macet: number;
   /** The newest thing the seat sent, in ms, or null */
   lastAt: number | null;
+  /** Dealt problems with code the CaAs wrote and never sent */
+  draf: number;
 }
 
 /** `GET lcc-room?id=`: the judge, its queue and every seat's results, for the room's staff. */
@@ -159,6 +171,8 @@ export interface LccRoom {
   };
   queue: { waiting: number; running: number };
   cap: number;
+  /** Submits of this room that no judge answered: they can be judged again */
+  macet: number;
   seats: LccRoomSeat[];
 }
 
@@ -173,6 +187,7 @@ export interface SubRow {
   total: number | null;
   kode: string | null;
   requestedAt: Date;
+  otomatis: boolean;
   outcome: { compile: { ok: boolean; log: string }; verdicts: TestVerdict[] } | null;
 }
 
@@ -212,7 +227,12 @@ export function stateOf(
           (r) => r.kind === "submit" && r.status === "selesai" && r.total && r.passed !== null,
         )
         .filter((r) => r.problemId === h.id)
-        .map((r) => ({ passed: r.passed ?? 0, total: r.total ?? 0, at: r.requestedAt.getTime() })),
+        .map((r) => ({
+          passed: r.passed ?? 0,
+          total: r.total ?? 0,
+          at: r.requestedAt.getTime(),
+          auto: r.otomatis,
+        })),
     })),
     penalty,
   );

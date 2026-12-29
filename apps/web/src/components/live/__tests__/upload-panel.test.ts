@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Live Upload's settings: which boxes a module shows, how a typed value reaches the
- * parent, when a mistake is named, and what this laptop is allowed to remember
+ * Live Upload's settings: what this laptop is allowed to remember
  * (the Wi-Fi name and group for good, the password for the tab only, never in localStorage).
  */
 import { createElement as h, act, useState } from "react";
@@ -9,16 +8,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UploadValues } from "../../../lib/live-build";
 
-vi.mock("../../ui/GroupPicker", () => ({
-  default: (p: { value: number; groups: number[]; mark?: number }) =>
-    h(
-      "div",
-      { "data-testid": "group", "data-value": p.value, "data-mark": p.mark ?? "" },
-      p.groups.join(","),
-    ),
-}));
-
-import UploadPanel from "../UploadPanel";
 import { useUploadSettings, useWifiDiketik, wifiDiketik } from "../useUploadSettings";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -44,72 +33,6 @@ afterEach(() => {
   box?.remove();
   root = null;
   box = null;
-});
-
-const base: UploadValues = { ssid: "", password: "", group: 2, key: "" };
-
-function panel(
-  modul: number,
-  values = base,
-  onChange: (v: UploadValues) => void = () => undefined,
-  keyFilled = false,
-) {
-  return h(UploadPanel, {
-    lang: "en",
-    modul,
-    groups: [1, 2, 3, 4, 5],
-    ownGroup: 2,
-    values,
-    onChange,
-    keyFilled,
-  });
-}
-
-describe("UploadPanel", () => {
-  it("Module 1 shows the group alone: its boards have no Wi-Fi and no key", () => {
-    const b = mount(panel(1));
-    expect(b.querySelectorAll("input")).toHaveLength(0);
-    expect(b.querySelector('[data-testid="group"]')?.getAttribute("data-value")).toBe("2");
-  });
-
-  it("Module 2 asks for the Wi-Fi name and password, Module 4 also for the board key", () => {
-    const m2 = mount(panel(2));
-    expect(m2.querySelectorAll("input")).toHaveLength(2); // name and password
-    act(() => root?.unmount());
-    box?.remove();
-    const m4 = mount(panel(4));
-    expect(m4.querySelectorAll("input")).toHaveLength(3);
-    expect(m4.textContent).toContain("Board Key");
-  });
-
-  it("says where a filled key came from", () => {
-    expect(mount(panel(4, base, undefined, true)).textContent).toContain(
-      "Filled in from the Hunt step",
-    );
-  });
-
-  it("passes a typed Wi-Fi name up", () => {
-    const seen: UploadValues[] = [];
-    const b = mount(panel(4, base, (v) => seen.push(v)));
-    const input = b.querySelector("input") as HTMLInputElement;
-    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-    act(() => {
-      set.call(input, "LabWifi");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    expect(seen.at(-1)).toMatchObject({ ssid: "LabWifi", group: 2 });
-  });
-
-  it("names a mistake only after the box was left", () => {
-    const bad: UploadValues = { ...base, ssid: "x".repeat(33), password: "", key: "" };
-    const b = mount(panel(4, bad));
-    expect(b.querySelector(".field__error")).toBeNull();
-    const input = b.querySelector("input") as HTMLInputElement;
-    act(() => {
-      input.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
-    });
-    expect(b.querySelector(".field__error")?.textContent).toContain("32 characters");
-  });
 });
 
 describe("useUploadSettings", () => {

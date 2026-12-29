@@ -9,11 +9,19 @@ import { kelasLabel, kelompokLabel, modulLabel } from "../../lib/labels";
 import type { Kelas, Lang } from "../../lib/kelas";
 import type { StatusLive } from "../../lib/hadir-mengajar";
 import { nilaiUntukTeks, teksLaporanHadir } from "../../lib/hadir-mengajar";
-import type { Direktori } from "../../lib/people";
-import Pill from "../ui/Pill";
+import Badge from "../v2/Badge";
 import { jamWib, tanggalWib } from "./data";
 import { H, NADA_HADIR, labelHadir, rpPendek } from "./hadirStrings";
-import "./HadirRingkas.css";
+import { Orang, type Ctx } from "./home/umum";
+
+/** Izin is a fact, not a fault. */
+const NADA_BADGE = { ...NADA_HADIR, izin: "muted", belum: "muted", lepas: "muted" } as const;
+const STATUS_NILAI = {
+  tepat: { tone: "ok", kata: "sameDay" },
+  menyusul: { tone: "warn", kata: "lateIn" },
+  lupa: { tone: "danger", kata: "lateOpen" },
+  terbuka: { tone: "muted", kata: "open" },
+} as const;
 
 export interface HadirSesiData {
   kunci: string;
@@ -47,6 +55,7 @@ export interface InputNilaiData {
 }
 
 interface SesiMini {
+  kelompokDari: number;
   tanggal: string;
   slot: number | null;
   modul: number;
@@ -64,22 +73,21 @@ export default function HadirSesi({
   hadir,
   nilai,
   sesi,
-  lang,
-  dir,
+  c,
 }: {
   hadir: HadirSesiData | null;
   nilai: InputNilaiData[] | null;
   sesi: SesiMini;
-  lang: Lang;
-  dir: Direktori;
+  c: Ctx;
 }) {
+  const { lang, dir } = c;
   const t = H[lang];
-  if (!hadir && !nilai) return null;
   const kode = (nim: string | null | undefined) => (nim ? (dir.byNim.get(nim)?.kode ?? nim) : "?");
   const selesai = sesi.status === "selesai";
 
   const teks = hadir
     ? teksLaporanHadir({
+        kelompokDari: sesi.kelompokDari,
         lang,
         tanggal: tanggalPanjang(sesi.tanggal, lang),
         sesi:
@@ -123,12 +131,12 @@ export default function HadirSesi({
 
   return (
     <>
-      {hadir && (
-        <section className="panel panel--flush">
-          <div className="row row--between" style={{ padding: "16px 20px" }}>
-            <div className="stack stack--sm">
-              <h2 className="panel__title">{t.attTitle}</h2>
-              <span className="hint">
+      <section className="card" aria-labelledby="ha11-h">
+        <div className="card__head">
+          <div>
+            <h2 id="ha11-h">{t.attTitle}</h2>
+            {hadir && (
+              <p className="small">
                 {[
                   hadir.otomatis ? t.attStarted(jamWib(hadir.otomatis)) : null,
                   hadir.geser ? t.attClockMoved(hadir.geser.dari, hadir.geser.ke) : t.attClockKept,
@@ -136,152 +144,156 @@ export default function HadirSesi({
                 ]
                   .filter(Boolean)
                   .join(" · ")}
-              </span>
-            </div>
-            <button type="button" className="btn btn--sm" onClick={() => void salin()}>
+              </p>
+            )}
+          </div>
+          {hadir && (
+            <button type="button" className="btn" onClick={() => void salin()}>
               {t.copyText}
             </button>
-          </div>
-          {hadir.baris.length === 0 ? (
-            <p className="hint" style={{ padding: "0 20px 16px" }}>
-              {t.attNone}
-            </p>
-          ) : (
-            <div className="rp-scrollx" tabIndex={0} aria-label={t.attTitle}>
-              <table className="rp-table rp-table--tight">
-                <thead>
-                  <tr>
-                    <th>{t.colAsisten}</th>
-                    <th>{t.colHere}</th>
-                    <th>{t.colStatus}</th>
-                    <th>{t.colCut}</th>
-                    <th>{t.colNote}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {hadir.baris.map((b) => {
-                    const catatan = [
-                      ...hadir.ambilAlih
-                        .filter((a) => a.dari === b.nim)
-                        .map((a) => t.tookOver(a.nomor, kode(a.oleh), jamWib(a.pada))),
-                      b.status === "mm" && b.hitungMangkir ? t.mmCounted : null,
-                      b.ubah?.alasan && b.ubah.oleh
-                        ? t.changedBy(kode(b.ubah.oleh), b.ubah.alasan)
-                        : null,
-                    ].filter(Boolean);
-                    return (
-                      <tr key={b.nim}>
-                        <td>{dir.nama(b.nim)}</td>
-                        <td className="mono num">{b.hadirPada ? jamWib(b.hadirPada, true) : ""}</td>
-                        <td>
-                          <Pill tone={NADA_HADIR[b.status]}>
-                            {labelHadir(lang, b.status, b.menit)}
-                          </Pill>
-                        </td>
-                        <td className="num">
-                          {b.nolkanUnit ? t.notPaid : b.potong ? rpPendek(b.potong) : ""}
-                        </td>
-                        <td className="hint">{catatan.join(" ")}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
           )}
-        </section>
-      )}
-
-      {nilai && nilai.length > 0 && (
-        <section className="panel panel--flush">
-          <div className="row row--between" style={{ padding: "16px 20px" }}>
-            <h2 className="panel__title">{t.scoreTitle}</h2>
-            <span className="hint">{t.scoreHint}</span>
-          </div>
-          <div className="rp-scrollx" tabIndex={0} aria-label={t.scoreTitle}>
-            <table className="rp-table rp-table--tight">
+        </div>
+        {!hadir?.baris.length ? (
+          <p className="muted">{t.attNone}</p>
+        ) : (
+          <div className="tw11">
+            <table className="tbl t11">
               <thead>
                 <tr>
-                  <th>{t.colGroup}</th>
-                  <th>{t.colAsisten}</th>
-                  <th>{t.colSent}</th>
-                  <th>{t.colSaved}</th>
-                  <th>{t.colStatus}</th>
+                  {[t.colAsisten, t.colHere, t.colStatus, t.colCut, t.colNote].map((k) => (
+                    <th key={k}>{k}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {nilai.map((n) => (
-                  <tr key={n.nomor}>
-                    <td>
-                      <Pill group={n.nomor}>{kelompokLabel(n.nomor, lang)}</Pill>
-                    </td>
-                    <td>
-                      {n.pemegang ? dir.nama(n.pemegang) : ""}
-                      {hadir?.ambilAlih
-                        .filter((a) => a.nomor === n.nomor)
-                        .map((a) => (
-                          <span key={a.dari} className="hint">
-                            {t.dari(kode(a.dari))}
-                          </span>
-                        ))}
-                    </td>
-                    <td className="num">
-                      {n.kirim ? waktu(n.kirim.pada, sesi.tanggal, lang) : ""}
-                    </td>
-                    <td>
-                      {n.simpan
-                        ? [
-                            n.simpan.cara === "robot"
-                              ? t.viaRobot(waktu(n.simpan.pada, sesi.tanggal, lang))
+                {hadir.baris.map((b) => {
+                  const catatan = [
+                    ...hadir.ambilAlih
+                      .filter((a) => a.dari === b.nim)
+                      .map((a) => t.tookOver(a.nomor, kode(a.oleh), jamWib(a.pada))),
+                    b.status === "mm" && b.hitungMangkir ? t.mmCounted : null,
+                    b.ubah?.alasan && b.ubah.oleh
+                      ? t.changedBy(kode(b.ubah.oleh), b.ubah.alasan)
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" ");
+                  const potong = b.nolkanUnit ? t.notPaid : b.potong ? rpPendek(b.potong) : "";
+                  return (
+                    <tr key={b.nim}>
+                      <td className="who">
+                        <Orang nim={b.nim} c={c} />
+                        <span className="small hp11">
+                          {[potong, catatan].filter(Boolean).join(" · ")}
+                        </span>
+                      </td>
+                      <td className="mono total">
+                        {b.hadirPada ? jamWib(b.hadirPada, true) : "-"}
+                      </td>
+                      <td className="status">
+                        <Badge tone={NADA_BADGE[b.status]}>
+                          {labelHadir(lang, b.status, b.menit)}
+                        </Badge>
+                      </td>
+                      <td className="mono">{potong || "-"}</td>
+                      <td className="small muted">{catatan || "-"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {hadir && (
+          <details className="teks11">
+            <summary>{t.textTitle}</summary>
+            <p className="kutip11">{teks}</p>
+          </details>
+        )}
+      </section>
+
+      {nilai && nilai.length > 0 && (
+        <section className="card" aria-labelledby="in11-h">
+          <div className="card__head">
+            <div>
+              <h2 id="in11-h">{t.scoreTitle}</h2>
+              <p className="small">{t.scoreHint}</p>
+            </div>
+          </div>
+          <div className="tw11">
+            <table className="tbl t11">
+              <thead>
+                <tr>
+                  {[t.colGroup, t.colAsisten, t.colSent, t.colSaved, t.colStatus].map((k) => (
+                    <th key={k}>{k}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {nilai.map((n) => {
+                  const dari = (hadir?.ambilAlih ?? [])
+                    .filter((a) => a.nomor === n.nomor)
+                    .map((a) => t.dari(kode(a.dari)));
+                  const pada = n.simpan && waktu(n.simpan.pada, sesi.tanggal, lang);
+                  const st = STATUS_NILAI[n.status];
+                  return (
+                    <tr key={n.nomor}>
+                      <td className="who">
+                        <b>{kelompokLabel(n.nomor, lang, sesi.kelompokDari)}</b>
+                        <span className="small hp11">{n.pemegang ? dir.nama(n.pemegang) : ""}</span>
+                      </td>
+                      <td>
+                        {n.pemegang ? <Orang nim={n.pemegang} c={c} /> : "-"}
+                        <span className="small muted">{dari}</span>
+                      </td>
+                      <td className="mono">
+                        {n.kirim ? waktu(n.kirim.pada, sesi.tanggal, lang) : "-"}
+                      </td>
+                      <td>
+                        {n.simpan && pada ? (
+                          <>
+                            {n.simpan.cara === "robot"
+                              ? t.viaRobot(pada)
                               : n.simpan.cara === "tangan"
-                                ? t.viaHand(waktu(n.simpan.pada, sesi.tanggal, lang))
-                                : t.saved(waktu(n.simpan.pada, sesi.tanggal, lang)),
-                            n.simpan.akun !== n.pemegang
-                              ? t.lewat(
+                                ? t.viaHand(pada)
+                                : t.saved(pada)}
+                            {n.simpan.akun !== n.pemegang && (
+                              <span className="small muted">
+                                {" "}
+                                {t.lewat(
                                   kode(n.simpan.akun),
                                   n.alasanAkun === "sesi_ketiga"
                                     ? t.alasanKetiga(kode(n.pemegang))
                                     : t.alasanKedua,
-                                )
-                              : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" ")
-                        : ""}
-                    </td>
-                    <td>
-                      {n.status === "tepat" ? (
-                        <Pill tone="ok">{t.sameDay}</Pill>
-                      ) : n.status === "menyusul" ? (
-                        <>
-                          <Pill tone="warn">{t.lateIn}</Pill>
-                          {n.menyusulPada && (
-                            <div className="hint">{waktu(n.menyusulPada, sesi.tanggal, lang)}</div>
+                                )}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          "-"
+                        )}
+                      </td>
+                      <td className="status">
+                        <span className="nil11">
+                          <Badge tone={st.tone}>{t[st.kata]}</Badge>
+                          {n.status === "menyusul" && n.menyusulPada && (
+                            <span className="small">
+                              {waktu(n.menyusulPada, sesi.tanggal, lang)}
+                            </span>
                           )}
-                        </>
-                      ) : n.status === "lupa" ? (
-                        <>
-                          <Pill tone="danger">{t.lateOpen}</Pill>
-                          <div className="hint">
-                            {t.missing(n.kurang.includes("kirim"), n.kurang.includes("seelabs"))}
-                          </div>
-                        </>
-                      ) : (
-                        <Pill>{t.open}</Pill>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                          {n.status === "lupa" && (
+                            <span className="small">
+                              {t.missing(n.kurang.includes("kirim"), n.kurang.includes("seelabs"))}
+                            </span>
+                          )}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
-        </section>
-      )}
-
-      {hadir && (
-        <section className="panel">
-          <h2 className="panel__title">{t.textTitle}</h2>
-          <p className="hadir-teks">{teks}</p>
         </section>
       )}
     </>

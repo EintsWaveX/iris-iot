@@ -7,6 +7,15 @@
  */
 import { useCallback, useState } from "react";
 
+let terakhir = "";
+/** The address as this page last wrote it: once Back was pressed the browser only knows the new one. */
+export const alamatTerakhir = () => terakhir;
+export const catatAlamat = () => void (terakhir = location.href);
+const ganti = (u: URL) => {
+  history.replaceState(history.state, "", u);
+  catatAlamat();
+};
+
 export function useUrlState<T extends string>(
   key: string,
   initial: T,
@@ -23,7 +32,7 @@ export function useUrlState<T extends string>(
       const u = new URL(location.href);
       if (to === initial) u.searchParams.delete(key);
       else u.searchParams.set(key, to);
-      history.replaceState(history.state, "", u);
+      ganti(u);
     },
     [key, initial],
   );
@@ -45,7 +54,7 @@ export function useUrlText(key: string): [string, (to: string) => void] {
       const u = new URL(location.href);
       if (to.trim() === "") u.searchParams.delete(key);
       else u.searchParams.set(key, to);
-      history.replaceState(history.state, "", u);
+      ganti(u);
     },
     [key],
   );

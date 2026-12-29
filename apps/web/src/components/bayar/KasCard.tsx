@@ -1,296 +1,317 @@
-/**
- * The Uang Kas card (Phase 9 Stage 6, mockup t-pay "Kas"): this semester's
- * rate with a stepper, an example, per-person exceptions and the rate
- * history. The Bendahara and Admins (the Tim right) change it; everyone
- * else reads it. A new rate counts from its start date only.
- */
+/** Uang kas: today's percentage, the next one when it is already set, exceptions per person and the history. A new percentage counts from its own date. */
 import { useState } from "react";
-import { LockSimpleIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
-import Dialog from "../ui/Dialog";
-import Disclose from "../ui/Disclose";
-import Dropdown from "../ui/Dropdown";
-import IconButton from "../ui/IconButton";
-import Tooltip from "../ui/Tooltip";
-import { DatePicker, Stepper } from "../ui/Controls";
+import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { tanggalPanjang } from "../../lib/app";
-import { pisah, rupiah, TARIF_UNIT_AWAL } from "../../lib/bayar";
-import type { Lang } from "../../lib/kelas";
+import { KAS_MAKS, KAS_MIN, pisah, rupiah, tarifPada, TARIF_UNIT_AWAL } from "../../lib/bayar";
+import { semesterDariTanggal } from "../../lib/jadwal-parser";
+import { hariIni } from "../schedule/v2/tanggal";
+import type { Ctx } from "../team/data";
+import Badge from "../v2/Badge";
+import Dialog from "../v2/Dialog";
+import Field from "../v2/Field";
+import Stepper from "../v2/Stepper";
 import { kirimBayar, type BayarData } from "./data";
 import { B, pesanB } from "./strings";
 
-export default function KasCard({
-  lang,
-  data,
-  bisa,
-  nama,
-  orang,
-  reload,
-}: {
-  lang: Lang;
-  data: BayarData;
-  bisa: boolean;
-  nama: (nim: string | null) => string;
-  orang: { nim: string; label: string }[];
-  reload: () => void;
-}) {
+type Isi = { c: Ctx; data: BayarData; muat: () => Promise<void> };
+const persenTeks = (n: number) => `${n}%`;
+
+/** The rate in force on a date, exceptions aside; the server lists this semester's and every later one. */
+const tarifDi = (data: BayarData, tanggal: string) =>
+  tarifPada(
+    data.kas.riwayat.map((r) => ({ ...r, semester: data.semester })),
+    data.semester,
+    tanggal,
+  );
+
+/** Sends one change and says how it went; true when it is in. */
+async function kirim(
+  { c, muat }: Isi,
+  body: Record<string, unknown>,
+  pesan: string,
+  undo?: () => void,
+): Promise<boolean> {
+  const t = B[c.lang];
+  const r = await kirimBayar(body);
+  window.Toast?.show(
+    r.ok ? pesan : pesanB(t, r.kode),
+    r.ok ? "ok" : "danger",
+    r.ok && undo ? { undo } : undefined,
+  );
+  await muat();
+  return r.ok;
+}
+
+function UbahKas(p: Isi & { onClose: () => void }) {
+  const { c, data, onClose } = p;
+  const { lang } = c;
   const t = B[lang];
-  const k = data.kas;
-  const [rate, setRate] = useState(k.persen);
-  const [ask, setAsk] = useState(false);
-  const [exc, setExc] = useState(false);
-  const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
-  const [from, setFrom] = useState(today);
-  const [why, setWhy] = useState("");
-  const [excK, setExcK] = useState(orang[0]?.nim ?? "");
-  const [excR, setExcR] = useState(5);
-  const [excWhy, setExcWhy] = useState("");
-  const terakhir = k.riwayat.at(-1);
-  const contoh = pisah(data.tarifUnit.reguler || TARIF_UNIT_AWAL.reguler, rate);
-  const pct = (v: number) => `${v}%`;
-
-  async function simpanKas() {
-    const r = await kirimBayar({ aksi: "kas", persen: rate, berlakuMulai: from, alasan: why });
-    if (!r.ok) {
-      window.Toast?.show(pesanB(t, r.kode), "danger");
-      return false;
-    }
-    window.Toast?.show(t.kasSaved(rate), "ok");
-    setAsk(false);
-    reload();
-    return true;
-  }
-
+  const [persen, setPersen] = useState(data.kas.persen);
+  const [mulai, setMulai] = useState(hariIni);
+  const [alasan, setAlasan] = useState("");
+  const [busy, setBusy] = useState(false);
+  /** What it would change: the rate on that date, which may be one already scheduled. */
+  const semula = tarifDi(data, mulai)?.persen ?? data.kas.persen;
+  const contoh = pisah(data.tarifUnit.reguler || TARIF_UNIT_AWAL.reguler, persen);
   return (
-    <section className="panel kascard">
-      <div className="panel__head">
-        <h2 className="panel__title">{t.kas}</h2>
-        {bisa ? (
-          <span className="pill pill--ok">
-            <PencilSimpleIcon size={13} aria-hidden="true" />
-            {t.canEdit}
-          </span>
-        ) : (
-          <Tooltip label={t.viewOnlyTip}>
-            <span className="pill" tabIndex={0}>
-              <LockSimpleIcon size={13} aria-hidden="true" />
-              {t.viewOnly}
-            </span>
-          </Tooltip>
-        )}
-      </div>
-      <p className="panel__sub">{t.kasHint}</p>
-      <div className="kasrate">
-        <div className="stack stack--sm">
-          <span className="field__label">{t.kasSemester(B[lang].semester(data.semester))}</span>
-          {bisa ? (
-            <Stepper
-              value={rate}
-              min={0}
-              max={50}
-              onChange={setRate}
-              fmt={pct}
-              label={t.kasPercent}
-              lessLabel="-1%"
-              moreLabel="+1%"
-            />
-          ) : (
-            <b className="money num">{pct(k.persen)}</b>
-          )}
-          {terakhir && (
-            <span className="hint">
-              {t.kasSince(
-                tanggalPanjang(terakhir.berlakuMulai, lang),
-                terakhir.oleh ? nama(terakhir.oleh) : "",
-              )}
-            </span>
-          )}
-        </div>
-        <div className="stack stack--sm kasrate__ex">
-          <span className="field__label">{t.kasExample}</span>
-          <span className="num">
-            {t.kasExampleLine(rupiah(contoh.kotor), rupiah(contoh.kas), rupiah(contoh.bersih))}
-          </span>
-        </div>
-      </div>
-      {bisa && rate !== k.persen && (
-        <div className="row row--end">
-          <button type="button" className="btn btn--ghost" onClick={() => setRate(k.persen)}>
+    <Dialog
+      open
+      onClose={onClose}
+      title={t.kasAsk}
+      sub={t.kasAskDesc(
+        semula,
+        persen,
+        t.semester(mulai ? semesterDariTanggal(mulai) : data.semester),
+      )}
+      lang={lang}
+      actions={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
             {t.cancel}
           </button>
-          <button type="button" className="btn btn--primary" onClick={() => setAsk(true)}>
-            {t.kasSaveNew}
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={persen === semula || !mulai || busy}
+            aria-busy={busy || undefined}
+            onClick={async () => {
+              setBusy(true);
+              const nanti = mulai > hariIni();
+              const ok = await kirim(
+                p,
+                { aksi: "kas", persen, berlakuMulai: mulai, alasan },
+                nanti ? t.kasNext(tanggalPanjang(mulai, lang), persen) : t.kasSaved(persen),
+              );
+              setBusy(false);
+              if (ok) onClose();
+            }}
+          >
+            {t.save}
           </button>
-        </div>
-      )}
-      <div className="stack stack--sm">
-        <span className="field__label">{t.exc}</span>
-        {k.pengecualian.length === 0 ? (
-          <p className="hint">{t.excNone}</p>
-        ) : (
-          <div className="tabstops tabstops--3">
-            {k.pengecualian.map((e) => (
-              <div key={e.nim} className="tabstops__row">
-                <span className="pill pill--violet">{pct(e.persen)}</span>
-                <span className="stack" style={{ gap: 0 }}>
-                  <b>{nama(e.nim)}</b>
-                  {e.alasan && <span className="hint">{e.alasan}</span>}
-                </span>
-                {bisa ? (
-                  <IconButton
-                    icon={TrashIcon}
-                    sm
-                    kind="ghost"
-                    label={t.excRemove}
-                    onClick={async () => {
-                      const r = await kirimBayar({
-                        aksi: "hapus_pengecualian",
-                        nim: e.nim,
-                        semester: data.semester,
-                      });
-                      window.Toast?.show(
-                        r.ok ? t.excRemoved : pesanB(t, r.kode),
-                        r.ok ? "ok" : "danger",
-                      );
-                      reload();
-                    }}
-                  />
-                ) : (
-                  <span />
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-        {bisa && (
-          <div className="row row--end">
-            <button type="button" className="btn btn--sm" onClick={() => setExc(true)}>
-              {t.excAdd}
-            </button>
-          </div>
-        )}
+        </>
+      }
+    >
+      <div className="fld" role="group" aria-label={t.kasPercent}>
+        <span>{t.kasPercent}</span>
+        <Stepper
+          value={persen}
+          min={KAS_MIN}
+          max={KAS_MAKS}
+          fmt={persenTeks}
+          onChange={setPersen}
+          lang={lang}
+        />
+        <p className="small">
+          {t.kasExample}:{" "}
+          {t.kasExampleLine(rupiah(contoh.kotor), rupiah(contoh.kas), rupiah(contoh.bersih))}
+        </p>
       </div>
-      {k.riwayat.length > 0 && (
-        <Disclose className="kashist" head={t.history}>
-          <div className="tabstops tabstops--3">
-            {[...k.riwayat].reverse().map((h) => (
-              <div key={h.id} className="tabstops__row">
-                <span className="pill">{pct(h.persen)}</span>
-                <span className="stack" style={{ gap: 0 }}>
-                  <b>{t.histFrom(tanggalPanjang(h.berlakuMulai, lang))}</b>
-                  {h.alasan && <span className="hint">{h.alasan}</span>}
-                </span>
-                <span className="hint">{h.oleh ? nama(h.oleh) : ""}</span>
-              </div>
+      <Field label={t.kasFrom} hint={t.kasRule}>
+        <input type="date" value={mulai} onChange={(e) => setMulai(e.target.value)} />
+      </Field>
+      <Field label={t.kasWhy}>
+        <input
+          value={alasan}
+          maxLength={200}
+          placeholder={t.kasWhyPh}
+          onChange={(e) => setAlasan(e.target.value)}
+        />
+      </Field>
+    </Dialog>
+  );
+}
+
+function Pengecualian(p: Isi & { onClose: () => void }) {
+  const { c, data, onClose } = p;
+  const t = B[c.lang];
+  const orang = c.data.orang
+    .filter((o) => o.status === "aktif")
+    .map((o) => ({ nim: o.nim, nama: c.w.who(o.nim) }));
+  const [nim, setNim] = useState("");
+  const [persen, setPersen] = useState(5);
+  const [alasan, setAlasan] = useState("");
+  const [busy, setBusy] = useState(false);
+  /** Somebody who has one already: it opens on what they have. */
+  const pilih = (n: string) => {
+    const ada = data.kas.pengecualian.find((e) => e.nim === n);
+    setNim(n);
+    if (!ada) return;
+    setPersen(ada.persen);
+    setAlasan(ada.alasan ?? "");
+  };
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={t.excAddTitle}
+      lang={c.lang}
+      actions={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            {t.cancel}
+          </button>
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={!nim || busy}
+            aria-busy={busy || undefined}
+            onClick={async () => {
+              setBusy(true);
+              const ok = await kirim(
+                p,
+                { aksi: "pengecualian", nim, persen, alasan, semester: data.semester },
+                t.excSaved(c.w.who(nim), persen),
+              );
+              setBusy(false);
+              if (ok) onClose();
+            }}
+          >
+            {t.save}
+          </button>
+        </>
+      }
+    >
+      <Field label={t.excWho}>
+        <select value={nim} onChange={(e) => pilih(e.target.value)}>
+          <option value="" disabled>
+            {t.excPick}
+          </option>
+          {orang
+            .sort((a, b) => a.nama.localeCompare(b.nama))
+            .map((o) => (
+              <option key={o.nim} value={o.nim}>
+                {o.nama}
+              </option>
             ))}
-          </div>
-        </Disclose>
+        </select>
+      </Field>
+      <div className="fld" role="group" aria-label={t.excPct}>
+        <span>{t.excPct}</span>
+        <Stepper
+          value={persen}
+          min={KAS_MIN}
+          max={KAS_MAKS}
+          fmt={persenTeks}
+          onChange={setPersen}
+          lang={c.lang}
+        />
+      </div>
+      <Field label={t.kasWhy}>
+        <input value={alasan} maxLength={200} onChange={(e) => setAlasan(e.target.value)} />
+      </Field>
+    </Dialog>
+  );
+}
+
+export default function KasCard(p: Isi) {
+  const { c, data } = p;
+  const { lang, w } = c;
+  const t = B[lang];
+  const k = data.kas;
+  const [dialog, setDialog] = useState<"kas" | "orang" | null>(null);
+  const kini = tarifDi(data, hariIni());
+  const oleh = k.riwayat.find((r) => r.id === kini?.id)?.oleh;
+  const nanti = k.riwayat.filter((r) => r.berlakuMulai > hariIni());
+  const tanggal = [...new Set(nanti.map((r) => r.berlakuMulai))]
+    .sort()
+    .find((x) => tarifDi(data, x)!.persen !== k.persen);
+  const berikut = tanggal && tarifDi(data, tanggal);
+  const contoh = pisah(data.tarifUnit.reguler || TARIF_UNIT_AWAL.reguler, k.persen);
+  return (
+    <section className="card byr-kas" aria-labelledby="byr-ks-h">
+      <div className="card__head">
+        <h2 id="byr-ks-h">{t.kas}</h2>
+        <button type="button" className="btn btn--small" onClick={() => setDialog("kas")}>
+          <PencilSimpleIcon aria-hidden="true" />
+          {t.change}
+        </button>
+      </div>
+      <p className="byr-besar">{persenTeks(k.persen)}</p>
+      {kini && (
+        <p className="small">
+          {t.kasSince(tanggalPanjang(kini.berlakuMulai, lang), oleh ? w.who(oleh) : "")}
+        </p>
       )}
-      <span className="hint">{t.kasRule}</span>
-
-      <Dialog
-        open={ask}
-        onOpenChange={setAsk}
-        title={t.kasAsk}
-        description={t.kasAskDesc(k.persen, rate, B[lang].semester(data.semester))}
-        size="sm"
-        lang={lang}
-        actions={
-          <>
-            <button type="button" className="btn btn--ghost" onClick={() => setAsk(false)}>
-              {t.cancel}
-            </button>
-            <button type="button" className="btn btn--primary" onClick={() => void simpanKas()}>
-              {t.save}
-            </button>
-          </>
-        }
+      {berikut && (
+        <p>
+          <b>{t.kasNext(tanggalPanjang(berikut.berlakuMulai, lang), berikut.persen)}</b>
+        </p>
+      )}
+      <p className="small">
+        {t.kasExample}:{" "}
+        {t.kasExampleLine(rupiah(contoh.kotor), rupiah(contoh.kas), rupiah(contoh.bersih))}
+      </p>
+      <h3>{t.exc}</h3>
+      {k.pengecualian.length === 0 ? (
+        <p className="small">{t.excNone}</p>
+      ) : (
+        <ul className="byr-exc">
+          {k.pengecualian.map((e) => (
+            <li key={e.nim}>
+              <Badge tone="accent">{persenTeks(e.persen)}</Badge>
+              <span>
+                <b>{w.who(e.nim)}</b>
+                {e.alasan && <span className="small">{e.alasan}</span>}
+              </span>
+              <button
+                type="button"
+                className="icon-btn icon-btn--sm"
+                aria-label={`${t.excRemove}: ${w.who(e.nim)}`}
+                title={t.excRemove}
+                onClick={() =>
+                  void kirim(
+                    p,
+                    { aksi: "hapus_pengecualian", nim: e.nim, semester: data.semester },
+                    t.excRemoved,
+                    () =>
+                      void kirim(
+                        p,
+                        {
+                          aksi: "pengecualian",
+                          nim: e.nim,
+                          persen: e.persen,
+                          alasan: e.alasan ?? "",
+                          semester: data.semester,
+                        },
+                        t.excSaved(w.who(e.nim), e.persen),
+                      ),
+                  )
+                }
+              >
+                <TrashIcon aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button
+        type="button"
+        className="btn btn--small byr-tambah"
+        onClick={() => setDialog("orang")}
       >
-        <div className="bayar-g2">
-          <DatePicker id="kas-from" label={t.kasFrom} value={from} onChange={setFrom} lang={lang} />
-          <div className="field">
-            <label className="field__label" htmlFor="kas-why">
-              {t.kasWhy}
-            </label>
-            <input
-              id="kas-why"
-              className="field__input"
-              value={why}
-              placeholder={t.kasWhyPh}
-              onChange={(e) => setWhy(e.target.value)}
-            />
-          </div>
-        </div>
-      </Dialog>
-
-      <Dialog
-        open={exc}
-        onOpenChange={setExc}
-        title={t.excAddTitle}
-        size="md"
-        lang={lang}
-        actions={
-          <>
-            <button type="button" className="btn btn--ghost" onClick={() => setExc(false)}>
-              {t.cancel}
-            </button>
-            <button
-              type="button"
-              className="btn btn--primary"
-              disabled={!excK}
-              onClick={async () => {
-                const r = await kirimBayar({
-                  aksi: "pengecualian",
-                  nim: excK,
-                  persen: excR,
-                  alasan: excWhy,
-                  semester: data.semester,
-                });
-                if (!r.ok) return window.Toast?.show(pesanB(t, r.kode), "danger");
-                window.Toast?.show(t.excSaved(nama(excK), excR), "ok");
-                setExc(false);
-                setExcWhy("");
-                reload();
-              }}
-            >
-              {t.save}
-            </button>
-          </>
-        }
-      >
-        <div className="bayar-g2">
-          <Dropdown
-            id="exc-who"
-            label={t.excWho}
-            value={excK}
-            onChange={setExcK}
-            options={orang.map((o) => ({ value: o.nim, label: o.label }))}
-          />
-          <div className="field">
-            <span className="field__label">{t.excPct}</span>
-            <Stepper
-              value={excR}
-              min={0}
-              max={50}
-              onChange={setExcR}
-              fmt={pct}
-              label={t.excPct}
-              lessLabel="-1%"
-              moreLabel="+1%"
-            />
-          </div>
-          <div className="field" style={{ gridColumn: "1 / -1" }}>
-            <label className="field__label" htmlFor="exc-why">
-              {t.kasWhy}
-            </label>
-            <input
-              id="exc-why"
-              className="field__input"
-              value={excWhy}
-              onChange={(e) => setExcWhy(e.target.value)}
-            />
-          </div>
-        </div>
-      </Dialog>
+        <PlusIcon aria-hidden="true" />
+        {t.excAdd}
+      </button>
+      {k.riwayat.length > 0 && (
+        <details className="teks11">
+          <summary>{t.history}</summary>
+          <ul className="byr-exc">
+            {[...k.riwayat].reverse().map((h) => (
+              <li key={h.id}>
+                <Badge tone="muted">{persenTeks(h.persen)}</Badge>
+                <span>
+                  <b>{t.histFrom(tanggalPanjang(h.berlakuMulai, lang))}</b>
+                  <span className="small">
+                    {[h.oleh && w.who(h.oleh), h.alasan].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {dialog === "kas" && <UbahKas {...p} onClose={() => setDialog(null)} />}
+      {dialog === "orang" && <Pengecualian {...p} onClose={() => setDialog(null)} />}
     </section>
   );
 }

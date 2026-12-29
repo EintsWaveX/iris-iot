@@ -1,0 +1,113 @@
+/* Ringkasan, where the Panitia's panel opens (mockup 14). */
+.v2 {
+  .pan-ringkas {
+    @apply grid gap-5 items-start grid-cols-[minmax(0,1fr)] desktop:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)];
+  }
+  .pan-ringkas > div {
+    @apply grid gap-5 grid-cols-[minmax(0,1fr)];
+  }
+  .pan-ringkas > .card {
+    @apply desktop:col-span-2;
+  }
+  .pan-ringkas .card {
+    @apply content-start;
+  }
+  .pan-ringkas .card :is(h2, h3, p) {
+    @apply m-0;
+  }
+  .pan-ringkas h2 {
+    @apply t-section;
+  }
+  .pan-ringkas h3 {
+    @apply t-part;
+  }
+  .pan-ringkas .small {
+    @apply text-muted;
+  }
+  .pan-ringkas .acts svg {
+    @apply size-[18px];
+  }
+  .pan-ringkas .acts .btn {
+    @apply max-tablet:h-13;
+  }
+  .pan-rgkini h2 {
+    @apply text-[1.5rem] leading-tight max-tablet:text-[1.3rem];
+  }
+  .pan-rgmaju {
+    @apply grid gap-2;
+  }
+  .pan-rgsisa {
+    @apply font-mono font-semibold tabular-nums text-[1.6rem] leading-tight;
+  }
+  .pan-rgkini [data-nanti] {
+    @apply grid gap-1 pt-4 border-t border-hairline-faint;
+  }
+
+  .pan-rgbaris,
+  .pan-rgacara,
+  .pan-rgtahap,
+  .pan-rghari {
+    @apply m-0 p-0 list-none;
+  }
+  .pan-rgbaris li + li {
+    @apply border-t border-hairline-faint;
+  }
+  .pan-rgbaris button {
+    font: inherit;
+    @apply flex items-center gap-3 w-full min-h-12 max-tablet:min-h-14 py-2 px-0 border-0 bg-transparent text-text text-left cursor-pointer;
+  }
+  .pan-rgbaris button > span {
+    @apply flex-1 min-w-0;
+  }
+  .pan-rgbaris b {
+    @apply font-mono text-[1.2rem] min-w-8;
+  }
+  .pan-rgbaris svg {
+    @apply size-4 flex-none fill-current text-muted;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pan-rgbaris button:hover > span {
+      @apply text-accent-bright;
+    }
+  }
+  .pan-rgacara li {
+    @apply grid gap-0.5 py-2.5 border-t border-hairline-faint first:border-t-0 first:pt-0 last:pb-0;
+  }
+
+  .pan-rgtahap {
+    @apply grid gap-2 grid-cols-2 tablet:grid-cols-4 wide:grid-cols-8;
+  }
+  .pan-rgtahap li {
+    @apply relative grid gap-0.5 content-start min-h-24 pt-3 pb-4 px-3.5 rounded-ctl border border-hairline bg-page overflow-hidden;
+  }
+  .pan-rgtahap b {
+    @apply font-mono text-[1.6rem] leading-tight;
+  }
+  .pan-rgtahap i {
+    @apply absolute left-0 bottom-0 h-1 w-(--w) bg-ok;
+  }
+  .pan-rgtahap li[data-st="kini"] {
+    @apply border-accent bg-accent-soft;
+  }
+  .pan-rgtahap li[data-st="kini"] i {
+    @apply bg-accent;
+  }
+  .pan-rgtahap li[data-st="nanti"] {
+    @apply bg-transparent border-hairline-faint text-muted;
+  }
+  .pan-rgberkas {
+    @apply grid gap-6 pt-4 border-t border-hairline-faint desktop:grid-cols-2;
+  }
+  .pan-rgberkas .figs {
+    @apply border-0 p-0 content-start;
+  }
+  .pan-rghari {
+    @apply flex items-end gap-1 h-16 mt-3 border-b border-hairline;
+  }
+  .pan-rghari li {
+    @apply flex-1 h-full flex items-end;
+  }
+  .pan-rghari i {
+    @apply block w-full max-w-6 mx-auto h-(--h) rounded-t-[4px] bg-accent;
+  }
+}

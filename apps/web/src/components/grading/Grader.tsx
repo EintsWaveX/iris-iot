@@ -1,47 +1,44 @@
 /**
- * Penilaian › grading one Praktikan's TP (mockup a13-grader): the group's
- * members, their PDF (from R2, through IRIS), and Per Soal beside it with only
- * the questions that NIM answers. Each question scores 0, ½ or Penuh in one
- * press or any value in the box; the ring adds up live, out of 100, and a
- * complete TP goes into the session's TP column. J and K move between
- * Praktikan. Three columns from 1280, two at tablet, Berkas and Per Soal
- * tabs on a phone.
+ * Penilaian › grading one Praktikan's TP (mockup 02's grader, a full-screen workspace): the group's members along the
+ * top, their file (from R2, through IRIS) on the left, and every question that NIM answers on the right. Each question
+ * scores 0, ½ or Penuh in one press or any value in the box; the ring adds up live, out of 100, and a complete TP goes
+ * into the session's TP column. J and K move between Praktikan. The grader is a history entry: Esc or the back button
+ * goes back to the groups.
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
+  ArrowLeftIcon,
+  CalendarPlusIcon,
   CaretLeftIcon,
   CaretRightIcon,
-  CalendarPlusIcon,
   ChatTextIcon,
+  ClockCounterClockwiseIcon,
   ClockIcon,
   CopyIcon,
   FileIcon,
   HourglassIcon,
   LockSimpleIcon,
   WarningIcon,
-  XIcon,
+  XCircleIcon,
 } from "@phosphor-icons/react";
-import Pill from "../ui/Pill";
-import { PillGanti } from "../ui/PillGanti";
-import TabLine from "../ui/TabLine";
-import IconButton from "../ui/IconButton";
-import BackButton from "../ui/BackButton";
 import PdfViewer from "../ui/PdfViewer";
+import { gantiLabel } from "../ui/PillGanti";
+import Badge from "../v2/Badge";
+import { useModal } from "../v2/Dialog";
+import StateView from "../v2/StateView";
 import PerpanjangDialog from "./PerpanjangDialog";
+import HistoryDialog from "./HistoryDialog";
 import PesanDialog from "./PesanDialog";
 import { KS } from "./kabarStrings";
 import { hakPenuh } from "../../lib/hak";
-import Fade from "../ui/Fade";
-import { ProgressRing, StateView } from "../ui/Display";
-import { Switch } from "../ui/Controls";
 import { getJson, postJson, useMe } from "../../lib/app";
-import { useMinWidth, usePoll } from "../../lib/hooks";
+import { usePoll } from "../../lib/hooks";
 import type { Lang } from "../../lib/kelas";
 import { kelompokLabel, modulLabel } from "../../lib/labels";
 import { bahasaKelas, pisahJawaban, poinNomor, totalTp } from "../../lib/tp";
 import { TPS } from "../tp/tpStrings";
 import {
-  KunciBox,
+  TeksTp,
   inisial,
   kunciDari,
   soalDari,
@@ -49,6 +46,8 @@ import {
   waktuPanjang,
   type PaketData,
 } from "../tp/shared";
+import { memberBadge } from "./derive";
+import { PEN } from "./penilaianStrings";
 import type { DetailPraktikan, GrupDinilai } from "./types";
 import "../console/console.css";
 
@@ -72,8 +71,8 @@ export default function Grader({
   const t = TPS[lang];
   const [i, setI] = useState(Math.min(awal, Math.max(0, grup.anggota.length - 1)));
   const m = grup.anggota[i];
-  const sedang = useMinWidth(820);
-  const [ptab, setPtab] = useState<"berkas" | "soal">("berkas");
+  const ref = useRef<HTMLDialogElement>(null);
+  useModal(ref, true, onBack);
   // The final set and its keys, once for the whole group.
   const paket = usePaket(modul).data?.paket ?? null;
   const poll = usePoll(
@@ -88,12 +87,13 @@ export default function Grader({
     `${modul}:${m?.nim}`,
   );
   const d = poll.data && poll.data.nim === m?.nim ? poll.data : null;
-  // Kirim Pesan and Beri Perpanjangan: whoever grades this TP, the TP right
-  // (ASO) and Admins; the extension itself is the TP right and Admins only.
+  // Kirim Pesan and Beri Perpanjangan: whoever grades this TP, the TP right (ASO) and Admins; the extension itself is the
+  // TP right and Admins only.
   const me = useMe();
   const bolehKabar =
     me?.hak?.tp === true || (!!me?.tier && hakPenuh({ tier: me.tier, badges: me.badges ?? [] }));
   const [pesan, setPesan] = useState(false);
+  const [riwayat, setRiwayat] = useState(false);
 
   const go = (step: number) => {
     const n = grup.anggota.length;
@@ -117,95 +117,122 @@ export default function Grader({
     return () => window.removeEventListener("keydown", on);
   });
 
-  // The rail keeps the picked one in view when it scrolls sideways.
-  const rail = useRef<HTMLDivElement>(null);
+  // The strip keeps the picked one in view when it scrolls sideways.
+  const strip = useRef<HTMLUListElement>(null);
   useEffect(() => {
-    const r = rail.current;
-    const el = r?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (r && el && r.scrollWidth > r.clientWidth)
-      r.scrollTo({ left: el.offsetLeft - r.offsetLeft - 8 });
+    strip.current
+      ?.querySelector('[aria-current="true"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [i]);
 
   if (!m) return null;
-  const railEl = (
-    <div className="grader__bar">
-      <IconButton icon={CaretLeftIcon} label={t.praktikanSebelum} onClick={() => go(-1)} />
-      <div className="grader__rail" role="tablist" aria-label={t.anggota} ref={rail}>
-        {grup.anggota.map((a, j) => (
-          <button
-            key={a.nim}
-            type="button"
-            role="tab"
-            aria-selected={j === i}
-            className="grader__m"
-            onClick={() => setI(j)}
-          >
-            <span className="tpmem__av" aria-hidden="true">
-              {inisial(a.nama)}
-            </span>
-            <span className="stack">
-              <b className="tpmem__n">{a.nama}</b>
-              <span className="hint">
-                {t.status[a.status]}
-                {a.status === "nilai" && a.total != null ? ` · ${a.total}` : ""}
-              </span>
-            </span>
-          </button>
-        ))}
-      </div>
-      <IconButton icon={CaretRightIcon} label={t.praktikanBerikut} onClick={() => go(1)} />
-    </div>
-  );
-
-  const isi = d ? (
-    <Isi
-      key={d.nim}
-      lang={lang}
-      modul={modul}
-      paket={paket}
-      d={d}
-      sedang={sedang}
-      ptab={ptab}
-      setPtab={setPtab}
-      go={go}
-      onSaved={() => {
-        poll.refresh();
-        onChanged();
-      }}
-    />
-  ) : (
-    <span className="skeleton" style={{ height: 520 }} />
-  );
-
+  const nameId = `gr-name-${m.nim}`;
   return (
-    <div
-      className="grader"
-      style={
-        { "--g": `var(--group-${((((grup.nomor ?? 1) || 1) - 1) % 10) + 1})` } as CSSProperties
-      }
-    >
-      <div className="grader__top">
-        <BackButton lang={lang} label={t.penilaian} onClick={onBack} />
-        <div className="row grader__title">
-          <Pill modul={modul}>TP {modulLabel(modul, lang)}</Pill>
-          {grup.nomor ? (
-            <Pill group={grup.nomor}>{kelompokLabel(grup.nomor, lang)}</Pill>
-          ) : (
-            <Pill>{t.tanpaKelompokH}</Pill>
-          )}
-          {grup.klp && <Pill mono>KLP {grup.klp}</Pill>}
-          {grup.ganti && <PillGanti ganti={grup.ganti} lang={lang} />}
-          {(d?.boleh || bolehKabar) && (
+    <div className="v2">
+      <dialog
+        ref={ref}
+        className="ws-dlg grader"
+        aria-labelledby={nameId}
+        style={{ "--g": `var(--group-${(((grup.nomor || 1) - 1) % 10) + 1})` } as CSSProperties}
+      >
+        <div className="grader__in">
+          <header className="grader__head">
+            <button type="button" className="btn" onClick={() => ref.current?.close()}>
+              <ArrowLeftIcon aria-hidden="true" />
+              {t.penilaian}
+            </button>
+            <span className="grader__chips">
+              <span className="mbadge" data-m={modul}>
+                TP {modulLabel(modul, lang)}
+              </span>
+              <span className="grp">
+                <i />
+                <b>{grup.nomor ? kelompokLabel(grup.nomor, lang) : t.tanpaKelompokH}</b>
+              </span>
+              {grup.klp && <Badge tone="muted">KLP {grup.klp}</Badge>}
+              {grup.ganti && <Badge tone="muted">{gantiLabel(grup.ganti, lang)}</Badge>}
+            </span>
+            <h2 className="sr" id={nameId}>
+              {m.nama}
+            </h2>
             <button
               type="button"
-              className="btn btn--ghost btn--sm grader__pesan"
-              onClick={() => setPesan(true)}
+              className="btn btn--ghost grader__hist"
+              onClick={() => setRiwayat(true)}
             >
-              <ChatTextIcon size={16} aria-hidden="true" />
-              {KS[lang].pesanBtn}
+              <ClockCounterClockwiseIcon aria-hidden="true" />
+              {PEN[lang].personHistory}
             </button>
+            {(d?.boleh || bolehKabar) && (
+              <button
+                type="button"
+                className="btn btn--ghost grader__msg"
+                onClick={() => setPesan(true)}
+              >
+                <ChatTextIcon aria-hidden="true" />
+                {KS[lang].pesanBtn}
+              </button>
+            )}
+          </header>
+          <nav className="gstrip" aria-label={t.anggota}>
+            <button
+              type="button"
+              className="gstrip__arrow"
+              aria-label={t.praktikanSebelum}
+              onClick={() => go(-1)}
+            >
+              <CaretLeftIcon aria-hidden="true" />
+            </button>
+            <ul className="gstrip__list" ref={strip}>
+              {grup.anggota.map((a, j) => {
+                const b = memberBadge(a, lang);
+                return (
+                  <li key={a.nim}>
+                    <button type="button" aria-current={j === i} onClick={() => setI(j)}>
+                      <span className="av">{inisial(a.nama)}</span>
+                      <b>{a.nama}</b>
+                      <Badge tone={b.tone}>{b.text}</Badge>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <button
+              type="button"
+              className="gstrip__arrow"
+              aria-label={t.praktikanBerikut}
+              onClick={() => go(1)}
+            >
+              <CaretRightIcon aria-hidden="true" />
+            </button>
+          </nav>
+          {d ? (
+            <Isi
+              key={d.nim}
+              lang={lang}
+              modul={modul}
+              paket={paket}
+              d={d}
+              bolehKabar={bolehKabar}
+              go={go}
+              onSaved={() => {
+                poll.refresh();
+                onChanged();
+              }}
+            />
+          ) : (
+            <StateView kind="loading" title={PEN[lang].loadingTp} />
           )}
         </div>
+        {riwayat && (
+          <HistoryDialog
+            lang={lang}
+            modul={modul}
+            members={grup.anggota}
+            who={{ nim: m.nim, nama: m.nama }}
+            onClose={() => setRiwayat(false)}
+          />
+        )}
         {pesan && (
           <PesanDialog
             open
@@ -216,9 +243,7 @@ export default function Grader({
             nama={m.nama}
           />
         )}
-      </div>
-      {railEl}
-      {sedang ? <div className="grader__grid">{isi}</div> : isi}
+      </dialog>
     </div>
   );
 }
@@ -228,9 +253,7 @@ function Isi({
   modul,
   paket,
   d,
-  sedang,
-  ptab,
-  setPtab,
+  bolehKabar,
   go,
   onSaved,
 }: {
@@ -238,32 +261,27 @@ function Isi({
   modul: number;
   paket: PaketData["paket"] | null;
   d: DetailPraktikan;
-  sedang: boolean;
-  ptab: "berkas" | "soal";
-  setPtab: (v: "berkas" | "soal") => void;
+  bolehKabar: boolean;
   go: (step: number) => void;
   onSaved: () => void;
 }) {
   const t = TPS[lang];
+  const p = PEN[lang];
   const bahasa = bahasaKelas(d.kelas);
   const soal = useMemo(() => (paket ? soalDari(paket, bahasa) : []), [paket, bahasa]);
   const kunci = useMemo(() => (paket ? kunciDari(paket, bahasa) : null), [paket, bahasa]);
-  const [skor, setSkor] = useState<Skor>(() =>
+  const fromApi = () =>
     Object.fromEntries(
       Object.entries(d.skor).map(([k, v]) => [Number(k), { skor: v.skor, catatan: v.catatan }]),
-    ),
-  );
+    );
+  const [skor, setSkor] = useState<Skor>(fromApi);
   // Another Asisten's change (live) while nothing is being typed here.
   const sejak = useRef(JSON.stringify(d.skor));
   useEffect(() => {
     const now = JSON.stringify(d.skor);
     if (now === sejak.current) return;
     sejak.current = now;
-    setSkor(
-      Object.fromEntries(
-        Object.entries(d.skor).map(([k, v]) => [Number(k), { skor: v.skor, catatan: v.catatan }]),
-      ),
-    );
+    setSkor(fromApi());
   }, [d.skor]);
   const nomor = d.nomor;
   // Scores another Asisten gave before the Per Modul list changed.
@@ -273,9 +291,6 @@ function Isi({
   const per = Object.fromEntries(nomor.map((no) => [no, skor[no]?.skor ?? null]));
   const total = totalTp(per, nomor);
   const nDone = nomor.filter((no) => skor[no]?.skor != null).length;
-  const [fokus, setFokus] = useState<number | null>(
-    () => nomor.find((no) => skor[no]?.skor == null) ?? nomor[0],
-  );
   const [semuaKunci, setSemuaKunci] = useState(false);
   const [intip, setIntip] = useState<Record<number, boolean>>({});
   const [berkasI, setBerkasI] = useState(0);
@@ -285,12 +300,15 @@ function Isi({
     () => (teksPdf ? pisahJawaban(teksPdf, nomor) : {}),
     [teksPdf, nomor.join()],
   );
+  const [pjBuka, setPjBuka] = useState(false);
 
   const k = d.kiriman;
   const berkas = k?.berkas[berkasI];
   const pdf = !!berkas && /pdf/i.test(berkas.mime || berkas.nama);
   const telat = !!k && k.telatMenit !== null;
   const kunciNilai = !d.boleh || (telat && k?.terimaTelat !== true);
+  const marked = k?.tanda === "kosong";
+  const noFile = !marked && (!k || !k.berkas.length);
 
   const tulis = async (no: number, ubah: { skor?: number | null; catatan?: string }) => {
     const lama = skor[no] ?? { skor: null, catatan: null };
@@ -330,19 +348,19 @@ function Isi({
     for (const no of lainNo) semua = (await tulis(no, { skor: skor[no]!.skor })) && semua;
     if (semua) window.Toast?.show(t.disetujui, "ok");
   };
+  /** A question: into view, and the file to the page its answer was read from. */
   const loncat = (no: number) => {
-    setFokus(no);
+    document.getElementById(`so-${no}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
     const h = jawabanPdf[no]?.halaman;
     if (h) setLompat({ n: h, kali: Date.now() });
-    if (!sedang) setPtab("berkas");
   };
 
-  const [pjBuka, setPjBuka] = useState(false);
-  const saya = useMe();
-  const bolehKabar =
-    saya?.hak?.tp === true ||
-    (!!saya?.tier && hakPenuh({ tier: saya.tier, badges: saya.badges ?? [] }));
-  const aksi = async (url: string, body: Record<string, unknown>, ok?: string) => {
+  const aksi = async (
+    url: string,
+    body: Record<string, unknown>,
+    ok?: string,
+    undo?: () => void,
+  ) => {
     const r = await postJson<{ ok: boolean; kode?: string }>(url, {
       modul,
       nim: d.nim,
@@ -356,371 +374,392 @@ function Isi({
         r.kode === "bukan_pemegang" ? (d.pemegang ? t.bukanPemegang : t.bukanAdmin) : t.gagal,
         "warn",
       );
-    if (ok) window.Toast?.show(ok, "ok");
+    if (ok) window.Toast?.show(ok, "ok", undo ? { undo } : undefined);
     onSaved();
   };
+  const unmark = () => void aksi("/api/tp/tanda", { kosong: false });
 
-  /* ------------------------------------------------------------ viewer */
-  const viewer = (
-    <div className="grader__view">
-      {d.tpSeelabs != null && (
-        <div className="banner">
-          <CopyIcon size={20} aria-hidden="true" />
-          <span className="grow">{t.tpSeelabs(d.tpSeelabs)}</span>
-        </div>
-      )}
-      {k?.tanda === "kosong" ? (
-        <section className="panel">
-          <StateView
-            tone="danger"
-            icon={<XIcon size={28} />}
-            title={t.ditandaiH}
-            actions={
-              d.boleh && (
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => void aksi("/api/tp/tanda", { kosong: false })}
-                >
-                  {t.batalTanda}
-                </button>
-              )
-            }
-          />
-        </section>
-      ) : !k || !k.berkas.length ? (
-        <section className="panel">
-          <PerpanjangDialog
-            open={pjBuka}
-            onOpenChange={setPjBuka}
-            lang={lang}
-            modul={modul}
-            nim={d.nim}
-            nama={d.nama}
-            ada={d.perpanjang ?? null}
-            onSaved={onSaved}
-          />
-          {d.perpanjang && (
-            <div className="banner grader__pj">
-              <CalendarPlusIcon size={20} aria-hidden="true" />
-              <span className="grow">
-                {t.perpanjangAktif(waktuPanjang(d.perpanjang.sampai, lang))}
-                {d.perpanjang.alasan ? ` · ${d.perpanjang.alasan}` : ""}
-              </span>
-              {bolehKabar && (
-                <button type="button" className="btn btn--sm" onClick={() => setPjBuka(true)}>
-                  {t.ubahPerpanjang}
-                </button>
-              )}
-            </div>
-          )}
-          <StateView
-            icon={<HourglassIcon size={28} />}
-            title={t.belumBerkas}
-            body={t.belumBerkasBody(d.nama.split(" ")[0] ?? d.nama, d.keadaan === "tutup")}
-            actions={
-              (d.boleh || bolehKabar) &&
-              d.keadaan === "tutup" && (
-                <>
-                  {bolehKabar && !d.perpanjang && (
-                    <button type="button" className="btn" onClick={() => setPjBuka(true)}>
-                      {t.beriPerpanjang}
-                    </button>
-                  )}
-                  {d.boleh && (
-                    <button
-                      type="button"
-                      className="btn btn--danger"
-                      onClick={() => void aksi("/api/tp/tanda", { kosong: true }, t.ditandaiKosong)}
-                    >
-                      {t.tandaiKosong}
-                    </button>
-                  )}
-                </>
-              )
-            }
-          />
-        </section>
-      ) : (
-        <>
-          {k?.perpanjangan && (
-            <div className="banner">
-              <CalendarPlusIcon size={20} aria-hidden="true" />
-              <span className="grow">
-                {t.panjangBanner(
-                  waktuPanjang(k.dikirimPada!, lang),
-                  waktuPanjang(k.perpanjangan, lang),
-                )}
-              </span>
-            </div>
-          )}
-          {telat && (
-            <div
-              className={`banner ${k.terimaTelat === false ? "banner--danger" : "banner--warn"}`}
-            >
-              <ClockIcon size={20} aria-hidden="true" />
-              <span className="grow">
-                {t.telatBanner(waktuPanjang(k.dikirimPada!, lang), t.telatMenit(k.telatMenit!))}{" "}
-                {k.terimaTelat === null && t.telatPutuskan}
-                {k.terimaTelat === false && t.telatTolak}
-              </span>
-              {d.boleh && (
-                <>
-                  <Switch
-                    on={k.terimaTelat === true}
-                    onChange={(v) => void aksi("/api/tp/telat", { terima: v })}
-                    label={t.terimaLabel}
-                  />
-                  <span className="label-caps">{t.terima}</span>
-                  {k.terimaTelat === null && (
-                    <button
-                      type="button"
-                      className="btn btn--sm btn--danger-soft"
-                      onClick={() => void aksi("/api/tp/telat", { terima: false })}
-                    >
-                      {t.tolakTelat}
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-          {k.berkas.length > 1 && (
-            <div className="row grader__files" role="group" aria-label={t.pilihBerkas}>
-              {k.berkas.map((b) => (
-                <Pill key={b.i} pressed={b.i === berkasI} onClick={() => setBerkasI(b.i)}>
-                  {b.nama}
-                </Pill>
-              ))}
-            </div>
-          )}
-          {pdf ? (
-            <PdfViewer
-              key={`${k.id}-${berkasI}`}
-              url={`/api/tp/berkas?id=${k.id}&i=${berkasI}`}
-              name={berkas!.nama}
-              lang={lang}
-              shape="page"
-              lompat={lompat}
-              onTeks={setTeksPdf}
-            />
-          ) : (
-            <section className="panel">
-              <StateView
-                icon={<FileIcon size={28} />}
-                title={t.bukanPdfH}
-                body={t.bukanPdfBody}
-                actions={
-                  <a className="btn" href={`/api/tp/berkas?id=${k.id}&i=${berkasI}&unduh=1`}>
-                    {t.unduh}
-                  </a>
-                }
-              />
-            </section>
-          )}
-        </>
-      )}
-    </div>
-  );
-
-  /* ---------------------------------------------------------- Per Soal */
-  const kartu = (no: number) => {
-    const q = soal[no - 1];
-    const open = fokus === no;
-    const v = skor[no]?.skor ?? null;
-    const dariPdf = jawabanPdf[no];
-    return (
-      <div
-        key={no}
-        className="tpq"
-        data-open={open ? "yes" : "no"}
-        data-done={v != null ? "yes" : "no"}
-      >
-        <button
-          type="button"
-          className="tpq__head"
-          aria-expanded={open}
-          onClick={() => (open ? setFokus(null) : loncat(no))}
-        >
-          <span className="tpsoal__no">{no}</span>
-          <span className="tpq__t">{q?.teks}</span>
-          {lainDari(no) && v != null && <Pill tone="warn">{t.nilaiLainSoal(lainDari(no)!)}</Pill>}
-          <span className="tpq__v mono">{v != null ? `${v}/${poinNomor(no)}` : "·"}</span>
-        </button>
-        {open && (
-          <div className="tpq__body">
-            {q?.bagian && (
-              <ol className="tpsoal__parts" type="a">
-                {q.bagian.map((p) => (
-                  <li key={p}>{p}</li>
-                ))}
-              </ol>
-            )}
-            {dariPdf?.teks ? (
-              <div className="tpans">
-                <div className="row row--between">
-                  <span className="label-caps">{t.jawabanPdf}</span>
-                  <button
-                    type="button"
-                    className="tplink"
-                    onClick={() => setLompat({ n: dariPdf.halaman, kali: Date.now() })}
-                  >
-                    {t.halaman(dariPdf.halaman)}
-                  </button>
-                </div>
-                <p>{dariPdf.teks}</p>
-              </div>
-            ) : pdf ? (
-              <div className="tpans tpans--none">
-                <span className="hint">{t.tanpaTeks}</span>
-                {dariPdf && (
-                  <button
-                    type="button"
-                    className="btn btn--sm"
-                    onClick={() => setLompat({ n: dariPdf.halaman, kali: Date.now() })}
-                  >
-                    {t.lihatHalaman(dariPdf.halaman)}
-                  </button>
-                )}
-              </div>
-            ) : null}
-            {semuaKunci || intip[no] ? (
-              <KunciBox k={kunci?.[no - 1] ?? null} lang={lang} />
-            ) : (
-              <button
-                type="button"
-                className="tplink"
-                onClick={() => setIntip({ ...intip, [no]: true })}
-              >
-                {t.intipKunci}
-              </button>
-            )}
-            <div className="tpscore" role="group" aria-label={t.nilaiNo(no)}>
-              {(
-                [
-                  [0, "0"],
-                  [poinNomor(no) / 2, t.setengah],
-                  [poinNomor(no), t.penuh],
-                ] as const
-              ).map(([x, l]) => (
-                <Pill
-                  key={l}
-                  pressed={v === x}
-                  // Pressing the chip that is on again takes the score back (empty).
-                  onClick={
-                    kunciNilai ? undefined : () => void tulis(no, { skor: v === x ? null : x })
-                  }
-                >
-                  {l}
-                </Pill>
-              ))}
-              <NilaiBebas
-                nilai={v}
-                maks={poinNomor(no)}
-                off={kunciNilai}
-                label={t.nilaiBebas}
-                onSet={(x) => void tulis(no, { skor: x })}
-              />
-              <span className="hint">/ {poinNomor(no)}</span>
-            </div>
-            <CatatanField
-              awal={skor[no]?.catatan ?? ""}
-              off={kunciNilai}
-              placeholder={t.catatanPlaceholder}
-              label={t.catatan}
-              onSave={(c) => void tulis(no, { catatan: c })}
-            />
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  const panel = (
-    <section className="panel grader__soal">
-      <div className="grader__sum">
-        <ProgressRing
-          value={nDone}
-          max={nomor.length}
-          label={`${nDone}/${nomor.length}`}
-          color="var(--ok)"
-        />
-        <div className="stack stack--sm grow">
-          {nDone === nomor.length ? (
-            <>
-              <b>{t.tpTotal(total ?? 0)}</b>
-              <span className="hint">{t.semuaSudah}</span>
-            </>
-          ) : (
-            <>
-              <b>{t.dinilaiDari(nDone, nomor.length)}</b>
-              <span className="hint">{t.sementara(total ?? 0)}</span>
-            </>
-          )}
-        </div>
-        <Switch on={semuaKunci} onChange={setSemuaKunci} label={t.semuaKunci} />
-        <span className="label-caps">{t.kunci}</span>
-      </div>
+  /* ----------------------------------------------------------- banners */
+  const banners = (
+    <>
       {!d.boleh && (
-        <div className="banner">
-          <LockSimpleIcon size={20} aria-hidden="true" />
-          <span>{d.pemegang ? t.hanyaLihat(d.pemegangKode ?? d.pemegang) : t.hanyaLihatAdmin}</span>
+        <div className="gbanner" role="status">
+          <LockSimpleIcon aria-hidden="true" />
+          <p>
+            <b>{d.pemegang ? t.hanyaLihat(d.pemegangKode ?? d.pemegang) : t.hanyaLihatAdmin}</b>
+          </p>
         </div>
       )}
       {d.boleh && lainNo.length > 0 && (
-        <div className="banner banner--warn">
-          <WarningIcon size={20} aria-hidden="true" />
-          <span className="grow">{t.nilaiLainBanner(lainKode)}</span>
-          <button type="button" className="btn btn--sm" onClick={() => void setujui()}>
-            {t.setujuiNilai}
-          </button>
+        <div className="gbanner gbanner--warn" role="status">
+          <WarningIcon aria-hidden="true" />
+          <p>{t.nilaiLainBanner(lainKode)}</p>
+          <span className="acts">
+            <button type="button" className="btn" onClick={() => void setujui()}>
+              {t.setujuiNilai}
+            </button>
+          </span>
         </div>
       )}
-      <div className="grader__qs">{nomor.map(kartu)}</div>
-      <div className="grader__foot">
-        <span className="hint">{t.graderFoot}</span>
-        <div className="grader__btns">
-          <button type="button" className="btn btn--ghost" onClick={() => go(-1)}>
-            <CaretLeftIcon size={16} weight="bold" className="btn__back" aria-hidden="true" />
+      {d.tpSeelabs != null && (
+        <div className="gbanner" role="status">
+          <CopyIcon aria-hidden="true" />
+          <p>{t.tpSeelabs(d.tpSeelabs)}</p>
+        </div>
+      )}
+      {k?.perpanjangan && k.dikirimPada && (
+        <div className="gbanner" role="status">
+          <CalendarPlusIcon aria-hidden="true" />
+          <p>
+            {t.panjangBanner(waktuPanjang(k.dikirimPada, lang), waktuPanjang(k.perpanjangan, lang))}
+          </p>
+        </div>
+      )}
+      {telat && k.dikirimPada && (
+        <div className={`gbanner${k.terimaTelat === true ? "" : " gbanner--warn"}`} role="status">
+          <ClockIcon aria-hidden="true" />
+          <p>
+            <b>{t.telatBanner(waktuPanjang(k.dikirimPada, lang), t.telatMenit(k.telatMenit!))}</b>{" "}
+            {k.terimaTelat !== true && (
+              <span>{k.terimaTelat === null ? t.telatPutuskan : t.telatTolak}</span>
+            )}
+          </p>
+          {d.boleh && (
+            <span className="acts">
+              <button
+                type="button"
+                className={k.terimaTelat === true ? "btn" : "btn btn--primary"}
+                aria-pressed={k.terimaTelat === true}
+                onClick={() => void aksi("/api/tp/telat", { terima: true })}
+              >
+                {t.terima}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                aria-pressed={k.terimaTelat === false}
+                onClick={() => void aksi("/api/tp/telat", { terima: false })}
+              >
+                {t.tolakTelat}
+              </button>
+            </span>
+          )}
+        </div>
+      )}
+      {marked && (
+        <div className="gbanner gbanner--warn" role="status">
+          <XCircleIcon aria-hidden="true" />
+          <p>
+            <b>{t.ditandaiH}</b>
+          </p>
+          {d.boleh && (
+            <span className="acts">
+              <button type="button" className="btn" onClick={unmark}>
+                {t.batalTanda}
+              </button>
+            </span>
+          )}
+        </div>
+      )}
+      {noFile && d.perpanjang && (
+        <div className="gbanner" role="status">
+          <CalendarPlusIcon aria-hidden="true" />
+          <p>
+            {t.perpanjangAktif(waktuPanjang(d.perpanjang.sampai, lang))}
+            {d.perpanjang.alasan ? ` · ${d.perpanjang.alasan}` : ""}
+          </p>
+          {bolehKabar && (
+            <span className="acts">
+              <button type="button" className="btn" onClick={() => setPjBuka(true)}>
+                {t.ubahPerpanjang}
+              </button>
+            </span>
+          )}
+        </div>
+      )}
+      {noFile && (
+        <div className="gbanner" role="status">
+          <HourglassIcon aria-hidden="true" />
+          <p>
+            <b>{t.belumBerkas}.</b>{" "}
+            <span>{t.belumBerkasBody(d.nama.split(" ")[0] ?? d.nama, d.keadaan === "tutup")}</span>
+          </p>
+          {d.keadaan === "tutup" && (d.boleh || bolehKabar) && (
+            <span className="acts">
+              {bolehKabar && !d.perpanjang && (
+                <button type="button" className="btn" onClick={() => setPjBuka(true)}>
+                  {t.beriPerpanjang}
+                </button>
+              )}
+              {d.boleh && (
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() =>
+                    void aksi("/api/tp/tanda", { kosong: true }, t.ditandaiKosong, unmark)
+                  }
+                >
+                  {t.tandaiKosong}
+                </button>
+              )}
+            </span>
+          )}
+        </div>
+      )}
+    </>
+  );
+
+  /* -------------------------------------------------------------- file */
+  const file = k && !marked && k.berkas.length > 0 && (
+    <section className="gfile" aria-label={t.tabBerkas}>
+      {k.berkas.length > 1 && (
+        <div className="seg gfile__files" role="group" aria-label={t.pilihBerkas}>
+          {k.berkas.map((b) => (
+            <button
+              key={b.i}
+              type="button"
+              aria-pressed={b.i === berkasI}
+              onClick={() => setBerkasI(b.i)}
+            >
+              {b.nama}
+            </button>
+          ))}
+        </div>
+      )}
+      {pdf ? (
+        <PdfViewer
+          key={`${k.id}-${berkasI}`}
+          url={`/api/tp/berkas?id=${k.id}&i=${berkasI}`}
+          name={berkas!.nama}
+          lang={lang}
+          shape="page"
+          lompat={lompat}
+          onTeks={setTeksPdf}
+        />
+      ) : (
+        <StateView
+          kind="empty"
+          title={t.bukanPdfH}
+          body={t.bukanPdfBody}
+          action={
+            <a className="btn" href={`/api/tp/berkas?id=${k.id}&i=${berkasI}&unduh=1`}>
+              <FileIcon aria-hidden="true" />
+              {t.unduh}
+            </a>
+          }
+        />
+      )}
+    </section>
+  );
+
+  /* ---------------------------------------------------------- Per soal */
+  const c = 2 * Math.PI * 16;
+  const question = (no: number) => {
+    const q = soal[no - 1];
+    const v = skor[no]?.skor ?? null;
+    const max = poinNomor(no);
+    const dariPdf = jawabanPdf[no];
+    const keyOpen = semuaKunci || !!intip[no];
+    const key = kunci?.[no - 1] ?? null;
+    return (
+      <li key={no} id={`so-${no}`} className={`so${v != null ? " is-set" : ""}`}>
+        <div className="so__h">
+          <span className="so__n mono">{no}</span>
+          <p>{q?.teks}</p>
+          {lainDari(no) && v != null && <Badge tone="warn">{t.nilaiLainSoal(lainDari(no)!)}</Badge>}
+        </div>
+        {q?.bagian && (
+          <ol className="so__parts" type="a">
+            {q.bagian.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ol>
+        )}
+        {dariPdf?.teks ? (
+          <div className="so__a">
+            <span className="so__ah">
+              <span className="eyebrow">{t.jawabanPdf}</span>
+              <button
+                type="button"
+                className="linkbtn"
+                onClick={() => setLompat({ n: dariPdf.halaman, kali: Date.now() })}
+              >
+                {t.halaman(dariPdf.halaman)}
+              </button>
+            </span>
+            <p>{dariPdf.teks}</p>
+          </div>
+        ) : pdf ? (
+          <div className="so__a so__a--none">
+            <p className="small">
+              {t.tanpaTeks}{" "}
+              {dariPdf && (
+                <button
+                  type="button"
+                  className="linkbtn"
+                  onClick={() => setLompat({ n: dariPdf.halaman, kali: Date.now() })}
+                >
+                  {t.lihatHalaman(dariPdf.halaman)}
+                </button>
+              )}
+            </p>
+          </div>
+        ) : null}
+        {!semuaKunci && (
+          <button
+            type="button"
+            className="disc so__kb"
+            aria-expanded={keyOpen}
+            onClick={() => setIntip({ ...intip, [no]: !intip[no] })}
+          >
+            <CaretRightIcon aria-hidden="true" />
+            {t.intipKunci}
+          </button>
+        )}
+        {keyOpen && (
+          <div className="so__key small">
+            <b>{t.kunci}</b>
+            {key?.teks.trim() ? (
+              <TeksTp md={key.teks} gambar={key.gambar} lang={lang} />
+            ) : (
+              <span>{t.kunciKosong}</span>
+            )}
+          </div>
+        )}
+        <div className="so__score">
+          <div className="seg" role="group" aria-label={t.nilaiNo(no)}>
+            {(
+              [
+                [0, "0"],
+                [max / 2, t.setengah],
+                [max, t.penuh],
+              ] as const
+            ).map(([x, l]) => (
+              <button
+                key={l}
+                type="button"
+                data-v={x}
+                aria-pressed={v === x}
+                disabled={kunciNilai}
+                // Pressing the one that is on again takes the score back (empty).
+                onClick={() => void tulis(no, { skor: v === x ? null : x })}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+          <label className="field so__num">
+            <span className="sr">{t.nilaiBebas}</span>
+            <NilaiBebas
+              nilai={v}
+              maks={max}
+              off={kunciNilai}
+              onSet={(x) => void tulis(no, { skor: x })}
+            />
+          </label>
+          <span className="mono small">/ {max}</span>
+        </div>
+        <label className="field so__note">
+          <span className="sr">{t.catatan}</span>
+          <CatatanField
+            awal={skor[no]?.catatan ?? ""}
+            off={kunciNilai}
+            placeholder={t.catatanPlaceholder}
+            onSave={(x) => void tulis(no, { catatan: x })}
+          />
+        </label>
+      </li>
+    );
+  };
+
+  const all = nDone >= nomor.length;
+  return (
+    <>
+      {banners}
+      <PerpanjangDialog
+        open={pjBuka}
+        onOpenChange={setPjBuka}
+        lang={lang}
+        modul={modul}
+        nim={d.nim}
+        nama={d.nama}
+        ada={d.perpanjang ?? null}
+        onSaved={onSaved}
+      />
+      {/* No file, or marked as none: the banner above says so, and there is nothing to read or score (mockup). */}
+      <div className="grader__body" hidden={!nomor.length}>
+        {file}
+        <section className="gscore" aria-label={p.perSoal}>
+          <div className="gscore__head">
+            <span className="donut donut--lg" role="img" aria-label={p.donut(nDone, nomor.length)}>
+              <svg viewBox="0 0 40 40" aria-hidden="true">
+                <circle r="16" cx="20" cy="20" />
+                <circle
+                  r="16"
+                  cx="20"
+                  cy="20"
+                  className="donut__on"
+                  style={{
+                    strokeDasharray: `${nomor.length ? (c * nDone) / nomor.length : 0} ${c}`,
+                  }}
+                />
+              </svg>
+              <b className="mono">
+                {nDone}/{nomor.length}
+              </b>
+            </span>
+            <span>
+              <b>{all ? t.tpTotal(total ?? 0) : t.dinilaiDari(nDone, nomor.length)}</b>
+              <span className="small">{all ? t.semuaSudah : t.sementara(total ?? 0)}</span>
+            </span>
+            <label className="switch">
+              <input
+                type="checkbox"
+                role="switch"
+                aria-label={t.semuaKunci}
+                checked={semuaKunci}
+                onChange={(e) => setSemuaKunci(e.target.checked)}
+              />
+              {t.kunci}
+            </label>
+          </div>
+          <div className="jump" role="group" aria-label={p.jumpTo}>
+            {nomor.map((no) => (
+              <button
+                key={no}
+                type="button"
+                aria-label={p.jumpN(no)}
+                data-set={skor[no]?.skor != null || undefined}
+                onClick={() => loncat(no)}
+              >
+                {no}
+              </button>
+            ))}
+          </div>
+          <ol className={`sol${kunciNilai ? " is-locked" : ""}`}>{nomor.map(question)}</ol>
+        </section>
+      </div>
+      <footer className="grader__foot">
+        <p className="small">{t.graderFoot}</p>
+        <span className="acts">
+          <button type="button" className="btn" onClick={() => go(-1)}>
+            <CaretLeftIcon aria-hidden="true" />
             {t.sebelumnya}
           </button>
           <button
             type="button"
-            className="btn btn--nilai"
-            data-st={nDone >= nomor.length ? "sent" : "todo"}
+            className="btn btn--primary"
             onClick={() => {
               if (nDone) window.Toast?.show(t.tersimpanNama(d.nama), "ok");
               go(1);
             }}
           >
-            {nDone >= nomor.length ? t.simpanLanjutSudah : t.simpanLanjut}
+            {all ? t.simpanLanjutSudah : t.simpanLanjut}
+            <CaretRightIcon aria-hidden="true" />
           </button>
-        </div>
-      </div>
-    </section>
-  );
-
-  if (sedang)
-    return (
-      <>
-        {viewer}
-        {panel}
-      </>
-    );
-  return (
-    <div className="stack">
-      <TabLine
-        seg
-        value={ptab}
-        onChange={setPtab}
-        label={t.tampilan}
-        tabs={[
-          { v: "berkas", label: t.tabBerkas },
-          { v: "soal", label: t.tabPerSoal(nDone, nomor.length) },
-        ]}
-      />
-      <Fade k={ptab}>{ptab === "berkas" ? viewer : panel}</Fade>
-    </div>
+        </span>
+      </footer>
+    </>
   );
 }
 
@@ -728,13 +767,11 @@ function NilaiBebas({
   nilai,
   maks,
   off,
-  label,
   onSet,
 }: {
   nilai: number | null;
   maks: number;
   off: boolean;
-  label: string;
   onSet: (v: number | null) => void;
 }) {
   const [v, setV] = useState(nilai == null ? "" : String(nilai));
@@ -748,9 +785,8 @@ function NilaiBebas({
   };
   return (
     <input
-      className="field__input mono tpscore__in"
       inputMode="decimal"
-      aria-label={label}
+      placeholder="·"
       disabled={off}
       value={v}
       onChange={(e) => setV(e.target.value)}
@@ -764,23 +800,19 @@ function CatatanField({
   awal,
   off,
   placeholder,
-  label,
   onSave,
 }: {
   awal: string;
   off: boolean;
   placeholder: string;
-  label: string;
   onSave: (c: string) => void;
 }) {
   const [v, setV] = useState(awal);
   useEffect(() => setV(awal), [awal]);
   return (
     <input
-      className="field__input"
       disabled={off}
       placeholder={placeholder}
-      aria-label={label}
       maxLength={500}
       value={v}
       onChange={(e) => setV(e.target.value)}

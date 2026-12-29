@@ -1,17 +1,13 @@
 /**
- * The bonus offer (4 Nov 2026; reworded 8 Nov 2026), shown when a seat is about to hand in with time
- * left. It never shows a number: it says in words how the seat did and asks if it wants to try some
- * bonus questions. It is asked at most twice (bonus.ts BONUS_ASKS): a No gets a second, gentler ask,
- * a second No ends the offer and the seat goes on to the plain hand-in confirm. Shared by the written
- * runner and Live Coding; the words come from each one's own strings.
+ * The bonus offer, shown when a seat is about to hand in with time left. It never says a number or how the seat did.
+ * Asked at most twice (bonus.ts BONUS_ASKS): a No gets a second, gentler ask, a second No goes on to the plain hand-in.
+ * The written parts and Live Coding share it; the words come from each one's own strings.
  */
-import { SparkleIcon } from "@phosphor-icons/react";
-import Dialog from "../../ui/Dialog";
+import Dialog from "../../v2/Dialog";
 import type { Lang } from "../../../lib/kelas";
 import type { BonusOffer as SeatOffer } from "../../../lib/recruitment/bonus";
 
 export interface BonusText {
-  badge: string;
   title: string;
   /** The second ask */
   title2: string;
@@ -28,7 +24,7 @@ export default function BonusOffer({
   lang,
   open,
   round,
-  onOpenChange,
+  onClose,
   quote,
   busy,
   t,
@@ -40,7 +36,7 @@ export default function BonusOffer({
   /** 1 the first ask, 2 the last one */
   round: 1 | 2;
   /** Left out for the written parts: the offer must be answered, it has no way out but its buttons */
-  onOpenChange?: (open: boolean) => void;
+  onClose?: () => void;
   /** Null while the server is still counting */
   quote: SeatOffer | null;
   busy: boolean;
@@ -51,21 +47,20 @@ export default function BonusOffer({
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange ?? (() => undefined)}
-      required={!onOpenChange}
+      wajib={!onClose}
+      onClose={onClose ?? (() => undefined)}
       title={round === 1 ? t.title : t.title2}
-      description={quote ? t.desc(quote, round) : t.counting}
-      size="sm"
       lang={lang}
       actions={
         <>
-          <button type="button" className="btn btn--ghost" disabled={busy} onClick={onNo}>
+          <button type="button" className="btn" disabled={busy} onClick={onNo}>
             {round === 1 ? t.no : t.no2}
           </button>
           <button
             type="button"
             className="btn btn--primary"
             disabled={busy || !quote}
+            aria-busy={busy || undefined}
             onClick={onYes}
           >
             {busy ? t.taking : round === 1 ? t.yes : t.yes2}
@@ -73,12 +68,7 @@ export default function BonusOffer({
         </>
       }
     >
-      <div className="r3bonus__offer" aria-busy={!quote} data-round={round}>
-        <span className="r3bonus__star" aria-hidden="true">
-          <SparkleIcon size={28} weight="fill" />
-        </span>
-        {!quote && <b className="r3bonus__badge">{t.badge}</b>}
-      </div>
+      <p>{quote ? t.desc(quote, round) : t.counting}</p>
     </Dialog>
   );
 }

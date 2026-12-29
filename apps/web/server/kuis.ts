@@ -2,7 +2,7 @@
  * The quiz game's WebSocket, `/kuis/ws` on the games host.
  *
  * One RuangKuis (src/lib/kuis/engine.ts) per running Module 4 session. A
- * socket belongs to someone signed in on this host (the same `iris_session`
+ * socket belongs to someone signed in on this host (the same `__Host-iris_session`
  * cookie the rest of the site uses): an Asisten hosts (the first one in; any
  * other is a spectator who can take over), a Praktikan of this session plays.
  * Everything a client may do is a small JSON message, checked here against
@@ -16,9 +16,10 @@
 import type http from "node:http";
 import type { Duplex } from "node:stream";
 import { WebSocket, WebSocketServer, type RawData } from "ws";
-import { SOAL_MODUL4 } from "../src/content/kuis/modul4.js";
-import type { SessionPayload } from "../src/lib/auth.js";
-import { RuangKuis, type Simpanan } from "../src/lib/kuis/engine.js";
+import { KUE_SESI, type SessionPayload } from "../src/lib/auth.js";
+import type { AturanKuis } from "../src/lib/kuis/aturan.js";
+import type { SoalKuis } from "../src/lib/kuis/types.js";
+import { RuangKuis, type CatatanTA, type Hasil, type Simpanan } from "../src/lib/kuis/engine.js";
 import {
   bahasaKonten,
   isLang,
@@ -40,15 +41,29 @@ export interface SesiKuis {
   id: number;
   modul: number;
   kelas: Kelas | null;
+  /** A TOT session: nothing of it goes into Nilai. */
+  tot: boolean;
 }
+
+/** The saved room: the game, its standings once it is over, and who holds it. */
+export type SimpananRuang = Simpanan & {
+  hasil?: unknown;
+  host?: { nim: string; nama: string } | null;
+};
 
 export interface KonteksKuis {
   /** The running session, or null. */
   sesiAktif(): Promise<SesiKuis | null>;
   /** The session cookie's value to who it is, or null. */
   bacaCookie(nilai: string | undefined): SessionPayload | null;
-  muat(sesiId: number): Promise<Simpanan | null>;
-  simpan(sesiId: number, nilai: Simpanan & { hasil?: unknown }): Promise<void>;
+  muat(sesiId: number): Promise<SimpananRuang | null>;
+  simpan(sesiId: number, nilai: SimpananRuang): Promise<void>;
+  /** The quiz's rules as they are now. */
+  aturan(): Promise<AturanKuis>;
+  /** The question bank as it is now, right answers and all. */
+  soal(): Promise<readonly SoalKuis[]>;
+  /** Puts TA into Nilai where it is still empty. */
+  isiTA(sesiId: number, baris: { nim: string; ta: number }[], oleh: string): Promise<CatatanTA>;
 }
 
 export interface OpsiKuis {
@@ -81,6 +96,9 @@ interface Sambungan {
 interface Ruang {
   sesiId: number;
   kelas: Kelas | null;
+  tot: boolean;
+  /** TA is on its way into Nilai: a second press waits for nothing. */
+  mengisi: boolean;
   engine: RuangKuis;
   sambungan: Set<Sambungan>;
   hostNim: string | null;
@@ -130,7 +148,7 @@ export function pasangKuis(server: http.Server, ctx: KonteksKuis, opsi: OpsiKuis
   const sesiKini = (): Promise<SesiKuis | null> => {
     const t = now();
     if (!sesiCache || t - sesiCache.pada > 2000) {
-      sesiCache = { pada: t, nilai: ctx.sesiAktif().catch(() => null) };
+      sesiCache = { pada: t, nilai: ctx.sesiAktif() };
     }
     return sesiCache.nilai;
   };
@@ -148,6 +166,8 @@ export function pasangKuis(server: http.Server, ctx: KonteksKuis, opsi: OpsiKuis
 
   const adalahHost = (r: Ruang, s: Sambungan): boolean => s.asisten && r.hostNim === s.nim;
 
+  const hostAda = (r: Ruang): boolean => [...r.sambungan].some((x) => adalahHost(r, x));
+
   const kirimAku = (r: Ruang, s: Sambungan): void => {
     kirim(s, {
       t: "aku",
@@ -155,6 +175,8 @@ export function pasangKuis(server: http.Server, ctx: KonteksKuis, opsi: OpsiKuis
       nama: s.nama,
       peran: !s.asisten ? "pemain" : adalahHost(r, s) ? "host" : "penonton",
       hostNama: r.hostNama,
+      hostAda: hostAda(r),
+      tot: r.tot,
     });
   };
 
@@ -175,11 +197,11 @@ export function pasangKuis(server: http.Server, ctx: KonteksKuis, opsi: OpsiKuis
   const simpanRuang = async (r: Ruang): Promise<void> => {
     r.timerSimpan = null;
     try {
-      const s = r.engine.simpan();
-      await ctx.simpan(
-        r.sesiId,
-        r.engine.faseSaatIni === "podium" ? { ...s, hasil: r.engine.hasilAkhir() } : s,
-      );
+      await ctx.simpan(r.sesiId, {
+        ...r.engine.simpan(),
+        host: r.hostNim === null ? null : { nim: r.hostNim, nama: r.hostNama },
+        ...(r.engine.faseSaatIni === "podium" && { hasil: r.engine.hasilAkhir() }),
+      });
     } catch (err) {
       console.warn("[kuis] the snapshot was not saved:", err instanceof Error ? err.message : err);
     }
@@ -197,11 +219,14 @@ export function pasangKuis(server: http.Server, ctx: KonteksKuis, opsi: OpsiKuis
   const ambilRuang = async (sesi: SesiKuis): Promise<Ruang> => {
     const ada = ruang.get(sesi.id);
     if (ada) return ada;
-    const dasar = { soal: SOAL_MODUL4, now, acak: opsi.acak };
+    const [aturan, soal] = await Promise.all([ctx.aturan(), ctx.soal()]);
+    const dasar = { soal, now, acak: opsi.acak };
     let engine: RuangKuis | null = null;
+    let host: SimpananRuang["host"] = null;
     try {
       const s = await ctx.muat(sesi.id);
       if (s) engine = RuangKuis.pulihkan(s, dasar);
+      if (engine) host = s?.host ?? null;
     } catch (err) {
       console.warn(
         "[kuis] the saved room could not be read:",
@@ -214,10 +239,12 @@ export function pasangKuis(server: http.Server, ctx: KonteksKuis, opsi: OpsiKuis
     const r: Ruang = {
       sesiId: sesi.id,
       kelas: sesi.kelas,
-      engine: engine ?? new RuangKuis({ ...dasar, sesiId: sesi.id }),
+      tot: sesi.tot,
+      mengisi: false,
+      engine: engine ?? new RuangKuis({ ...dasar, sesiId: sesi.id, aturan }),
       sambungan: new Set(),
-      hostNim: null,
-      hostNama: "",
+      hostNim: host?.nim ?? null,
+      hostNama: host?.nama ?? "",
       timerKirim: null,
       timerSimpan: null,
     };
@@ -245,7 +272,24 @@ export function pasangKuis(server: http.Server, ctx: KonteksKuis, opsi: OpsiKuis
     "akhiri",
     "main-lagi",
     "tendang",
+    "kembalikan",
+    "isi-ta",
   ]);
+
+  /** Everyone's TA into Nilai, once per game. */
+  const isiTA = async (r: Ruang, s: Sambungan): Promise<Hasil | { ok: false; galat: string }> => {
+    if (r.engine.faseSaatIni !== "podium" || !r.engine.jumlahDinilai)
+      return { ok: false, galat: "fase-salah" };
+    if (r.tot) return { ok: false, galat: "sesi-tot" };
+    if (r.mengisi || r.engine.sudahTA) return { ok: true };
+    r.mengisi = true;
+    try {
+      r.engine.catatTA(await ctx.isiTA(r.sesiId, r.engine.hasilAkhir(), s.nim));
+      return { ok: true };
+    } finally {
+      r.mengisi = false;
+    }
+  };
 
   const tangani = (r: Ruang, s: Sambungan, mentah: string): void => {
     const detik = Math.floor(now() / 1000);
@@ -254,7 +298,7 @@ export function pasangKuis(server: http.Server, ctx: KonteksKuis, opsi: OpsiKuis
       s.hitung = 0;
     }
     if (++s.hitung > MAKS_PESAN_DETIK) {
-      s.ws.close(1008, "too many messages");
+      s.ws.close(4029, "too many messages");
       return;
     }
     let m: Record<string, unknown>;
@@ -279,7 +323,9 @@ export function pasangKuis(server: http.Server, ctx: KonteksKuis, opsi: OpsiKuis
 
     if (!s.asisten) {
       if (t === "jawab") {
-        const h = r.engine.jawab(s.nim, m.pilih);
+        // Sent while an earlier question was open, held up on the way: never an answer to this one.
+        const lewat = typeof m.di === "string" && m.di !== r.engine.posisi;
+        const h: Hasil = lewat ? { ok: false, galat: "terlambat" } : r.engine.jawab(s.nim, m.pilih);
         if (h.ok) kotor(r);
         else kirim(s, { t: "galat", kode: h.galat });
       }
@@ -295,7 +341,20 @@ export function pasangKuis(server: http.Server, ctx: KonteksKuis, opsi: OpsiKuis
     if (!AKSI_HOST.has(t)) return;
     if (!adalahHost(r, s)) return kirim(s, { t: "galat", kode: "bukan-host" });
 
-    let h;
+    // Pressed on a screen that is gone by now: a double click, or the clock was faster.
+    if (typeof m.di === "string" && m.di !== r.engine.posisi) return;
+
+    const jawabAksi = (h: Hasil | { ok: false; galat: string }): void => {
+      if (h.ok) kotor(r);
+      else kirim(s, { t: "galat", kode: h.galat });
+    };
+    const nanti = (p: Promise<Hasil | { ok: false; galat: string }>): void => {
+      p.then(jawabAksi).catch((err) => {
+        console.error(`[kuis] ${t} failed:`, err);
+        kirim(s, { t: "galat", kode: "gagal" });
+      });
+    };
+    let h: Hasil;
     switch (t) {
       case "atur": {
         const { sumber, jumlah, detik, acak } = m as Record<string, unknown>;
@@ -308,7 +367,13 @@ export function pasangKuis(server: http.Server, ctx: KonteksKuis, opsi: OpsiKuis
         break;
       }
       case "mulai":
-        h = r.engine.mulai();
+        return nanti(
+          Promise.all([ctx.aturan(), ctx.soal()]).then(([a, b]) => r.engine.mulai(a, b)),
+        );
+      case "isi-ta":
+        return nanti(isiTA(r, s));
+      case "kembalikan":
+        h = r.engine.kembalikan(typeof m.nim === "string" ? m.nim : "");
         break;
       case "lanjut":
         h = r.engine.lanjut();
@@ -336,8 +401,7 @@ export function pasangKuis(server: http.Server, ctx: KonteksKuis, opsi: OpsiKuis
         }
       }
     }
-    if (h.ok) kotor(r);
-    else kirim(s, { t: "galat", kode: h.galat });
+    jawabAksi(h);
   };
 
   // ---------- connections ----------
@@ -345,9 +409,8 @@ export function pasangKuis(server: http.Server, ctx: KonteksKuis, opsi: OpsiKuis
   const sambungkan = (r: Ruang, s: Sambungan): void => {
     r.sambungan.add(s);
     if (s.asisten) {
-      const hostMasihAda =
-        r.hostNim !== null && [...r.sambungan].some((x) => x.asisten && x.nim === r.hostNim);
-      if (!hostMasihAda) {
+      // The first one in holds the quiz, and keeps it through a lost connection; another takes it over by hand.
+      if (r.hostNim === null) {
         r.hostNim = s.nim;
         r.hostNama = s.nama;
       }
@@ -355,7 +418,7 @@ export function pasangKuis(server: http.Server, ctx: KonteksKuis, opsi: OpsiKuis
       const h = r.engine.gabung({ nim: s.nim, nama: s.nama, kelompok: s.kelompok });
       if (!h.ok) {
         kirim(s, { t: "galat", kode: h.galat });
-        s.ws.close(1008, h.galat);
+        s.ws.close(h.galat === "dikeluarkan" ? 4003 : 1008, h.galat);
         r.sambungan.delete(s);
         return;
       }
@@ -380,19 +443,7 @@ export function pasangKuis(server: http.Server, ctx: KonteksKuis, opsi: OpsiKuis
       if (!s.asisten && ![...r.sambungan].some((x) => !x.asisten && x.nim === s.nim)) {
         r.engine.putus(s.nim);
       }
-      // A host who left hands the lead to the next Asisten still here.
-      if (
-        s.asisten &&
-        r.hostNim === s.nim &&
-        ![...r.sambungan].some((x) => x.asisten && x.nim === s.nim)
-      ) {
-        const lain = [...r.sambungan].find((x) => x.asisten);
-        if (lain) {
-          r.hostNim = lain.nim;
-          r.hostNama = lain.nama;
-          for (const x of r.sambungan) if (x.asisten) kirimAku(r, x);
-        }
-      }
+      if (s.asisten) for (const x of r.sambungan) if (x.asisten) kirimAku(r, x);
       kotor(r);
     });
     s.ws.on("error", () => s.ws.terminate());
@@ -407,7 +458,7 @@ export function pasangKuis(server: http.Server, ctx: KonteksKuis, opsi: OpsiKuis
     if (origin ? !asalSama(origin, host) : !opsi.izinTanpaOrigin)
       return tolak(socket, 403, "Forbidden");
 
-    const sesiOrang = ctx.bacaCookie(bacaCookieHeader(req.headers.cookie, "iris_session"));
+    const sesiOrang = ctx.bacaCookie(bacaCookieHeader(req.headers.cookie, KUE_SESI));
     if (!sesiOrang) return tolak(socket, 401, "Unauthorized");
     const sesi = await sesiKini();
     if (!sesi || sesi.modul !== 4) return tolak(socket, 403, "Forbidden");
@@ -455,11 +506,17 @@ export function pasangKuis(server: http.Server, ctx: KonteksKuis, opsi: OpsiKuis
   // A room belongs to the session that is running; when it ends, so does the game.
   const periksaSesi = setInterval(() => {
     sesiCache = null;
-    void sesiKini().then((sesi) => {
-      for (const r of [...ruang.values()]) {
-        if (!sesi || sesi.modul !== 4 || sesi.id !== r.sesiId) tutupRuang(r, 4001, "session ended");
-      }
-    });
+    sesiKini()
+      .then((sesi) => {
+        for (const r of [...ruang.values()]) {
+          if (!sesi || sesi.modul !== 4 || sesi.id !== r.sesiId)
+            tutupRuang(r, 4001, "session ended");
+        }
+      })
+      // The database not answering says nothing about the session: the game goes on.
+      .catch((err) =>
+        console.warn("[kuis] the session was not read:", err instanceof Error ? err.message : err),
+      );
   }, opsi.jedaSesiMs ?? 15_000);
 
   const ping = setInterval(() => {

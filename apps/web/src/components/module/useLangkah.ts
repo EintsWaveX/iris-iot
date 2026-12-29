@@ -3,24 +3,23 @@
  * (2026-10-12): Modul, Ringkasan, Persiapan Alat, Kode, Live (and Module 4's
  * Perburuan, which keeps its own lock).
  *
- * - A step opens only once every step before it is finished.
- * - Finished: Modul and Ringkasan once left with Next, Persiapan Alat when
- *   every checklist item is ticked, Kode when every blank is right, Live
- *   after one capture, Perburuan when the hunt is over.
+ * - Kode opens once Persiapan Alat is finished, Live once Kode is. Modul and
+ *   Ringkasan hold nothing: they are finished by going further (v2, 2026-12-22).
+ * - Finished: Persiapan Alat when every checklist item is ticked, Kode when
+ *   every blank is right, Live after one capture, Perburuan when the hunt is
+ *   over.
  * - A finished step stays open for good, even if a tick is undone later,
  *   so a group never gets locked out mid-session.
- * - Each tab's tint: green while finished, yellow when visited and left
- *   unfinished, none when not touched yet.
- * - TP (Phase 13) is the week before's work: never locked, never a lock,
- *   never tinted.
+ * - TP (Phase 13) is the week before's work: never locked, never a lock.
  *
- * What was visited and left with Next is kept per session in localStorage.
+ * What was visited and finished is kept per session in localStorage.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getJson } from "../../lib/app";
 import { useSiaran } from "../../lib/siaran";
 import { readSetup, SETUP_BERUBAH } from "./SetupChecklist";
 import { KODE_PROGRES } from "./BlankFile";
+import { sudahLewat } from "../../lib/langkah-garis";
 
 export type StepId = "modul" | "brief" | "tp" | "praktikum" | "setup" | "code" | "live" | "hunt";
 export type Nada = "ok" | "warn";
@@ -57,13 +56,15 @@ export interface Langkah {
   terbuka: (s: StepId) => boolean;
   /** The first step not finished before `s` (why `s` is locked), if any */
   penghalang: (s: StepId) => StepId | null;
-  nada: (s: StepId) => Nada | undefined;
+  /** Was the step on screen in this session? */
+  dibaca: (s: StepId) => boolean;
+  /** Ticked items and right blanks, for the cards */
+  persiapan: { n: number; total: number };
+  kode: { n: number; total: number };
   /** The step a session should open on: the first one not finished */
   awal: StepId;
   /** The saved visits and the drafts are read */
   siap: boolean;
-  /** Left with Next: Modul and Ringkasan count as finished */
-  lanjut: (s: StepId) => void;
 }
 
 export function useLangkah({
@@ -82,7 +83,8 @@ export function useLangkah({
   sesiId: number | null;
   modul: number;
   steps: StepId[];
-  step: StepId;
+  /** The step on screen, null until the first one is chosen */
+  step: StepId | null;
   /** The checklist's item count */
   persiapan: number;
   /** Each code file with its blank count */
@@ -182,40 +184,55 @@ export function useLangkah({
     if (baru.length) ubah((c) => ({ ...c, selesai: [...c.selesai, ...baru] }));
   }, [aktif, catSiap, steps.join(), sekarang, cat.selesai, ubah]);
 
-  // Visiting a step.
+  // Visiting a step finishes the reading before it.
   useEffect(() => {
-    if (!aktif || !catSiap || cat.lihat.includes(step)) return;
-    ubah((c) => ({ ...c, lihat: [...c.lihat, step] }));
-  }, [aktif, catSiap, step, cat.lihat, ubah]);
+    if (!aktif || !catSiap || !step) return;
+    const lewat = sudahLewat(steps, step).filter((s) => !cat.selesai.includes(s));
+    if (cat.lihat.includes(step) && !lewat.length) return;
+    ubah((c) => ({
+      lihat: [...new Set([...c.lihat, step])],
+      selesai: [...new Set([...c.selesai, ...lewat])],
+    }));
+  }, [aktif, catSiap, steps.join(), step, cat, ubah]);
 
   return useMemo(() => {
     if (!aktif) return null;
     const pernah = (s: StepId) => cat.selesai.includes(s) || sekarang(s);
     // The hunt keeps its own lock (it opens when the Asisten starts it).
-    const bebas = (x: StepId) => x === "hunt" || x === "tp";
+    const sendiri = (x: StepId) => x === "hunt" || x === "tp";
     const penghalang = (s: StepId): StepId | null => {
-      if (bebas(s)) return null;
-      const i = steps.indexOf(s);
-      return steps.slice(0, Math.max(0, i)).find((x) => !bebas(x) && !pernah(x)) ?? null;
+      if (sendiri(s)) return null;
+      const lalu = steps.slice(0, Math.max(0, steps.indexOf(s)));
+      return (
+        lalu.find((x) => (x === "setup" || x === "code" || x === "live") && !pernah(x)) ?? null
+      );
     };
+    const jumlah = (n: (b: { slug: string; blanks: number }) => number) =>
+      berkas.reduce((a, b) => a + n(b), 0);
     return {
       selesai: sekarang,
       terbuka: (s) => penghalang(s) === null,
       penghalang,
-      nada: (s) =>
-        s === "tp"
-          ? undefined
-          : sekarang(s)
-            ? "ok"
-            : cat.lihat.includes(s) && s !== step
-              ? "warn"
-              : undefined,
-      awal: steps.find((s) => !bebas(s) && !pernah(s)) ?? steps[steps.length - 1],
-      siap: catSiap && kodeSiap && tangkapan !== null,
-      lanjut: (s) => {
-        if ((s === "modul" || s === "brief") && !cat.selesai.includes(s))
-          ubah((c) => ({ ...c, selesai: [...c.selesai, s] }));
+      dibaca: (s) => cat.lihat.includes(s),
+      persiapan: { n: Math.min(setupN, persiapan), total: persiapan },
+      kode: {
+        n: jumlah((b) => kode[b.slug] ?? 0),
+        total: jumlah((b) => total[b.slug] ?? b.blanks),
       },
+      awal: steps.find((s) => !sendiri(s) && !pernah(s)) ?? steps[steps.length - 1],
+      siap: catSiap && kodeSiap && tangkapan !== null,
     };
-  }, [aktif, cat, sekarang, steps.join(), step, ubah, catSiap, kodeSiap, tangkapan]);
+  }, [
+    aktif,
+    cat,
+    sekarang,
+    steps.join(),
+    setupN,
+    persiapan,
+    kode,
+    total,
+    catSiap,
+    kodeSiap,
+    tangkapan,
+  ]);
 }

@@ -1,6 +1,6 @@
 /**
  * Mode Latihan on the page (latihan.ts has the idea, recruitment-latihan.ts
- * the server). The server sets the `iris_latihan` cookie; the page only reads
+ * the server). The server sets the `__Host-iris_latihan` cookie; the page only reads
  * it to draw the bar and to treat an Asisten who acts as CaAs like a
  * candidate. Every switch ends in a reload, so each island starts again on the
  * right edition instead of mixing two.

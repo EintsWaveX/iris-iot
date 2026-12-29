@@ -1,0 +1,294 @@
+/* The Konsol home (page 04e): today's four slots, the picked slot's card beside what waits, and the month under them. It has no mockup (DECISIONS 48). */
+.v2 {
+  .khome {
+    @apply w-full grid gap-5 content-start pb-12;
+  }
+  .khome > * {
+    @apply min-w-0;
+  }
+  .khome .ph {
+    @apply mt-8 mb-1;
+  }
+  .khome__grid {
+    @apply grid gap-5 items-start desktop:grid-cols-[minmax(0,1fr)_420px];
+  }
+  .khome__grid > * {
+    @apply min-w-0;
+  }
+  .khome__fail {
+    @apply border-t rounded-card;
+  }
+  .khome__skel {
+    @apply grid gap-5;
+  }
+  .khome__skel span {
+    @apply h-36 rounded-card bg-surface-1 motion-safe:animate-pulse;
+  }
+  .khome__skel span + span {
+    @apply h-80;
+  }
+
+  /* the day: four equal steps, whatever their hour */
+  .kday {
+    @apply grid grid-cols-4 gap-3 max-desktop:grid-cols-2 max-tablet:gap-2;
+  }
+  .kslot {
+    font: inherit;
+    @apply relative grid content-start gap-1.5 min-h-36 py-4 px-5 rounded-card border border-hairline bg-surface-1 text-left text-text cursor-pointer overflow-hidden transition-[border-color,background-color] duration-150 max-tablet:min-h-0 max-tablet:p-3;
+  }
+  .kslot[aria-pressed="true"] {
+    @apply border-accent shadow-[0_0_0_3px_var(--accent-soft)];
+  }
+  .kslot:focus-visible {
+    @apply outline-2 outline-offset-2 outline-focus;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .kslot:not([aria-pressed="true"]):hover {
+      @apply border-hairline-strong bg-surface-2;
+    }
+  }
+  .kslot .small {
+    @apply m-0;
+  }
+  .kslot__h {
+    @apply flex items-center justify-between gap-2 min-h-7;
+  }
+  .kslot__t {
+    @apply text-[1.7rem] leading-none max-tablet:text-[1.35rem];
+  }
+  .kslot__who {
+    @apply flex flex-wrap items-center gap-2 mt-1;
+  }
+  .kslot .kcode:not([data-me]) {
+    @apply max-tablet:hidden;
+  } /* a phone marks my slots; the card under them names everyone */
+  .kslot[data-state="done"] .kslot__t,
+  .kslot[data-state="none"] .kslot__t {
+    @apply text-muted;
+  }
+  .kslot[data-state="live"]::after {
+    content: "";
+    @apply absolute left-0 bottom-0 h-1 w-full bg-ok origin-left;
+    transform: scaleX(var(--p));
+  }
+
+  .kcodes {
+    @apply inline-flex flex-wrap gap-1;
+  }
+  .kcode {
+    @apply py-0.5 px-1.5 rounded-[6px] bg-surface-2 text-muted text-[0.78rem] font-semibold cursor-default;
+  }
+  .kslot .kcode {
+    @apply cursor-pointer;
+  }
+  .kcode[data-me] {
+    @apply bg-accent-soft text-accent-bright;
+  }
+  .kcode[data-ganti] {
+    @apply bg-transparent outline-1 outline-dashed -outline-offset-1 outline-hairline-strong;
+  }
+
+  /* the picked slot: its sentence and action, then what is ready */
+  .klaunch {
+    @apply gap-x-10 gap-y-6 p-7 max-tablet:p-5;
+  }
+  .klaunch:has(.kready) {
+    @apply wide:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)];
+  }
+  .klaunch .small {
+    @apply m-0;
+  }
+  .klaunch__main {
+    @apply grid gap-4 content-start min-w-0;
+  }
+  .klaunch__slot {
+    @apply m-0 flex flex-wrap items-center gap-2 text-muted;
+  }
+  .klaunch h2 {
+    @apply m-0 font-display font-bold text-[1.9rem]/[1.2] tracking-[-0.01em] max-w-[36ch] max-tablet:text-[1.45rem];
+  }
+  .klaunch__say {
+    @apply m-0 text-muted max-w-[62ch];
+  }
+  .klaunch__by {
+    @apply m-0 flex flex-wrap items-center gap-2.5;
+  }
+  .klaunch__figs {
+    @apply grid-cols-3 max-w-[36rem] max-tablet:grid-cols-3;
+  }
+  .klaunch .btn svg {
+    @apply size-[18px] flex-none fill-current;
+  }
+  .btn--lg {
+    @apply h-12 px-6 text-[1rem];
+  }
+  .kstart {
+    @apply grid gap-5;
+  }
+  .kstart .acts {
+    @apply gap-3;
+  }
+  .kopt {
+    @apply grid gap-5 pt-5 border-t border-hairline-faint;
+  }
+  .kopt__two .fld {
+    @apply content-start;
+  }
+  .kopt .fld > .seg,
+  .kopt .fld > .stepper {
+    @apply justify-self-start;
+  }
+  .kopt__two {
+    @apply grid gap-5 tablet:grid-cols-2;
+  }
+  .kopt .modpick {
+    @apply grid-cols-2 max-tablet:grid-cols-1;
+  }
+  .kopt .modpick button > span:last-child {
+    @apply min-w-0;
+  }
+  .kopt .modpick button:disabled {
+    @apply cursor-not-allowed opacity-60;
+  }
+  .kwin {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2 pt-4 border-t border-hairline-faint;
+  }
+  .kwin > span:first-child {
+    @apply grid;
+  }
+
+  .kready {
+    @apply grid gap-3 content-start wide:pl-10 wide:border-l wide:border-hairline-faint;
+  }
+  .kready .h3 {
+    @apply flex items-center gap-2.5;
+  }
+  .kready ul {
+    @apply m-0 p-0 list-none grid;
+  }
+  .kready li {
+    @apply grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-3 py-2.5 border-b border-hairline-faint last:border-b-0;
+  }
+  .kready li > svg {
+    @apply size-4.5 fill-warn;
+  }
+  .kready li[data-ok] > svg {
+    @apply fill-ok;
+  }
+  .kready li > span {
+    @apply grid min-w-0;
+  }
+
+  /* what waits */
+  .kwait {
+    @apply p-0 gap-0 pb-2;
+  }
+  .kwait .todo__head {
+    @apply pb-4;
+  }
+  .kwait .tasks > :first-child {
+    @apply border-t;
+  }
+  .kwait__fail {
+    @apply m-0 py-3 px-5 border-t border-hairline-faint text-warn;
+  }
+  .kpoints {
+    @apply m-0 pl-5 list-disc grid gap-2;
+  }
+
+  /* my week, my pay, my feedback */
+  .kmonth {
+    @apply grid gap-5 items-start tablet:grid-cols-2 wide:grid-cols-3;
+  }
+  .kmonth > * {
+    @apply min-w-0;
+  }
+  .kmonth .small {
+    @apply m-0;
+  }
+  .kmonth__skel {
+    @apply block h-40 rounded-ctl bg-surface-2 motion-safe:animate-pulse;
+  }
+  .kweek a {
+    @apply text-text no-underline;
+  }
+  .kweek a .mono {
+    @apply text-text text-[1rem];
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .kweek a:hover {
+      @apply text-accent-bright underline underline-offset-4;
+    }
+  }
+  .kweek li > a {
+    @apply mr-auto;
+  }
+  .kweek li[data-today] b {
+    @apply text-accent-bright;
+  }
+  .kbig {
+    @apply m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1;
+  }
+  .kbig > .mono {
+    @apply text-[1.9rem] leading-none;
+  }
+  .kbig > .mono small {
+    @apply text-[0.55em] text-muted font-semibold;
+  }
+  .kbars li {
+    --g: var(--accent);
+    @apply grid-cols-[84px_1fr_minmax(84px,auto)];
+  }
+  .kquote {
+    @apply m-0 grid gap-1.5 pt-4 border-t border-hairline-faint;
+  }
+  .kquote blockquote {
+    @apply m-0 text-[1.02rem];
+  }
+  .kquote figcaption {
+    @apply flex flex-wrap items-baseline justify-between gap-x-3;
+  }
+
+  /* Praktikum Susulan */
+  .ksus {
+    @apply grid min-w-0;
+  }
+  .ksus .small {
+    @apply m-0;
+  }
+  .krost li {
+    @apply grid grid-cols-[8.5rem_minmax(0,1fr)] items-baseline gap-3;
+  }
+  .krost .small {
+    @apply m-0;
+  }
+  .dlg .kopt {
+    @apply p-0 border-0;
+  }
+  .dlg .kopt > .small {
+    @apply m-0;
+  }
+  .dlg__left {
+    @apply mr-auto;
+  }
+
+  /* the lab check a start answers with (StartCheck) */
+  .kcheck {
+    @apply m-0 p-0 list-none grid;
+  }
+  .kcheck li {
+    @apply grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-3 py-2.5 border-b border-hairline-faint;
+  }
+  .kcheck li > svg {
+    @apply size-5 fill-muted;
+  }
+  .kcheck li[data-status="ok"] > svg {
+    @apply fill-ok;
+  }
+  .kcheck li[data-status="gagal"] > svg {
+    @apply fill-warn;
+  }
+  .kcheck li > span {
+    @apply grid min-w-0;
+  }
+}

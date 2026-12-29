@@ -138,3 +138,30 @@ describe("cekEvent", () => {
     expect(r.ok && Object.keys(r.event).sort()).toEqual(Object.keys(EVENT).sort());
   });
 });
+
+describe("the hours of a Pilih Jadwal", () => {
+  const pilih = {
+    kind: "pick",
+    title: "Pilih Jadwal",
+    stage: "tes_tulis",
+
+    gates: ["pick"],
+    internal: false,
+  };
+  const cek = (x: object) =>
+    cekEvent({
+      ...pilih,
+      startsOn: "2026-11-11",
+      endsOn: "2026-11-13",
+      dayStart: "19:00",
+      dayEnd: "10:00",
+      ...x,
+    });
+  it("run from the first day to the last, so it may close earlier in the day than it opened", () => {
+    expect(cek({})).toMatchObject({ ok: true });
+    expect(cek({ endsOn: "2026-11-11" })).toEqual({ ok: false, field: "dayEnd" });
+  });
+  it("other events have their hours every day", () => {
+    expect(cek({ kind: "test", gates: [] })).toEqual({ ok: false, field: "dayEnd" });
+  });
+});

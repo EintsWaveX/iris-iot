@@ -1,0 +1,173 @@
+/* IRIS web v2, page 12c Akun (/account): akun-. The cards come from the Konsol home (kmonth pieces), Laporan (me11, uang11), Tim (org-hadir, org-log) and Dasbor (mcard). */
+.v2 {
+  .akun-kepala {
+    @apply mt-10 mb-5 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5 max-tablet:items-start max-tablet:gap-3.5;
+  }
+  .akun-kepala .ph {
+    @apply m-0;
+  }
+  .akun-kepala .mchips {
+    @apply m-0 items-center;
+  }
+  .akun-av {
+    @apply grid place-items-center size-16 rounded-full border border-hairline-strong bg-surface-2 text-accent-bright text-[1.05rem] font-semibold max-tablet:size-13 max-tablet:text-[0.9rem];
+  }
+  .akun-panel {
+    @apply pt-5;
+  }
+  .akun-panel .card > .small,
+  .akun-panel .card__head .small {
+    @apply m-0;
+  }
+
+  /* ---------- Ringkasan: pay beside attendance, my week beside the feedback ---------- */
+  .akun-ring {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-5 desktop:grid-cols-6;
+  }
+  .akun-ring > * {
+    @apply min-w-0 mt-0 desktop:col-span-3;
+  }
+  .akun-ring > :nth-child(1) {
+    @apply desktop:col-span-4;
+  }
+  .akun-ring > :nth-child(2) {
+    @apply desktop:col-span-2;
+  }
+  .akun-ring > :nth-child(3) {
+    @apply desktop:col-span-2 desktop:col-start-5 self-start;
+  }
+  .akun-ring > :nth-child(4) {
+    @apply desktop:col-span-4 desktop:col-start-1 desktop:row-start-2;
+  }
+  .akun-ring .me11 {
+    @apply desktop:grid-cols-2;
+  }
+
+  /* ---------- two cards side by side ---------- */
+  .akun-dua {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-5 items-start desktop:grid-cols-2;
+  }
+  .akun-dua > * {
+    @apply min-w-0 mt-0;
+  }
+  .akun-dua--lebar {
+    @apply desktop:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)];
+  }
+
+  /* ---------- Hak Saya ---------- */
+  .akun-hak {
+    @apply m-0 p-0 list-none grid gap-x-12 wide:grid-cols-2;
+  }
+  .akun-hak li {
+    @apply flex items-center justify-between gap-5 py-3.5 border-t border-hairline-faint first:border-t-0 wide:nth-2:border-t-0;
+  }
+  .akun-hak li > span {
+    @apply grid gap-1 min-w-0;
+  }
+  .akun-hak li > span:last-child {
+    @apply justify-items-end text-right flex-none max-w-[11rem];
+  }
+  .akun-hak b {
+    @apply font-semibold;
+  }
+  .akun-hak li:not([data-on]) b {
+    @apply text-muted;
+  }
+  .akun-hak .small {
+    @apply text-muted;
+  }
+
+  /* ---------- Keamanan ---------- */
+  .akun-tiga {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-5 items-start desktop:grid-cols-3;
+  }
+  .akun-baru {
+    @apply w-full max-w-lg mx-auto my-12 max-tablet:my-6;
+  }
+  .akun-baru h1 {
+    @apply m-0 font-display font-bold text-[1.6rem];
+  }
+  .akun-sandi > .btn {
+    @apply justify-self-start max-tablet:justify-self-stretch;
+  }
+
+  /* ---------- SeeLabs ---------- */
+  .akun-nama {
+    @apply grid gap-4 justify-items-start;
+  }
+  .akun-nama .fld {
+    @apply w-full;
+  }
+  .akun-robot .card__head {
+    @apply flex-nowrap max-tablet:flex-wrap;
+  }
+  .akun-robot .card__head > .badge {
+    @apply flex-none;
+  }
+  .akun-robot .gbanner {
+    @apply m-0;
+  }
+  .akun-boleh {
+    @apply m-0 p-0 list-none grid gap-2.5;
+  }
+  .akun-boleh li {
+    @apply grid grid-cols-[20px_minmax(0,1fr)] gap-3;
+  }
+  .akun-boleh svg {
+    @apply size-5 mt-0.5 fill-faint;
+  }
+  .akun-boleh [data-ya] svg {
+    @apply fill-ok;
+  }
+  .akun-fakta {
+    @apply grid-cols-2 gap-y-4;
+  }
+  .akun-fakta dd {
+    @apply text-[1.05rem] leading-snug;
+  }
+  .akun-hubung {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-5;
+  }
+  .akun-hubung :is(.gbanner, .small) {
+    @apply m-0;
+  }
+  .akun-hubung .switch {
+    @apply flex w-full items-center justify-between gap-5;
+  }
+  .akun-hubung .switch > span {
+    @apply grid gap-1;
+  }
+  .akun-hubung .switch b {
+    @apply font-semibold;
+  }
+  .akun-hubung .switch .small {
+    @apply font-normal text-muted;
+  }
+  .akun-sidik {
+    @apply block mt-1.5;
+  }
+  .akun-setuju {
+    @apply flex items-start gap-3 cursor-pointer;
+  }
+  .akun-setuju input {
+    @apply size-5 flex-none mt-0.5 accent-accent cursor-pointer;
+  }
+
+  /* ---------- the Praktikan's modules ---------- */
+  .akun-mod {
+    @apply h-full grid-rows-[auto_auto_auto_1fr];
+  }
+  .akun-mod:not([data-ikut]) h3,
+  .akun-mod:not([data-ikut]) h3 a {
+    @apply text-muted;
+  }
+  .akun-mod .mcard__f .btn {
+    @apply relative z-[1];
+  }
+  .akun-rata {
+    @apply inline-flex items-baseline gap-2;
+  }
+  .akun-rata b {
+    @apply text-[1.25rem] text-ok;
+  }
+}

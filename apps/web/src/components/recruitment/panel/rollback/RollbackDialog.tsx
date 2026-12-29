@@ -6,7 +6,8 @@
  * members, an Asisten already made) shows in words and keeps the button off.
  */
 import { useEffect, useMemo, useState } from "react";
-import Dialog from "../../../ui/Dialog";
+import Dialog from "../../../v2/Dialog";
+import Field from "../../../v2/Field";
 import { tri } from "../../../../lib/labels";
 import type { Lang } from "../../../../lib/kelas";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
@@ -18,7 +19,6 @@ import {
   type RollbackPreview,
 } from "../../../../lib/recruitment/rollback";
 import { RB } from "./rollbackStrings";
-import "./rollback.css";
 
 /** What the dialog shows from a preview answer, whatever the action. */
 export interface Ringkasan {
@@ -152,98 +152,92 @@ export default function RollbackDialog({
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => !sibuk && onOpenChange(o)}
-      title={title}
-      description={intro}
-      size="md"
-      lang={lang}
-      actions={
-        <>
-          <button
-            type="button"
-            className="btn btn--ghost"
-            disabled={sibuk}
-            onClick={() => onOpenChange(false)}
-          >
-            {tri(lang, "Batal", "Cancel", "取消")}
-          </button>
-          <button
-            type="button"
-            className="btn btn--danger"
-            data-loading={sibuk ? "yes" : undefined}
-            disabled={!bolehJalan}
-            onClick={() => void jalan()}
-          >
-            <span className="btn__label">{jalankan}</span>
-            <span className="btn__spinner" aria-hidden="true" />
-          </button>
-        </>
-      }
-    >
-      <div className="stack stack--sm rb">
+    <div className="v2">
+      <Dialog
+        open={open}
+        onClose={() => onOpenChange(false)}
+        tahan={() => sibuk}
+        title={title}
+        sub={intro}
+        lang={lang}
+        actions={
+          <>
+            <button
+              type="button"
+              className="btn dlg__left"
+              disabled={sibuk}
+              onClick={() => onOpenChange(false)}
+            >
+              {tri(lang, "Batal", "Cancel", "取消")}
+            </button>
+            <button
+              type="button"
+              className="btn btn--danger"
+              aria-busy={sibuk || undefined}
+              disabled={!bolehJalan}
+              onClick={() => void jalan()}
+            >
+              {jalankan}
+            </button>
+          </>
+        }
+      >
         {muat.s === "load" && (
-          <p className="hint" role="status">
+          <p className="small" role="status">
             {t.loading}
           </p>
         )}
-        {pesanGagal && (
-          <p className="field__error" role="alert">
-            {pesanGagal}
+        {(pesanGagal ?? salah) && (
+          <p className="fld__error" role="alert">
+            {pesanGagal ?? salah}
           </p>
         )}
         {siap && ringkas && (
-          <>
-            <b>{t.previewHead}</b>
-            {siap.baris.length ? (
-              <ul className="rb__list">
+          <div className="pan-ikut">
+            <b>{siap.baris.length ? t.previewHead : t.nothingElse}</b>
+            {siap.baris.length > 0 && (
+              <ul>
                 {siap.baris.map((b) => (
                   <li key={b.label}>
-                    <span className="num">{b.n}</span> {b.label}
+                    <span className="n">{b.n}</span> {b.label}
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="hint">{t.nothingElse}</p>
             )}
             {siap.blokir.map((b) => (
-              <p key={b.kode} className="field__error" role="alert">
+              <p key={b.kode} className="fld__error" role="alert">
                 {t.blocked[b.kode]?.(b.n) ?? b.kode}
               </p>
             ))}
-          </>
+          </div>
         )}
         {perluPaksa && (
-          <label className="row rb__force">
-            <input type="checkbox" checked={paksa} onChange={(e) => setPaksa(e.target.checked)} />
+          <label className="switch">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={paksa}
+              onChange={(e) => setPaksa(e.target.checked)}
+            />
             <span>
               {t.force}
-              <small className="hint"> {t.forceHint(siap.terbuka)}</small>
+              <span className="small">{t.forceHint(siap.terbuka)}</span>
             </span>
           </label>
         )}
         {siap && !terhalang && (
-          <label className="field">
-            <span className="field__label">{t.typeHead(kata)}</span>
+          <Field label={t.typeHead(kata)}>
             <input
-              className="field__input mono"
+              className="mono"
               value={ketik}
-              placeholder={t.typeLabel}
               autoComplete="off"
               spellCheck={false}
               onChange={(e) => setKetik(e.target.value)}
-              aria-label={t.typeLabel}
             />
-          </label>
+          </Field>
         )}
-        {salah && (
-          <p className="field__error" role="alert">
-            {salah}
-          </p>
-        )}
-      </div>
-    </Dialog>
+      </Dialog>
+    </div>
   );
 }
 

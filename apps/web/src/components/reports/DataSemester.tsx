@@ -6,13 +6,15 @@
  * early, after typing its name. A banner warns every Asisten in the two
  * weeks before an automatic deletion, so exports happen in time.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
-import Dialog from "../ui/Dialog";
-import Pill from "../ui/Pill";
 import { dict, getJson, jamMenit, postJson, tanggalPanjang } from "../../lib/app";
+import { usePoll } from "../../lib/hooks";
 import type { Lang } from "../../lib/kelas";
-import { useSegar } from "../../lib/siaran";
+import Badge from "../v2/Badge";
+import Dialog from "../v2/Dialog";
+import Field from "../v2/Field";
+import StateView from "../v2/StateView";
 import { tanggalWib } from "./data";
 
 interface Catatan {
@@ -22,7 +24,7 @@ interface Catatan {
   otomatis: boolean;
 }
 
-interface Status {
+export interface Retensi {
   ok: boolean;
   sekarang: string;
   batas: string;
@@ -45,6 +47,9 @@ const T = dict({
     now: "Semester Berjalan",
     held: "Masih Tersimpan",
     remove: "Hapus",
+    loading: "Memuat data semester",
+    loadFail: "Data semester belum bisa dimuat.",
+    again: "Coba Lagi",
     onlyAdmin: "Hanya Admin yang bisa menghapus lebih awal.",
     typeTitle: (label: string) => `Hapus Semua Data ${label}`,
     typeBody: (label: string) =>
@@ -77,6 +82,9 @@ const T = dict({
     now: "Current Semester",
     held: "Still Stored",
     remove: "Delete",
+    loading: "Loading semester data",
+    loadFail: "Semester data couldn't be loaded.",
+    again: "Try Again",
     onlyAdmin: "Only an Admin can delete early.",
     typeTitle: (label: string) => `Delete All ${label} Data`,
     typeBody: (label: string) =>
@@ -109,6 +117,9 @@ const T = dict({
     now: "当前学期",
     held: "仍在保存",
     remove: "删除",
+    loading: "正在加载学期数据",
+    loadFail: "学期数据暂时无法加载。",
+    again: "重试",
     onlyAdmin: "只有管理员可以提前删除。",
     typeTitle: (label: string) => `删除 ${label} 的全部数据`,
     typeBody: (label: string) =>
@@ -133,138 +144,108 @@ const T = dict({
 });
 
 /** "2026-ganjil" as the people say it: Ganjil 2026/2027 */
-function label(s: string, lang: Lang): string {
+export function label(s: string, lang: Lang): string {
   const [y, j] = s.split("-");
   const n = Number(y);
   return j === "ganjil" ? T[lang].sem(true, n, n + 1) : T[lang].sem(false, n - 1, n);
 }
 
-/** Days from today (WIB) to an ISO date */
-function hariMenuju(iso: string): number {
-  const now = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
-  return Math.round((Date.parse(iso) - Date.parse(now)) / 86_400_000);
+/** What each semester still holds and when the next deletion is. */
+export function useRetensi() {
+  return usePoll(
+    async () => {
+      const d = await getJson<Retensi>("/api/session/retensi");
+      if (!d.ok) throw new Error("retensi");
+      return d;
+    },
+    300_000,
+    true,
+    ["sesi"],
+    10_000,
+  );
 }
 
-function useStatus(): [Status | null, () => void] {
-  const [s, setS] = useState<Status | null>(null);
-  const segar = useSegar(["sesi", "laporan"]);
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    getJson<Status>("/api/session/retensi")
-      .then((d) => alive && d.ok && setS(d))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [segar, n]);
-  return [s, () => setN((x) => x + 1)];
-}
-
-// ---------- Banner ----------
-// ---------- Banner ----------
-// ---------- Banner ----------
-
-/** Shown in the two weeks before the automatic deletion */
-export function DataSemesterBanner({ lang, onOpen }: { lang: Lang; onOpen: () => void }) {
+/** Shown in the two weeks before the automatic deletion. */
+export function DataSemesterBanner({
+  lang,
+  s,
+  hariIni,
+  onOpen,
+}: {
+  lang: Lang;
+  s: Retensi;
+  hariIni: string;
+  onOpen(): void;
+}) {
   const t = T[lang];
-  const [s] = useStatus();
-  if (!s) return null;
-  const sisa = hariMenuju(s.berikut);
+  const sisa = (Date.parse(s.berikut) - Date.parse(hariIni)) / 86_400_000;
   if (sisa > 14 || sisa < 0) return null;
   return (
-    <div className="banner banner--warn" role="status">
-      <WarningIcon size={20} aria-hidden="true" />
-      <span className="grow">
-        {t.banner(label(s.sekarang, lang), tanggalPanjang(s.berikut, lang))}
-      </span>
-      <button type="button" className="btn btn--sm" onClick={onOpen}>
+    <div className="gbanner gbanner--warn" role="status">
+      <WarningIcon aria-hidden="true" />
+      <span>{t.banner(label(s.sekarang, lang), tanggalPanjang(s.berikut, lang))}</span>
+      <button type="button" className="btn btn--small" onClick={onOpen}>
         {t.open}
       </button>
     </div>
   );
 }
 
-// ---------- Dialog ----------
-// ---------- Dialog ----------
-// ---------- Dialog ----------
-
 export default function DataSemester({
   lang,
-  open,
-  onOpenChange,
+  poll,
+  onClose,
 }: {
   lang: Lang;
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
+  poll: ReturnType<typeof useRetensi>;
+  onClose(): void;
 }) {
   const t = T[lang];
-  const [s, muat] = useStatus();
+  const s = poll.data;
   const [pilih, setPilih] = useState<string | null>(null);
   const [ketik, setKetik] = useState("");
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!open) {
-      setPilih(null);
-      setKetik("");
-      setErr(null);
-    } else muat();
-  }, [open]);
+  const [err, setErr] = useState("");
+  const nama = pilih ? label(pilih, lang) : "";
 
   async function hapus() {
-    if (!pilih) return;
+    if (ketik.trim().toLowerCase() !== nama.toLowerCase()) return setErr(t.err.konfirmasi_salah!);
     setBusy(true);
-    setErr(null);
-    try {
-      const r = await postJson<{ ok: boolean; kode?: string }>("/api/session/retensi", {
-        semester: pilih,
-        konfirmasi: pilih,
-      });
-      if (!r.ok) {
-        setErr(t.err[r.kode ?? "lain"] ?? t.err.lain);
-        return;
-      }
-      window.Toast?.show(t.done(label(pilih, lang)), "ok");
-      onOpenChange(false);
-      location.reload();
-    } catch {
-      setErr(t.err.lain);
-    } finally {
-      setBusy(false);
-    }
+    setErr("");
+    const r = await postJson<{ ok: boolean; kode?: string }>("/api/session/retensi", {
+      semester: pilih,
+      konfirmasi: pilih,
+    }).catch((): { ok: boolean; kode?: string } => ({ ok: false }));
+    setBusy(false);
+    if (!r.ok) return setErr(t.err[r.kode ?? "lain"] ?? t.err.lain!);
+    window.Toast?.show(t.done(nama), "ok");
+    onClose();
+    location.reload();
   }
-
-  const nama = pilih ? label(pilih, lang) : "";
-  const cocok = ketik.trim().toLowerCase() === nama.toLowerCase();
+  const kembali = () => {
+    setPilih(null);
+    setKetik("");
+    setErr("");
+  };
 
   return (
     <Dialog
-      open={open}
-      onOpenChange={(o) => !busy && onOpenChange(o)}
+      open
+      onClose={onClose}
+      tahan={() => busy}
       title={pilih ? t.typeTitle(nama) : t.title}
-      size="md"
       lang={lang}
       actions={
         pilih ? (
           <>
-            <button
-              type="button"
-              className="btn btn--ghost"
-              disabled={busy}
-              onClick={() => {
-                setPilih(null);
-                setKetik("");
-                setErr(null);
-              }}
-            >
+            <button type="button" className="btn dlg__left" disabled={busy} onClick={kembali}>
               {t.cancel}
             </button>
             <button
               type="button"
               className="btn btn--danger"
-              disabled={!cocok || busy}
+              disabled={busy || !ketik.trim()}
+              aria-busy={busy || undefined}
               onClick={() => void hapus()}
             >
               {t.confirm}
@@ -274,62 +255,50 @@ export default function DataSemester({
       }
     >
       {!s ? (
-        <span className="skeleton" style={{ height: 160 }} />
+        <StateView
+          kind={poll.errors ? "error" : "loading"}
+          title={poll.errors ? t.loadFail : t.loading}
+          action={
+            poll.errors ? (
+              <button type="button" className="btn" onClick={() => void poll.refresh()}>
+                {t.again}
+              </button>
+            ) : undefined
+          }
+        />
       ) : pilih ? (
-        <div className="stack">
-          <p className="hint" style={{ margin: 0 }}>
-            {t.typeBody(nama)}
-          </p>
-          <div className="field">
-            <label className="field__label" htmlFor="retensi-ketik">
-              {t.typeLabel}
-            </label>
-            <input
-              id="retensi-ketik"
-              className="field__input"
-              value={ketik}
-              autoComplete="off"
-              placeholder={nama}
-              onChange={(e) => setKetik(e.target.value)}
-            />
-          </div>
-          {err && (
-            <p className="banner banner--danger" role="alert" style={{ margin: 0 }}>
-              {err}
-            </p>
-          )}
-        </div>
+        <>
+          <p>{t.typeBody(nama)}</p>
+          <Field label={t.typeLabel} error={err || undefined}>
+            <input value={ketik} autoComplete="off" onChange={(e) => setKetik(e.target.value)} />
+          </Field>
+        </>
       ) : (
-        <div className="stack">
-          <p style={{ margin: 0 }}>
-            {t.rule(tanggalPanjang(s.berikut, lang), label(s.sekarang, lang))}
-          </p>
-          <p className="hint" style={{ margin: 0 }}>
-            {t.export}
-          </p>
-          {s.terakhir && (
-            <p className="hint" style={{ margin: 0 }}>
-              {t.last(
+        <>
+          <p>{t.rule(tanggalPanjang(s.berikut, lang), label(s.sekarang, lang))}</p>
+          <p className="small muted">
+            {t.export}{" "}
+            {s.terakhir &&
+              t.last(
                 `${tanggalPanjang(tanggalWib(s.terakhir.pada), lang)} ${jamMenit(s.terakhir.pada)}`,
                 s.terakhir.otomatis ? t.system : s.terakhir.oleh,
                 tanggalPanjang(s.terakhir.batas, lang),
               )}
-            </p>
-          )}
+          </p>
           {s.semester.length === 0 ? (
-            <p className="empty-note">{t.none}</p>
+            <p className="muted">{t.none}</p>
           ) : (
-            <ul className="datasem">
+            <ul className="ds11">
               {[...s.semester].reverse().map((k) => (
-                <li key={k} className="datasem__row">
-                  <b className="grow">{label(k, lang)}</b>
-                  <Pill tone={k === s.sekarang ? "accent" : "warn"}>
+                <li key={k}>
+                  <b>{label(k, lang)}</b>
+                  <Badge tone={k === s.sekarang ? "muted" : "warn"}>
                     {k === s.sekarang ? t.now : t.held}
-                  </Pill>
+                  </Badge>
                   {s.boleh && (
                     <button
                       type="button"
-                      className="btn btn--sm btn--danger"
+                      className="btn btn--danger btn--small"
                       onClick={() => setPilih(k)}
                     >
                       {t.remove}
@@ -339,18 +308,9 @@ export default function DataSemester({
               ))}
             </ul>
           )}
-          {!s.boleh && <p className="hint">{t.onlyAdmin}</p>}
-        </div>
+          {!s.boleh && <p className="small muted">{t.onlyAdmin}</p>}
+        </>
       )}
     </Dialog>
-  );
-}
-
-/** The header button that opens the dialog */
-export function DataSemesterButton({ lang, onOpen }: { lang: Lang; onOpen: () => void }) {
-  return (
-    <button type="button" className="btn" onClick={onOpen}>
-      {T[lang].open}
-    </button>
   );
 }

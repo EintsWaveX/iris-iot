@@ -38,6 +38,8 @@ import { hariDariTanggal, semesterDariTanggal } from "../../src/lib/jadwal-parse
 import { validasiUmpanBalik, ringkas, sejakBulanLalu } from "../../src/lib/umpan-balik.js";
 import type { Kelas } from "../../src/lib/kelas.js";
 import { muatMinggu } from "./penugasan-api.js";
+import { bacaJumlah } from "./pasangan-modul.js";
+import { hariIniWib } from "../../src/lib/jadwal.js";
 import { orangTanggal } from "../../src/lib/penugasan-minggu.js";
 import { and, eq, asc, desc, inArray, isNotNull, sql } from "drizzle-orm";
 import { ALASAN_MIN, catatPasangan, cekPasangan } from "./berjalan.js";
@@ -557,7 +559,8 @@ export async function handleMine(_req: ApiRequest, res: ApiResponse, session: Se
       rataRata: isi.length ? Math.round(isi.reduce((a, b) => a + b, 0) / isi.length) : null,
     };
   });
-  res.status(200).json({ ok: true, praktikum });
+  const jumlahModul = await bacaJumlah(db, semesterDariTanggal(hariIniWib()));
+  res.status(200).json({ ok: true, jumlahModul, praktikum });
 }
 
 export async function handleFeedbackPost(
@@ -824,6 +827,7 @@ export async function handleResults(req: ApiRequest, res: ApiResponse, session: 
       kelas: s.kelas,
       tanggal: s.tanggal,
       selesaiPada: s.selesaiPada,
+      kelompokDari: s.kelompokDari,
     },
     asisten: pemilik,
     pilihanAsisten,

@@ -75,17 +75,18 @@ export const eventHadir = (e: Pick<RecEvent, "kind" | "gates" | "internal">): bo
 
 /**
  * Attendance at the END of a gathering (the user, 4 Nov 2026: "absensi di akhir acara, bukan di awal").
- * First Meet and the other open gatherings take their QR in the last AKHIR_MENIT minutes of each
+ * First Meet and the other open gatherings take their QR in the last minutes (the `kehadiran` setting) of each
  * day's window, or sooner when Panitia open it by hand. Exams, interviews, teaching and Tubes
  * evenings are unchanged: there the check-in is also how a person gets in.
  */
+/** The default of that setting. */
 export const AKHIR_MENIT = 30;
 const KIND_AKHIR: readonly string[] = ["meeting", "presentation"];
 export const absensiAkhir = (e: Pick<RecEvent, "kind" | "gates" | "internal">): boolean =>
   eventHadir(e) && KIND_AKHIR.includes(e.kind);
 
 /** The time of day (HH:MM, WIB) the closing window opens, or null for an event with no window. */
-export function absensiBukaJam(e: Pick<RecEvent, "dayEnd">, menit = AKHIR_MENIT): string | null {
+export function absensiBukaJam(e: Pick<RecEvent, "dayEnd">, menit: number): string | null {
   if (!e.dayEnd) return null;
   const [h, m] = e.dayEnd.split(":").map(Number);
   const t = Math.max(0, h * 60 + m - menit);
@@ -100,11 +101,12 @@ export function absensiBuka(
   e: Jendela & Pick<RecEvent, "kind" | "gates" | "internal">,
   now: Date,
   manual: boolean,
+  menit: number,
 ): boolean {
   if (bebas()) return true;
   if (!eventLive(e, now)) return false;
   if (!absensiAkhir(e) || manual) return true;
-  const dari = absensiBukaJam(e);
+  const dari = absensiBukaJam(e, menit);
   return dari === null || tanggalWib(now).jam >= dari;
 }
 
@@ -270,9 +272,9 @@ export function tahapSudahMulai(
  * them, so the Berikutnya card skips it (2026-11-07: it kept offering "Pilih Jadwal Tes Tulis" after a pick).
  */
 export function pickedStages(
-  stages: readonly Pick<CandidateSlotsStage, "window" | "mine">[],
+  stages: readonly Pick<CandidateSlotsStage, "stage" | "mine">[],
 ): Set<StageKey> {
-  return new Set(stages.filter((x) => x.mine).map((x) => x.window.stage));
+  return new Set(stages.filter((x) => x.mine).map((x) => x.stage));
 }
 
 /**
@@ -280,7 +282,7 @@ export function pickedStages(
  * ended yet. It is what the Berikutnya card shows in place of the shared Pilih Jadwal window.
  */
 export function ownNextSlot(
-  stages: readonly Pick<CandidateSlotsStage, "window" | "mine" | "slots">[],
+  stages: readonly Pick<CandidateSlotsStage, "stage" | "mine" | "slots">[],
   now: Date,
 ): { stage: StageKey; slot: SlotSeat } | null {
   let best: { stage: StageKey; slot: SlotSeat } | null = null;
@@ -289,7 +291,7 @@ export function ownNextSlot(
     const slot = st.slots.find((x) => x.id === st.mine!.slotId);
     if (!slot || Date.parse(slot.endsAt) <= now.getTime()) continue;
     if (!best || Date.parse(slot.startsAt) < Date.parse(best.slot.startsAt))
-      best = { stage: st.window.stage, slot };
+      best = { stage: st.stage, slot };
   }
   return best;
 }

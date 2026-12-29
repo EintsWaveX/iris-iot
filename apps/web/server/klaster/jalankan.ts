@@ -33,8 +33,8 @@ export interface Berjalan {
   berhenti(): Promise<void>;
 }
 
-/** The commit deploy.sh wrote after the unit started (its EnvironmentFile is only read at start). */
-function bacaSha(akar: string, env: NodeJS.ProcessEnv): string | undefined {
+/** The commit deploy.sh wrote. Read here and not by systemd, which would read it as root: this folder is not root's. */
+export function bacaSha(akar: string, env: NodeJS.ProcessEnv): string | undefined {
   try {
     const t = readFileSync(join(akar, ".build-sha"), "utf8");
     return /^IRIS_BUILD_SHA=(\S+)/m.exec(t)?.[1];

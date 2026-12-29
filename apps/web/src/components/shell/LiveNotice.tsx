@@ -5,8 +5,9 @@
  * data every 30 s and keeps reconnecting; it goes away once live again.
  * A short grace period keeps it from flashing on every page load.
  */
+import RailRow from "../v2/shell/RailRow";
 import { useEffect, useState } from "react";
-import { ArrowClockwiseIcon, CloudSlashIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, CloudSlashIcon, WifiSlashIcon } from "@phosphor-icons/react";
 import { dict } from "../../lib/app";
 import { segarkanSemua, useSiaranStatus } from "../../lib/siaran";
 import type { Lang } from "../../lib/kelas";
@@ -55,42 +56,34 @@ export default function LiveNotice({ lang }: { lang: Lang }) {
   const pres = usePresence(tampil);
   if (!pres.shown) return null;
   return (
-    <div
-      className={`offline banner banner--warn ${pres.className}`}
-      role="status"
-      data-live="putus"
+    <RailRow
+      className={pres.className}
+      icon={<CloudSlashIcon size={20} aria-hidden="true" />}
+      title={t.h}
+      text={t.p}
     >
-      <CloudSlashIcon size={20} aria-hidden="true" />
-      <b>{t.h}</b>
-      <span className="hint">{t.p}</span>
-      <button type="button" className="btn btn--ghost btn--sm" onClick={segarkanSemua}>
+      <button type="button" className="btn btn--small" onClick={segarkanSemua}>
         <ArrowClockwiseIcon size={16} weight="bold" aria-hidden="true" />
         {t.go}
       </button>
-    </div>
+    </RailRow>
   );
 }
 
 const L = dict({
-  id: { live: "Langsung", putus: "Menyambung Ulang" },
-  en: { live: "Live", putus: "Reconnecting" },
-  zh: { live: "实时", putus: "正在重新连接" },
+  id: { putus: "Menyambung ulang", why: "Menyambung ulang. Data diambil ulang tiap 30 detik." },
+  en: { putus: "Reconnecting", why: "Reconnecting. The data is fetched again every 30 seconds." },
+  zh: { putus: "正在重新连接", why: "正在重新连接。每 30 秒重新获取一次数据。" },
 });
 
-/** The nav's small live status (Phase 12): a steady dot while live, the
- *  warning dot while reconnecting, nothing on a page that listens to nothing */
+/** The header's reconnect mark (mockup 01-shell .conn): shown only while this page's live updates are down. */
 export function LiveStatus({ lang }: { lang: Lang }) {
   const t = L[lang];
-  const status = useSiaranStatus();
-  if (status === "diam") return null;
-  const live = status === "live";
+  if (useSiaranStatus() !== "putus") return null;
   return (
-    <span className="appnav__langsung" role="status" data-live={live ? "yes" : "no"}>
-      <span
-        className={live ? "appnav__live-dot" : "appnav__live-dot appnav__live-dot--warn"}
-        aria-hidden="true"
-      />
-      <span className="appnav__langsung-teks">{live ? t.live : t.putus}</span>
+    <span className="conn" role="status" title={t.why}>
+      <WifiSlashIcon aria-hidden="true" />
+      <span>{t.putus}</span>
     </span>
   );
 }

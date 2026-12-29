@@ -51,7 +51,10 @@ async function get(aksi: string) {
     setHeader() {},
   };
   await handler({ method: "GET", query: { aksi }, headers: {} } as never, res as never);
-  return res as { code: number; body: { ok: boolean; aktif?: Record<string, unknown> } };
+  return res as {
+    code: number;
+    body: { ok: boolean; aktif?: Record<string, unknown>; boleh?: number[] };
+  };
 }
 
 const deck = (modul: number | null, jenis: "berkas" | "tautan") => ({
@@ -86,6 +89,8 @@ describe("GET /api/presentasi/slides and /schematics", () => {
     expect(Object.keys(r.body.aktif ?? {}).sort()).toEqual(["1", "3"]);
     const s = await get("schematics");
     expect(Object.keys(s.body.aktif ?? {}).sort()).toEqual(["1", "3"]);
+    // The page asks for the handbook's own schematic only where it may.
+    expect(s.body.boleh).toEqual([1, 3]);
   });
 
   it("gives a Praktikan nothing before their first practicum", async () => {

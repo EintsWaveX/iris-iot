@@ -24,7 +24,10 @@ import { cocokkanRute, petaRute, type Rute } from "./routes.js";
 import { akhiriJson } from "./kompres.js";
 import { sajikanBerkas, type BacaBerkas, type CekBerkas } from "./berkas.js";
 import { cariBerkas, sajikan } from "./static.js";
+import { hostGerbang } from "./gerbang/gerbang.js";
 import { aturKuis } from "./kuis-host.js";
+import { halamanPerawatan } from "./perawatan.js";
+import type { Jaga, Putusan } from "./zsh-jaga.js";
 import {
   bolehLihat,
   catat,
@@ -68,6 +71,12 @@ export interface OpsiApp {
   cekBerkas?: CekBerkas;
   /** Announces topics to every page on the live-update hub; returns how many it reached. */
   siarkan?: (topik: readonly string[]) => number;
+  /** The SeeLabs gate, for its own host (server/gerbang). Without it that host answers 404. */
+  gerbang?: (req: http.IncomingMessage, res: http.ServerResponse) => Promise<void>;
+  /** Mode Perawatan, Keluarkan and Lihat Sebagai (server/zsh-jaga.ts). */
+  jaga?: Pick<Jaga, "periksa">;
+  /** ZSH has all its settings; without them its page is not there either. */
+  zsh?: boolean;
   /** Several workers: asks every worker for its numbers (stat, metrik) or to start them over (ulang). */
   kumpulkan?: (apa: "stat" | "metrik" | "ulang") => Promise<unknown[]>;
 }
@@ -130,13 +139,17 @@ export function batasBadan(jenis: string): number {
   return teks ? BATAS_BADAN : BATAS_BERKAS;
 }
 
+/** PostgreSQL keeps no zero character, in text nor in jsonb: a pasted one would make every save of that text fail. */
+const tanpaNol = (_: string, v: unknown) => (typeof v === "string" ? v.replaceAll("\0", "") : v);
+
 /** What Vercel puts in `req.body` for a content type. `undefined` means invalid JSON. */
 export function uraiBadan(jenis: string, mentah: Buffer): unknown {
   if (mentah.length === 0) return undefined;
   const t = jenis.toLowerCase();
   if (t.includes("application/json")) {
     try {
-      return JSON.parse(mentah.toString("utf8"));
+      const teks = mentah.toString("utf8");
+      return JSON.parse(teks, teks.includes("\\u0000") ? tanpaNol : undefined);
     } catch {
       return undefined;
     }
@@ -148,10 +161,39 @@ export function uraiBadan(jenis: string, mentah: Buffer): unknown {
   return mentah;
 }
 
+/** Does the browser say this request comes from a page of the host it asks? */
+function asalSendiri(req: http.IncomingMessage): boolean {
+  try {
+    return new URL(req.headers.origin ?? "").host === req.headers.host;
+  } catch {
+    return false; // "null"
+  }
+}
+
 /** A session id from the X-Sesi header or the _sesi query, or null. */
 function angkaSesi(v: string | string[] | null | undefined): number | null {
   const n = Number(Array.isArray(v) ? v[0] : v);
   return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/** ZSH says no: the API gets the code, a person gets a page (Mode Perawatan). */
+function tolakJaga(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  jalur: string,
+  t: NonNullable<Putusan["tolak"]>,
+): void {
+  if (t.status === 503) res.setHeader("Retry-After", "60");
+  if (jalur.startsWith("/api/") || t.status !== 503)
+    return tak(res, t.status, { ok: false, kode: t.kode, pesan: t.pesan });
+  res.statusCode = 503;
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self'",
+  );
+  res.end(req.method === "HEAD" ? undefined : halamanPerawatan(t.pesan ?? "", jalur));
 }
 
 export async function buatApp(opsi: OpsiApp): Promise<{ server: http.Server; rute: Rute[] }> {
@@ -169,6 +211,7 @@ export async function buatApp(opsi: OpsiApp): Promise<{ server: http.Server; rut
   for (const r of rute) penangan.set(r.berkas, await muat(r));
   const mulai = Date.now();
   const halamanTiada = cariBerkas(opsi.dist, "/404.html");
+  const halamanZsh = cariBerkas(opsi.dist, "/zsh")?.berkas;
 
   const jalankan = async (
     req: http.IncomingMessage,
@@ -181,6 +224,10 @@ export async function buatApp(opsi: OpsiApp): Promise<{ server: http.Server; rut
     const handler = penangan.get(hit.rute.berkas)!;
     const baca = req.method !== "GET" && req.method !== "HEAD";
     let badan: unknown;
+    // Another address on our own domain (the SeeLabs gate, the games host) shares our Lax cookie, so a write must come
+    // from this address. No Origin at all means no browser: the PC, the boards, the relay.
+    if (baca && req.headers.origin !== undefined && !asalSendiri(req))
+      return tak(res, 403, { ok: false, kode: "asal_lain" });
     if (baca) {
       const mentah = await bacaBadan(req, batasBadan(String(req.headers["content-type"] ?? "")));
       if (mentah === null) {
@@ -230,11 +277,20 @@ export async function buatApp(opsi: OpsiApp): Promise<{ server: http.Server; rut
   };
 
   const server = http.createServer((req, res) => {
+    // Before the metrics and the slow-answer log, which write paths down, and before anything of IRIS.
+    if (hostGerbang(req.headers.host)) {
+      if (opsi.gerbang) return void opsi.gerbang(req, res).catch(() => res.destroy());
+      res.statusCode = 404;
+      return void res.end();
+    }
     // An answer that takes long is named in the journal (route and action only, never the query string),
     // so a slow page can be traced to the request that held the process.
     const t0 = Date.now();
     const lingkup: Lingkup = { n: 0, ms: 0 };
+    let ditolak = false;
     res.on("close", () => {
+      // Turned away by Mode Perawatan or Keluarkan: not work this server did, and not an error.
+      if (ditolak) return;
       const ms = Date.now() - t0;
       catat(kunciRute(req.method ?? "GET", req.url ?? "/"), res.statusCode, ms, lingkup);
       if (ms < AMBANG_LAMBAT_MS) return;
@@ -263,6 +319,20 @@ export async function buatApp(opsi: OpsiApp): Promise<{ server: http.Server; rut
         res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
         res.end();
         return;
+      }
+
+      if (opsi.jaga) {
+        const z = await opsi.jaga.periksa(req, asli);
+        if (z.tolak) {
+          ditolak = true;
+          return tolakJaga(req, res, asli, z.tolak);
+        }
+        if (z.lihat) {
+          lingkup.hanyaBaca = true;
+          // A renewed sign-in in the answer would replace the visitor's own.
+          const asliSet = res.setHeader.bind(res);
+          res.setHeader = (n, v) => (n.toLowerCase() === "set-cookie" ? res : asliSet(n, v));
+        }
       }
 
       // The games host (server/kuis-host.ts): its `/` is the quiz page, its other pages go back
@@ -366,7 +436,7 @@ export async function buatApp(opsi: OpsiApp): Promise<{ server: http.Server; rut
         return;
       }
       const f = cariBerkas(opsi.dist, path);
-      if (f) return sajikan(req, res, f, path);
+      if (f && (opsi.zsh || f.berkas !== halamanZsh)) return sajikan(req, res, f, path);
       if (halamanTiada) return sajikan(req, res, halamanTiada, path, 404);
       res.statusCode = 404;
       res.setHeader("Content-Type", "text/plain; charset=utf-8");

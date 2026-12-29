@@ -5,6 +5,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { inflateSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buatPdfLembar, namaBerkasLembar, type LembarPdfIsi } from "../recruitment/iv-lembar-pdf";
 
@@ -108,6 +109,20 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const head = (b: Uint8Array) => new TextDecoder().decode(b.slice(0, 5));
+/** Every piece of text on the paper, as it was drawn. */
+const teks = (b: Uint8Array): string[] => {
+  const isi = Buffer.from(b).toString("latin1");
+  return [...isi.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)].flatMap((m) => {
+    try {
+      const s = inflateSync(Buffer.from(m[1]!, "latin1")).toString("latin1");
+      return [...s.matchAll(/<([0-9A-F]+)> Tj/g)].map((x) =>
+        Buffer.from(x[1]!, "hex").toString("latin1"),
+      );
+    } catch {
+      return [];
+    }
+  });
+};
 const keep = (name: string, b: Uint8Array) => {
   if (process.env.LEMBAR_PDF_OUT) writeFileSync(join(process.env.LEMBAR_PDF_OUT, name), b);
 };
@@ -141,6 +156,53 @@ describe("buatPdfLembar", () => {
     );
     expect(head(b)).toBe("%PDF-");
     keep("lembar-mengajar-en.pdf", b);
+  });
+  it("builds Mengajar's paper from what the pair wrote, without a figure out of 100", async () => {
+    const b = await buatPdfLembar(
+      isi({
+        stage: "mengajar",
+        stageNama: "Mengajar",
+        params: [],
+        levels: [],
+        sheets: [],
+        mean: null,
+        spread: null,
+        flag: false,
+        wide: false,
+        tes: null,
+        catatan: null,
+        concl: {},
+        ba: "",
+        other: "",
+        groups: [],
+        ajar: {
+          varian: "B",
+          kesimpulan: "Penjelasannya runtut.",
+          tambahan: "",
+          info: "Datang paling awal",
+          baris: [
+            { label: "Interaksi", skor: "4 Baik", teks: "Bertanya balik ke praktikan" },
+            { label: "Modul 1", skor: null, teks: "" },
+          ],
+          catatan: [{ t: "03:10", text: "Runtut dan jelas" }],
+          kedua: [{ label: "Hardware", tanya: ["Apa itu brownout?"], jawab: "Tegangan turun." }],
+        },
+      }),
+    );
+    keep("lembar-mengajar.pdf", b);
+    const t = teks(b).join("\n");
+    for (const x of [
+      "B",
+      "Penjelasannya runtut.",
+      "Datang paling awal",
+      "4 Baik",
+      "Bertanya balik ke praktikan",
+      "03:10",
+      "Apa itu brownout?",
+      "Tegangan turun.",
+    ])
+      expect(t).toContain(x);
+    expect(t).not.toMatch(/100|Rata-rata|RATA-RATA/);
   });
   it("still builds when the logo cannot be fetched and a text has characters Helvetica lacks", async () => {
     vi.stubGlobal("fetch", async () => {

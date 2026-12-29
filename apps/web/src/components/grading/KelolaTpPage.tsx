@@ -1,99 +1,138 @@
 /**
- * /tp (2026-10-21): Kelola TP, taken out of Penilaian so Penilaian holds only
- * scores. Tabs: Buat Soal TP (each module's question bank, its final set and
- * the paper; for the jadwal and kode rights), Pengaturan TP (who counts in
- * TP, the default window, the cross-check) and Pengumuman (notices to
- * Praktikan, 2026-10-21). The tab is in the hash (#soal, #pengumuman,
- * #pengaturan); ?modul= picks Buat Soal TP's module. Penilaian's header opens
- * it, and Penilaian's old #soal, #pengaturan and #lms links land here.
+ * Kelola TP (page 18, /tp): Buat Soal TP (each module's question bank, its final set and the paper; the jadwal and kode rights), Pengaturan TP (who counts, extensions,
+ * the default window, the cross-check) and Pengumuman (notices to Praktikan). The address keeps the tab (?tab=) and the module (?modul=); #soal, #pengaturan and
+ * #pengumuman from older links still open theirs, and ?tpl= picks a notice's template.
  */
-import { useEffect, useState } from "react";
-import { ArrowLeftIcon } from "@phosphor-icons/react";
-import Fade from "../ui/Fade";
-import TabLine from "../ui/TabLine";
-import ErrorView from "../ui/ErrorView";
+import { useState } from "react";
+import {
+  ArrowLeftIcon,
+  GameControllerIcon,
+  GearSixIcon,
+  MegaphoneIcon,
+  PencilSimpleIcon,
+} from "@phosphor-icons/react";
 import { href, useMe } from "../../lib/app";
-import { useMinWidth } from "../../lib/hooks";
+import { useTahanPergi } from "../../lib/belum-simpan";
 import type { Lang } from "../../lib/kelas";
+import { useTanyaPergi } from "../schedule/v2/BelumDisimpan";
 import { TPS } from "../tp/tpStrings";
-import SoalTab from "./SoalTab";
-import PengaturanTab from "./PengaturanTab";
-import KabarTab from "./KabarTab";
-import { KS } from "./kabarStrings";
+import ErrorView from "../ui/ErrorView";
+import PageHeader from "../v2/PageHeader";
+import StateView from "../v2/StateView";
+import Tabs from "../v2/Tabs";
 import { modulDariUrl, semesterKini } from "./halaman";
-import "../tp/tp.css";
+import KabarTab, { type IsianKabar } from "./KabarTab";
+import { KS } from "./kabarStrings";
+import { KT } from "./kelolaStrings";
+import KuisSoalTab from "./KuisSoalTab";
+import PengaturanTab from "./PengaturanTab";
+import SoalTab from "./SoalTab";
 
-type Tab = "soal" | "pengaturan" | "pengumuman";
+const TAB = ["soal", "kuis", "pengaturan", "pengumuman"] as const;
+type Tab = (typeof TAB)[number];
 
-function tabDariHash(): Tab | null {
-  const h = typeof location === "undefined" ? "" : location.hash.replace(/^#/, "");
-  return h === "soal" || h === "pengaturan" || h === "pengumuman" ? h : null;
+function tabDariAlamat(): Tab | null {
+  if (typeof location === "undefined") return null;
+  const mau = new URLSearchParams(location.search).get("tab") ?? location.hash.slice(1);
+  return TAB.find((x) => x === mau) ?? null;
 }
 
 export default function KelolaTpPage({ lang }: { lang: Lang }) {
   const t = TPS[lang];
   const me = useMe();
-  const asisten = me?.role === "asisten";
-  const sm = !useMinWidth(640);
-  const [tab, setTab0] = useState<Tab | null>(tabDariHash);
-  const [modul, setModul0] = useState<number>(() => modulDariUrl() ?? 1);
+  const [tab, setTab] = useState(tabDariAlamat);
+  const [modul, setModul] = useState(() => modulDariUrl() ?? 1);
+  /** A notice being written, kept while another tab is open. */
+  const [kabar, setKabar] = useState<IsianKabar | null>(null);
+  const { jaga, pergi, dialog } = useTanyaPergi(lang);
+  useTahanPergi(kabar?.diketik === true);
 
-  useEffect(() => {
-    const on = () => setTab0(tabDariHash());
-    on();
-    window.addEventListener("hashchange", on);
-    return () => window.removeEventListener("hashchange", on);
-  }, []);
-  const setTab = (v: Tab) => {
-    setTab0(v);
-    history.replaceState(history.state, "", `${location.pathname}${location.search}#${v}`);
-  };
-  const setModul = (m: number) => {
-    setModul0(m);
+  const alamat = (k: string, v: string) => {
     const u = new URL(location.href);
-    u.searchParams.set("modul", String(m));
+    u.hash = "";
+    u.searchParams.set(k, v);
     history.replaceState(history.state, "", u);
   };
 
-  if (me === undefined) return <span className="skeleton" style={{ height: 420 }} />;
-  if (!asisten) return <ErrorView code={me ? 403 : 401} lang={lang} role={me?.role ?? null} />;
+  if (me === undefined)
+    return (
+      <div className="v2">
+        <div className="wrap">
+          <StateView kind="loading" title={KT[lang].memuat} />
+        </div>
+      </div>
+    );
+  if (me?.role !== "asisten")
+    return <ErrorView code={me ? 403 : 401} lang={lang} role={me?.role ?? null} />;
 
-  // Buat Soal TP is for the jadwal and kode rights; nobody else sees it.
   const bolehSoal = me.hak?.jadwal === true || me.hak?.kode === true;
-  const tabs: { v: Tab; label: string }[] = [
-    ...(bolehSoal ? [{ v: "soal" as const, label: sm ? t.tabSoalSm : t.tabSoal }] : []),
-    { v: "pengaturan", label: sm ? t.tabPengaturanSm : t.tabPengaturan },
-    { v: "pengumuman", label: KS[lang].tab },
+  const tabs = [
+    ...(bolehSoal
+      ? [
+          { id: "soal", label: t.tabSoal, icon: <PencilSimpleIcon aria-hidden="true" /> },
+          { id: "kuis", label: KT[lang].kuis.tab, icon: <GameControllerIcon aria-hidden="true" /> },
+        ]
+      : []),
+    { id: "pengaturan", label: t.tabPengaturan, icon: <GearSixIcon aria-hidden="true" /> },
+    { id: "pengumuman", label: KS[lang].tab, icon: <MegaphoneIcon aria-hidden="true" /> },
   ];
-  const shown: Tab = tabs.some((x) => x.v === tab) ? (tab as Tab) : tabs[0].v;
+  const kini = tabs.some((x) => x.id === tab) ? tab : tabs[0]!.id;
 
   return (
-    <div className="grading">
-      <header className="page-header">
-        <div className="page-header__row">
-          <div className="page-header__heading">
-            <span className="page-header__eyebrow">{t.semesterLabel(semesterKini())}</span>
-            <h1 className="page-header__title">{t.kelolaTp}</h1>
-          </div>
-          <div className="page-header__actions">
-            <span className="hint">{t.kelolaLede}</span>
+    <div className="v2">
+      <div className="wrap ktp18-hal">
+        <PageHeader
+          title={t.kelolaTp}
+          eyebrow={t.semesterLabel(semesterKini())}
+          context={t.kelolaLede}
+          action={
             <a className="btn btn--ghost" href={href(lang, `/grading?modul=${modul}`)}>
-              <ArrowLeftIcon size={16} weight="bold" aria-hidden="true" />
+              <ArrowLeftIcon aria-hidden="true" />
               {t.penilaian}
             </a>
-          </div>
-        </div>
-      </header>
-      {tabs.length > 1 && <TabLine value={shown} onChange={setTab} label={t.bagian} tabs={tabs} />}
-      <Fade k={shown}>
-        {shown === "soal" ? (
-          <SoalTab lang={lang} modul={modul} setModul={setModul} />
-        ) : shown === "pengumuman" ? (
-          <KabarTab lang={lang} modul={modul} />
-        ) : (
-          <PengaturanTab lang={lang} />
-        )}
-      </Fade>
+          }
+        />
+        <Tabs
+          label={t.kelolaTp}
+          tabs={tabs}
+          value={kini!}
+          onChange={(x) =>
+            pergi(() => {
+              setTab(x as Tab);
+              alamat("tab", x);
+            })
+          }
+          panels
+        />
+        <section
+          className="gpanel ktp18-panel"
+          id={`p-${kini}`}
+          role="tabpanel"
+          aria-labelledby={`t-${kini}`}
+        >
+          {kini === "soal" && (
+            <SoalTab
+              key={modul}
+              lang={lang}
+              modul={modul}
+              jaga={jaga}
+              onModul={(m) =>
+                m !== modul &&
+                pergi(() => {
+                  setModul(m);
+                  alamat("modul", String(m));
+                })
+              }
+            />
+          )}
+          {kini === "kuis" && <KuisSoalTab lang={lang} jaga={jaga} />}
+          {kini === "pengaturan" && <PengaturanTab lang={lang} />}
+          {kini === "pengumuman" && (
+            <KabarTab lang={lang} modul={modul} isian={kabar} setIsian={setKabar} />
+          )}
+        </section>
+        {dialog}
+      </div>
     </div>
   );
 }

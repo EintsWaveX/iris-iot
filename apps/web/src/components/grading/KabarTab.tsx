@@ -1,19 +1,13 @@
 /**
- * Kelola TP › Pengumuman (2026-10-21, the LMS Pengumuman's on IRIS): write a
- * notice to Praktikan from a template (TP Dibuka, Ingatkan yang Belum, TP
- * Ditutup, Nilai Keluar) or freely, in the Reguler and INT languages, shown
- * until a time; switch the two automatic ones; see and remove what is up.
- * Every Asisten reads it; the TP right and Admins write. ?tpl= picks a
- * template (the live card's Ingatkan yang Belum opens it with ?tpl=ingat).
+ * Kelola TP › Pengumuman: write a notice to Praktikan from a template or freely, in the Reguler and Internasional languages, from now or later until a time; the two
+ * notices IRIS sends by itself; and what was posted. Every Asisten reads it; the TP right and Admins write. ?tpl= picks a template. What is being written lives in the
+ * page (KelolaTpPage), so another tab does not lose it.
  */
 import { useState } from "react";
-import Confirm from "../ui/Confirm";
-import Dropdown from "../ui/Dropdown";
-import Pill from "../ui/Pill";
-import SegmentedControl from "../ui/SegmentedControl";
-import { DateField, Switch, TimeField } from "../ui/Controls";
-import { getJson, postJson } from "../../lib/app";
+import { InfoIcon, MegaphoneIcon } from "@phosphor-icons/react";
+import { getJson, postJson, useTick } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
+import { jamServer } from "../../lib/jam";
 import type { Lang } from "../../lib/kelas";
 import { bagiWib, isoWib, type JendelaTp } from "../../lib/tp";
 import {
@@ -28,15 +22,12 @@ import {
   type TeksKabar,
 } from "../../lib/tp-kabar";
 import { waktuPanjang } from "../tp/shared";
+import Beberapa from "../v2/Beberapa";
+import Confirm from "../v2/Confirm";
+import Field from "../v2/Field";
 import { KS } from "./kabarStrings";
-
-interface DataKabar {
-  ok: boolean;
-  boleh: boolean;
-  oto: OtoKabar;
-  jendela: Record<string, JendelaTp | null>;
-  kabar: KabarDiKelola[];
-}
+import { KT } from "./kelolaStrings";
+import Memuat from "./Memuat";
 
 /** A notice as Kelola TP lists it: who posted it, and a message's Praktikan. */
 export type KabarDiKelola = KabarSimpan & {
@@ -46,97 +37,153 @@ export type KabarDiKelola = KabarSimpan & {
   milikku: boolean;
 };
 
-function tplDariUrl(): JenisKabar {
-  const v = typeof location === "undefined" ? null : new URL(location.href).searchParams.get("tpl");
-  return JENIS_KABAR.includes(v as JenisKabar) ? (v as JenisKabar) : "bebas";
+interface DataKabar {
+  boleh: boolean;
+  oto: OtoKabar;
+  jendela: Record<string, JendelaTp | null>;
+  kabar: KabarDiKelola[];
 }
 
-export default function KabarTab({ lang, modul }: { lang: Lang; modul: number }) {
+type Waktu = ReturnType<typeof bagiWib>;
+
+/** The notice being written. */
+export interface IsianKabar {
+  jenis: JenisKabar;
+  modul: number | null;
+  sasaran: SasaranKabar;
+  judul: TeksKabar;
+  isi: TeksKabar;
+  /** null: from now. */
+  mulai: Waktu | null;
+  sampai: Waktu;
+  /** Holds words of mine, not only a template's. */
+  diketik: boolean;
+}
+
+const JAM = 3_600_000;
+const wib = (ms: number) => bagiWib(new Date(ms).toISOString());
+const iso = (w: Waktu) => isoWib(w.tanggal, w.jam);
+
+function tplDariUrl(): JenisKabar {
+  const v = new URLSearchParams(location.search).get("tpl");
+  return JENIS_KABAR.find((x) => x === v) ?? "bebas";
+}
+
+/** A template's notice for a module: up until the window closes when that is still ahead (opening, reminder), else for a week. */
+function dariTemplat(
+  jenis: JenisKabar,
+  modul: number | null,
+  jendela: DataKabar["jendela"],
+): IsianKabar {
+  const j = modul ? (jendela[modul] ?? null) : null;
+  const keTutup = (jenis === "buka" || jenis === "ingat") && j && Date.parse(j.tutup) > jamServer();
+  return {
+    ...(modul ? templatKabar(jenis, modul, j) : templatKabar("bebas", 1, null)),
+    jenis,
+    modul,
+    mulai: null,
+    sampai: keTutup ? bagiWib(j.tutup) : wib(jamServer() + 7 * 24 * JAM),
+    diketik: false,
+  };
+}
+
+/** Where Jadwalkan starts: the window's opening for TP Dibuka while that is ahead, else the next full hour but one. */
+function mulaiAwal(jenis: JenisKabar, modul: number | null, jendela: DataKabar["jendela"]): Waktu {
+  const buka = modul && jenis === "buka" ? jendela[modul]?.buka : undefined;
+  return buka && Date.parse(buka) > jamServer()
+    ? bagiWib(buka)
+    : wib(Math.ceil(jamServer() / JAM) * JAM + JAM);
+}
+
+type SetIsian = React.Dispatch<React.SetStateAction<IsianKabar | null>>;
+
+export default function KabarTab({
+  lang,
+  modul,
+  isian,
+  setIsian,
+}: {
+  lang: Lang;
+  modul: number;
+  isian: IsianKabar | null;
+  setIsian: SetIsian;
+}) {
   const t = KS[lang];
-  const poll = usePoll(
-    () => getJson<DataKabar>("/api/tp/kabar").then((d) => (d.ok ? d : null)),
-    120_000,
-    true,
-    ["tp"],
-  );
+  const poll = usePoll(() => getJson<DataKabar>("/api/tp/kabar"), 120_000, true, ["tp"]);
   const d = poll.data;
-  if (!d) return <span className="skeleton" style={{ height: 420 }} />;
+  if (!d) return <Memuat lang={lang} gagal={poll.errors > 0} ulang={poll.refresh} />;
   return (
-    <div className="tppengaturan__grid">
-      <div className="stack stack--lg">
+    <div className="ktp18__set">
+      <div>
         {d.boleh ? (
-          <TulisPanel lang={lang} modulAwal={modul} jendela={d.jendela} onDone={poll.refresh} />
+          <Tulis
+            lang={lang}
+            modulAwal={modul}
+            jendela={d.jendela}
+            isian={isian}
+            setIsian={setIsian}
+            onDone={poll.refresh}
+          />
         ) : (
-          <p className="banner">{t.bacaSaja}</p>
+          <div className="gbanner">
+            <InfoIcon aria-hidden="true" />
+            <span>{t.bacaSaja}</span>
+          </div>
         )}
       </div>
-      <div className="stack stack--lg">
-        <OtoPanel lang={lang} oto={d.oto} boleh={d.boleh} onDone={poll.refresh} />
-        <SudahPanel lang={lang} kabar={d.kabar} boleh={d.boleh} onDone={poll.refresh} />
+      <div>
+        <Otomatis lang={lang} oto={d.oto} boleh={d.boleh} onDone={poll.refresh} />
+        <Sudah lang={lang} kabar={d.kabar} boleh={d.boleh} onDone={poll.refresh} />
       </div>
     </div>
   );
 }
 
-/* ============================================================= write */
-
-const tujuhHari = () => bagiWib(new Date(Date.now() + 7 * 86_400_000).toISOString());
-
-function TulisPanel({
+function Tulis({
   lang,
   modulAwal,
   jendela,
+  isian,
+  setIsian,
   onDone,
 }: {
   lang: Lang;
   modulAwal: number;
   jendela: DataKabar["jendela"];
+  isian: IsianKabar | null;
+  setIsian: SetIsian;
   onDone: () => void;
 }) {
   const t = KS[lang];
-  // A template's text for a module; it shows until the window's close when
-  // that is still ahead (opening, reminder), else for a week.
-  const isi = (jenis: JenisKabar, m: number | null) => {
-    const j = m ? (jendela[String(m)] ?? null) : null;
-    const x = m ? templatKabar(jenis, m, j) : templatKabar("bebas", 1, null);
-    const keTutup =
-      (jenis === "buka" || jenis === "ingat") && j && Date.parse(j.tutup) > Date.now();
-    return { ...x, sampai: keTutup ? bagiWib(j.tutup) : tujuhHari() };
-  };
-  // Jadwalkan starts at the window's opening for TP Dibuka while it is
-  // still ahead, else an hour from now.
-  const mulaiAwal = (jenis: JenisKabar, m: number | null) => {
-    const j = m ? (jendela[String(m)] ?? null) : null;
-    return bagiWib(
-      jenis === "buka" && j && Date.parse(j.buka) > Date.now()
-        ? j.buka
-        : new Date(Math.ceil(Date.now() / 3_600_000) * 3_600_000 + 3_600_000).toISOString(),
-    );
-  };
-  const [mulai, setMulai] = useState<{ tanggal: string; jam: string } | null>(null);
-  const awal = () => {
+  const k = KT[lang];
+  const [awal] = useState(() => {
     const jenis = tplDariUrl();
-    const m = jenis === "bebas" ? null : modulAwal;
-    return { jenis, modul: m, ...isi(jenis, m) };
-  };
-  const [f, setF] = useState<{
-    jenis: JenisKabar;
-    modul: number | null;
-    sasaran: SasaranKabar;
-    judul: TeksKabar;
-    isi: TeksKabar;
-    sampai: { tanggal: string; jam: string };
-  }>(awal);
+    return dariTemplat(jenis, jenis === "bebas" ? null : modulAwal, jendela);
+  });
   const [sibuk, setSibuk] = useState(false);
+  /** A template (or its other module) picked over my own words: asked first. */
+  const [ganti, setGanti] = useState<{ jenis: JenisKabar; modul: number | null } | null>(null);
+  const f = isian ?? awal;
+  const ubah = (x: Partial<IsianKabar>) => setIsian((y) => ({ ...(y ?? awal), ...x }));
+  const teks = (apa: "judul" | "isi", b: "id" | "en", v: string) =>
+    setIsian((y) => {
+      const lama = y ?? awal;
+      const baru = { ...lama, [apa]: { ...lama[apa], [b]: v } };
+      return { ...baru, diketik: [baru.judul, baru.isi].some((z) => (z.id + z.en).trim()) };
+    });
 
-  const pilih = (jenis: JenisKabar, m: number | null) => {
-    // A template is about a module: none picked yet takes this page's.
-    const mm = jenis !== "bebas" && m === null ? modulAwal : m;
-    setF({ jenis, modul: mm, ...isi(jenis, mm) });
-    if (mulai) setMulai(mulaiAwal(jenis, mm));
+  const templat = (jenis: JenisKabar, modul: number | null) => {
+    const x = dariTemplat(jenis, jenis === "bebas" ? modul : (modul ?? modulAwal), jendela);
+    setIsian({ ...x, mulai: f.mulai && mulaiAwal(jenis, x.modul, jendela) });
   };
-  const mulaiIso = mulai ? isoWib(mulai.tanggal, mulai.jam) : null;
-  const kirim = async () => {
+  const pilihJenis = (jenis: JenisKabar) => {
+    if (!f.diketik) templat(jenis, f.modul);
+    // Free writing takes over whatever is there; only a template would replace it.
+    else if (jenis === "bebas") ubah({ jenis });
+    else setGanti({ jenis, modul: f.modul });
+  };
+
+  async function kirim() {
     setSibuk(true);
     const r = await postJson<{ ok: boolean; kode?: string }>("/api/tp/kabar", {
       modul: f.modul,
@@ -144,230 +191,213 @@ function TulisPanel({
       sasaran: f.modul ? f.sasaran : "semua",
       judul: f.judul,
       isi: f.isi,
-      ...(mulaiIso ? { mulai: mulaiIso } : {}),
-      sampai: isoWib(f.sampai.tanggal, f.sampai.jam),
-    }).catch(() => ({ ok: false, kode: "" }));
+      ...(f.mulai ? { mulai: iso(f.mulai) } : {}),
+      sampai: iso(f.sampai),
+    }).catch((): { ok: boolean; kode?: string } => ({ ok: false }));
     setSibuk(false);
-    const nanti = !!mulaiIso && Date.parse(mulaiIso) > Date.now();
+    if (!r.ok) return window.Toast?.show(t.galat[r.kode ?? ""] ?? t.gagal, "warn");
+    const nanti = f.mulai && Date.parse(iso(f.mulai)) > jamServer();
     window.Toast?.show(
-      r.ok
-        ? nanti
-          ? t.jadwalOk(waktuPanjang(mulaiIso!, lang))
-          : t.umumkanOk
-        : (t.galat[r.kode ?? ""] ?? t.gagal),
-      r.ok ? "ok" : "warn",
+      f.mulai && nanti ? t.jadwalOk(waktuPanjang(iso(f.mulai), lang)) : t.umumkanOk,
+      "ok",
     );
-    if (!r.ok) return;
-    setF({ ...f, jenis: "bebas", ...isi("bebas", f.modul) });
-    setMulai(null);
+    // Words typed while it was on its way stay.
+    setIsian((y) => (y === isian ? dariTemplat("bebas", f.modul, jendela) : y));
     onDone();
-  };
-  const teks = (k: "judul" | "isi", b: "id" | "en", v: string) =>
-    setF({ ...f, [k]: { ...f[k], [b]: v } });
+  }
+
+  const kolom = (apa: "judul" | "isi", b: "id" | "en", label: string, hint?: string) => (
+    <Field label={label} hint={hint}>
+      {apa === "judul" ? (
+        <input
+          value={f.judul[b]}
+          maxLength={JUDUL_MAKS}
+          onChange={(e) => teks("judul", b, e.target.value)}
+        />
+      ) : (
+        <textarea
+          rows={4}
+          value={f.isi[b]}
+          maxLength={ISI_MAKS}
+          onChange={(e) => teks("isi", b, e.target.value)}
+        />
+      )}
+    </Field>
+  );
+  const seg = <T extends string>(
+    label: string,
+    pilihan: [T, string][],
+    kini: T,
+    onPilih: (v: T) => void,
+  ) => (
+    <div className="fld">
+      <span>{label}</span>
+      <div className="seg" role="group" aria-label={label}>
+        {pilihan.map(([v, teksnya]) => (
+          <button key={v} type="button" aria-pressed={kini === v} onClick={() => onPilih(v)}>
+            {teksnya}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+  const waktu = (w: Waktu, onUbah: (w: Waktu) => void, tanggal: string, jam: string) => (
+    <div className="ktp18__dt">
+      <input
+        type="date"
+        value={w.tanggal}
+        aria-label={tanggal}
+        onChange={(e) => onUbah({ ...w, tanggal: e.target.value })}
+      />
+      <input
+        type="time"
+        value={w.jam}
+        aria-label={jam}
+        onChange={(e) => onUbah({ ...w, jam: e.target.value })}
+      />
+    </div>
+  );
+  const siap =
+    f.judul.id.trim() &&
+    f.isi.id.trim() &&
+    f.sampai.tanggal &&
+    f.sampai.jam &&
+    (!f.mulai || (f.mulai.tanggal && f.mulai.jam));
 
   return (
-    <section className="panel">
-      <div className="panel__head">
-        <h2 className="panel__title">{t.tulisH}</h2>
-        <span className="hint">{t.tulisLede}</span>
+    <section className="card" aria-labelledby="ktp-tl">
+      <div className="card__head">
+        <div>
+          <h2 id="ktp-tl">{t.tulisH}</h2>
+          <p className="small">{t.tulisLede}</p>
+        </div>
       </div>
-      <div className="stack">
-        <div className="field">
-          <span className="field__label">{t.templat}</span>
-          <div className="row tpkabar__tpl" role="group" aria-label={t.templat}>
-            {JENIS_KABAR.map((j) => (
-              <Pill key={j} pressed={f.jenis === j} onClick={() => pilih(j, f.modul)}>
-                {t.jenis[j]}
-              </Pill>
+      {seg(
+        t.templat,
+        JENIS_KABAR.map((j) => [j, t.jenis[j]]),
+        f.jenis,
+        pilihJenis,
+      )}
+      <div className="ktp18__two">
+        <Field label={t.modul}>
+          <select
+            value={f.modul ?? 0}
+            onChange={(e) => {
+              const m = Number(e.target.value) || null;
+              if (!f.diketik) templat(f.jenis, m);
+              else if (f.jenis === "bebas") ubah({ modul: m });
+              else setGanti({ jenis: f.jenis, modul: m });
+            }}
+          >
+            {f.jenis === "bebas" && <option value={0}>{t.semuaModul}</option>}
+            {[1, 2, 3, 4].map((m) => (
+              <option key={m} value={m}>
+                {t.modulN(m)}
+              </option>
             ))}
-          </div>
-        </div>
-        <div className="tpkabar__pair">
-          <Dropdown
-            id="kabar-modul"
-            label={t.modul}
-            value={String(f.modul ?? 0)}
-            onChange={(v) => pilih(f.jenis, Number(v) || null)}
-            options={[
-              ...(f.jenis === "bebas" ? [{ value: "0", label: t.semuaModul }] : []),
-              ...[1, 2, 3, 4].map((m) => ({ value: String(m), label: t.modulN(m) })),
-            ]}
-          />
-          {f.modul !== null && (
-            <div className="field">
-              <span className="field__label">{t.sasaran}</span>
-              <SegmentedControl
-                aria-label={t.sasaran}
-                fill
-                value={f.sasaran}
-                onValueChange={(v) => setF({ ...f, sasaran: v as SasaranKabar })}
-                options={[
-                  { value: "semua", label: t.sSemua },
-                  { value: "belum", label: t.sBelum },
-                ]}
-              />
-            </div>
+          </select>
+        </Field>
+        {f.modul !== null &&
+          seg<SasaranKabar>(
+            t.sasaran,
+            [
+              ["semua", t.sSemua],
+              ["belum", t.sBelum],
+            ],
+            f.sasaran,
+            (sasaran) => ubah({ sasaran }),
           )}
+      </div>
+      <div className="ktp18__two">
+        <div>
+          {kolom("judul", "id", t.judulReg)}
+          {kolom("isi", "id", t.isiReg)}
         </div>
-        <div className="tpkabar__pair">
-          <div className="stack">
-            <label className="field">
-              <span className="field__label">{t.judulReg}</span>
-              <input
-                className="field__input"
-                value={f.judul.id}
-                maxLength={JUDUL_MAKS}
-                onChange={(e) => teks("judul", "id", e.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span className="field__label">{t.isiReg}</span>
-              <textarea
-                className="field__input field__textarea"
-                rows={4}
-                maxLength={ISI_MAKS}
-                value={f.isi.id}
-                onChange={(e) => teks("isi", "id", e.target.value)}
-              />
-            </label>
-          </div>
-          <div className="stack">
-            <label className="field">
-              <span className="field__label">{t.judulInt}</span>
-              <input
-                className="field__input"
-                value={f.judul.en}
-                maxLength={JUDUL_MAKS}
-                onChange={(e) => teks("judul", "en", e.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span className="field__label">{t.isiInt}</span>
-              <textarea
-                className="field__input field__textarea"
-                rows={4}
-                maxLength={ISI_MAKS}
-                value={f.isi.en}
-                onChange={(e) => teks("isi", "en", e.target.value)}
-              />
-              <span className="hint">{t.intHint}</span>
-            </label>
-          </div>
+        <div>
+          {kolom("judul", "en", t.judulInt)}
+          {kolom("isi", "en", t.isiInt, t.intHint)}
         </div>
-        <div className="tpkabar__pair">
-          <div className="field">
-            <span className="field__label">{t.kapan}</span>
-            <SegmentedControl
-              aria-label={t.kapan}
-              fill
-              value={mulai ? "jadwal" : "sekarang"}
-              onValueChange={(v) => setMulai(v === "jadwal" ? mulaiAwal(f.jenis, f.modul) : null)}
-              options={[
-                { value: "sekarang", label: t.kSekarang },
-                { value: "jadwal", label: t.kJadwal },
-              ]}
-            />
-            {mulai && (
-              <div className="tpwinform__row">
-                <DateField
-                  value={mulai.tanggal}
-                  onChange={(v) => setMulai({ ...mulai, tanggal: v })}
-                  label={t.tglMulai}
-                  lang={lang}
-                />
-                <TimeField
-                  value={mulai.jam}
-                  onChange={(v) => setMulai({ ...mulai, jam: v })}
-                  label={t.jamMulai}
-                  lang={lang}
-                />
-              </div>
-            )}
-          </div>
-          <div className="field">
-            <span className="field__label">{t.sampai}</span>
-            <div className="tpwinform__row">
-              <DateField
-                value={f.sampai.tanggal}
-                onChange={(v) => setF({ ...f, sampai: { ...f.sampai, tanggal: v } })}
-                label={t.tglSampai}
-                lang={lang}
-              />
-              <TimeField
-                value={f.sampai.jam}
-                onChange={(v) => setF({ ...f, sampai: { ...f.sampai, jam: v } })}
-                label={t.jamSampai}
-                lang={lang}
-              />
-            </div>
-          </div>
+      </div>
+      <div className="ktp18__two">
+        <div>
+          {seg<"kini" | "nanti">(
+            t.kapan,
+            [
+              ["kini", t.kSekarang],
+              ["nanti", t.kJadwal],
+            ],
+            f.mulai ? "nanti" : "kini",
+            (v) =>
+              ubah({
+                mulai: v === "nanti" ? (f.mulai ?? mulaiAwal(f.jenis, f.modul, jendela)) : null,
+              }),
+          )}
+          {f.mulai && waktu(f.mulai, (mulai) => ubah({ mulai }), t.tglMulai, t.jamMulai)}
         </div>
-        <Pratinjau lang={lang} modul={f.modul} judul={f.judul} isi={f.isi} />
+        <div className="fld">
+          <span>{t.sampai}</span>
+          {waktu(f.sampai, (sampai) => ubah({ sampai }), t.tglSampai, t.jamSampai)}
+        </div>
+      </div>
+      <Pratinjau lang={lang} f={f} />
+      <div className="acts ktp18__go">
         <button
           type="button"
-          className="btn btn--primary tpkabar__kirim"
-          disabled={sibuk || !f.judul.id.trim() || !f.isi.id.trim()}
+          className="btn btn--primary"
+          disabled={sibuk || !siap}
+          aria-busy={sibuk || undefined}
           onClick={() => void kirim()}
         >
-          {mulai ? t.jadwalkan : t.umumkan}
+          <MegaphoneIcon aria-hidden="true" />
+          {f.mulai ? t.jadwalkan : t.umumkan}
         </button>
       </div>
+      {ganti && (
+        <Confirm
+          title={k.gantiH}
+          body={k.gantiBody}
+          no={t.batal}
+          yes={k.ganti}
+          lang={lang}
+          onNo={() => setGanti(null)}
+          onYes={() => {
+            templat(ganti.jenis, ganti.modul);
+            setGanti(null);
+          }}
+        />
+      )}
     </section>
   );
 }
 
-/** What the notice looks like on a Praktikan's TP card, in each class's
- *  language (an empty English falls back, as it does for them). */
-function Pratinjau({
-  lang,
-  modul,
-  judul,
-  isi,
-}: {
-  lang: Lang;
-  modul: number | null;
-  judul: TeksKabar;
-  isi: TeksKabar;
-}) {
+/** The notice as each class reads it; an empty English one falls back to the Indonesian, as it does for them. */
+function Pratinjau({ lang, f }: { lang: Lang; f: IsianKabar }) {
   const t = KS[lang];
-  const ada = judul.id.trim() || isi.id.trim();
-  const versi = (b: "id" | "en") => ({
-    judul: judul[b].trim() || judul.id,
-    isi: isi[b].trim() || isi.id,
-  });
+  const ada = f.judul.id.trim() || f.isi.id.trim();
   return (
-    <div className="field">
-      <span className="field__label">{t.pratinjau}</span>
-      {ada ? (
-        <div className="tpkabar__pair">
-          {(["id", "en"] as const).map((b) => {
-            const v = versi(b);
-            return (
-              <div key={b} className="stack stack--sm">
-                <span className="hint">{b === "id" ? t.pratinjauReg : t.pratinjauInt}</span>
-                <ul className="tpkabar" lang={b}>
-                  <li className="banner">
-                    <span className="stack stack--sm">
-                      <b>{v.judul}</b>
-                      <span>{v.isi}</span>
-                      {modul && <span className="hint">{t.modulN(modul)}</span>}
-                    </span>
-                  </li>
-                </ul>
-              </div>
-            );
-          })}
-        </div>
+    <div className="ktp18__prev">
+      <span className="lbl">{t.pratinjau}</span>
+      {!ada ? (
+        <p className="small">{t.pratinjauKosong}</p>
       ) : (
-        <span className="hint">{t.pratinjauKosong}</span>
+        <div>
+          {(["id", "en"] as const).map((b) => (
+            <div key={b} className="ktp18__note">
+              <span className="small">{b === "id" ? t.pratinjauReg : t.pratinjauInt}</span>
+              <p lang={b}>
+                <b>{f.judul[b].trim() || f.judul.id}</b>
+              </p>
+              <p lang={b}>{f.isi[b].trim() || f.isi.id}</p>
+              {f.modul && <span className="small">{t.modulN(f.modul)}</span>}
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );
 }
 
-/* ========================================================= automatic */
-
-function OtoPanel({
+function Otomatis({
   lang,
   oto,
   boleh,
@@ -379,122 +409,145 @@ function OtoPanel({
   onDone: () => void;
 }) {
   const t = KS[lang];
+  const k = KT[lang];
   const [sibuk, setSibuk] = useState(false);
-  const ubah = async (x: Partial<OtoKabar>) => {
+  async function ubah(x: Partial<OtoKabar>) {
     setSibuk(true);
     const r = await postJson<{ ok: boolean }>("/api/tp/kabar-oto", x).catch(() => ({ ok: false }));
     setSibuk(false);
     window.Toast?.show(r.ok ? t.otoOk : t.gagal, r.ok ? "ok" : "warn");
     if (r.ok) onDone();
-  };
-  const baris = (k: keyof OtoKabar, judul: string, hint: string) => (
-    <li>
-      <span className="stack" style={{ gap: 0, minWidth: 0 }}>
+  }
+  const saklar = (apa: "buka" | "mepet", judul: string, hint: string) => (
+    <label className="switch">
+      <span>
         <b>{judul}</b>
-        <span className="hint">{hint}</span>
+        <span className="small">{hint}</span>
       </span>
-      <Switch
-        on={oto[k]}
-        label={judul}
+      <input
+        type="checkbox"
+        role="switch"
+        checked={oto[apa]}
         disabled={!boleh || sibuk}
-        busy={sibuk}
-        onChange={(v) => void ubah({ [k]: v })}
+        onChange={(e) => void ubah({ [apa]: e.target.checked })}
       />
-    </li>
+    </label>
   );
   return (
-    <section className="panel">
-      <div className="panel__head">
-        <h2 className="panel__title">{t.otoH}</h2>
-        <span className="hint">{t.otoLede}</span>
+    <section className="card" aria-labelledby="ktp-ot">
+      <div className="card__head">
+        <div>
+          <h2 id="ktp-ot">{t.otoH}</h2>
+          <p className="small">{t.otoLede}</p>
+        </div>
       </div>
-      <ul className="tpcek tpcek--satu">
-        {baris("buka", t.otoBuka, t.otoBukaHint)}
-        {baris("mepet", t.otoMepet, t.otoMepetHint)}
+      <ul className="ktp18__oto">
+        <li>{saklar("buka", t.otoBuka, t.otoBukaHint)}</li>
+        <li>
+          {saklar("mepet", k.mepet, t.otoMepetHint)}
+          {oto.mepet && (
+            <Field label={k.mepetKapan}>
+              <select
+                value={oto.jam}
+                disabled={!boleh || sibuk}
+                onChange={(e) => void ubah({ jam: Number(e.target.value) })}
+              >
+                {Array.from({ length: 24 }, (_, i) => (
+                  <option key={i} value={i + 1}>
+                    {k.jamSebelum(i + 1)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+        </li>
       </ul>
     </section>
   );
 }
 
-/* ============================================================ posted */
-
-function SudahPanel({
+function Sudah({
   lang,
   kabar,
   boleh,
   onDone,
 }: {
   lang: Lang;
-  kabar: DataKabar["kabar"];
+  kabar: KabarDiKelola[];
   boleh: boolean;
   onDone: () => void;
 }) {
   const t = KS[lang];
+  useTick(60_000);
   const [hapus, setHapus] = useState<number | null>(null);
-  const now = Date.now();
+  const [sibuk, setSibuk] = useState(false);
+  const now = jamServer();
+  const keadaan = (x: KabarDiKelola) => {
+    if (x.sampai && Date.parse(x.sampai) <= now) return t.selesai;
+    if (Date.parse(x.mulai) > now) return t.dijadwalkan(waktuPanjang(x.mulai, lang));
+    return x.sampai ? t.tampilSampai(waktuPanjang(x.sampai, lang)) : t.tampilTerus;
+  };
+  async function buang() {
+    setSibuk(true);
+    const r = await postJson<{ ok: boolean }>("/api/tp/kabar-hapus", { id: hapus }).catch(() => ({
+      ok: false,
+    }));
+    setSibuk(false);
+    setHapus(null);
+    window.Toast?.show(r.ok ? t.hapusOk : t.gagal, r.ok ? "ok" : "warn");
+    if (r.ok) onDone();
+  }
   return (
-    <section className="panel">
-      <div className="panel__head">
-        <h2 className="panel__title">{t.sudahH}</h2>
-      </div>
-      {kabar.length ? (
-        <ul className="tppeserta__list">
-          {kabar.map((k) => {
-            const tampil = !k.sampai || Date.parse(k.sampai) > now;
-            const nanti = Date.parse(k.mulai) > now;
-            return (
-              <li key={k.id} data-selesai={tampil ? undefined : "yes"}>
-                <span className="grow stack" style={{ gap: 0 }}>
-                  <b>{k.judul.id}</b>
-                  {k.sasaran === "satu" && <span className="tpkabar__isi">{k.isi.id}</span>}
-                  <span className="hint">
-                    {[
-                      k.modul ? t.modulN(k.modul) : "",
-                      k.sasaran === "belum" ? t.untukBelum : "",
-                      k.sasaran === "satu" ? t.untukSatu(k.nama ?? k.nim ?? "") : "",
-                      !tampil
-                        ? t.selesai
-                        : nanti
-                          ? t.dijadwalkan(waktuPanjang(k.mulai, lang))
-                          : k.sampai
-                            ? t.tampilSampai(waktuPanjang(k.sampai, lang))
-                            : t.tampilTerus,
-                      t.oleh(k.oleh, waktuPanjang(k.pada, lang)),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </span>
-                {(boleh || k.milikku) && (
-                  <button type="button" className="btn btn--sm" onClick={() => setHapus(k.id)}>
-                    {t.hapus}
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+    <section className="card" aria-labelledby="ktp-sd">
+      <h2 id="ktp-sd">{t.sudahH}</h2>
+      {kabar.length === 0 ? (
+        <p className="small">{t.sudahKosong}</p>
       ) : (
-        <p className="hint">{t.sudahKosong}</p>
+        <Beberapa className="ktp18__rows" lang={lang}>
+          {kabar.map((x) => (
+            <li key={x.id} data-lewat={x.sampai && Date.parse(x.sampai) <= now ? "" : undefined}>
+              <span>
+                <b>{x.judul.id}</b>
+                {x.sasaran === "satu" && <span>{x.isi.id}</span>}
+                <span className="small">
+                  {[
+                    x.modul && t.modulN(x.modul),
+                    x.sasaran === "belum" && t.untukBelum,
+                    x.sasaran === "satu" && t.untukSatu(x.nama ?? x.nim ?? ""),
+                    keadaan(x),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+                <span className="small">{t.oleh(x.oleh, waktuPanjang(x.pada, lang))}</span>
+              </span>
+              {(boleh || x.milikku) && (
+                <button
+                  type="button"
+                  className="btn btn--small"
+                  aria-label={`${t.hapus}: ${x.judul.id}`}
+                  onClick={() => setHapus(x.id)}
+                >
+                  {t.hapus}
+                </button>
+              )}
+            </li>
+          ))}
+        </Beberapa>
       )}
-      <Confirm
-        open={hapus !== null}
-        onOpenChange={(v) => !v && setHapus(null)}
-        title={t.hapusH}
-        body={t.hapusBody}
-        confirmLabel={t.hapus}
-        cancelLabel={t.batal}
-        tone="danger"
-        lang={lang}
-        onConfirm={async () => {
-          const r = await postJson<{ ok: boolean }>("/api/tp/kabar-hapus", { id: hapus }).catch(
-            () => ({ ok: false }),
-          );
-          window.Toast?.show(r.ok ? t.hapusOk : t.gagal, r.ok ? "ok" : "warn");
-          if (r.ok) onDone();
-          return r.ok;
-        }}
-      />
+      {hapus !== null && (
+        <Confirm
+          title={t.hapusH}
+          body={t.hapusBody}
+          no={t.batal}
+          yes={t.hapus}
+          danger
+          busy={sibuk}
+          lang={lang}
+          onNo={() => setHapus(null)}
+          onYes={() => void buang()}
+        />
+      )}
     </section>
   );
 }

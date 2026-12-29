@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import {
+  type Icon,
   ArrowsInIcon,
   ArrowsOutIcon,
   ClipboardTextIcon,
@@ -17,7 +18,6 @@ import {
 } from "@phosphor-icons/react";
 import type { Terminal as XTerm } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
-import IconButton from "../../ui/IconButton";
 import type { KStrings } from "./strings";
 
 const UKURAN_KEY = "iris-konsol-huruf";
@@ -27,6 +27,19 @@ export interface TermApi {
   tulis: (d: ArrayBuffer) => void;
   ukur: () => void;
   fokus: () => void;
+}
+
+/** A toolbar button of the pane: an icon and its name. */
+export function Tool({
+  icon: Ic,
+  label,
+  ...b
+}: { icon: Icon; label: string } & React.ComponentProps<"button">) {
+  return (
+    <button type="button" className="icon-btn icon-btn--sm" aria-label={label} title={label} {...b}>
+      <Ic aria-hidden="true" />
+    </button>
+  );
 }
 
 export default function Terminal({
@@ -193,39 +206,31 @@ export default function Terminal({
     <div className="term">
       <div className="term__bar">
         <span className="term__who">
-          <span className="dot dot--ok" aria-hidden="true" />
+          <span className="srv-dot" aria-hidden="true" />
           <b className="mono">{host}</b>
-          <span className="hint term__hint">{bisaKetik ? t.termHint : t.termWatch}</span>
+          <span className="term__hint">{bisaKetik ? t.termHint : t.termWatch}</span>
         </span>
         <span className="term__tools">
-          <IconButton
-            sm
-            kind="ghost"
+          <Tool
             icon={MagnifyingGlassMinusIcon}
             label={t.smaller}
             disabled={huruf <= 11}
             onClick={() => setHuruf((n) => Math.max(11, n - 1))}
           />
-          <IconButton
-            sm
-            kind="ghost"
+          <Tool
             icon={MagnifyingGlassPlusIcon}
             label={t.bigger}
             disabled={huruf >= 20}
             onClick={() => setHuruf((n) => Math.min(20, n + 1))}
           />
-          <IconButton sm kind="ghost" icon={CopyIcon} label={t.copy} onClick={() => void salin()} />
-          <IconButton
-            sm
-            kind="ghost"
+          <Tool icon={CopyIcon} label={t.copy} onClick={() => void salin()} />
+          <Tool
             icon={ClipboardTextIcon}
             label={t.paste}
             disabled={!bisaKetik}
             onClick={() => void tempel()}
           />
-          <IconButton
-            sm
-            kind="ghost"
+          <Tool
             icon={full ? ArrowsInIcon : ArrowsOutIcon}
             label={full ? t.exitFull : t.full}
             onClick={onFull}

@@ -14,6 +14,12 @@ roster.json
 benih.json
 benih.json.tmp
 
+# What an asisten set, and the running round (names, NIM): deleted with the round.
+aturan.json
+aturan.json.tmp
+ronde.json
+ronde.json.tmp
+
 # Hasil build; dibangkitkan ulang dengan `python modul4/build.py`.
 public/index.html
 

@@ -54,15 +54,25 @@ export async function catatKejadian(
   }
 }
 
+/** An order from a page that names its session (`sesiId`) is never carried out on another one that runs by now. */
+export const sesiLain = (sesiId: unknown, running: { id: number }) =>
+  sesiId !== undefined && Number(sesiId) !== running.id;
+
 export async function handleDurasi(req: ApiRequest, res: ApiResponse, session: SessionPayload) {
   const running = await currentSesi();
-  if (!running) {
+  if (!running || sesiLain(jsonBody(req).sesiId, running)) {
     res.status(200).json({ ok: false, kode: "sesi_tidak_ada" });
     return;
   }
   const mulai = (running.mulaiPada ?? running.dibuatPada).getTime();
   const berjalan = (Date.now() - mulai) / 60_000;
   const dari = durasiSesi(running);
+  // A page that adds minutes says to what (`dari`): a length somebody changed meanwhile is not cut back.
+  const dariHalaman = jsonBody(req).dari;
+  if (dariHalaman !== undefined && dariHalaman !== dari) {
+    res.status(200).json({ ok: false, kode: "durasi_berubah" });
+    return;
+  }
   const ke = bacaDurasiBaru(jsonBody(req).menit, berjalan);
   if (ke === null) {
     res.status(200).json({

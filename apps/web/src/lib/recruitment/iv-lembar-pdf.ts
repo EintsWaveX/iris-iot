@@ -73,6 +73,19 @@ export interface LembarPdfIsi {
     items: { no: number; text: string; prio: string | null; answer: string; skipped: boolean }[];
   }[];
   cards: { total: number; answered: number; skipped: number };
+  /**
+   * Mengajar: what the pair wrote together. With it the paper has no mean, no scale and no table per examiner,
+   * because Mengajar is decided on the conclusion.
+   */
+  ajar?: {
+    varian: string | null;
+    kesimpulan: string;
+    tambahan: string;
+    info: string;
+    baris: { label: string; skor: string | null; teks: string }[];
+    catatan: { t: string; text: string }[];
+    kedua: { label: string; tanya: string[]; jawab: string }[];
+  };
   /** When the paper is made (ISO) */
   madeAt: string;
 }
@@ -133,6 +146,15 @@ const KATA = {
     page: (a: number, b: number) => `Halaman ${a} dari ${b}`,
     internal: "Dokumen internal panitia. Jangan dibagikan ke CaAs.",
     made: (d: string) => `Dibuat dengan IRIS pada ${d}`,
+    ajar: {
+      varian: "Varian",
+      kesimpulan: "Kesimpulan",
+      tambahan: "Catatan tambahan",
+      info: "Informasi tambahan",
+      baris: "Penilaian mengajar",
+      catatan: "Catatan saat mengajar",
+      kedua: "Tahap Kedua",
+    },
     prio: { wajib: "WAJIB", penting: "PENTING", lewat: "BISA DILEWATI" } as Record<string, string>,
   },
   en: {
@@ -190,6 +212,15 @@ const KATA = {
     page: (a: number, b: number) => `Page ${a} of ${b}`,
     internal: "Internal committee document. Do not share with CaAs.",
     made: (d: string) => `Made with IRIS on ${d}`,
+    ajar: {
+      varian: "Variant",
+      kesimpulan: "Conclusion",
+      tambahan: "More notes",
+      info: "More information",
+      baris: "Teaching scores",
+      catatan: "Notes while teaching",
+      kedua: "Second part",
+    },
     prio: { wajib: "MUST ASK", penting: "IMPORTANT", lewat: "SKIPPABLE" } as Record<string, string>,
   },
 } as const;
@@ -392,6 +423,7 @@ export async function buatPdfLembar(isi: LembarPdfIsi): Promise<Uint8Array> {
         ] as [string, string][])
       : []),
     [p.crew, isi.penguji.length ? isi.penguji.join(", ") : "-"],
+    ...(isi.ajar?.varian ? ([[p.ajar.varian, isi.ajar.varian]] as [string, string][]) : []),
   ];
   const kW = 54;
   for (const [k, v] of info) {
@@ -418,15 +450,17 @@ export async function buatPdfLembar(isi: LembarPdfIsi): Promise<Uint8Array> {
   const vt = isi.verdictText ?? p.none;
   const vsz = tebal.widthOfTextAtSize(bersih(vt), 15) > boxW - 24 ? 11 : 15;
   teksDi(vt, bx + 14, top - 36, vsz, tebal, vk);
-  teksDi(f1(isi.mean), bx + 14, top - 64, 22, monoB, TINTA);
-  teksDi(
-    `/100  ${p.mean.toLowerCase()}`,
-    bx + 14 + monoB.widthOfTextAtSize(f1(isi.mean), 22) + 4,
-    top - 64,
-    7.5,
-    font,
-    ABU,
-  );
+  if (!isi.ajar) {
+    teksDi(f1(isi.mean), bx + 14, top - 64, 22, monoB, TINTA);
+    teksDi(
+      `/100  ${p.mean.toLowerCase()}`,
+      bx + 14 + monoB.widthOfTextAtSize(f1(isi.mean), 22) + 4,
+      top - 64,
+      7.5,
+      font,
+      ABU,
+    );
+  }
   y = Math.min(kakiInfo, top - boxH) - 10;
 
   /* ---------------------------------------------------------- summary */
@@ -449,26 +483,28 @@ export async function buatPdfLembar(isi: LembarPdfIsi): Promise<Uint8Array> {
         ]
       : []),
   ];
-  const tw = LEBAR / tiles.length;
-  butuh(52);
-  page.drawRectangle({
-    x: TEPI,
-    y: y - 44,
-    width: LEBAR,
-    height: 44,
-    color: warna(LATAR),
-    borderColor: warna(GARIS),
-    borderWidth: 0.6,
-  });
-  tiles.forEach((t, i) => {
-    const x = TEPI + i * tw;
-    if (i) garis(x, y - 6, x, y - 38, 0.5, GARIS);
-    teksDi(t.k.toUpperCase(), x + 10, y - 13, 6.5, tebal, ABU);
-    teksDi(t.v, x + 10, y - 31, 15, monoB, t.w ?? TINTA);
-    if (t.sub)
-      teksDi(t.sub, x + 10 + monoB.widthOfTextAtSize(bersih(t.v), 15) + 5, y - 31, 7, mono, ABU);
-  });
-  y -= 56;
+  if (!isi.ajar) {
+    const tw = LEBAR / tiles.length;
+    butuh(52);
+    page.drawRectangle({
+      x: TEPI,
+      y: y - 44,
+      width: LEBAR,
+      height: 44,
+      color: warna(LATAR),
+      borderColor: warna(GARIS),
+      borderWidth: 0.6,
+    });
+    tiles.forEach((t, i) => {
+      const x = TEPI + i * tw;
+      if (i) garis(x, y - 6, x, y - 38, 0.5, GARIS);
+      teksDi(t.k.toUpperCase(), x + 10, y - 13, 6.5, tebal, ABU);
+      teksDi(t.v, x + 10, y - 31, 15, monoB, t.w ?? TINTA);
+      if (t.sub)
+        teksDi(t.sub, x + 10 + monoB.widthOfTextAtSize(bersih(t.v), 15) + 5, y - 31, 7, mono, ABU);
+    });
+    y -= 56;
+  }
 
   /* ------------------------------------------------------- score strip */
   if (isi.sheets.length) {
@@ -689,6 +725,46 @@ export async function buatPdfLembar(isi: LembarPdfIsi): Promise<Uint8Array> {
   if (isi.other.trim()) {
     bagian(p.other);
     para(isi.other, { x: TEPI + 10, bar: BIRU });
+  }
+
+  /* ------------------------------------------------------------ Mengajar */
+  if (isi.ajar) {
+    const aj = isi.ajar;
+    bagian(p.ajar.kesimpulan);
+    para(aj.kesimpulan || p.noAnswer, { x: TEPI + 10, bar: BIRU });
+    for (const k of ["tambahan", "info"] as const) {
+      if (!aj[k]) continue;
+      bagian(p.ajar[k]);
+      para(aj[k], { x: TEPI + 10, bar: GARIS });
+    }
+    bagian(p.ajar.baris);
+    for (const b of aj.baris) {
+      const max = LEBAR - 110;
+      butuh(tinggiTeks(b.label, tebal, 9.5, max) + 9);
+      kanan(b.skor ?? p.noAnswer, A4[0] - TEPI, y - 9.5, 9, monoB, b.skor ? TINTA : ABU);
+      para(b.label, { f: tebal, max });
+      if (b.teks) para(b.teks, { size: 9, max });
+      y -= 3;
+      garis(TEPI, y, A4[0] - TEPI, y, 0.4, GARIS);
+      y -= 5;
+    }
+    if (aj.catatan.length) {
+      bagian(p.ajar.catatan);
+      for (const c of aj.catatan) {
+        butuh(9.5 * LH);
+        teksDi(c.t, TEPI, y - 9.5, 8.5, monoB, BIRU);
+        para(c.text, { x: TEPI + 44, jarak: 2 });
+      }
+    }
+    if (aj.kedua.length) {
+      bagian(p.ajar.kedua);
+      for (const g of aj.kedua) {
+        butuh(40);
+        para(g.label, { f: tebal, w: BIRU, jarak: 1 });
+        for (const q of g.tanya) para(`• ${q}`, { size: 9, x: TEPI + 10 });
+        para(g.jawab || p.noAnswer, { x: TEPI + 10, bar: BIRU, jarak: 6 });
+      }
+    }
   }
 
   /* ------------------------------------------------------------ answers */

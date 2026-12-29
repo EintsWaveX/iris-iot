@@ -1,11 +1,7 @@
 /**
- * The Live Coding editor (prompt 12, EXAM-ENGINE 9.3, mockup r3-lc): CodeMirror
- * 6 with the C++ grammar in the kosmik colours, closing pairs, C suggestions and no
- * spelling or grammar lines (cmAssist.ts), ligatures off (JetBrains Mono
- * turns <= into one glyph, which is wrong in an exam), the lines between a
- * `// TODO-MULAI` and its `// TODO-SELESAI` striped gold, and `jumpTo(line)`
- * for the build log's error links (scroll, then flash the line). This file is
- * loaded on demand so CodeMirror stays out of the test page's first bundle.
+ * The Live Coding editor (EXAM-ENGINE 9.3): CodeMirror 6 with the C++ grammar in the site's code colours, closing pairs, C
+ * suggestions and no spelling or grammar lines (cmAssist.ts), ligatures off (JetBrains Mono turns <= into one glyph, which is
+ * wrong in an exam). Loaded on demand so CodeMirror stays out of the test page's first bundle.
  */
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import {
@@ -14,28 +10,17 @@ import {
   indentOnInput,
   syntaxHighlighting,
 } from "@codemirror/language";
-import { Compartment, EditorState, RangeSetBuilder } from "@codemirror/state";
+import { Annotation, EditorState } from "@codemirror/state";
 import {
-  Decoration,
   drawSelection,
   EditorView,
   highlightActiveLine,
   keymap,
   lineNumbers,
-  ViewPlugin,
-  type DecorationSet,
-  type ViewUpdate,
 } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { todoRanges } from "../../../lib/recruitment/lc-ui";
+import { useEffect, useRef } from "react";
 import { codeAssist, cSupport } from "./cmAssist";
-
-export interface CodeEditorHandle {
-  /** Scrolls a 1-based line into the middle and flashes it */
-  jumpTo(line: number): void;
-  focus(): void;
-}
 
 const css = (v: string, fallback: string) => `var(${v}, ${fallback})`;
 
@@ -69,14 +54,6 @@ export const cmTheme = EditorView.theme({
     backgroundColor: "color-mix(in srgb, var(--accent) 22%, transparent)",
     outline: "none",
   },
-  ".cm-line.r3cm-todo": {
-    backgroundImage:
-      "repeating-linear-gradient(135deg, color-mix(in srgb, var(--gold, #e6b450) 11%, transparent) 0 7px, transparent 7px 14px)",
-  },
-  ".cm-line.r3cm-flash": { animation: "rec-s3-flash 1.2s var(--r3-ease, ease-out)" },
-  ".cm-line.r3cm-err": {
-    backgroundColor: "color-mix(in srgb, var(--danger, #ff6b6b) 14%, transparent)",
-  },
 });
 
 export const cmHighlight = HighlightStyle.define([
@@ -103,49 +80,22 @@ export const cmHighlight = HighlightStyle.define([
   },
 ]);
 
-/** Stripes the lines of every TODO region; recomputed when the text changes. */
-const todoStripes = ViewPlugin.fromClass(
-  class {
-    decorations: DecorationSet;
-    constructor(view: EditorView) {
-      this.decorations = this.build(view);
-    }
-    update(u: ViewUpdate) {
-      if (u.docChanged) this.decorations = this.build(u.view);
-    }
-    build(view: EditorView): DecorationSet {
-      const b = new RangeSetBuilder<Decoration>();
-      const doc = view.state.doc;
-      for (const r of todoRanges(doc.toString()))
-        for (let n = r.from; n <= r.to && n <= doc.lines; n++)
-          b.add(doc.line(n).from, doc.line(n).from, Decoration.line({ class: "r3cm-todo" }));
-      return b.finish();
-    }
-  },
-  { decorations: (v) => v.decorations },
-);
+/** Set on a change that came from outside, so it is not reported back as typing */
+const dariLuar = Annotation.define<boolean>();
 
-interface Props {
+export default function CodeEditor({
+  value,
+  onChange,
+  ariaLabel,
+}: {
   value: string;
   onChange: (v: string) => void;
-  readOnly?: boolean;
-  /** Lines with a build error, underlined in the gutter colour */
-  errorLines?: number[];
   ariaLabel: string;
-  /** Reduced motion: scroll at once, no flash */
-  still?: boolean;
-}
-
-const CodeEditor = forwardRef<CodeEditorHandle, Props>(function CodeEditor(
-  { value, onChange, readOnly, errorLines, ariaLabel, still },
-  ref,
-) {
+}) {
   const host = useRef<HTMLDivElement | null>(null);
   const view = useRef<EditorView | null>(null);
   const change = useRef(onChange);
   change.current = onChange;
-  const lock = useRef(new Compartment());
-  const errs = useRef(new Compartment());
 
   useEffect(() => {
     if (!host.current) return;
@@ -165,12 +115,10 @@ const CodeEditor = forwardRef<CodeEditorHandle, Props>(function CodeEditor(
           cSupport(),
           syntaxHighlighting(cmHighlight),
           cmTheme,
-          todoStripes,
           EditorView.contentAttributes.of({ "aria-label": ariaLabel }),
-          lock.current.of([EditorState.readOnly.of(!!readOnly), EditorView.editable.of(!readOnly)]),
-          errs.current.of([]),
           EditorView.updateListener.of((u) => {
-            if (u.docChanged) change.current(u.state.doc.toString());
+            if (u.docChanged && !u.transactions.some((t) => t.annotation(dariLuar)))
+              change.current(u.state.doc.toString());
           }),
         ],
       }),
@@ -180,85 +128,19 @@ const CodeEditor = forwardRef<CodeEditorHandle, Props>(function CodeEditor(
       v.destroy();
       view.current = null;
     };
-    // The editor is made once; value, readOnly and errors are pushed in below.
+    // The editor is made once; a new value is pushed in below.
   }, []);
 
-  // A new value from outside (a re-roll, a protocol switch): replace without echoing it back.
+  // A new value from outside (start over, the code of another device): the seat can still undo it.
   useEffect(() => {
     const v = view.current;
-    if (!v) return;
-    const now = v.state.doc.toString();
-    if (now !== value) v.dispatch({ changes: { from: 0, to: now.length, insert: value } });
+    const now = v?.state.doc.toString();
+    if (v && now !== value)
+      v.dispatch({
+        changes: { from: 0, to: now!.length, insert: value },
+        annotations: dariLuar.of(true),
+      });
   }, [value]);
 
-  useEffect(() => {
-    view.current?.dispatch({
-      effects: lock.current.reconfigure([
-        EditorState.readOnly.of(!!readOnly),
-        EditorView.editable.of(!readOnly),
-      ]),
-    });
-  }, [readOnly]);
-
-  useEffect(() => {
-    const v = view.current;
-    if (!v) return;
-    const lines = [...new Set(errorLines ?? [])].filter((n) => n >= 1 && n <= v.state.doc.lines);
-    const plugin = ViewPlugin.fromClass(
-      class {
-        decorations: DecorationSet;
-        constructor(view: EditorView) {
-          this.decorations = this.build(view);
-        }
-        update(u: ViewUpdate) {
-          if (u.docChanged) this.decorations = this.build(u.view);
-        }
-        build(view: EditorView): DecorationSet {
-          const b = new RangeSetBuilder<Decoration>();
-          for (const n of lines)
-            if (n <= view.state.doc.lines) {
-              const at = view.state.doc.line(n).from;
-              b.add(at, at, Decoration.line({ class: "r3cm-err" }));
-            }
-          return b.finish();
-        }
-      },
-      { decorations: (p) => p.decorations },
-    );
-    v.dispatch({ effects: errs.current.reconfigure([plugin]) });
-  }, [errorLines]);
-
-  useImperativeHandle(
-    ref,
-    () => ({
-      jumpTo(line: number) {
-        const v = view.current;
-        if (!v) return;
-        const n = Math.min(Math.max(1, line), v.state.doc.lines);
-        const l = v.state.doc.line(n);
-        v.dispatch({
-          selection: { anchor: l.from },
-          effects: EditorView.scrollIntoView(l.from, { y: "center", yMargin: 40 }),
-        });
-        v.focus();
-        if (still) return;
-        const el = v.domAtPos(l.from).node;
-        const row = (el instanceof Element ? el : el.parentElement)?.closest(".cm-line");
-        if (row) {
-          row.classList.remove("r3cm-flash");
-          void (row as HTMLElement).offsetWidth;
-          row.classList.add("r3cm-flash");
-          setTimeout(() => row.classList.remove("r3cm-flash"), 1300);
-        }
-      },
-      focus() {
-        view.current?.focus();
-      },
-    }),
-    [still],
-  );
-
-  return <div ref={host} className="lccode" data-ro={readOnly ? "yes" : "no"} />;
-});
-
-export default CodeEditor;
+  return <div ref={host} className="lccode" />;
+}

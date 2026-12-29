@@ -29,9 +29,11 @@ export function isAnswered(v: unknown): boolean {
 
 export type SaveState = "ok" | "ing" | "wait" | "closed";
 
-export type SaveResult =
+export type SaveResult<V = Value> =
   | { ok: true; rev: number; at: number; warn?: "tab_lain" }
   | { ok: false; offline: true }
+  /** Another device left a newer answer: this is it */
+  | { ok: false; kode: "basi"; value: V; rev: number }
   | { ok: false; kode: string };
 
 export interface SaverStorage {
@@ -40,10 +42,10 @@ export interface SaverStorage {
   removeItem(k: string): void;
 }
 
-export interface SaveBody {
+export interface SaveBody<V = Value> {
   part: PartKey;
   q: number;
-  value: Value;
+  value: V;
   rev: number;
   tab: string;
 }
@@ -55,10 +57,27 @@ const TIME_REFUSALS: ReadonlySet<string> = new Set([
   "waktu_habis",
   "sudah_kumpul",
   "bagian_ruang_lain",
+  "ruang_selesai",
 ]);
 
-export class AnswerSaver {
-  private pending = new Map<number, Value>();
+/**
+ * Refusals that will be the same however often the answer is sent. After any other one (the seat is
+ * held, the sign-in ended, Oprec was hidden) the answer stays here and goes out again.
+ */
+const FINAL: ReadonlySet<string> = new Set([
+  ...TIME_REFUSALS,
+  "soal_batal",
+  "soal_tak_dikenal",
+  "nilai_salah",
+  "jawaban_dikunci",
+  "data_salah",
+  "soal_bukan_milikmu",
+  "kode_terlalu_besar",
+]);
+
+/** Keeps `V` per question: a written answer, or the code of a Live Coding problem. */
+export class AnswerSaver<V = Value> {
+  private pending = new Map<number, V>();
   private chain: Promise<void> = Promise.resolve();
   private offline = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -70,15 +89,22 @@ export class AnswerSaver {
     seat: number;
     part: PartKey;
     tab: string;
-    send: (b: SaveBody) => Promise<SaveResult>;
+    send: (b: SaveBody<V>) => Promise<SaveResult<V>>;
     storage: SaverStorage | null;
     revs: Record<number, number>;
     onState: (s: SaveState) => void;
+    /** How long after the last change it goes out */
+    jedaMs?: number;
     onWarn?: (w: "tab_lain") => void;
+    /** The answer was dropped for this reason */
     onRefused?: (kode: string) => void;
+    /** The answer was not taken now, and stays to be sent again */
+    onTahan?: (kode: string) => void;
+    /** A newer answer from another device replaced this one */
+    onBasi?: (q: number, value: V) => void;
   };
 
-  constructor(o: AnswerSaver["o"]) {
+  constructor(o: AnswerSaver<V>["o"]) {
     this.o = o;
   }
 
@@ -86,10 +112,30 @@ export class AnswerSaver {
     return `iris-rec-ans:${this.o.seat}:${this.o.part}`;
   }
 
+  /** The revs the waiting answers were typed on, so a page that comes back late is still seen as older */
+  private get revKey() {
+    return `iris-rec-rev:${this.o.seat}:${this.o.part}`;
+  }
+
+  /** How many answers the server does not have yet */
+  get sisa() {
+    return this.pending.size;
+  }
+
   private persist() {
     try {
-      if (!this.pending.size) this.o.storage?.removeItem(this.key);
-      else this.o.storage?.setItem(this.key, JSON.stringify(Object.fromEntries(this.pending)));
+      if (!this.pending.size) {
+        this.o.storage?.removeItem(this.key);
+        this.o.storage?.removeItem(this.revKey);
+        return;
+      }
+      this.o.storage?.setItem(this.key, JSON.stringify(Object.fromEntries(this.pending)));
+      this.o.storage?.setItem(
+        this.revKey,
+        JSON.stringify(
+          Object.fromEntries([...this.pending.keys()].map((q) => [q, this.o.revs[q] ?? 0])),
+        ),
+      );
     } catch {
       /* storage can be full or blocked: the answer still goes out */
     }
@@ -104,26 +150,31 @@ export class AnswerSaver {
     }, ms);
   }
 
-  set(q: number, value: Value) {
+  set(q: number, value: V) {
     this.pending.set(q, value);
     this.persist();
     this.o.onState("ing");
-    this.plan(DEBOUNCE_MS);
+    this.plan(this.o.jedaMs ?? DEBOUNCE_MS);
   }
 
   /**
    * Answers an old page left in storage go out again. Returns them, so the page can show
    * what it is about to send instead of the older value the server still holds.
    */
-  resume(): Record<number, Value> {
-    const back: Record<number, Value> = {};
+  resume(): Record<number, V> {
+    const back: Record<number, V> = {};
     try {
       const raw = this.o.storage?.getItem(this.key);
       if (!raw) return back;
-      for (const [q, v] of Object.entries(JSON.parse(raw) as Record<string, Value>))
+      const revs = JSON.parse(this.o.storage?.getItem(this.revKey) ?? "{}") as Record<
+        string,
+        number
+      >;
+      for (const [q, v] of Object.entries(JSON.parse(raw) as Record<string, V>))
         if (!this.pending.has(Number(q))) {
           this.pending.set(Number(q), v);
           back[Number(q)] = v;
+          if (typeof revs[q] === "number") this.o.revs[Number(q)] = revs[q];
         }
     } catch {
       return back;
@@ -140,8 +191,9 @@ export class AnswerSaver {
    * hand-in. It waits for the sends already in flight, then sends the newest
    * value of every question still dirty (one changed while its older value
    * was flying included). Resolves true when nothing is left unsent, false
-   * when an answer could not go out (offline), so the page does not hand in
-   * past it. An answer the server refused (time is over) is dropped, not left.
+   * when an answer could not go out (offline, or the seat is held), so the
+   * page does not hand in past it. An answer refused for good (time is over)
+   * is dropped, not left.
    */
   async flush(): Promise<boolean> {
     if (this.timer) clearTimeout(this.timer);
@@ -168,13 +220,14 @@ export class AnswerSaver {
   }
 
   private async drainOnce() {
+    // Nothing more to try right now: offline, or a refusal that will pass
     let offline = false;
     let refused = false;
     for (const q of [...this.pending.keys()]) {
       // Read at the moment of sending, so a question changed while an earlier one flew goes out new.
       const value = this.pending.get(q);
       if (value === undefined) continue;
-      let r: SaveResult;
+      let r: SaveResult<V>;
       try {
         r = await this.o.send({
           part: this.o.part,
@@ -192,7 +245,16 @@ export class AnswerSaver {
         if (this.pending.get(q) === value) this.pending.delete(q);
         if (r.warn) this.o.onWarn?.(r.warn);
       } else if ("offline" in r) offline = true;
-      else {
+      else if ("rev" in r) {
+        // Also when a key was pressed meanwhile: that was typed over the older answer, so sending
+        // it on the new rev would erase what the other device left.
+        this.o.revs[q] = r.rev;
+        this.pending.delete(q);
+        this.o.onBasi?.(q, r.value);
+      } else if (!FINAL.has(r.kode)) {
+        offline = true;
+        this.o.onTahan?.(r.kode);
+      } else {
         this.pending.delete(q);
         refused = true;
         if (TIME_REFUSALS.has(r.kode)) this.timeRefused = true;

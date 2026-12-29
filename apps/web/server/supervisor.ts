@@ -15,7 +15,7 @@
  */
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
-import { jalankanSupervisor } from "./klaster/jalankan.js";
+import { bacaSha, jalankanSupervisor } from "./klaster/jalankan.js";
 import { jumlahPekerja } from "./klaster/konfig.js";
 
 const akar = fileURLToPath(new URL("..", import.meta.url));
@@ -23,6 +23,8 @@ const jumlah = jumlahPekerja(process.env, availableParallelism());
 
 if (jumlah === 0) {
   // One plain process, as before workers existed.
+  const sha = bacaSha(akar, process.env);
+  if (sha) process.env.IRIS_BUILD_SHA = sha;
   await import("./main.js");
 } else {
   const s = jalankanSupervisor({

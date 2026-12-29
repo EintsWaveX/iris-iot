@@ -59,6 +59,8 @@ export const RB = dict({
         `${n} tim Tubes punya anggota lain. Bubarkan atau pindahkan timnya dulu.`,
       sudah_dijadikan: (n: number) =>
         `${n} CaAs sudah dijadikan Asisten. Batalkan Jadikan Asisten dulu.`,
+      penerimaan_terkunci: () =>
+        "Daftar akhir sudah dikonfirmasi. Buka lagi daftarnya di Penerimaan dulu.",
     } as Record<string, (n: number) => string>,
     unlock: {
       button: "Tarik Hasil",
@@ -183,6 +185,8 @@ export const RB = dict({
         `${n} Tubes teams have other members. Disband or move the team first.`,
       sudah_dijadikan: (n: number) =>
         `${n} CaAs were already made Asisten. Undo Make Asisten first.`,
+      penerimaan_terkunci: () =>
+        "The final list is confirmed. Open it again under Acceptance first.",
     } as Record<string, (n: number) => string>,
     unlock: {
       button: "Pull Back Results",
@@ -304,6 +308,7 @@ export const RB = dict({
       ruang_sudah_dipakai: (n: number) => `${n} 个考场已经进行过，其中的座位不能删除。`,
       pemimpin_tim: (n: number) => `${n} 支 Tubes 队伍还有其他成员。请先解散或调整队伍。`,
       sudah_dijadikan: (n: number) => `${n} 位 CaAs 已成为 Asisten。请先撤销“成为 Asisten”。`,
+      penerimaan_terkunci: () => "最终名单已确认，请先在“录取”中重新打开名单。",
     } as Record<string, (n: number) => string>,
     unlock: {
       button: "撤回结果",

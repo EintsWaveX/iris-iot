@@ -7,6 +7,7 @@
  */
 import type {
   Blank,
+  BlankKey,
   Code,
   CodeLang,
   FieldError,
@@ -206,14 +207,15 @@ export function blankNumbers(text: string): number[] {
 /**
  * A fill-in question's blanks follow its code: one entry (with its key) for
  * each `__(n)__` written in the prompt or the code. A blank that was written
- * keeps its width, hint and accepted answers; one that is gone is dropped.
+ * keeps its width, hint and accepted answers; one that is gone is dropped, but
+ * remembered in `kenal`: a line cut and pasted back finds its answers again.
  */
-export function syncBlanks(d: Draft): Draft {
+export function syncBlanks(d: Draft, kenal = new Map<number, { b: Blank; k: BlankKey }>()): Draft {
   if (d.format !== "fitb") return d;
   const nums = blankNumbers(`${d.body.prompt}\n${d.body.code?.src ?? ""}`).sort((a, b) => a - b);
-  const old = new Map(d.body.blanks.map((b) => [b.n, b]));
-  const blanks: Blank[] = nums.map((n) => old.get(n) ?? { n });
-  const keys = Object.fromEntries(nums.map((n) => [n, d.answer.blanks[n] ?? { accept: [] }]));
+  for (const b of d.body.blanks) kenal.set(b.n, { b, k: d.answer.blanks[b.n] ?? { accept: [] } });
+  const blanks: Blank[] = nums.map((n) => kenal.get(n)?.b ?? { n });
+  const keys = Object.fromEntries(nums.map((n) => [n, kenal.get(n)?.k ?? { accept: [] }]));
   if (canon(blanks) === canon(d.body.blanks) && canon(keys) === canon(d.answer.blanks)) return d;
   return { ...d, body: { ...d.body, blanks }, answer: { blanks: keys } };
 }

@@ -1,0 +1,368 @@
+/* The ZSH panel (mockup 19): an overlay over whatever page is open. Full height on the right from desktop (the page stays visible at
+   the left, so Inspeksi can point at it), along the bottom while an element is picked, the whole screen on a phone. */
+.v2 {
+  .zsh-kiri {
+    @apply fixed z-40 left-4 bottom-4 max-tablet:bottom-20 flex flex-wrap items-center gap-2;
+  }
+  .zsh-kiri[hidden],
+  .zsh[hidden] {
+    @apply hidden;
+  }
+  .zsh-fab {
+    font: inherit;
+    @apply inline-flex items-center gap-2 h-11 px-4 rounded-full border border-danger
+    bg-elevated text-text font-bold cursor-pointer shadow-panel;
+  }
+  .zsh-fab svg {
+    @apply size-4 fill-current text-danger;
+  }
+
+  .zsh {
+    @apply fixed z-40 top-0 right-0 h-dvh w-[min(1180px,78vw)] flex flex-col bg-page border-l border-danger/50 shadow-panel
+    max-desktop:w-full max-desktop:border-l-0;
+  }
+  .zsh--dock {
+    @apply top-auto bottom-0 h-[46vh] w-full border-l-0 border-t;
+  }
+  .zsh .fb {
+    @apply rounded-card;
+  }
+  .zsh__bar {
+    @apply flex items-center gap-3 flex-wrap px-5 py-3 bg-elevated border-b border-hairline max-tablet:px-3;
+  }
+  .zsh__bar > .acts {
+    @apply ml-auto flex gap-1.5;
+  }
+  .zsh__mark {
+    @apply inline-flex items-center gap-2 font-display text-[1.15rem] tracking-[0.04em];
+  }
+  .zsh__mark svg {
+    @apply size-5 fill-current text-danger;
+  }
+  .zsh__timer b {
+    @apply text-text;
+  }
+  .zsh__asview {
+    @apply inline-flex items-center gap-2;
+  }
+  .zsh__asview svg {
+    @apply size-4 fill-current;
+  }
+
+  .zsh__body {
+    @apply flex-1 min-h-0 grid grid-cols-[13rem_minmax(0,1fr)] max-tablet:grid-cols-1 max-tablet:grid-rows-[auto_minmax(0,1fr)];
+  }
+  .zsh__main {
+    @apply min-h-0 overflow-y-auto p-5 grid gap-5 content-start max-tablet:p-3;
+  }
+  .zsh__pane {
+    @apply grid gap-4 content-start;
+  }
+  .zsh__pane[hidden] {
+    @apply hidden;
+  }
+
+  .zsh__tiles {
+    @apply grid gap-3 grid-cols-1 tablet:grid-cols-2 wide:grid-cols-3;
+  }
+  .zsh__tile {
+    @apply grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 items-center p-4 rounded-card border border-hairline bg-surface-1;
+  }
+  .zsh__tile b {
+    @apply col-start-2 text-[1.35rem];
+  }
+  .zsh__tile .small {
+    @apply col-start-2;
+  }
+  .zsh__tile[data-tone="ok"] b {
+    @apply text-ok;
+  }
+  .zsh__tile[data-tone="warn"] b {
+    @apply text-warn;
+  }
+  .zsh__ic {
+    @apply row-span-3 grid place-items-center size-10 rounded-ctl bg-surface-2;
+  }
+  .zsh__ic svg {
+    @apply size-5 fill-current text-muted;
+  }
+
+  .zsh__list {
+    @apply grid gap-0 m-0 p-0 list-none;
+  }
+  .zsh__list > li {
+    @apply flex items-center gap-3 flex-wrap py-2.5 border-b border-hairline-faint last:border-b-0;
+  }
+  .zsh__grow {
+    @apply flex-1 min-w-0;
+  }
+  .zsh__list > li > .switch {
+    @apply ml-auto;
+  }
+
+  /* tables as a wrapping row of chips above the grid, so the grid keeps the full width at every size */
+  .zsh__db {
+    @apply grid gap-4;
+  }
+  .zsh__tree {
+    @apply grid gap-2 content-start;
+  }
+  .zsh__tree > .field {
+    @apply max-w-sm;
+  }
+  .zsh__tree ul {
+    @apply m-0 p-0 list-none flex flex-wrap gap-1.5 max-h-30 overflow-y-auto;
+  }
+  .zsh__tree li[hidden] {
+    @apply hidden;
+  }
+  .zsh__tree button {
+    font: inherit;
+    @apply inline-flex items-baseline gap-2 px-3 py-1 rounded-full border border-hairline bg-transparent text-text cursor-pointer hover:bg-surface-2;
+  }
+  .zsh__tree button[aria-pressed="true"] {
+    @apply bg-accent-soft border-accent;
+  }
+  .zsh__dbmain {
+    @apply grid gap-3 min-w-0;
+  }
+  .zsh__where {
+    @apply flex-1 min-w-48;
+  }
+  .zsh__cell {
+    font: inherit;
+    field-sizing: content;
+    @apply block h-9 max-h-40 min-w-28 max-w-96 px-2 py-1.5 leading-snug whitespace-pre rounded-ctl border border-transparent bg-transparent text-text resize-none overflow-auto [scrollbar-width:none];
+  }
+  .zsh__cell::placeholder,
+  .zsh__null {
+    @apply text-faint;
+  }
+  .zsh__grid tr[data-hapus] {
+    @apply bg-danger-soft line-through;
+  }
+  .zsh__grid tr[data-hapus] .zsh__cell {
+    @apply line-through;
+  }
+  .zsh__grid tr[data-baru] {
+    @apply bg-accent-soft;
+  }
+  .zsh__grid th button {
+    font: inherit;
+    @apply border-0 bg-transparent p-0 text-inherit cursor-pointer hover:text-text disabled:cursor-default;
+  }
+  .zsh__cell {
+    @apply hover:border-hairline-strong hover:bg-page focus:border-hairline-strong focus:bg-page;
+  }
+  .zsh__cell[data-changed] {
+    @apply border-warn bg-warn-soft;
+  }
+  .zsh__grid {
+    @apply w-full border-collapse text-[0.9rem];
+  } /* a plain grid on every screen: the house table turns rows into cards on a phone */
+  .zsh__grid th {
+    @apply static px-3 py-2 text-left whitespace-nowrap t-label text-muted;
+  }
+  table.zsh__grid {
+    @apply max-tablet:table;
+  }
+  .zsh__grid thead {
+    @apply max-tablet:table-header-group;
+  }
+  .zsh__grid tbody {
+    @apply max-tablet:table-row-group;
+  }
+  .zsh__grid tbody tr {
+    @apply max-tablet:table-row max-tablet:p-0;
+  }
+  .zsh__grid tbody td {
+    @apply max-tablet:table-cell max-tablet:px-3 max-tablet:py-1 max-tablet:border-t max-tablet:border-hairline-faint;
+  }
+  .zsh__grid td {
+    @apply px-3 py-1 border-t border-hairline-faint whitespace-nowrap;
+  }
+  .zsh__dirty {
+    @apply sticky bottom-0 flex items-center gap-3 flex-wrap p-3 rounded-card border border-warn bg-elevated;
+  }
+  .zsh__dirty > .small {
+    @apply flex-1;
+  }
+  .zsh__sqlbar {
+    @apply flex items-center gap-3 flex-wrap;
+  }
+
+  .zsh__pre {
+    @apply m-0 p-3 rounded-ctl bg-surface-2 font-mono text-[0.85rem] whitespace-pre-wrap break-all max-h-72 overflow-auto;
+  }
+
+  .zsh__ins {
+    @apply grid gap-3;
+  }
+  .zsh__path {
+    @apply m-0 p-2 rounded-ctl bg-surface-2 break-all;
+  }
+  .zsh__kv {
+    @apply grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 gap-y-1.5 m-0;
+  }
+  .zsh__kv dt {
+    @apply col-start-1 text-muted text-[0.85rem];
+  }
+  .zsh__kv dd {
+    @apply col-start-2 m-0 break-all;
+  }
+
+  .zsh__log {
+    @apply m-0 p-0 list-none grid gap-0 max-h-[50vh] overflow-y-auto;
+  }
+  .zsh__log li {
+    @apply grid grid-cols-[6rem_minmax(0,1fr)] gap-3 items-baseline py-1.5 border-b border-hairline-faint max-tablet:grid-cols-1 max-tablet:gap-0;
+  }
+  .zsh__log li > span:last-child {
+    @apply wrap-break-word;
+  }
+  .zsh__log li[data-tingkat="warn"] {
+    @apply text-warn;
+  }
+  .zsh__log li[data-tingkat="error"] {
+    @apply text-danger;
+  }
+
+  .zsh__people .zsh__acts {
+    @apply flex-nowrap gap-1.5 justify-end;
+  }
+  .zsh__people td:first-child {
+    @apply whitespace-normal;
+  }
+  .zsh__people td:first-child > * {
+    @apply mr-2;
+  }
+
+  .zsh__cols {
+    @apply grid gap-4 desktop:grid-cols-2;
+  }
+  .zsh__cols .card__head {
+    @apply flex-nowrap;
+  }
+  .zsh__cols .card__head > :last-child:not(:first-child) {
+    @apply flex-none;
+  }
+
+  .zsh__term {
+    @apply grid gap-0 rounded-card border border-hairline bg-[#05070d] text-[#dbe7ff] p-4 min-h-60 overflow-y-auto content-start;
+  }
+  .zsh__main:has(> .zsh__term) {
+    @apply content-stretch overflow-hidden;
+  }
+  .zsh__term ol {
+    @apply m-0 p-0 list-none grid gap-1 whitespace-pre-wrap break-words;
+  }
+  .zsh__term .muted {
+    color: var(--hex-8fa5c2);
+  }
+  .zsh__term .err {
+    color: var(--hex-ffb8c1);
+  }
+  .zsh__termin {
+    @apply flex items-center gap-2 mt-2;
+  }
+  .zsh__termin span {
+    @apply shrink-0;
+    color: var(--hex-85ffd5);
+  }
+  .zsh__termin input {
+    font: inherit;
+    @apply flex-1 min-w-0 border-0 bg-transparent outline-none;
+    color: inherit;
+  }
+
+  .zsh__gate {
+    @apply flex-1 grid place-items-center p-5 overflow-y-auto;
+  }
+  .zsh__gatecard {
+    @apply grid gap-4 w-full max-w-md;
+  }
+  .zsh__gatecard h2 {
+    @apply flex items-center gap-2.5 m-0;
+  }
+  .zsh__gatecard h2 svg {
+    @apply size-5 fill-current text-danger;
+  }
+  .zsh__steps {
+    @apply m-0 p-0 list-none grid gap-3;
+  }
+  .zsh__otp {
+    @apply tracking-[0.4em] text-center text-[1.2rem];
+  }
+  .zsh__err {
+    @apply flex items-center gap-2 m-0 text-danger;
+  }
+  .zsh__err svg {
+    @apply size-4 fill-current;
+  }
+  .zsh:focus,
+  .zsh__main:focus {
+    @apply outline-none;
+  }
+  .zsh .lbl {
+    @apply t-label text-muted;
+  }
+  .zsh__more {
+    @apply justify-self-start;
+  }
+  .zsh__foot {
+    @apply flex items-center justify-between gap-3 flex-wrap;
+  }
+  .zsh__foot > .small {
+    @apply m-0 flex-1;
+  }
+  .zsh__hasil {
+    @apply max-h-[50vh] overflow-y-auto;
+  }
+  .zsh__hasil td {
+    @apply max-w-md truncate;
+  }
+  .zsh__in {
+    font: inherit;
+    @apply w-full px-3 rounded-ctl border border-hairline-strong bg-page text-text;
+  }
+  .zsh__sql {
+    @apply h-auto py-3 font-mono text-[0.95rem] leading-relaxed;
+  }
+  .zsh__link {
+    font: inherit;
+    @apply border-0 bg-transparent p-0 text-left text-accent-bright cursor-pointer underline-offset-2 hover:underline;
+  }
+  .zsh__potong {
+    @apply truncate;
+  }
+  .zsh__list--gulir {
+    @apply max-h-72 overflow-y-auto;
+  }
+  .zsh__list--gulir .mono {
+    @apply min-w-fit whitespace-nowrap;
+  }
+  .zsh__dockbtn {
+    @apply max-tablet:hidden;
+  }
+  .zsh__steps li:first-child {
+    @apply flex gap-2.5 items-start;
+  }
+  .zsh__steps li:first-child > svg {
+    @apply size-5 fill-current text-warn shrink-0 mt-0.5;
+  }
+  .zsh__steps li[data-done]:first-child > svg {
+    @apply text-ok;
+  }
+}
+/* On the page underneath, which may not be a v2 one. */
+.zsh-hover {
+  outline: 2px dashed var(--accent) !important;
+  outline-offset: 2px;
+}
+.zsh-picked {
+  outline: 2px solid var(--danger) !important;
+  outline-offset: 2px;
+}
+body.zsh-picking > :not(:has(.zsh)) * {
+  cursor: crosshair;
+}

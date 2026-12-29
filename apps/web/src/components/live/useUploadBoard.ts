@@ -5,11 +5,15 @@
  * click (a browser opens its chooser only from one), closed just before the
  * flash, and opened again as Hubungkan afterwards.
  */
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { validateUploadValues, type UploadValues } from "../../lib/live-build";
 import { runUpload, type UploadApi, type UploadProgress } from "../../lib/upload-flow";
+import type { UploadLihat } from "../../lib/upload-tahap";
 import { flashEsp32, writeMain, type PortLike } from "../../lib/upload-serial";
-import type { BoardStatus, SerialPortLike } from "./useSerialBoard";
+import type { BoardRole } from "../../lib/serial-lines";
+import { LV } from "./liveStrings";
+import { uploadError } from "./uploadStrings";
+import { writing, type BoardStatus, type SerialPortLike } from "./useSerialBoard";
 
 /** What an upload needs of the row's serial hook */
 export interface BoardHandle {
@@ -85,9 +89,7 @@ export function laporkanUnggah(
   }
 }
 
-/** Ports being written right now, page wide: two rows must not write to one board at once */
-const writing = new Set<SerialPortLike>();
-const IDLE: UploadProgress = { stage: "idle" };
+const IDLE: UploadLihat = { stage: "idle" };
 
 export function useUploadBoard(
   modul: number,
@@ -96,8 +98,30 @@ export function useUploadBoard(
   board: BoardHandle,
   values: UploadValues,
 ) {
-  const [state, setState] = useState<UploadProgress>(IDLE);
+  const [state, setState] = useState<UploadLihat>(IDLE);
+  const lapor = useCallback(
+    (s: UploadProgress) =>
+      setState((dulu) =>
+        s.kode === "dibatalkan" // what the person asked for, not a failure
+          ? IDLE
+          : {
+              ...s,
+              role,
+              ...(s.stage === "error" ? { dari: dulu } : {}),
+              terhapus: s.stage !== "building" && (!!dulu.terhapus || s.phase === "erase"),
+            },
+      ),
+    [role],
+  );
+  const hidup = useRef(true);
   const control = useRef<AbortController | null>(null);
+  useEffect(() => {
+    hidup.current = true;
+    return () => {
+      hidup.current = false;
+      control.current?.abort(); // a build nobody watches must not erase a board later; a write that has begun goes on
+    };
+  }, []);
   const busy =
     state.stage === "building" || state.stage === "downloading" || state.stage === "flashing";
 
@@ -120,10 +144,13 @@ export function useUploadBoard(
     const ac = new AbortController();
     control.current = ac;
     let released = false;
+    /** Asks before the page goes while this board is half written. Its own function: two uploads each need theirs. */
+    const tahan = (e: BeforeUnloadEvent) => e.preventDefault();
     // Only now, with an image or a file in hand, does the board leave whichever row holds it: a
     // build that fails first leaves every connection as it was.
     const free = async () => {
       released = true;
+      addEventListener("beforeunload", tahan);
       await board.claim(port);
       await board.release();
     };
@@ -143,19 +170,30 @@ export function useUploadBoard(
           sleep,
         },
         { modul, role, bahasa: lang === "id" ? "id" : "en", values, port },
-        setState,
+        lapor,
         ac.signal,
       );
+      writing.delete(port); // before the reopen below, which would refuse it
       // Only a flash that really started is reported: a build that failed, a cancel or a busy port
       // says nothing about this laptop's USB.
       if (released) laporkanUnggah(modul, role, port, result, Date.now() - began);
       // The board is on the cable again: connect to it, as Hubungkan would. A failed upload
       // gives back the connection the board had before.
-      if (released && (result.ok || wasOpen)) void board.reopen(port);
+      if (hidup.current) {
+        if (released && (result.ok || wasOpen)) void board.reopen(port);
+      } else {
+        // The step or the sheet closed meanwhile: a write went on, a build was cancelled; how it ended is said here.
+        const nama = LV[lang].board(role as BoardRole);
+        window.Toast?.show(
+          `${nama}: ${result.ok ? LV[lang].written : uploadError(lang, result.kode)}`,
+          result.ok ? "ok" : result.kode === "dibatalkan" ? "info" : "danger",
+        );
+      }
     } finally {
+      removeEventListener("beforeunload", tahan);
       writing.delete(port);
     }
-  }, [busy, modul, role, lang, board, values]);
+  }, [busy, modul, role, lang, board, values, lapor]);
 
   const cancel = useCallback(() => control.current?.abort(), []);
   const clear = useCallback(() => setState(IDLE), []);

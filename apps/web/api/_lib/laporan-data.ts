@@ -20,8 +20,10 @@
  *      and delays, the session's written note, the score change log (the
  *      audit right only), and the feedback (Lab for everyone, "your rating"
  *      only for a holder). Other people's Rp cuts go only to ADS and Admins.
- * POST /api/session/rekap { sesiId, teks }   saves the session's written
- *      note (one per session, shared, the last writer shown).
+ * POST /api/session/rekap { sesiId, teks, dasar }   saves the session's
+ *      written note (one per session, shared, the last writer shown). dasar
+ *      is the `pada` the writer last saw, null for "no note yet"; when a
+ *      newer text is there the answer is "sudah_diubah" with that text.
  * GET  /api/session/audit?jenis=&aktor=&dari=&sampai=&sebelum=
  *      the audit log, newest first, 100 lines a page (sebelum = the last
  *      id seen). jenis is a Reports › Audit tab (src/lib/audit-jenis.ts).
@@ -46,6 +48,7 @@ import {
   kelompok,
   laporan,
   nilai,
+  nilaiAbsen,
   penugasanSlot,
   percobaanMasuk,
   sesi,
@@ -60,7 +63,7 @@ import { AKSI_PER_JENIS, isJenisAudit } from "../../src/lib/audit-jenis.js";
 import { ringkas } from "../../src/lib/umpan-balik.js";
 import { writeAudit } from "../../src/lib/auth.js";
 import type { SessionPayload } from "../../src/lib/auth.js";
-import { kejadianAsisten, type SesiLaporan } from "../../src/lib/laporan.js";
+import { kejadianAsisten, partKosong, type SesiLaporan } from "../../src/lib/laporan.js";
 import { saringRp } from "../../src/lib/hadir-mengajar.js";
 import { boleh, lihatRpSemua } from "../../src/lib/hak.js";
 
@@ -130,7 +133,7 @@ export async function handleRiwayatLaporan(req: ApiRequest, res: ApiResponse) {
     const m = r.mulaiPada ?? r.dibuatPada;
     return !a || m < a ? m : a;
   }, null);
-  const [tugas, member, masuk, masukLama, skor, blank, delay, lab, pasangan, tutup] =
+  const [tugas, member, masuk, masukLama, skor, blank, delay, lab, pasangan, tutup, absen] =
     await Promise.all([
       db
         .select({ sesiId: sesiAsisten.sesiId, nomor: kelompok.nomor, nim: sesiAsisten.asistenNim })
@@ -162,7 +165,12 @@ export async function handleRiwayatLaporan(req: ApiRequest, res: ApiResponse) {
           ),
         ),
       db
-        .select({ sesiId: nilai.sesiId, nim: nilai.nim, skor: nilai.skor })
+        .select({
+          sesiId: nilai.sesiId,
+          nim: nilai.nim,
+          komponen: nilai.komponen,
+          skor: nilai.skor,
+        })
         .from(nilai)
         .where(inArray(nilai.sesiId, ids)),
       db
@@ -211,6 +219,10 @@ export async function handleRiwayatLaporan(req: ApiRequest, res: ApiResponse) {
             inArray(penugasanSlot.tanggal, [...new Set(rows.map((r) => r.tanggal))]),
           ),
         ),
+      db
+        .select({ sesiId: nilaiAbsen.sesiId, nim: nilaiAbsen.nim })
+        .from(nilaiAbsen)
+        .where(inArray(nilaiAbsen.sesiId, ids)),
     ]);
 
   const group = <T extends { sesiId: number | null }>(xs: T[]) => {
@@ -221,6 +233,7 @@ export async function handleRiwayatLaporan(req: ApiRequest, res: ApiResponse) {
   const tugasPer = group(tugas);
   const masukPer = group(masuk);
   const skorPer = group(skor);
+  const absenPer = group(absen);
   const pasanganPer = group(pasangan);
   const blankPer = new Map(blank.map((b) => [b.sesiId, b.benar]));
   const delayPer = new Map(delay.map((d) => [d.sesiId, d]));
@@ -258,9 +271,15 @@ export async function handleRiwayatLaporan(req: ApiRequest, res: ApiResponse) {
       status: r.status as "berjalan" | "selesai",
       jenis: r.jenis,
       durasiDetik: r.durasiDetik,
+      kelompokDari: r.kelompokDari,
       pasangan: pas,
       hadir: [[...hadir].filter((n) => nims.has(n)).length, nims.size],
       dinilai: [[...dinilai].filter((n) => nims.has(n)).length, nims.size],
+      kosong: partKosong(
+        [...nims],
+        skorRows,
+        new Set((absenPer.get(r.id) ?? []).map((x) => x.nim)),
+      ),
       skor: { jumlah: skorRows.reduce((a, x) => a + x.skor, 0), n: skorRows.length },
       blank: [blankPer.get(r.id) ?? 0, (celahPer.get(r.modul) ?? 0) * nomorKelompok.size],
       lab: { jumlah: l?.jumlah ?? 0, n: l?.n ?? 0 },
@@ -458,14 +477,28 @@ async function pulihkan(body: Record<string, unknown>, res: ApiResponse, session
 
 /* ------------------------------------------------------ one session page */
 
-/** The session's written note: a sent `laporan` row marked in konteks. */
-async function catatanSesi(db: Db, sesiId: number) {
+/** The lock a first save of a session's note takes, so two at once make one row, not two. */
+const KUNCI_CATATAN = 7_311_011;
+
+/** The session's written note: a sent `laporan` row marked in konteks (the oldest, where v1 made two). */
+async function catatanSesi(db: Pick<Db, "select">, sesiId: number) {
   const [row] = await db
     .select()
     .from(laporan)
     .where(sql`${laporan.konteks}->>'catatanSesi' = ${String(sesiId)}`)
+    .orderBy(asc(laporan.id))
     .limit(1);
   return row ?? null;
+}
+
+/** The note as the page shows it: its text, the last writer and when. */
+function bacaCatatan(row: typeof laporan.$inferSelect) {
+  const v = (row.blok as { v?: unknown }[] | null)?.[0]?.v;
+  return {
+    teks: typeof v === "string" ? v : "",
+    oleh: row.penulisNim,
+    pada: row.diubahPada.toISOString(),
+  };
 }
 
 export async function handleRekapGet(req: ApiRequest, res: ApiResponse, session: SessionPayload) {
@@ -480,65 +513,78 @@ export async function handleRekapGet(req: ApiRequest, res: ApiResponse, session:
     res.status(200).json({ ok: false, kode: "sesi_tidak_ada" });
     return;
   }
-  const [seelabs, member, tugas, masuk, blanks, delays, catatan, nilaiLog, lab, saya, orang] =
-    await Promise.all([
-      muatSeelabs(db, sesiId),
-      anggotaPerSesi(db, [sesiId]).then((m) => m.get(sesiId) ?? []),
-      db
-        .select({ nomor: kelompok.nomor, nama: kelompok.nama, nim: sesiAsisten.asistenNim })
-        .from(sesiAsisten)
-        .innerJoin(kelompok, eq(kelompok.id, sesiAsisten.kelompokId))
-        .where(eq(sesiAsisten.sesiId, sesiId)),
-      db
-        .selectDistinct({ nim: percobaanMasuk.nim })
-        .from(percobaanMasuk)
-        .where(
-          and(
-            eq(percobaanMasuk.sesiId, sesiId),
-            eq(percobaanMasuk.jenis, "praktikan"),
-            eq(percobaanMasuk.berhasil, true),
-          ),
+  const [
+    seelabs,
+    member,
+    tugas,
+    masuk,
+    blanks,
+    delays,
+    catatan,
+    nilaiLog,
+    lab,
+    saya,
+    orang,
+    absen,
+  ] = await Promise.all([
+    muatSeelabs(db, sesiId),
+    anggotaPerSesi(db, [sesiId]).then((m) => m.get(sesiId) ?? []),
+    db
+      .select({ nomor: kelompok.nomor, nama: kelompok.nama, nim: sesiAsisten.asistenNim })
+      .from(sesiAsisten)
+      .innerJoin(kelompok, eq(kelompok.id, sesiAsisten.kelompokId))
+      .where(eq(sesiAsisten.sesiId, sesiId)),
+    db
+      .selectDistinct({ nim: percobaanMasuk.nim })
+      .from(percobaanMasuk)
+      .where(
+        and(
+          eq(percobaanMasuk.sesiId, sesiId),
+          eq(percobaanMasuk.jenis, "praktikan"),
+          eq(percobaanMasuk.berhasil, true),
         ),
-      db
-        .select({
-          nomor: kelompok.nomor,
-          benar: sql<number>`count(*) filter (where ${jawaban.benar})::int`,
-        })
-        .from(jawaban)
-        .innerJoin(kelompok, eq(kelompok.id, jawaban.kelompokId))
-        .where(eq(jawaban.sesiId, sesiId))
-        .groupBy(kelompok.nomor),
-      db
-        .select({ nomor: telemetriLog.kelompokNomor, delayMs: telemetriLog.delayMs })
-        .from(telemetriLog)
-        .where(and(eq(telemetriLog.sesiId, sesiId), sql`${telemetriLog.delayMs} is not null`)),
-      catatanSesi(db, sesiId),
-      db
-        .select({ pada: audit.pada, aktorNim: audit.aktorNim, detail: audit.detail })
-        .from(audit)
-        .where(and(eq(audit.aksi, "nilai_set"), like(audit.detail, `{"sesiId":${sesiId},%`)))
-        .orderBy(desc(audit.pada))
-        .limit(200),
-      db
-        .select({
-          rating: umpanBalik.ratingLab,
-          komentar: umpanBalik.komentarLab,
-          chips: umpanBalik.chipsLab,
-          pada: umpanBalik.dibuatPada,
-        })
-        .from(umpanBalik)
-        .where(eq(umpanBalik.sesiId, sesiId)),
-      db
-        .select({
-          rating: umpanBalik.ratingAsisten,
-          komentar: umpanBalik.komentarAsisten,
-          chips: umpanBalik.chipsAsisten,
-          pada: umpanBalik.dibuatPada,
-        })
-        .from(umpanBalik)
-        .where(and(eq(umpanBalik.sesiId, sesiId), eq(umpanBalik.asistenNim, session.nim))),
-      muatOrang(session.nim),
-    ]);
+      ),
+    db
+      .select({
+        nomor: kelompok.nomor,
+        benar: sql<number>`count(*) filter (where ${jawaban.benar})::int`,
+      })
+      .from(jawaban)
+      .innerJoin(kelompok, eq(kelompok.id, jawaban.kelompokId))
+      .where(eq(jawaban.sesiId, sesiId))
+      .groupBy(kelompok.nomor),
+    db
+      .select({ nomor: telemetriLog.kelompokNomor, delayMs: telemetriLog.delayMs })
+      .from(telemetriLog)
+      .where(and(eq(telemetriLog.sesiId, sesiId), sql`${telemetriLog.delayMs} is not null`)),
+    catatanSesi(db, sesiId),
+    db
+      .select({ pada: audit.pada, aktorNim: audit.aktorNim, detail: audit.detail })
+      .from(audit)
+      .where(and(eq(audit.aksi, "nilai_set"), like(audit.detail, `{"sesiId":${sesiId},%`)))
+      .orderBy(desc(audit.pada))
+      .limit(200),
+    db
+      .select({
+        rating: umpanBalik.ratingLab,
+        komentar: umpanBalik.komentarLab,
+        chips: umpanBalik.chipsLab,
+        pada: umpanBalik.dibuatPada,
+      })
+      .from(umpanBalik)
+      .where(eq(umpanBalik.sesiId, sesiId)),
+    db
+      .select({
+        rating: umpanBalik.ratingAsisten,
+        komentar: umpanBalik.komentarAsisten,
+        chips: umpanBalik.chipsAsisten,
+        pada: umpanBalik.dibuatPada,
+      })
+      .from(umpanBalik)
+      .where(and(eq(umpanBalik.sesiId, sesiId), eq(umpanBalik.asistenNim, session.nim))),
+    muatOrang(session.nim),
+    db.select({ nim: nilaiAbsen.nim }).from(nilaiAbsen).where(eq(nilaiAbsen.sesiId, sesiId)),
+  ]);
 
   const hadir = new Set(masuk.map((m) => m.nim));
   const perBlank = jumlahCelahModul(await kodeModul(s.modul));
@@ -600,9 +646,6 @@ export async function handleRekapGet(req: ApiRequest, res: ApiResponse, session:
       komponen: d.komponen ?? null,
     };
   });
-  const teks = Array.isArray(catatan?.blok)
-    ? ((catatan!.blok[0] as { v?: unknown } | undefined)?.v ?? "")
-    : "";
   res.status(200).json({
     ok: true,
     sesi: {
@@ -621,19 +664,14 @@ export async function handleRekapGet(req: ApiRequest, res: ApiResponse, session:
     },
     hadir: [member.filter((m) => hadir.has(m.nim)).length, member.length],
     kelompok: kelompokOut,
+    // Tidak Hadir students: a score they lack is not missing (partKosong).
+    absen: absen.map((x) => x.nim),
     hadirAsisten: hadirAsisten && {
       ...hadirAsisten,
       baris: saringRp(hadirAsisten.baris, session.nim, lihatRpSemua(orang)),
     },
     inputNilai,
-    catatan: catatan
-      ? {
-          id: catatan.id,
-          teks: typeof teks === "string" ? teks : "",
-          oleh: catatan.penulisNim,
-          pada: catatan.diubahPada.toISOString(),
-        }
-      : null,
+    catatan: catatan && bacaCatatan(catatan),
     ...(orang && boleh(orang, "audit") ? { nilaiLog: log } : {}),
     lab: ringkas(lab),
     saya: held ? ringkas(saya) : null,
@@ -659,24 +697,36 @@ export async function handleRekapPost(req: ApiRequest, res: ApiResponse, session
     res.status(200).json({ ok: false, kode: "sesi_tidak_ada" });
     return;
   }
-  const ada = await catatanSesi(db, sesiId);
   const blok = [{ id: "catatan", k: "p", v: teks }];
   const now = new Date();
-  if (ada) {
-    await db
-      .update(laporan)
-      .set({ blok, penulisNim: session.nim, diubahPada: now })
-      .where(eq(laporan.id, ada.id));
-  } else {
-    await db.insert(laporan).values({
-      judul: `sesi-${sesiId}`,
-      jenis: "sesi",
-      status: "terkirim",
-      blok,
-      konteks: { catatanSesi: sesiId, sesiId },
-      penulisNim: session.nim,
-      dikirimPada: now,
-    });
+  const lebihBaru = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(${KUNCI_CATATAN}, ${sesiId})`);
+    const ada = await catatanSesi(tx, sesiId);
+    const pada = ada?.diubahPada.toISOString() ?? null;
+    // No `dasar` at all: a tab opened before this rule, saved as it always was.
+    if (body.dasar !== undefined && ada && pada !== body.dasar) return ada;
+    if (ada) {
+      await tx
+        .update(laporan)
+        .set({ blok, penulisNim: session.nim, diubahPada: now })
+        .where(eq(laporan.id, ada.id));
+    } else {
+      await tx.insert(laporan).values({
+        judul: `sesi-${sesiId}`,
+        jenis: "sesi",
+        status: "terkirim",
+        blok,
+        konteks: { catatanSesi: sesiId, sesiId },
+        penulisNim: session.nim,
+        dikirimPada: now,
+        diubahPada: now,
+      });
+    }
+    return null;
+  });
+  if (lebihBaru) {
+    res.status(200).json({ ok: false, kode: "sudah_diubah", catatan: bacaCatatan(lebihBaru) });
+    return;
   }
   // One audit line per writer per session per hour, not per keystroke save.
   const [baru] = await db
@@ -771,7 +821,13 @@ export async function handleAuditLaporan(req: ApiRequest, res: ApiResponse) {
   const [sesiRows, kelRows, jadRows, srvRows] = await Promise.all([
     ids.sesi.size
       ? db
-          .select({ id: sesi.id, tanggal: sesi.tanggal, slot: sesi.slot, modul: sesi.modul })
+          .select({
+            id: sesi.id,
+            tanggal: sesi.tanggal,
+            slot: sesi.slot,
+            modul: sesi.modul,
+            kelompokDari: sesi.kelompokDari,
+          })
           .from(sesi)
           .where(inArray(sesi.id, [...ids.sesi]))
       : [],

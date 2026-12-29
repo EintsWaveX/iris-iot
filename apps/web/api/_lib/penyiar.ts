@@ -4,6 +4,8 @@
  * API announces through `siarkanLokal` and `kirimRuangLokal` without knowing the hubs exist, so tests and scripts
  * (which have none) simply reach nobody.
  */
+import { isSiteHost } from "../../src/lib/hosts.js";
+
 export type Penyiar = (topik: readonly string[]) => number;
 
 export interface PenyiarRuang {
@@ -88,6 +90,6 @@ export function alamatRuang(
   const aman =
     String(req.headers["x-forwarded-proto"] ?? "")
       .split(",")[0]
-      .trim() === "https" || /(^|\.)irisiotlab\.com$/.test(host.replace(/:\d+$/, ""));
+      .trim() === "https" || isSiteHost(host);
   return `${aman ? "wss" : "ws"}://${host}/${jenis}/${ruang}`;
 }

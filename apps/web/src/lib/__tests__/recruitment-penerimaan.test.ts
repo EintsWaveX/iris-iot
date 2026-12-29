@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  batasUsul,
   cekKode,
   normKode,
+  ragu,
   simpanSampai,
   tutupOtomatis,
   usulKode,
 } from "../recruitment/penerimaan";
+import { SETTINGS } from "../recruitment/settings";
 
 describe("usulKode", () => {
   it("takes the first letters of three words", () => {
@@ -87,8 +90,62 @@ describe("closing", () => {
   });
 
   it("keeps the data six months after closing", () => {
-    expect(simpanSampai(new Date("2027-02-05T05:00:00Z"), 6).toISOString()).toBe(
+    expect(simpanSampai(new Date("2027-02-05T05:00:00Z"), 6, "bulan").toISOString()).toBe(
       "2027-08-05T05:00:00.000Z",
     );
+  });
+  it("or a number of days", () => {
+    expect(simpanSampai(new Date("2027-02-05T05:00:00Z"), 45, "hari").toISOString()).toBe(
+      "2027-03-22T05:00:00.000Z",
+    );
+  });
+});
+
+describe("batasUsul", () => {
+  const buka = new Date("2027-01-06T05:00:00Z");
+  it("counts the days from the announcement; no time or no days means no proposals", () => {
+    expect(batasUsul(buka, 7)?.toISOString()).toBe("2027-01-13T05:00:00.000Z");
+    expect(batasUsul(null, 7)).toBeNull();
+    expect(batasUsul(buka, 0)).toBeNull();
+  });
+});
+
+describe("ragu", () => {
+  it("is a Ragu-ragu of the interviewers or of the Mengajar pair", () => {
+    expect(ragu({ wawancaraVerdict: "ragu", mengajarVerdict: "lolos" })).toBe(true);
+    expect(ragu({ wawancaraVerdict: "lolos", mengajarVerdict: "ragu" })).toBe(true);
+    expect(ragu({ wawancaraVerdict: "lolos", mengajarVerdict: null })).toBe(false);
+  });
+});
+
+describe("the setting", () => {
+  const cek = SETTINGS.penerimaan.check;
+  const lama = { quota: 24, closeDays: 14, keep: 6, keepUnit: "bulan", autoClose: true };
+  it("reads a row saved before proposals existed as seven days", () => {
+    expect(cek(lama)).toEqual({ ...lama, proposeDays: 7 });
+  });
+  it("reads a row saved when the period was in months only", () => {
+    const { keep, keepUnit, ...v1 } = lama;
+    expect(cek({ ...v1, retentionMonths: 9 })).toEqual({
+      ...lama,
+      keep: 9,
+      keepUnit,
+      proposeDays: 7,
+    });
+    expect(cek({ ...v1, retentionMonths: 6 })?.keep).toBe(keep);
+    expect(cek(v1)).toBeNull();
+  });
+  it("keeps for 1 to 60 months, or as many days", () => {
+    expect(cek({ ...lama, keep: 60 })).not.toBeNull();
+    expect(cek({ ...lama, keep: 61 })).toBeNull();
+    expect(cek({ ...lama, keep: 0 })).toBeNull();
+    expect(cek({ ...lama, keep: 1825, keepUnit: "hari" })?.keepUnit).toBe("hari");
+    expect(cek({ ...lama, keep: 1826, keepUnit: "hari" })).toBeNull();
+    expect(cek({ ...lama, keepUnit: "minggu" })).toBeNull();
+  });
+  it("takes 0 to 60 days", () => {
+    expect(cek({ ...lama, proposeDays: 0 })?.proposeDays).toBe(0);
+    expect(cek({ ...lama, proposeDays: 61 })).toBeNull();
+    expect(cek({ ...lama, proposeDays: "7" })).toBeNull();
   });
 });

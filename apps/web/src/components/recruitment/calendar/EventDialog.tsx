@@ -1,18 +1,11 @@
 /**
- * The event editor (prompt 03, mockup r1-kalender), for the Ketua and Acara:
- * name, kind, the stage it belongs to, from and to, all day or set hours,
- * place, and whether candidates see it. It only builds the request; the
- * caller sends it (and asks again with confirm when the stage has started).
- * Delete asks first and says what the stage loses.
+ * One event of the Kalender: its name, what it is, the stage it belongs to, who sees it, its days, hours and place. It keeps what was typed
+ * when a save fails, and says so when somebody else changed or deleted the event meanwhile. The caller sends (KalenderTab's `kirim`).
  */
 import { useState } from "react";
-import Dialog from "../../ui/Dialog";
-import Dropdown from "../../ui/Dropdown";
-import SegmentedControl from "../../ui/SegmentedControl";
-import { DateField, Switch, TimeField } from "../../ui/Controls";
-import Confirm from "../../ui/Confirm";
+import { WarningIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../../lib/kelas";
-import { cekEvent } from "../../../lib/recruitment/validate";
+import { bisaGeser } from "../../../lib/recruitment/calendar";
 import {
   EVENT_KINDS,
   STAGES,
@@ -21,253 +14,346 @@ import {
   type RecEvent,
   type StageKey,
 } from "../../../lib/recruitment/types";
+import { cekEvent } from "../../../lib/recruitment/validate";
+import BelumDisimpan from "../../schedule/v2/BelumDisimpan";
+import Confirm from "../../v2/Confirm";
+import Dialog from "../../v2/Dialog";
+import Field from "../../v2/Field";
+import { judulAcara, tempatAcara } from "../judul";
 import { REC } from "../recruitmentStrings";
-import { Stc, cs, isStc, rentangAcara, warnaJenis } from "../shared";
-import { CAL } from "./calendarStrings";
+import { kapanAcara, rentangAcara } from "../waktu";
+import type { Kirim } from "../panel/KalenderTab";
+import { AC } from "./acaraStrings";
 
 /** Kinds that start out internal: only the Panitia talk about them. */
-const INTERNAL_KINDS: EventKind[] = ["pleno", "cutting", "review"];
+const INTERNAL: readonly EventKind[] = ["pleno", "cutting", "review"];
+
+const isian = (e: RecEvent | null, hariIni: string) => ({
+  title: e?.title ?? "",
+  kind: e?.kind ?? ("meeting" as EventKind),
+  stage: e?.stage ?? null,
+  startsOn: e?.startsOn ?? hariIni,
+  endsOn: e?.endsOn ?? hariIni,
+  berjam: e ? !!e.dayStart : true,
+  dayStart: e?.dayStart ?? "18:30",
+  dayEnd: e?.dayEnd ?? "21:00",
+  place: e?.place ?? "",
+  internal: e?.internal ?? false,
+});
 
 export default function EventDialog({
   lang,
-  open,
-  onOpenChange,
   event,
   hariIni,
-  onSave,
-  onDelete,
+  kirim,
+  onSelesai,
+  onClose,
 }: {
   lang: Lang;
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
-  /** The event to edit, or null for a new one */
   event: RecEvent | null;
   hariIni: string;
-  /** Resolves true when it saved (the dialog then closes) */
-  onSave: (r: EventSaveRequest) => Promise<boolean>;
-  onDelete: (e: RecEvent) => Promise<boolean>;
+  kirim: Kirim;
+  onSelesai(lama: RecEvent | null, kini: RecEvent | null): void;
+  onClose(): void;
 }) {
-  const c = CAL[lang].editor;
-  const r = REC[lang];
-  const isNew = !event;
-  const [title, setTitle] = useState(event?.title ?? "");
-  const [kind, setKind] = useState<EventKind>(event?.kind ?? "meeting");
-  const [stage, setStage] = useState<StageKey | "">(event?.stage ?? "");
-  const [from, setFrom] = useState(event?.startsOn ?? hariIni);
-  const [to, setTo] = useState(event?.endsOn ?? hariIni);
-  const [hours, setHours] = useState(isNew ? true : !!event?.dayStart);
-  const [start, setStart] = useState(event?.dayStart ?? "18:30");
-  const [end, setEnd] = useState(event?.dayEnd ?? "21:00");
-  const [place, setPlace] = useState(event?.place ?? "");
-  const [internal, setInternal] = useState(event?.internal ?? false);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [del, setDel] = useState(false);
+  const t = AC[lang],
+    r = REC[lang];
+  /** The version this edits; null makes a new event. */
+  const [dasar, setDasar] = useState(event);
+  const [isi, setIsi] = useState(() => isian(event, hariIni));
+  const [salah, setSalah] = useState<string | null>(null);
+  const [pesan, setPesan] = useState<{ teks: string; baru?: RecEvent } | null>(null);
+  const [tanya, setTanya] = useState<"hapus" | "pergi" | null>(null);
+  const [sibuk, setSibuk] = useState(false);
+  const ubah = (x: Partial<typeof isi>) => {
+    setIsi({ ...isi, ...x });
+    setSalah(null);
+  };
+  const kotor = JSON.stringify(isi) !== JSON.stringify(isian(dasar, hariIni));
 
-  const body = (): EventSaveRequest => ({
-    ...(event ? { id: event.id } : {}),
-    kind,
-    title: title.trim(),
-    startsOn: from,
-    endsOn: to,
-    dayStart: hours ? start : null,
-    dayEnd: hours ? end : null,
-    place: place.trim() || null,
-    internal,
-    audience: event?.audience ?? "all",
-    gates: event?.gates ?? [],
-    stage: stage || null,
-    color: event?.color ?? null,
-  });
+  /** When it is now, and its place and readers when those are not what this dialog started from. */
+  const beda = (kini: RecEvent) =>
+    [
+      kapanAcara(kini, lang),
+      kini.place !== dasar?.place && (tempatAcara(kini.place, lang) || t.tanpaTempat),
+      kini.internal !== dasar?.internal && (kini.internal ? t.jenis.internal : t.jenis.kandidat),
+      kini.stage !== dasar?.stage && (kini.stage ? r.stage[kini.stage] : t.lain),
+    ]
+      .filter(Boolean)
+      .join(", ");
+  /** Sends, and says in the dialog why it did not go through. */
+  async function jalankan(
+    aksi: "event-save" | "event-delete",
+    body: EventSaveRequest | { id: number; versi?: string },
+    baru: RecEvent | null,
+  ) {
+    setSibuk(true);
+    setPesan(null);
+    const j = await kirim(aksi, body, dasar, baru);
+    setSibuk(false);
+    if (!j) return;
+    if (j.ok) return onSelesai(dasar, j.event);
+    if (j.kode === "berubah" || j.kode === "tidak_ditemukan") {
+      const kini = (j.event as RecEvent | undefined) ?? null;
+      setDasar(kini);
+      return setPesan(
+        kini ? { teks: t.berubah(kini.title, beda(kini)), baru: kini } : { teks: t.terhapus },
+      );
+    }
+    setPesan({
+      teks:
+        j.kode === "amplop_hak"
+          ? t.amplopHak
+          : j.kode === "amplop_lewat"
+            ? t.amplopLewat(Number(j.amplop))
+            : j.kode === "acara_dipakai"
+              ? t.dipakai(Number(j.hadir), Number(j.ruang))
+              : j.kode === "offline"
+                ? t.putus
+                : j.kode === "tanpa_hak"
+                  ? t.tanpaHak
+                  : t.gagal,
+    });
+  }
 
   async function simpan() {
-    const b = body();
-    const ok = cekEvent(b);
-    if (!ok.ok) {
-      setError(
-        ok.field === "title"
-          ? c.errName
-          : ok.field === "endsOn"
-            ? c.errRange
-            : ok.field === "dayEnd"
-              ? c.errTime
-              : CAL[lang].fail,
-      );
-      return;
-    }
-    setError(null);
-    setBusy(true);
-    const done = await onSave(b);
-    setBusy(false);
-    if (done) onOpenChange(false);
+    setTanya(null);
+    const { berjam, dayStart, dayEnd, place, title, ...lain } = isi;
+    const body: EventSaveRequest = {
+      ...lain,
+      ...(dasar && { id: dasar.id, versi: dasar.versi }),
+      title: title.trim(),
+      dayStart: berjam ? dayStart : null,
+      dayEnd: berjam ? dayEnd : null,
+      place: place.trim() || null,
+      audience: event?.audience ?? "all",
+      color: event?.color ?? null,
+      // A new event leaves its gates to the server; one made again after a delete keeps its own.
+      ...(event && { gates: event.gates }),
+    };
+    const cek = cekEvent(body);
+    if (!cek.ok) return setSalah(cek.field);
+    await jalankan("event-save", body, { ...body, id: 0, sort: 0 } as RecEvent);
   }
+
+  const seg = (
+    label: string,
+    pilihan: readonly [string, boolean][],
+    kini: boolean,
+    set: (v: boolean) => void,
+  ) => (
+    <div className="seg" role="group" aria-label={label}>
+      {pilihan.map(([nama, v]) => (
+        <button key={nama} type="button" aria-pressed={kini === v} onClick={() => set(v)}>
+          {nama}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <>
       <Dialog
-        open={open}
-        onOpenChange={onOpenChange}
-        title={isNew ? c.add : c.edit}
-        description={isNew ? c.addDesc : rentangAcara(event, lang)}
-        size={isNew ? "md" : "lg"}
+        open
+        onClose={onClose}
+        tahan={() => {
+          if (sibuk) return true;
+          if (kotor) setTanya("pergi");
+          return kotor;
+        }}
+        title={event ? t.ubah : t.tambah}
+        sub={event ? rentangAcara(event, lang) : t.langsung}
         lang={lang}
-        alt={
-          event ? (
-            <button type="button" className="btn btn--ghost" onClick={() => setDel(true)}>
-              {c.remove}
-            </button>
-          ) : undefined
-        }
         actions={
           <>
-            <button type="button" className="btn btn--ghost" onClick={() => onOpenChange(false)}>
-              {r.cancel}
+            {dasar && (
+              <button
+                type="button"
+                className="btn btn--text-danger dlg__left"
+                disabled={sibuk}
+                onClick={() => setTanya("hapus")}
+              >
+                {t.hapus}
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn"
+              disabled={sibuk}
+              onClick={() => (kotor ? setTanya("pergi") : onClose())}
+            >
+              {t.batal}
             </button>
             <button
               type="button"
               className="btn btn--primary"
-              disabled={busy}
+              disabled={sibuk}
+              aria-busy={sibuk || undefined}
               onClick={() => void simpan()}
             >
-              <span className="btn__label">{r.save}</span>
+              {t.simpan}
             </button>
           </>
         }
       >
-        <div className="rec-form">
-          {error && (
-            <p className="banner banner--warn rec-form__wide" role="alert">
-              {error}
-            </p>
-          )}
-          <label className="field rec-form__wide">
-            <span className="field__label">{c.name}</span>
-            <input
-              className="field__input"
-              value={title}
-              maxLength={80}
-              placeholder={c.namePh}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </label>
-          <div className="field">
-            <span className="field__label">{c.kind}</span>
-            <Dropdown
-              id="rec-ev-kind"
-              label={c.kind}
-              hideLabel
-              value={kind}
-              onChange={(k) => {
-                setKind(k as EventKind);
-                if (INTERNAL_KINDS.includes(k as EventKind)) setInternal(true);
-              }}
-              options={EVENT_KINDS.map((k) => ({
-                value: k,
-                label: r.kind[k],
-                node: (
-                  <span className="rec-kinddot">
-                    <i style={cs(warnaJenis(k))} aria-hidden="true" />
-                    {r.kind[k]}
-                  </span>
-                ),
-              }))}
-            />
-          </div>
-          <div className="field">
-            <span className="field__label">{c.stage}</span>
-            <Dropdown
-              id="rec-ev-stage"
-              label={c.stage}
-              hideLabel
-              value={stage}
-              onChange={(s) => setStage(s as StageKey | "")}
-              options={[
-                { value: "", label: c.stageNone },
-                ...STAGES.map((s) => ({ value: s, label: r.stage[s] })),
-              ]}
-            />
-          </div>
-          <div className="field">
-            <span className="field__label" id="rec-ev-from-l">
-              {c.from}
-            </span>
-            <DateField
-              value={from}
-              label={c.from}
-              lang={lang}
-              onChange={(v) => {
-                setFrom(v);
-                if (v > to) setTo(v);
-              }}
-            />
-          </div>
-          <div className="field">
-            <span className="field__label" id="rec-ev-to-l">
-              {c.to}
-            </span>
-            <DateField value={to} min={from} label={c.to} lang={lang} onChange={setTo} />
-          </div>
-          <div className="field rec-form__wide">
-            <span className="field__label">{c.time}</span>
-            <SegmentedControl
-              fill
-              aria-label={c.time}
-              value={hours ? "jam" : "hari"}
-              onValueChange={(v) => setHours(v === "jam")}
-              options={[
-                { value: "hari", label: c.allDay },
-                { value: "jam", label: c.setHours },
-              ]}
-            />
-            {hours && (
-              <div className="rec-form__time">
-                <TimeField value={start} from={6} label={c.start} lang={lang} onChange={setStart} />
-                <span className="hint">{c.until}</span>
-                <TimeField value={end} from={6} label={c.end} lang={lang} onChange={setEnd} />
-                <span className="hint">{c.everyDay}</span>
-              </div>
-            )}
-          </div>
-          <label className="field rec-form__wide">
-            <span className="field__label">{c.place}</span>
-            <input
-              className="field__input"
-              value={place}
-              maxLength={80}
-              placeholder={c.placePh}
-              onChange={(e) => setPlace(e.target.value)}
-            />
-          </label>
-          <div className="rec-switchrow rec-form__wide">
-            <span className="stack" style={{ gap: 2 }}>
-              <b>{c.shown}</b>
-              <span className="hint">{internal ? c.internalOn : c.internalOff}</span>
-            </span>
-            <Switch on={!internal} label={c.shown} onChange={(v) => setInternal(!v)} />
-          </div>
-          {stage && isStc({ stage }) && (
-            <div className="rec-stcnote rec-form__wide">
-              <Stc tip={CAL[lang].stcTip} />
-              <span className="hint">{CAL[lang].stcNote}</span>
+        <div className="pan-acara">
+          {pesan && (
+            <div className="gbanner gbanner--warn" role="alert">
+              <WarningIcon aria-hidden="true" />
+              <p>{pesan.teks}</p>
+              {pesan.baru && (
+                <button
+                  type="button"
+                  className="btn btn--small"
+                  onClick={() => {
+                    setIsi(isian(pesan.baru!, hariIni));
+                    setPesan(null);
+                  }}
+                >
+                  {t.pakaiBaru}
+                </button>
+              )}
             </div>
           )}
+          <Field label={t.nama} error={salah === "title" ? t.salahNama : undefined}>
+            <input
+              value={isi.title}
+              maxLength={80}
+              placeholder={t.contoh}
+              autoComplete="off"
+              onChange={(e) => ubah({ title: e.target.value })}
+            />
+          </Field>
+          <div className="pan-dua">
+            <Field label={t.acara}>
+              <select
+                value={isi.kind}
+                onChange={(e) => {
+                  const kind = e.target.value as EventKind;
+                  ubah({ kind, ...(INTERNAL.includes(kind) && { internal: true }) });
+                }}
+              >
+                {EVENT_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {r.kind[k]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t.tahap}>
+              <select
+                value={isi.stage ?? ""}
+                onChange={(e) => ubah({ stage: (e.target.value || null) as StageKey | null })}
+              >
+                <option value="">{t.tanpaTahap}</option>
+                {STAGES.map((s) => (
+                  <option key={s} value={s}>
+                    {r.stage[s]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <div className="pan-grup">
+            <span className="lbl">{t.terlihat}</span>
+            {seg(
+              t.terlihat,
+              [
+                [t.untukKandidat, false],
+                [t.jenis.internal, true],
+              ],
+              isi.internal,
+              (internal) => ubah({ internal }),
+            )}
+            <p className="small">{isi.internal ? t.internalLihat : t.kandidatLihat}</p>
+          </div>
+          <div className="pan-dua">
+            <Field label={t.dari} error={salah === "startsOn" ? t.salahDari : undefined}>
+              <input
+                type="date"
+                value={isi.startsOn}
+                onChange={(e) =>
+                  ubah({
+                    startsOn: e.target.value,
+                    ...(e.target.value > isi.endsOn && { endsOn: e.target.value }),
+                  })
+                }
+              />
+            </Field>
+            <Field label={t.sampai} error={salah === "endsOn" ? t.salahSampai : undefined}>
+              <input
+                type="date"
+                min={isi.startsOn}
+                value={isi.endsOn}
+                onChange={(e) => ubah({ endsOn: e.target.value })}
+              />
+            </Field>
+          </div>
+          <div className="pan-grup">
+            <span className="lbl">{t.jam}</span>
+            {seg(
+              t.jam,
+              [
+                [t.sepanjang, false],
+                [t.tertentu, true],
+              ],
+              isi.berjam,
+              (berjam) => ubah({ berjam }),
+            )}
+          </div>
+          {isi.berjam && (
+            <div className="pan-dua">
+              <Field label={t.mulai} error={salah === "dayStart" ? t.salahJam : undefined}>
+                <input
+                  type="time"
+                  value={isi.dayStart}
+                  onChange={(e) => ubah({ dayStart: e.target.value })}
+                />
+              </Field>
+              <Field label={t.selesai} error={salah === "dayEnd" ? t.salahJam : undefined}>
+                <input
+                  type="time"
+                  value={isi.dayEnd}
+                  onChange={(e) => ubah({ dayEnd: e.target.value })}
+                />
+              </Field>
+            </div>
+          )}
+          <Field label={t.tempat}>
+            <input
+              value={isi.place}
+              maxLength={80}
+              placeholder={t.tempatContoh}
+              autoComplete="off"
+              onChange={(e) => ubah({ place: e.target.value })}
+            />
+          </Field>
+          {bisaGeser(isi.stage) && <p className="small">{t.masihGeser}</p>}
         </div>
       </Dialog>
-      {event && (
+      {tanya === "hapus" && dasar && (
         <Confirm
-          open={del}
-          onOpenChange={setDel}
-          title={c.removeTitle}
-          body={c.removeBody(event.title, event.gates.length > 0)}
-          confirmLabel={r.delete}
-          cancelLabel={r.cancel}
-          tone="danger"
           lang={lang}
-          onConfirm={async () => {
-            const ok = await onDelete(event);
-            if (ok) onOpenChange(false);
-            return ok;
+          title={t.hapusJudul}
+          body={t.hapusIsi(judulAcara(dasar, lang), dasar.gates.length > 0)}
+          no={t.batal}
+          yes={t.hapusYa}
+          danger
+          onNo={() => setTanya(null)}
+          onYes={() => {
+            setTanya(null);
+            void jalankan("event-delete", { id: dasar.id, versi: dasar.versi }, null);
           }}
+        />
+      )}
+      {tanya === "pergi" && (
+        <BelumDisimpan
+          lang={lang}
+          body={t.belum(dasar ? judulAcara(dasar, lang) : t.acaraBaru)}
+          busy={sibuk}
+          onStay={() => setTanya(null)}
+          onDiscard={onClose}
+          onSave={() => void simpan()}
         />
       )}
     </>

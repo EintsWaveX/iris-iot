@@ -57,7 +57,7 @@ function chain(sel?: unknown): unknown {
 function tulisan(op: string, t: unknown) {
   const tabel = tabelNama.get(t) ?? "";
   const p: Record<string, unknown> = {};
-  for (const m of ["where", "onConflictDoUpdate"]) p[m] = () => p;
+  for (const m of ["where", "onConflictDoUpdate", "onConflictDoNothing"]) p[m] = () => p;
   p.values = (nilai: unknown) => {
     tulis.push({ op, tabel, nilai });
     return p;
@@ -82,6 +82,7 @@ vi.mock("../../src/lib/db", () => {
     insert: (t: unknown) => tulisan("insert", t),
     update: (t: unknown) => tulisan("update", t),
     delete: (t: unknown) => tulisan("delete", t),
+    execute: async () => [],
     transaction: async (fn: (tx: unknown) => unknown) => fn(db),
   };
   return { getDb: () => db };
@@ -706,15 +707,16 @@ describe("review", () => {
       reviewedBy: null,
       reviewedAt: null,
     });
-    // Not approved: nothing to take back. Past the document check: the road has begun.
+    // Not approved: nothing to take back. Berkas locked: the road has begun.
     rows.candidate = [KANDIDAT("101022300001", "applied")];
     expect(
       (await panggil("POST", "review", { body: { id: 7, decision: "withdraw" } })).body.kode,
     ).toBe("status_salah");
-    rows.candidate = [{ ...KANDIDAT("101022300001", "approved"), currentStage: "tes_tulis" }];
+    rows.candidate = [KANDIDAT("101022300001", "approved")];
+    rows.hasil = [{ id: 1 }];
     expect(
       (await panggil("POST", "review", { body: { id: 7, decision: "withdraw" } })).body.kode,
-    ).toBe("status_salah");
+    ).toBe("terkunci");
   });
   it("will not approve a file set that is not complete", async () => {
     sebagaiAsisten();

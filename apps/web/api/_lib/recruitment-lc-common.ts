@@ -20,7 +20,7 @@ import {
   type RecSlotRow,
 } from "../../src/lib/schema.js";
 import type { ExamConfig, RoomState } from "../../src/lib/recruitment/exam-types.js";
-import { roomView } from "../../src/lib/recruitment/room.js";
+import { answerOpen } from "../../src/lib/recruitment/room.js";
 import { tolak, wajibEdisi, type Db } from "./recruitment-data.js";
 import { muatKursiSendiri } from "./recruitment-seat.js";
 import { muatConfig, sudahMasuk } from "./recruitment-room.js";
@@ -41,17 +41,15 @@ export const tolakLc = (res: ApiResponse, kode: string, extra: Record<string, un
 
 export type FaseLc = "belum" | "spin" | "kerja" | "usai" | "selesai";
 
-/** Where the room is for Live Coding: before it, the timer running, over, or finished. */
-export function faseLc(state: RoomState, now: number): FaseLc {
-  const { view, part } = roomView(state, now);
-  if (view === "livecode-spin") return "spin";
-  if (view === "finished") return "selesai";
-  if (part !== "livecode") {
-    const ran = state.runs.livecode;
-    return ran ? "usai" : "belum";
-  }
-  if (view === "livecode-running") return "kerja";
-  return "usai";
+/**
+ * Where this seat is in Live Coding. "kerja" is the same rule as the written answers (answerOpen): the
+ * seat's own extra time counts, a pause closes nothing, and what left in the last second is still taken.
+ */
+export function faseLc(state: RoomState, seatId: number, now: number): FaseLc {
+  if (state.stage === "finished") return "selesai";
+  if (state.stage === "spin") return "spin";
+  if (!state.runs.livecode) return "belum";
+  return answerOpen(state, seatId, "livecode", now) ? "kerja" : "usai";
 }
 
 export interface KonteksLc {

@@ -238,7 +238,7 @@ export function buatUtama(opsi: OpsiUtama = {}): Utama {
         const kini = now();
         pangkas(kini);
         const ok = !pernah.has(m.kunci);
-        if (ok) pernah.set(m.kunci, kini + Math.max(1000, Math.min(m.ttl, 3_600_000)));
+        if (ok) pernah.set(m.kunci, kini + Math.max(1000, Math.min(m.ttl, 3 * 3_600_000)));
         c.t.kirim({ i: "balas", r: m.r, ok });
         return;
       }

@@ -12,13 +12,13 @@ import { jumlahCelahModul, kodeModul } from "./kode-aktif.js";
 
 type Db = ReturnType<typeof getDb>;
 
-/** The automatic L1 of every group of a session, by group number. A group
- *  with no right blank is missing from the map; read it as 0. */
-export async function l1PerKelompok(
+/** The module's blank count, and each group's right blanks by group number (a group that answered nothing is
+ *  missing from the map; read it as 0). */
+export async function blankCounts(
   db: Db,
   sesiId: number,
   modul: number,
-): Promise<Map<number, number>> {
+): Promise<{ total: number; benar: Map<number, number> }> {
   const total = jumlahCelahModul(await kodeModul(modul));
   const rows = await db
     .select({
@@ -29,5 +29,16 @@ export async function l1PerKelompok(
     .innerJoin(kelompok, eq(kelompok.id, jawaban.kelompokId))
     .where(and(eq(jawaban.sesiId, sesiId), ne(jawaban.isi, "")))
     .groupBy(kelompok.nomor);
-  return new Map(rows.map((r) => [r.nomor, l1Otomatis(r.benar, total)]));
+  return { total, benar: new Map(rows.map((r) => [r.nomor, r.benar])) };
+}
+
+/** The automatic L1 of every group of a session, by group number. A group
+ *  with no right blank is missing from the map; read it as 0. */
+export async function l1PerKelompok(
+  db: Db,
+  sesiId: number,
+  modul: number,
+): Promise<Map<number, number>> {
+  const { total, benar } = await blankCounts(db, sesiId, modul);
+  return new Map([...benar].map(([nomor, b]) => [nomor, l1Otomatis(b, total)]));
 }

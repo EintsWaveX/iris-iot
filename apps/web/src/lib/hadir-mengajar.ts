@@ -6,6 +6,7 @@
  * Browser safe: pure functions, no database, no clock of its own.
  */
 import { SESI_CAP_MENIT, SESI_MIN_MENIT, SLOT_MULAI } from "./jadwal.js";
+import { tampil } from "./nomor-tampil.js";
 import { hariDariTanggal } from "./jadwal-parser.js";
 import { jamDariMenit, menitDariJam } from "./sesi-mulai.js";
 
@@ -278,6 +279,8 @@ export interface TeksHadirMasukan {
   /** "12:25" when IRIS started the session by itself. */
   mulaiOtomatis: string | null;
   geser: { dari: string; ke: string; alasan: string } | null;
+  /** The session's own; every group number in the text counts from it. */
+  kelompokDari: number;
   orang: TeksHadirOrang[];
   /** Each group's score input; null leaves the sentence out (the session is not over). */
   nilai: { nomor: number; lupa: boolean; menyusul: string | null }[] | null;
@@ -330,7 +333,7 @@ export function daftarNomor(nomor: number[], lang: LangHadir): string {
 const rpTeks = (n: number) => `Rp${Math.round(n).toLocaleString("id-ID")}`;
 
 /** One person's sentence, without its full stop. */
-function kalimatOrang(o: TeksHadirOrang, lang: LangHadir): string {
+function kalimatOrang(o: TeksHadirOrang, lang: LangHadir, kelompokDari: number): string {
   const jam = o.jam ? ` ${o.jam}` : "";
   const lama = o.menit ?? 0;
   let s: string;
@@ -383,7 +386,7 @@ function kalimatOrang(o: TeksHadirOrang, lang: LangHadir): string {
       }[lang];
   }
   for (const a of o.ambilAlih ?? []) {
-    const g = a.nomor === null ? "" : String(a.nomor);
+    const g = a.nomor === null ? "" : String(tampil(a.nomor, kelompokDari));
     s += {
       id: `, ${g ? `kelompok ${g}` : "kelompoknya"} diambil alih ${a.kode} ${a.jam}`,
       en: `, ${a.kode} took over ${g ? `group ${g}` : "the group"} at ${a.jam}`,
@@ -462,7 +465,7 @@ export function teksLaporanHadir(m: TeksHadirMasukan): string {
 
   for (const o of m.orang) {
     if (o.status === "lepas") continue;
-    tambah(kalimatOrang(o, lang));
+    tambah(kalimatOrang(o, lang, m.kelompokDari));
     if (o.ubah)
       tambah(
         {
@@ -472,6 +475,12 @@ export function teksLaporanHadir(m: TeksHadirMasukan): string {
         }[lang],
       );
   }
-  if (m.nilai && m.nilai.length) tambah(kalimatNilai(m.nilai, lang));
+  if (m.nilai && m.nilai.length)
+    tambah(
+      kalimatNilai(
+        m.nilai.map((x) => ({ ...x, nomor: tampil(x.nomor, m.kelompokDari) })),
+        lang,
+      ),
+    );
   return bagian.join(lang === "zh" ? "" : " ");
 }

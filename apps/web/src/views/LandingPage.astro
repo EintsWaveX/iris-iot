@@ -1,18 +1,18 @@
 ---
 /**
- * /, /en/ and /zh/: Home, concept A "The lab right now" (Phase 9 Stage 7).
- * HomePage.tsx holds the hero by role, the live lab card, how a session
- * runs and the module lanes. The module cards live on /modules only.
+ * /, /en/ and /zh/: Beranda (home/v2/Beranda.tsx), one island that picks its top by who looks.
  * Sign-in is its own page, /login (SignInView.astro).
  */
 import Base from "../layouts/Base.astro";
-import HomePage from "../components/home/HomePage";
+import Beranda from "../components/home/v2/Beranda";
+import { moduleCards } from "../lib/module-cards";
 import type { Lang } from "../lib/kelas";
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
+const modules = await moduleCards(lang);
 const description =
   lang === "en"
     ? "The IRIS IoT practicum. Four modules, one board."
@@ -22,7 +22,7 @@ const description =
 ---
 
 <Base title="IRIS IoT" description={description} cosmosScene="beranda" lang={lang}>
-  <main id="main" class="page-col page-main">
-    <HomePage client:load lang={lang} />
+  <main id="main" class="page-main">
+    <Beranda client:load lang={lang} modules={modules} />
   </main>
 </Base>

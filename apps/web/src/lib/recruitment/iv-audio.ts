@@ -4,7 +4,8 @@
  * Penilaian plays them in order. The server side is api/_lib/recruitment-iv-audio.ts and iv-audio* in
  * recruitment-s4.ts.
  */
-import { REC_SESI_HABIS, recGet } from "./client";
+import { SESI_HABIS } from "../signin";
+import { recGet } from "./client";
 
 /** How long one part runs before the next one begins */
 export const BAGIAN_MS = 5 * 60_000;
@@ -66,7 +67,7 @@ export async function unggahBagian(
     const body = (await r.json().catch(() => ({}))) as { ok?: boolean; kode?: string };
     if (r.ok && body.ok !== false) return { ok: true };
     if (r.status === 401 && typeof window !== "undefined")
-      window.dispatchEvent(new Event(REC_SESI_HABIS));
+      window.dispatchEvent(new Event(SESI_HABIS));
     return { ok: false, status: r.status, kode: body.kode ?? "data_salah" };
   } catch {
     return { ok: false, status: 0, kode: "offline" };

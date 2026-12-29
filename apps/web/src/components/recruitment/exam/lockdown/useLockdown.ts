@@ -72,7 +72,12 @@ export interface Lockdown {
   /** A kejadian is open: the seat is out right now */
   away: boolean;
   enter: () => Promise<boolean>;
+  /** Text a Copy button of this page put on the clipboard: pasting it is no violation */
+  salin: (text: string) => void;
 }
+
+/** Windows hands a copied line break back as two characters */
+const satu = (t: string) => t.replace(/\r\n?/g, "\n");
 
 export function useLockdown(o: {
   active: boolean;
@@ -236,19 +241,22 @@ export function useLockdown(o: {
     const onPaste = (e: ClipboardEvent) => {
       if (coding() && isField(e.target) && copied.current) {
         const text = e.clipboardData?.getData("text/plain") ?? "";
-        if (text === copied.current) return;
+        if (satu(text) === satu(copied.current)) return;
       }
       e.preventDefault();
       signal("tempel", true);
     };
-    const onCopy = (e: Event) => {
+    const onCopy = (e: ClipboardEvent) => {
       // Outside Live Coding copy and cut are blocked and now noted (weight 0 unless staff raise it)
-      if (!coding()) {
-        e.preventDefault();
-        return signal("salin", true);
-      }
-      const sel = document.getSelection()?.toString() ?? "";
-      if (sel) copied.current = sel;
+      if (coding()) return;
+      e.preventDefault();
+      signal("salin", true);
+    };
+    // After the editor put its own text on the clipboard: a whole line when nothing is selected, and lines
+    // scrolled out of the page, neither of which the page's selection holds.
+    const onCopied = (e: ClipboardEvent) => {
+      const text = e.clipboardData?.getData("text/plain") || document.getSelection()?.toString();
+      if (coding() && text) copied.current = text;
     };
     const stop = (e: Event) => e.preventDefault();
     // A screenshot key cannot be stopped, only recorded and made useless: PrintScreen copies the
@@ -287,6 +295,8 @@ export function useLockdown(o: {
     document.addEventListener("paste", onPaste, true);
     document.addEventListener("copy", onCopy, true);
     document.addEventListener("cut", onCopy, true);
+    document.addEventListener("copy", onCopied);
+    document.addEventListener("cut", onCopied);
     document.addEventListener("contextmenu", stop, true);
     document.addEventListener("keydown", onKey, true);
     // PrintScreen often fires only on key up
@@ -311,6 +321,8 @@ export function useLockdown(o: {
       document.removeEventListener("paste", onPaste, true);
       document.removeEventListener("copy", onCopy, true);
       document.removeEventListener("cut", onCopy, true);
+      document.removeEventListener("copy", onCopied);
+      document.removeEventListener("cut", onCopied);
       document.removeEventListener("contextmenu", stop, true);
       document.removeEventListener("keydown", onKey, true);
       document.removeEventListener("keyup", onShotKey, true);
@@ -330,5 +342,8 @@ export function useLockdown(o: {
     [],
   );
 
-  return { fullscreen, away, enter };
+  /** A Copy button writes the clipboard without a copy event: it names its text here, so pasting it is allowed */
+  const salin = useCallback((text: string) => void (copied.current = text), []);
+
+  return { fullscreen, away, enter, salin };
 }

@@ -4,6 +4,7 @@
  * `data_salah` with `field` and the page can mark that input.
  */
 import { PALETTE_KEYS } from "./calendar.js";
+import { PENDAFTARAN_DEF, daftarAngkatan } from "./pendaftaran.js";
 import {
   AUDIENCES,
   EVENT_KINDS,
@@ -76,13 +77,19 @@ export const ANGKATAN_FORMULIR = [2024, 2025, 2026] as const;
  * The class is kept as typed (upper case, no spaces), not matched against
  * the programme: the form did not check it either.
  */
-export function cekBiodataFormulir(raw: unknown): { ok: true; biodata: Biodata } | Gagal {
+export function cekBiodataFormulir(
+  raw: unknown,
+  /** The jurusan of the `kodeCaas` setting */
+  daftarProdi: readonly string[] = PRODI,
+  /** The batches of the `pendaftaran` setting, and the one a CaAs already has */
+  angkatan: readonly number[] = daftarAngkatan(PENDAFTARAN_DEF),
+): { ok: true; biodata: Biodata } | Gagal {
   if (!objek(raw)) return { ok: false, field: "biodata" };
   const r = raw;
-  if (!(ANGKATAN_FORMULIR as readonly unknown[]).includes(r.angkatan))
+  if (!(angkatan as readonly unknown[]).includes(r.angkatan))
     return { ok: false, field: "angkatan" };
-  if (!(PRODI as readonly unknown[]).includes(r.prodi)) return { ok: false, field: "prodi" };
-  const prodi = r.prodi as Biodata["prodi"];
+  if (!(daftarProdi as readonly unknown[]).includes(r.prodi)) return { ok: false, field: "prodi" };
+  const prodi = r.prodi as string;
   const kelas = teks(typeof r.kelas === "string" ? r.kelas.replace(/\s+/g, "") : r.kelas, 1, 40);
   if (!kelas) return { ok: false, field: "kelas" };
   const phone = typeof r.phone === "string" ? r.phone.replace(/[\s-]/g, "") : "";
@@ -140,9 +147,11 @@ export function cekEvent(raw: unknown): { ok: true; event: EventBersih } | Gagal
   if (awal !== null && akhir === null) return { ok: false, field: "dayEnd" };
   if (awal !== null && (typeof awal !== "string" || !JAM_RE.test(awal)))
     return { ok: false, field: "dayStart" };
+  // The hours of a Pilih Jadwal are its first and its last moment; every other event has its hours each day.
+  const menerus = r.kind === "pick" && r.endsOn > r.startsOn;
   if (
     akhir !== null &&
-    (typeof akhir !== "string" || !JAM_RE.test(akhir) || akhir <= (awal as string))
+    (typeof akhir !== "string" || !JAM_RE.test(akhir) || (!menerus && akhir <= (awal as string)))
   )
     return { ok: false, field: "dayEnd" };
 

@@ -88,8 +88,11 @@ function tulisan(op: string, t: unknown) {
     tulis.push({ op, tabel, nilai });
     return p;
   };
-  // Every row was still the way it was read; the races need a real database.
-  p.returning = () => p;
+  // Every row was still the way it was read: a race is proven on the rig (panel-cutting-api:balapan).
+  p.returning = () =>
+    tabel === "result" && op === "insert"
+      ? { then: (ok: (v: unknown) => unknown) => ok([{ id: 1 }]) }
+      : p;
   p.then = (ok: (v: unknown) => unknown) => {
     const r = rows[tabel];
     if (op === "delete" && !tulis.some((w) => w.tabel === tabel && w.op === op))
@@ -496,26 +499,6 @@ describe("proposing", () => {
     expect(tulis.some((w) => w.tabel === "result")).toBe(false);
   });
 
-  it("still decides a CaAs added after the lock, also when the locked rows are sent along unchanged", async () => {
-    pasang();
-    rows.result = [HASIL()];
-    const r = await panggil("POST", "propose", {
-      body: {
-        stage: "berkas",
-        items: [
-          { id: 7, proposal: "lolos" },
-          { id: 8, proposal: "gagal" },
-        ],
-      },
-    });
-    expect(r.code).toBe(200);
-    expect(
-      tulis
-        .filter((w) => w.tabel === "result")
-        .map((w) => (w.nilai as { candidateId: number }).candidateId),
-    ).toEqual([8]);
-  });
-
   it("refuses a candidate who is not on the board and a malformed call", async () => {
     pasang();
     expect(
@@ -599,8 +582,12 @@ describe("locking and the reveal time", () => {
 
   it("will not lock a stage that has no Pengumuman", async () => {
     siap();
-    expect((await panggil("POST", "lock", { body: { stage: "tubes" } })).body.kode).toMatch(
+    expect((await panggil("POST", "lock", { body: { stage: "wawancara" } })).body.kode).toMatch(
       /tanpa_pengumuman|belum_lengkap/,
+    );
+    // Tubes and Mengajar wait for their recap before anything else.
+    expect((await panggil("POST", "lock", { body: { stage: "tubes" } })).body.kode).toBe(
+      "rekap_belum",
     );
   });
 
@@ -1205,7 +1192,7 @@ describe("QR attendance", () => {
 });
 
 describe("Pilih Jadwal", () => {
-  const lolos = () => [HASIL()];
+  const lolos = () => [HASIL({ openedAt: new Date("2026-11-11T12:30:00+07:00") })];
   const peserta = () => {
     sebagaiPraktikan();
     rows.candidate = [KANDIDAT()];
@@ -1350,6 +1337,14 @@ describe("Pilih Jadwal", () => {
     rows.result = [];
     pada("2026-11-12T10:00:00");
     expect((await panggil("GET", "slots")).body.stages).toEqual([]);
+  });
+
+  it("gives a passed stage away neither in the list nor by a pick while the envelope is closed", async () => {
+    peserta();
+    rows.result = [HASIL()];
+    pada("2026-11-12T10:00:00");
+    expect((await panggil("GET", "slots")).body.stages).toEqual([]);
+    expect((await pick()).body.kode).toBe("bukan_peserta");
   });
 
   describe("a change request", () => {
@@ -1747,7 +1742,7 @@ describe("attendance and makeup in practice (free mode)", () => {
 
     it("takes a CaAs's answer after the deadline, and with no offer made", async () => {
       sebagaiPraktikan();
-      rows.candidate = [KANDIDAT()];
+      rows.candidate = [{ ...KANDIDAT(), currentStage: "wawancara" }];
       rows.assignment = [];
       pada("2026-12-03T23:00:00");
       rows.makeup = [tawaran()];

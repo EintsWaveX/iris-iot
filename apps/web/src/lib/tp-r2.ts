@@ -50,7 +50,8 @@ export const TP_AWALAN_RE = /^tp\/\d{4}-(ganjil|genap)\/$/;
  */
 export const REK_KUNCI_RE =
   /^recruitment\/\d{1,6}\/[0-9A-Za-z]{4,20}\/(cv|letter|vision|biodata|other|ktm|khs|ksm|portofolio)\/[0-9a-f]{64}\.pdf$/;
-export const REK_AWALAN_RE = /^recruitment\/\d{1,6}\/$/;
+/** An edition, or what its CaAs sent: the NIMs that start with one digit, or the groups' files. */
+export const REK_AWALAN_RE = /^recruitment\/\d{1,6}\/(\d|tubes\/)?$/;
 
 export function kunciRekrutmen(edisi: number, nim: string, jenis: string, sha256: string): string {
   const k = `recruitment/${edisi}/${nim}/${jenis}/${sha256}.pdf`;
@@ -59,6 +60,10 @@ export function kunciRekrutmen(edisi: number, nim: string, jenis: string, sha256
 }
 
 export const awalanRekrutmen = (edisi: number) => `recruitment/${edisi}/`;
+
+/** Everything CaAs sent in an edition, also of who was deleted since; the bank's own pictures and pages stay. */
+export const awalanPelamar = (edisi: number): string[] =>
+  [..."0123456789", "tubes/"].map((x) => awalanRekrutmen(edisi) + x);
 
 /**
  * The question bank's two kinds of file (prompt 09, 2026-10-25): a sanitized

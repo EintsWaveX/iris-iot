@@ -4,9 +4,9 @@
  * GET  ?semester=2026-ganjil  everyone: their own units per month, what was
  *      transferred to and from them, the rates. With the Tim right also the
  *      whole ledger, the transfers still to make and the uang kas card.
- * POST { aksi: "tandai", periode, jenis, nim, jumlah }   mark a transfer done
+ * POST { aksi: "tandai", periode, jenis, nim, jumlah }   mark a transfer done; never more than is still owed
  *      { aksi: "batal", id }                            undo a mark
- *      { aksi: "tarif", reguler, internasional }        unit rates
+ *      { aksi: "tarif", reguler?, internasional? }      unit rates, one or both
  *      { aksi: "potongan", perMenit, maks }             late cut per minute and its cap
  *      { aksi: "kas", persen, berlakuMulai, alasan }    a new uang kas rate
  *      { aksi: "pengecualian", nim, persen, alasan }    a per-person rate
@@ -52,6 +52,7 @@ import {
 } from "../../src/lib/schema.js";
 import { semesterDariTanggal } from "../../src/lib/jadwal-parser.js";
 import { boleh } from "../../src/lib/hak.js";
+import { bolehDuduk } from "../../src/lib/recruitment/rights.js";
 import {
   SEMUA_TEPAT,
   bacaPotongan,
@@ -72,7 +73,9 @@ import {
   type TarifUnit,
 } from "../../src/lib/bayar.js";
 
-type Db = ReturnType<typeof getDb>;
+type Koneksi = ReturnType<typeof getDb>;
+/** The database, or one transaction on it. */
+type Db = Koneksi | Parameters<Parameters<Koneksi["transaction"]>[0]>[0];
 const SINKRON_PER_PERMINTAAN = 25;
 const TANGGAL_RE = /^\d{4}-\d{2}-\d{2}$/;
 const PERIODE_RE = /^\d{4}-\d{2}$/;
@@ -384,7 +387,8 @@ export async function handleBayarGet(req: ApiRequest, res: ApiResponse, session:
   const tersinkron = await sinkronYangBerubah(db, dari, sampai);
 
   const orang = await muatOrang(session.nim);
-  const admin = !!orang && boleh(orang, "tim");
+  // Someone who left still reads their own pay, never everyone's.
+  const admin = !!orang && bolehDuduk(orang.status) && boleh(orang, "tim");
   const units = await db
     .select({
       id: unitBayar.id,
@@ -433,7 +437,7 @@ export async function handleBayarGet(req: ApiRequest, res: ApiResponse, session:
     kas.tarif,
     kas.kecuali,
   );
-  const tarifSemester = kas.tarif.filter((t) => t.semester === semester);
+  const tarifSemester = kas.tarif.filter((t) => t.semester === semester || t.berlakuMulai > hari);
   const nimBendahara = await bendahara(db);
   const tarifPotongan = await muatPotongan(db);
   const potongan = await potonganSemester(
@@ -454,7 +458,8 @@ export async function handleBayarGet(req: ApiRequest, res: ApiResponse, session:
     tarifPotongan,
     potongan,
     kas: {
-      persen: (tarifSemester.at(-1) ?? kas.tarif.at(-1))?.persen ?? 10,
+      // In force today, exceptions aside; a rate that starts later is only in the history.
+      persen: persenUntuk("", semester, hari < dari ? dari : hari, kas.tarif, []),
       persenSaya: persenSekarang,
       riwayat: tarifSemester.map((t) => ({
         id: t.id,
@@ -488,6 +493,29 @@ export async function handleBayarGet(req: ApiRequest, res: ApiResponse, session:
   });
 }
 
+/** What one person still gets, and still sends back, for one month. */
+async function sisaOrang(db: Db, nim: string, periode: string) {
+  const [dari, sampai] = rentangSemester(semesterDariTanggal(`${periode}-01`));
+  const units = await db
+    .select()
+    .from(unitBayar)
+    .where(
+      and(
+        gte(unitBayar.tanggal, dari),
+        lte(unitBayar.tanggal, sampai),
+        eq(unitBayar.nimPenilai, nim),
+      ),
+    );
+  const sudah = await db.select().from(transfer).where(eq(transfer.nim, nim));
+  const potongan = await potonganSemester(db, dari, sampai, await muatTarifUnit(db), nim);
+  return sisaTransfer(
+    units as Parameters<typeof sisaTransfer>[0],
+    sudah,
+    await bendahara(db),
+    potongan.filter((c) => !c.nolkan),
+  ).filter((x) => x.periode === periode);
+}
+
 const posInt = (v: unknown, maks: number) => {
   const n = Number(v);
   return Number.isInteger(n) && n > 0 && n <= maks ? n : null;
@@ -507,16 +535,23 @@ export async function handleBayarPost(req: ApiRequest, res: ApiResponse, session
     const jumlah = posInt(body.jumlah, 100_000_000);
     if (!PERIODE_RE.test(periode) || (jenis !== "kotor" && jenis !== "balik") || !nim || !jumlah)
       return salah();
-    const [o] = await db
-      .select({ nim: asisten.nim })
-      .from(asisten)
-      .where(eq(asisten.nim, nim))
-      .limit(1);
-    if (!o) return res.status(200).json({ ok: false, kode: "tidak_ditemukan" });
-    const [row] = await db
-      .insert(transfer)
-      .values({ periode, jenis, nim, jumlah, ditandaiOleh: session.nim })
-      .returning({ id: transfer.id });
+    const row = await db.transaction(async (tx) => {
+      // The person's row is the lock: a second press, or a second Admin, waits here and then finds nothing left to pay.
+      const [o] = await tx
+        .select({ nim: asisten.nim })
+        .from(asisten)
+        .where(eq(asisten.nim, nim))
+        .for("update");
+      if (!o) return "tidak_ditemukan";
+      const sisa = (await sisaOrang(tx, nim, periode)).find((x) => x.jenis === jenis)?.jumlah ?? 0;
+      if (jumlah > sisa) return "sudah_ditandai";
+      const [baru] = await tx
+        .insert(transfer)
+        .values({ periode, jenis, nim, jumlah, ditandaiOleh: session.nim })
+        .returning({ id: transfer.id });
+      return baru;
+    });
+    if (typeof row === "string") return res.status(200).json({ ok: false, kode: row });
     await writeAudit(session.nim, "transfer_tandai", { id: row.id, periode, jenis, nim, jumlah });
     return res.status(200).json({ ok: true, id: row.id });
   }
@@ -531,16 +566,24 @@ export async function handleBayarPost(req: ApiRequest, res: ApiResponse, session
   }
 
   if (body.aksi === "tarif") {
-    const reguler = posInt(body.reguler, 10_000_000);
-    const internasional = posInt(body.internasional, 10_000_000);
-    if (!reguler || !internasional) return salah();
-    const nilaiBaru = { reguler, internasional };
+    // Only the rate that was changed: the other one may just have been set by somebody else.
+    const ubah = Object.fromEntries(
+      (["reguler", "internasional"] as const)
+        .filter((k) => body[k] !== undefined)
+        .map((k) => [k, posInt(body[k], 10_000_000)]),
+    );
+    if (!Object.keys(ubah).length || Object.values(ubah).includes(null)) return salah();
+    const nilaiBaru = { ...(await muatTarifUnit(db)), ...ubah };
     await db
       .insert(pengaturan)
       .values({ kunci: "tarif_unit", nilai: nilaiBaru, diubahOleh: session.nim })
       .onConflictDoUpdate({
         target: pengaturan.kunci,
-        set: { nilai: nilaiBaru, diubahOleh: session.nim, diubahPada: new Date() },
+        set: {
+          nilai: sql`${pengaturan.nilai} || ${JSON.stringify(ubah)}::jsonb`,
+          diubahOleh: session.nim,
+          diubahPada: new Date(),
+        },
       });
     await writeAudit(session.nim, "tarif_unit", nilaiBaru);
     return res.status(200).json({ ok: true });

@@ -14,6 +14,7 @@
  * POST room-master  { id, act: claim | ask | give | decline | release | ping, to? }
  * POST room-note    { id, candidateId, text }  a pengawas' note on a seat
  * POST room-strike  { id, seatId, strikeId, excuse, reason? }  forgive a violation (or take it back); it stops counting
+ * POST room-help    { id, candidateId }  a pengawas goes to the CaAs who called
  * POST room-warn    { id, seatId, text }  a message to one seat, shown until it acknowledges
  * POST room-hold    { id, seatId, hold }  the Master holds a seat (answers refused) or releases it, giving the time back
  * POST room-penalty { id, seatId, part, state | clear, pct?, note? }  decide a seat's suggested cut (the board right)
@@ -26,7 +27,7 @@
  * one seat). A seat only ever receives RoomPublic: no Master, no names, no
  * other seat's extra time.
  */
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
 import { writeAudit, type SessionPayload } from "../../src/lib/auth.js";
@@ -45,6 +46,7 @@ import {
   recLivecode,
   recCompileJob,
   recMqttJob,
+  recCDraft,
   recCSubmission,
   recCProblem,
   recQuestion,
@@ -60,8 +62,14 @@ import {
   type RecSlotRow,
 } from "../../src/lib/schema.js";
 import { upgradeConfig } from "../../src/lib/recruitment/exam-config.js";
-import { DrawShort, drawProblems, problemShortfall } from "../../src/lib/recruitment/draw.js";
+import {
+  DrawShort,
+  drawProblems,
+  drawSeed,
+  problemShortfall,
+} from "../../src/lib/recruitment/draw.js";
 import { sapuKlaim } from "./recruitment-lc-judge.js";
+import { belumDikirim } from "../../src/lib/recruitment/penilaian.js";
 import { contohBiodata } from "../../src/lib/recruitment/latihan.js";
 import { konteksLatihan } from "./recruitment-latihan-ctx.js";
 import {
@@ -78,6 +86,7 @@ import {
 import {
   act,
   budget,
+  heldRunMs,
   newRoomState,
   normalize,
   roomView,
@@ -109,7 +118,6 @@ import {
   type ConsoleView,
   type PendingSlot,
   type PoolCount,
-  type RerollReason,
   type RoomLogLine,
   type RoomRow,
   type RoomSlotInfo,
@@ -125,9 +133,13 @@ import { alamatRuang, relayLamaMenyala, tutupRuangLokal } from "./penyiar.js";
 import { bungkus } from "./rahasia.js";
 import { muatOrang } from "./hak.js";
 import { muatKolam as muatDaftarAsisten, tolak, wajibEdisi, type Db } from "./recruitment-data.js";
+import { bacaSetting } from "./recruitment-settings.js";
+import { bolehUbah } from "../../src/lib/recruitment/settings.js";
 import { poinKursi } from "./recruitment-violations.js";
 import { bebas } from "../../src/lib/recruitment/bebas.js";
-import { seatViolations } from "../../src/lib/recruitment/violations.js";
+import { perluKeputusan, seatViolations } from "../../src/lib/recruitment/violations.js";
+import { isAnswered } from "../../src/lib/recruitment/seat-answers.js";
+import { denganKunciNilai, nilaiBeku } from "./recruitment-score.js";
 import { muatPelaku, type PelakuServer } from "./recruitment-rights.js";
 import { namaKandidat } from "./recruitment-akun.js";
 
@@ -153,8 +165,57 @@ export interface RoomHooks {
     roomId: number,
     seatId: number,
     what: "topic" | "protocol",
-    reason: RerollReason,
+    reason: string,
   ): Promise<void>;
+}
+
+/**
+ * Code the seats of a finished room typed and never sent goes to the judge by itself (DECISIONS 55). It is marked, so it can
+ * add points and never cost any. A second time finds the same code sent already.
+ */
+async function serahkanDraf(db: Db, roomId: number): Promise<void> {
+  const seats = await db
+    .select({ id: recExamSeat.id, editionId: recExamSeat.editionId, draw: recExamSeat.draw })
+    .from(recExamSeat)
+    .where(eq(recExamSeat.roomId, roomId));
+  if (!seats.length || !(await bacaConfig(db, seats[0].editionId)).livecode.autoSubmit) return;
+  const ids = seats.map((s) => s.id);
+  const [draf, kirim, soal] = await Promise.all([
+    db.select().from(recCDraft).where(inArray(recCDraft.seatId, ids)),
+    db
+      .select({
+        seatId: recCSubmission.seatId,
+        problemId: recCSubmission.problemId,
+        code: recCSubmission.code,
+      })
+      .from(recCSubmission)
+      .where(and(inArray(recCSubmission.seatId, ids), eq(recCSubmission.kind, "submit"))),
+    db
+      .select({ id: recCProblem.id, body: recCProblem.body })
+      .from(recCProblem)
+      .where(eq(recCProblem.editionId, seats[0].editionId)),
+  ]);
+  const mulai = new Map(soal.map((p) => [p.id, p.body.starter]));
+  const sisa = seats.flatMap(({ id, draw }) => {
+    const lc = (draw as { livecode?: { problems?: number[]; bonus?: number[] } }).livecode;
+    const dealt = [...(lc?.problems ?? []), ...(lc?.bonus ?? [])];
+    return belumDikirim(
+      draf.filter((x) => x.seatId === id),
+      kirim.filter((x) => x.seatId === id),
+      new Map(dealt.map((p) => [p, mulai.get(p) ?? ""])),
+    );
+  });
+  if (sisa.length)
+    await db.insert(recCSubmission).values(
+      sisa.map(({ seatId, problemId, code }) => ({
+        kind: "submit" as const,
+        seatId,
+        roomId,
+        problemId,
+        code,
+        otomatis: true,
+      })),
+    );
 }
 
 /** The ready, checked C problems of the edition: what Live Coding can deal from. */
@@ -183,9 +244,12 @@ export const roomHooks: RoomHooks = {
   // The hand is dealt on a seat's first read, so a seat that never turned its cards over still gets
   // one the moment it opens Live Coding: nothing to do here when the spin ends.
   spinRest: async () => undefined,
-  // When the room closes, let go of the judge jobs a dead lab PC left claimed (the waiting ones are
-  // let go of after a grace time, see sapuJudgeMati).
-  lcClose: async (db) => sapuKlaim(db),
+  // When the room closes, hand in what the seats left unsent, and let go of the judge jobs a dead lab
+  // PC left claimed (the waiting ones are let go of after a grace time, see sapuJudgeMati).
+  lcClose: async (db, roomId) => {
+    await serahkanDraf(db, roomId);
+    await sapuKlaim(db);
+  },
   // Deal the seat another Live Coding hand: the next attempt of the same seeded draw. The IoT protocol
   // reel is gone, so only a topic re-roll does anything.
   reroll: async (db, roomId, seatId, what) => {
@@ -217,11 +281,13 @@ export const roomHooks: RoomHooks = {
     const old = lc?.problems ?? [];
     let attempt = lc?.attempt ?? 0;
     let ids: number[] = old;
+    // The seat's own seed, like its first hand: with the bare salt two neighbours got the same problems.
+    const seed = await drawSeed(conf.salt, seat.id, "livecode");
     try {
       // A few tries: a small pool can deal the same hand again, and then the seat has nothing better.
       for (let i = 0; i < 8; i++) {
         attempt++;
-        ids = drawProblems(conf.salt, config.livecode.draw, pool, attempt);
+        ids = drawProblems(seed, config.livecode.draw, pool, attempt);
         if (!old.length || ids.some((x) => !old.includes(x))) break;
       }
     } catch (e) {
@@ -537,6 +603,8 @@ export async function handleRoom(req: ApiRequest, res: ApiResponse, s: SessionPa
       return catat(ctx);
     case "room-strike":
       return maafkan(ctx);
+    case "room-help":
+      return jawabPanggilan(ctx);
     case "room-warn":
       return peringatkan(ctx);
     case "room-hold":
@@ -676,6 +744,7 @@ async function daftarRuang({ res, db, edisi, p, s }: Ctx) {
     ok: true,
     now,
     rooms: out,
+    adaNyata: rooms.some((r) => !r.room.rehearsal),
     pending,
     canSetup: bisaSetup(p),
     ...(bisaSetup(p) ? { people: await muatDaftarAsisten(db) } : {}),
@@ -771,11 +840,10 @@ async function susunKonsol(
       .orderBy(asc(recSeatNote.at)),
     cur && cur !== "livecode" && seatIds.length
       ? db
-          .select({ seatId: recAnswer.seatId, n: sql<number>`count(*)::int` })
+          .select({ seatId: recAnswer.seatId, q: recAnswer.questionId, value: recAnswer.value })
           .from(recAnswer)
           .where(and(inArray(recAnswer.seatId, seatIds), eq(recAnswer.part, cur)))
-          .groupBy(recAnswer.seatId)
-      : Promise.resolve([] as { seatId: number; n: number }[]),
+      : Promise.resolve([] as { seatId: number; q: number; value: unknown }[]),
     roomHooks.protokol(db, room.id),
   ]);
   const rows: StrikeRow[] = strikes.map((x) => ({
@@ -802,13 +870,24 @@ async function susunKonsol(
     ...strikes.flatMap((x) => (x.excusedBy ? [x.excusedBy] : [])),
     ...warns.flatMap((w) => (w.byNim ? [w.byNim] : [])),
     ...decisions.map((d) => d.byNim),
+    ...hadir.flatMap((h) => (h.by ? [h.by] : [])),
   ]);
   const who = (nim: string) => siapa.get(nim)?.nama ?? nim;
   const tiles: ConsoleSeat[] = kand.map((c, i) => {
     const seat = seats.find((x) => x.candidateId === c.id) ?? null;
     const k = seat ? kej[seat.id] : undefined;
     const kit = kits.find((x) => x.candidateId === c.id) ?? null;
-    const items = cur && cur !== "livecode" ? (seat?.draw[cur]?.items.length ?? 0) : 0;
+    const items = (cur && cur !== "livecode" && seat?.draw[cur]?.items) || [];
+    const soal = new Set(items.map((x) => x.q));
+    const violations = seat
+      ? seatViolations(
+          (k?.list ?? []).map((x) => ({ part: x.part, kinds: x.kinds, excused: !!x.excused })),
+          seat.strikeOverflow ?? {},
+          config.violations,
+        )
+      : {};
+    const putusan = decisions.filter((d) => d.seatId === seat?.id);
+    const tanda = hadir.find((h) => h.candidateId === c.id);
     return {
       candidateId: c.id,
       seatId: seat?.id ?? null,
@@ -818,8 +897,10 @@ async function susunKonsol(
       checkin: seat?.checkin ?? {},
       checkedIn: sudahMasuk(seat?.checkin),
       done: seat?.done ?? {},
-      answered: seat ? (jawab.find((a) => a.seatId === seat.id)?.n ?? 0) : 0,
-      total: items,
+      // Of the questions dealt: a bonus answer or a cleared one is not among them.
+      answered: jawab.filter((a) => a.seatId === seat?.id && soal.has(a.q) && isAnswered(a.value))
+        .length,
+      total: items.length,
       extraMs: seat && run ? (run.extra[String(seat.id)] ?? 0) : 0,
       count: k?.count ?? 0,
       excused: k?.excused ?? 0,
@@ -833,13 +914,13 @@ async function susunKonsol(
         backAt: x.backAt,
         excused: x.excused ? { ...x.excused, by: who(x.excused.by) } : null,
       })),
-      violations: seat
-        ? seatViolations(
-            (k?.list ?? []).map((x) => ({ part: x.part, kinds: x.kinds, excused: !!x.excused })),
-            seat.strikeOverflow ?? {},
-            config.violations,
-          )
-        : {},
+      violations,
+      pending: PART_KEYS.filter((x) =>
+        perluKeputusan(
+          violations[x]?.cut ?? 0,
+          putusan.find((d) => d.part === x),
+        ),
+      ),
       overflow: seat?.strikeOverflow ?? {},
       heldAt: ms(seat?.heldAt),
       warnings: seat
@@ -856,19 +937,29 @@ async function susunKonsol(
               seen: !!w.seenAt,
             }))
         : [],
-      penalties: seat
-        ? Object.fromEntries(
-            decisions
-              .filter((d) => d.seatId === seat.id)
-              .map((d) => [
-                d.part,
-                { state: d.state, pct: d.pct, by: who(d.byNim), note: d.note, at: d.at.getTime() },
-              ]),
-          )
-        : {},
+      penalties: Object.fromEntries(
+        putusan.map((d) => [
+          d.part,
+          {
+            state: d.state,
+            pct: d.pct,
+            saran: d.saran,
+            by: who(d.byNim),
+            note: d.note,
+            at: d.at.getTime(),
+          },
+        ]),
+      ),
       kit: kit ? { code: kit.kitCode, boards: kit.boards, returnedAt: ms(kit.returnedAt) } : null,
       lastSeenAt: ms(seat?.lastSeenAt),
-      present: hadir.find((h) => h.candidateId === c.id) ?? null,
+      present: tanda
+        ? {
+            via: tanda.via,
+            by: tanda.by && who(tanda.by),
+            reason: tanda.reason,
+            aku: tanda.by === nim,
+          }
+        : null,
     };
   });
 
@@ -947,6 +1038,7 @@ async function susunKonsol(
         }
       : null,
     pengawas: orang,
+    atur: await bacaSetting(db, "konsol"),
     hotspots: room.hotspots.map(toView),
     plan,
     me: {
@@ -959,6 +1051,10 @@ async function susunKonsol(
       canMove: p.penuh || p.hak.plotting,
       canPenalty: p.penuh || p.hak.board,
       canReset: p.hak.cuttingLock,
+      canAtur: bolehUbah("konsol", p),
+      canHadir: p.hak.attendance,
+      // The rule of `bolehMenilai`, which this file cannot import.
+      canJudge: p.penuh || p.hak.bank || (isPengawas && room.slotId !== null),
     },
   };
 }
@@ -980,11 +1076,27 @@ async function bacaLog({ req, res, db, edisi, p, s }: Ctx) {
     db,
     rows.map((x) => x.who),
   );
+  // A CaAs who pressed Panggil Asisten: the log holds only the id
+  const caasDari = (x: (typeof rows)[number]) =>
+    x.act === "panggil" ? Number((x.params as { candidateId?: number })?.candidateId) : 0;
+  const ids = [...new Set(rows.map(caasDari).filter(idOk))];
+  const caas = new Map(
+    ids.length
+      ? (
+          await db
+            .select({ id: recCandidate.id, nama: namaKandidat })
+            .from(recCandidate)
+            .leftJoin(recAccount, eq(recAccount.nim, recCandidate.nim))
+            .leftJoin(praktikan, eq(praktikan.nim, recCandidate.nim))
+            .where(inArray(recCandidate.id, ids))
+        ).map((c) => [c.id, c.nama])
+      : [],
+  );
   const log: RoomLogLine[] = rows.map((x) => ({
     id: x.id,
     at: x.at.getTime(),
     who: x.who,
-    nama: nama.get(x.who)?.nama ?? x.who,
+    nama: caas.get(caasDari(x)) ?? nama.get(x.who)?.nama ?? x.who,
     act: x.act,
     params: x.params,
     seq: x.seq,
@@ -1097,6 +1209,10 @@ async function aturRuang({ req, res, s, db, edisi, p }: Ctx) {
     (!Array.isArray(pengawas) || !pengawas.every(nimOk) || pengawas.length > 20)
   )
     return void tolak(res, "data_salah", 400, { field: "pengawas" });
+  // The proctors the page showed: when a colleague changed them meanwhile, neither list may win unseen.
+  const dari = b.dari;
+  if (dari !== undefined && !(Array.isArray(dari) && dari.every(nimOk)))
+    return void tolak(res, "data_salah", 400, { field: "dari" });
   // Practice only: who tries the exam (their sample CaAs gets a seat in this room).
   const pesertaRaw = b.peserta === undefined ? [] : b.peserta;
   if (!Array.isArray(pesertaRaw) || !pesertaRaw.every(nimOk) || pesertaRaw.length > 40)
@@ -1152,7 +1268,7 @@ async function aturRuang({ req, res, s, db, edisi, p }: Ctx) {
       : (room?.title ?? slot?.room ?? "Ruang Latihan");
 
   let hasil: RecExamRoomRow | null = room;
-  let galat: { field: string; kode: string } | null = null;
+  let galat: { field: string; kode: string; kini?: string[] } | null = null;
   await db.transaction(async (tx) => {
     if (!room) {
       const [baru] = await tx
@@ -1170,6 +1286,12 @@ async function aturRuang({ req, res, s, db, edisi, p }: Ctx) {
       hasil = baru;
     }
     const r = hasil!;
+    if (room && pengawas !== null && dari !== undefined) {
+      await tx.select().from(recExamRoom).where(eq(recExamRoom.id, r.id)).for("update");
+      const kini = (await muatPengawas(tx as unknown as Db, r)).map((x) => x.nim);
+      if (kini.length !== dari.length || kini.some((n) => !dari.includes(n)))
+        return void (galat = { field: "dari", kode: "berubah", kini });
+    }
     if (b.hotspots !== undefined) {
       const seatRows = await tx
         .select({ id: recExamSeat.id })
@@ -1187,7 +1309,7 @@ async function aturRuang({ req, res, s, db, edisi, p }: Ctx) {
         .set({ hotspots: susun.value, updatedAt: new Date() })
         .where(eq(recExamRoom.id, r.id));
     }
-    if (room) {
+    if (room && b.title !== undefined) {
       await tx
         .update(recExamRoom)
         .set({ title, updatedAt: new Date() })
@@ -1195,6 +1317,8 @@ async function aturRuang({ req, res, s, db, edisi, p }: Ctx) {
     }
     if (pengawas !== null) {
       const uniq = [...new Set(pengawas)];
+      // The room moves on: a Master action that read the state before this must not write it back.
+      const naikSeq = sql`jsonb_set(${recExamRoom.state}, '{seq}', to_jsonb((${recExamRoom.state}->>'seq')::int + 1))`;
       if (r.slotId !== null) {
         await tx
           .delete(recSlotExaminer)
@@ -1208,7 +1332,7 @@ async function aturRuang({ req, res, s, db, edisi, p }: Ctx) {
         await tx
           .update(recExamRoom)
           .set({
-            state: sql`jsonb_set(${recExamRoom.state}, '{latihanPengawas}', ${JSON.stringify(uniq)}::jsonb, true)`,
+            state: sql`jsonb_set(${naikSeq}, '{latihanPengawas}', ${JSON.stringify(uniq)}::jsonb, true)`,
             updatedAt: new Date(),
           })
           .where(eq(recExamRoom.id, r.id));
@@ -1217,7 +1341,7 @@ async function aturRuang({ req, res, s, db, edisi, p }: Ctx) {
       if (r.slotId !== null && r.state.master && !uniq.includes(r.state.master.nim))
         await tx
           .update(recExamRoom)
-          .set({ state: sql`jsonb_set(${recExamRoom.state}, '{master}', 'null'::jsonb, true)` })
+          .set({ state: sql`jsonb_set(${naikSeq}, '{master}', 'null'::jsonb, true)` })
           .where(eq(recExamRoom.id, r.id));
     }
     if (lepas.length && r.rehearsal && room) {
@@ -1308,7 +1432,7 @@ async function aturRuang({ req, res, s, db, edisi, p }: Ctx) {
   });
   if (galat) {
     const g = galat as { field: string; kode: string };
-    return void tolak(res, g.kode, g.kode === "ruang_berjalan" ? 409 : 400, g);
+    return void tolak(res, g.kode, ["ruang_berjalan", "berubah"].includes(g.kode) ? 409 : 400, g);
   }
   await writeAudit(s.nim, room ? "rec_ruang_ubah" : "rec_ruang_buat", { id: hasil!.id, slotId });
   const sesudah = await muatRuang(db, edisi.id, hasil!.id);
@@ -1321,6 +1445,21 @@ async function aturRuang({ req, res, s, db, edisi, p }: Ctx) {
     hotspots: fin.hotspots.map(toView),
     peserta: { noCandidate: tanpaKandidat, busy: sedangJalan },
   });
+}
+
+/** Whether any of these seats holds a saved answer or a Submit. */
+async function adaKerjaan(db: Pick<Db, "select">, ids: number[]): Promise<boolean> {
+  const [[jawab], [kirim]] = await Promise.all([
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(recAnswer)
+      .where(inArray(recAnswer.seatId, ids)),
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(recCSubmission)
+      .where(and(inArray(recCSubmission.seatId, ids), eq(recCSubmission.kind, "submit"))),
+  ]);
+  return Number(jawab?.n ?? 0) + Number(kirim?.n ?? 0) > 0;
 }
 
 /**
@@ -1341,21 +1480,21 @@ async function hapusRuang({ req, res, s, db, edisi, p }: Ctx) {
       .select({ id: recExamSeat.id })
       .from(recExamSeat)
       .where(eq(recExamSeat.roomId, room.id));
-    if (kursi.length) {
-      const ids = kursi.map((k) => k.id);
-      const [[jawab], [kirim]] = await Promise.all([
-        db
-          .select({ n: sql<number>`count(*)::int` })
-          .from(recAnswer)
-          .where(inArray(recAnswer.seatId, ids)),
-        db
-          .select({ n: sql<number>`count(*)::int` })
-          .from(recCSubmission)
-          .where(and(inArray(recCSubmission.seatId, ids), eq(recCSubmission.kind, "submit"))),
-      ]);
-      if (Number(jawab?.n ?? 0) + Number(kirim?.n ?? 0) > 0)
-        return void tolak(res, "ruang_ada_jawaban", 409);
-    }
+    // Submits stay with the room they were sent in, also when their seat moved on.
+    const [kiriman] = await db
+      .select({ id: recCSubmission.id })
+      .from(recCSubmission)
+      .where(eq(recCSubmission.roomId, room.id))
+      .limit(1);
+    if (
+      kiriman ||
+      (kursi.length &&
+        (await adaKerjaan(
+          db,
+          kursi.map((k) => k.id),
+        )))
+    )
+      return void tolak(res, "ruang_ada_jawaban", 409);
   }
   // The slot the room was made from goes with it, so the evening shows nothing of it. Only an empty one:
   // a slot with candidates seated in it is their booking, and Plotting keeps those (same rule as slot_terisi).
@@ -1409,13 +1548,30 @@ async function resetKursi({ req, res, s, db, edisi, p }: Ctx) {
   const muat = await muatRuang(db, edisi.id, id);
   if (!muat) return void tolak(res, "tidak_ditemukan", 404);
   const { room } = muat;
-  if (room.state.stage === "parts" || room.state.stage === "spin")
-    return void tolak(res, "ruang_berjalan", 409);
-  const hapus = await db
-    .delete(recExamSeat)
-    .where(and(eq(recExamSeat.roomId, id), eq(recExamSeat.candidateId, candidateId)))
-    .returning({ id: recExamSeat.id });
-  if (!hapus.length) return void tolak(res, "tidak_ditemukan", 404);
+  const tolakan = await denganKunciNilai(db, edisi.id, async (tx) => {
+    // The room is read again under its lock: a Start in the same moment must not find the seat gone.
+    const [kini] = await tx
+      .select({ state: recExamRoom.state })
+      .from(recExamRoom)
+      .where(eq(recExamRoom.id, id))
+      .for("update");
+    const [seat] = await tx
+      .select({ id: recExamSeat.id })
+      .from(recExamSeat)
+      .where(and(eq(recExamSeat.roomId, id), eq(recExamSeat.candidateId, candidateId)))
+      .limit(1);
+    if (!kini || !seat) return "tidak_ditemukan";
+    if (kini.state.stage === "parts" || kini.state.stage === "spin") return "ruang_berjalan";
+    if (!room.rehearsal) {
+      if (await nilaiBeku(tx, edisi.id)) return "nilai_final";
+      // After the test what a CaAs handed in is their result, not a seat to use again.
+      if (kini.state.stage === "finished" && (await adaKerjaan(tx, [seat.id])))
+        return "ruang_ada_jawaban";
+    }
+    await tx.delete(recExamSeat).where(eq(recExamSeat.id, seat.id));
+    return null;
+  });
+  if (tolakan) return void tolak(res, tolakan, tolakan === "tidak_ditemukan" ? 404 : 409);
   await writeAudit(s.nim, "rec_kursi_reset", { room: id, candidateId, rehearsal: room.rehearsal });
   return void res.status(200).json({ ok: true });
 }
@@ -1480,6 +1636,8 @@ const intOr = (v: unknown): number | null =>
 /** The body of room-act as an Action, or the field that is wrong. */
 export function bacaAksi(
   b: Record<string, unknown>,
+  /** The committee's own reasons for another Live Coding hand */
+  alasan: readonly string[] = [],
 ): { ok: true; action: Action; note?: string } | { ok: false; field: string } {
   const seq = intOr(b.seq) ?? undefined;
   const nama = String(b.act ?? "");
@@ -1517,7 +1675,11 @@ export function bacaAksi(
       const seatId = intOr(b.seatId);
       if (seatId === null) return { ok: false, field: "seatId" };
       if (b.what !== "topic" && b.what !== "protocol") return { ok: false, field: "what" };
-      if (!(REROLL_REASONS as readonly string[]).includes(String(b.reason)))
+      // The built-in reasons, or one the committee wrote (setting "konsol")
+      if (
+        !(REROLL_REASONS as readonly string[]).includes(String(b.reason)) &&
+        !alasan.includes(String(b.reason))
+      )
         return { ok: false, field: "reason" };
       return {
         ok: true,
@@ -1540,39 +1702,51 @@ async function simpanAksi(
   opts: { master?: boolean; ping?: boolean; reopenPart?: PartKey | null; lockConfig?: boolean },
   now: number,
 ) {
-  await db.transaction(async (tx) => {
-    const guard = sql`(${recExamRoom.state}->>'seq')::int = ${room.state.seq}`;
-    const upd = await tx
-      .update(recExamRoom)
-      .set({
-        state: next,
-        updatedAt: new Date(now),
-        ...(opts.master ? { masterSeenAt: new Date(now) } : {}),
-      })
-      .where(and(eq(recExamRoom.id, room.id), guard))
-      .returning({ id: recExamRoom.id });
-    if (!upd.length) throw new Kalah();
-    await tx.insert(recExamLog).values({
-      roomId: room.id,
-      at: new Date(now),
-      who: nim,
-      act: actName,
-      params: params ?? null,
-      seq: next.seq,
-    });
-    if (opts.reopenPart)
-      await tx
-        .update(recExamSeat)
-        .set({ done: sql`${recExamSeat.done} - ${opts.reopenPart}::text` })
-        .where(eq(recExamSeat.roomId, room.id));
-    if (opts.lockConfig)
-      await tx
-        .update(recExamConfig)
-        .set({ lockedAt: new Date(now) })
-        .where(
-          and(eq(recExamConfig.editionId, room.editionId), sql`${recExamConfig.lockedAt} is null`),
-        );
+  await db.transaction((tx) => tulisAksi(tx, room, next, nim, actName, params, opts, now));
+}
+
+/** simpanAksi inside a transaction the caller holds; throws Kalah when somebody else wrote the room first. */
+async function tulisAksi(
+  tx: Pick<Db, "update" | "insert">,
+  room: RecExamRoomRow,
+  next: RoomState,
+  nim: string,
+  actName: string,
+  params: unknown,
+  opts: { master?: boolean; ping?: boolean; reopenPart?: PartKey | null; lockConfig?: boolean },
+  now: number,
+) {
+  const guard = sql`(${recExamRoom.state}->>'seq')::int = ${room.state.seq}`;
+  const upd = await tx
+    .update(recExamRoom)
+    .set({
+      state: next,
+      updatedAt: new Date(now),
+      ...(opts.master ? { masterSeenAt: new Date(now) } : {}),
+    })
+    .where(and(eq(recExamRoom.id, room.id), guard))
+    .returning({ id: recExamRoom.id });
+  if (!upd.length) throw new Kalah();
+  await tx.insert(recExamLog).values({
+    roomId: room.id,
+    at: new Date(now),
+    who: nim,
+    act: actName,
+    params: params ?? null,
+    seq: next.seq,
   });
+  if (opts.reopenPart)
+    await tx
+      .update(recExamSeat)
+      .set({ done: sql`${recExamSeat.done} - ${opts.reopenPart}::text` })
+      .where(eq(recExamSeat.roomId, room.id));
+  if (opts.lockConfig)
+    await tx
+      .update(recExamConfig)
+      .set({ lockedAt: new Date(now) })
+      .where(
+        and(eq(recExamConfig.editionId, room.editionId), sql`${recExamConfig.lockedAt} is null`),
+      );
 }
 
 async function aksiRuang({ req, res, s, db, edisi, p }: Ctx) {
@@ -1588,7 +1762,8 @@ async function aksiRuang({ req, res, s, db, edisi, p }: Ctx) {
         field: "act",
       },
     );
-  const baca = bacaAksi(b);
+  const alasan = b.act === "reroll" ? (await bacaSetting(db, "konsol")).alasan : null;
+  const baca = bacaAksi(b, alasan ?? []);
   if (!baca.ok) return void tolak(res, "data_salah", 400, { field: baca.field });
   const r = await muatRuang(db, edisi.id, id);
   if (!r) return void tolak(res, "tidak_ditemukan", 404);
@@ -1602,6 +1777,9 @@ async function aksiRuang({ req, res, s, db, edisi, p }: Ctx) {
   const { act: namaAksi, seq: _seq, ...params } = baca.action as Action & { seq?: number };
   void _seq;
   const reopenPart = baca.action.act === "reopen" && r.room.state.cur ? r.room.state.cur : null;
+  // Extra time after everybody's end sets the part running again: a held seat's credit leaves the gap out.
+  const lalu = normalize(r.room.state, now);
+  const berakhir = baca.action.act === "seat-time" && lalu.cur && lalu.runs[lalu.cur]?.endedAt;
   try {
     await simpanAksi(
       db,
@@ -1609,7 +1787,12 @@ async function aksiRuang({ req, res, s, db, edisi, p }: Ctx) {
       next,
       s.nim,
       namaAksi,
-      { ...params, ...(baca.note ? { note: baca.note } : {}) },
+      {
+        ...params,
+        ...(next.cur && { part: next.cur }),
+        ...(berakhir && { berakhir }),
+        ...(baca.note && { note: baca.note }),
+      },
       {
         reopenPart,
         lockConfig: baca.action.act === "start" && !r.room.rehearsal,
@@ -1664,8 +1847,7 @@ async function jalankanEfek(
     else if (e.kind === "lc-close") {
       await roomHooks.lcClose(db, roomId);
       tutup = true;
-    } else if (e.kind === "reroll")
-      await roomHooks.reroll(db, roomId, e.seatId, e.what, e.reason as RerollReason);
+    } else if (e.kind === "reroll") await roomHooks.reroll(db, roomId, e.seatId, e.what, e.reason);
   }
   void action;
   if (!tutup) return void antreUjian(res, roomId, pesan);
@@ -1827,6 +2009,44 @@ async function catat({ req, res, s, db, edisi, p }: Ctx) {
   });
 }
 
+/** `room-help`: somebody goes to the CaAs who called. The first one answers it, for every console. */
+async function jawabPanggilan({ req, res, s, db, edisi, p }: Ctx) {
+  const b = jsonBody(req);
+  const id = Number(b.id);
+  const candidateId = Number(b.candidateId);
+  if (!idOk(id) || !idOk(candidateId)) return void tolak(res, "data_salah", 400);
+  const r = await muatRuang(db, edisi.id, id);
+  if (!r) return void tolak(res, "tidak_ditemukan", 404);
+  const pengawas = await muatPengawas(db, r.room);
+  if (!bisaMenonton(p, pengawas, s.nim)) return void tolak(res, "tanpa_hak", 403);
+  const sudah = await db.transaction(async (tx) => {
+    await tx
+      .select({ id: recExamRoom.id })
+      .from(recExamRoom)
+      .where(eq(recExamRoom.id, id))
+      .for("update");
+    const [akhir] = await tx
+      .select({ act: recExamLog.act })
+      .from(recExamLog)
+      .where(
+        and(
+          eq(recExamLog.roomId, id),
+          inArray(recExamLog.act, ["panggil", "datang"]),
+          sql`${recExamLog.params}->>'candidateId' = ${String(candidateId)}`,
+        ),
+      )
+      .orderBy(desc(recExamLog.at), desc(recExamLog.id))
+      .limit(1);
+    if (akhir?.act !== "panggil") return true;
+    await tx
+      .insert(recExamLog)
+      .values({ roomId: id, at: new Date(), who: s.nim, act: "datang", params: { candidateId } });
+    return false;
+  });
+  if (!sudah) antreUjian(res, id, [{ j: "catatan", s: null, d: { candidateId } }]);
+  res.status(200).json({ ok: true, sudah });
+}
+
 /**
  * `room-strike`: staff forgive one violation, with a reason, or take the forgiveness back (9 Nov
  * 2026). A forgiven strike stays in the list but counts for no points, no warning and no cut. The
@@ -1852,21 +2072,35 @@ async function maafkan({ req, res, s, db, edisi, p }: Ctx) {
     .where(and(eq(recExamSeat.id, seatId), eq(recExamSeat.roomId, id)))
     .limit(1);
   if (!seat) return void tolak(res, "tidak_ditemukan", 404);
-  const [row] = await db
-    .update(recStrike)
-    .set(
-      excuse
-        ? { excusedBy: s.nim, excusedAt: new Date(), excuseReason: reason }
-        : { excusedBy: null, excusedAt: null, excuseReason: null },
-    )
-    .where(
-      and(
-        eq(recStrike.seatId, seatId),
-        eq(recStrike.roomId, id),
-        eq(recStrike.clientId, b.strikeId),
-      ),
-    )
-    .returning({ part: recStrike.part });
+  const strikeId = b.strikeId;
+  const row = await denganKunciNilai(db, edisi.id, async (tx) => {
+    if (!r.room.rehearsal && (await nilaiBeku(tx, edisi.id))) return "nilai_final";
+    const [kena] = await tx
+      .update(recStrike)
+      .set(
+        excuse
+          ? { excusedBy: s.nim, excusedAt: new Date(), excuseReason: reason }
+          : { excusedBy: null, excusedAt: null, excuseReason: null },
+      )
+      .where(
+        and(
+          eq(recStrike.seatId, seatId),
+          eq(recStrike.roomId, id),
+          eq(recStrike.clientId, strikeId),
+        ),
+      )
+      .returning({ part: recStrike.part });
+    if (kena)
+      await tx.insert(recExamLog).values({
+        roomId: id,
+        at: new Date(),
+        who: s.nim,
+        act: "maafkan",
+        params: { seatId, part: kena.part, excuse, reason: excuse ? reason : null },
+      });
+    return kena;
+  });
+  if (row === "nilai_final") return void tolak(res, row, 409);
   if (!row) return void tolak(res, "tidak_ditemukan", 404);
   const rules = (await muatConfig(db, edisi.id)).violations;
   const tally = await poinKursi(db, seatId, row.part, seat.strikeOverflow?.[row.part] ?? 0, rules);
@@ -1931,9 +2165,10 @@ async function peringatkan({ req, res, s, db, edisi, p }: Ctx) {
 
 /**
  * `room-hold`: the Master holds a seat, so its answers are refused and the page shows a hold card,
- * then releases it (9 Nov 2026). On release the held time goes back as extra time through the same
- * rule as a time gift (whole minutes, 1 to 30, rounded up), but only while the part still runs: a
- * part that ended is never reopened by a release.
+ * then releases it (9 Nov 2026). A release gives back the time the part's clock ran meanwhile, by the
+ * rule of a time gift (whole minutes, 1 to 30, rounded up); a part that ended is never reopened by it.
+ * The seat is let go in the same transaction as the credit: a Master action in the same moment must
+ * not leave it free with its time lost, and two releases must not pay twice.
  */
 async function tahanKursi({ req, res, s, db, edisi, p }: Ctx) {
   const b = jsonBody(req);
@@ -1941,69 +2176,123 @@ async function tahanKursi({ req, res, s, db, edisi, p }: Ctx) {
   const seatId = Number(b.seatId);
   if (!idOk(id) || !idOk(seatId) || typeof b.hold !== "boolean")
     return void tolak(res, "data_salah", 400);
-  const r = await muatRuang(db, edisi.id, id);
-  if (!r) return void tolak(res, "tidak_ditemukan", 404);
-  const pengawas = await muatPengawas(db, r.room);
-  if (!bisaMenonton(p, pengawas, s.nim)) return void tolak(res, "tanpa_hak", 403);
-  if (r.room.state.master?.nim !== s.nim) return void tolak(res, "bukan_master", 403);
-  const seat = await kursiRuang(db, id, seatId);
-  if (!seat) return void tolak(res, "tidak_ditemukan", 404);
-  const now = Date.now();
-  if (b.hold) {
-    if (!seat.heldAt)
-      await db
-        .update(recExamSeat)
-        .set({ heldAt: new Date(now) })
-        .where(eq(recExamSeat.id, seatId));
-    antreUjian(res, id, [{ j: "kursi", s: seatId, d: { held: true } }]);
-    return void res.status(200).json({ ok: true });
-  }
-  if (!seat.heldAt) return void res.status(200).json({ ok: true, creditedMs: 0 });
-  await db.update(recExamSeat).set({ heldAt: null }).where(eq(recExamSeat.id, seatId));
-  const state = normalize(r.room.state, now);
-  const run = state.cur ? state.runs[state.cur] : undefined;
-  let creditedMs = 0;
-  let next: RoomState | null = null;
-  if (state.stage === "parts" && run && run.state !== "ended") {
-    const mnt = Math.min(30, Math.max(1, Math.ceil((now - seat.heldAt.getTime()) / 60_000)));
-    const ctx = await konteksAksi(db, edisi.id, r.room, r.slot, pengawas, s.nim, null, now);
-    const hasil = act(
-      r.room.state,
-      { act: "seat-time", seatId, deltaMs: mnt * 60_000, seq: r.room.state.seq },
-      ctx,
-    );
-    if (hasil.ok) {
-      try {
-        await simpanAksi(
-          db,
-          r.room,
-          hasil.state,
-          s.nim,
-          "seat-time",
-          { seatId, deltaMs: mnt * 60_000, held: true },
-          { reopenPart: null, lockConfig: false },
-          now,
+  for (let coba = 0; coba < 3; coba++) {
+    const r = await muatRuang(db, edisi.id, id);
+    if (!r) return void tolak(res, "tidak_ditemukan", 404);
+    const pengawas = await muatPengawas(db, r.room);
+    if (!bisaMenonton(p, pengawas, s.nim)) return void tolak(res, "tanpa_hak", 403);
+    if (r.room.state.master?.nim !== s.nim) return void tolak(res, "bukan_master", 403);
+    const seat = await kursiRuang(db, id, seatId);
+    if (!seat) return void tolak(res, "tidak_ditemukan", 404);
+    const now = Date.now();
+    // Room first, then the seat, as every other write here: the other way round two of them wait for each other.
+    const kunciRuang = (tx: Pick<Db, "select">) =>
+      tx
+        .select({ id: recExamRoom.id })
+        .from(recExamRoom)
+        .where(eq(recExamRoom.id, id))
+        .for("update");
+    const catatLog = (tx: Pick<Db, "insert">, act: string, params: object) =>
+      tx.insert(recExamLog).values({ roomId: id, at: new Date(now), who: s.nim, act, params });
+    if (b.hold) {
+      await db.transaction(async (tx) => {
+        await kunciRuang(tx);
+        const baru = await tx
+          .update(recExamSeat)
+          .set({ heldAt: new Date(now) })
+          .where(and(eq(recExamSeat.id, seatId), isNull(recExamSeat.heldAt)))
+          .returning({ id: recExamSeat.id });
+        if (baru.length) await catatLog(tx, "tahan", { seatId });
+      });
+      antreUjian(res, id, [{ j: "kursi", s: seatId, d: { held: true } }]);
+      return void res.status(200).json({ ok: true });
+    }
+    if (!seat.heldAt) return void res.status(200).json({ ok: true, creditedMs: 0 });
+    const state = normalize(r.room.state, now);
+    const run = state.cur ? state.runs[state.cur] : undefined;
+    let creditedMs = 0;
+    let next: RoomState | null = null;
+    if (state.stage === "parts" && run && run.state !== "ended") {
+      const jeda = await db
+        .select({ act: recExamLog.act, at: recExamLog.at, params: recExamLog.params })
+        .from(recExamLog)
+        .where(
+          and(
+            eq(recExamLog.roomId, id),
+            inArray(recExamLog.act, ["pause", "resume", "reopen", "seat-time"]),
+            gte(recExamLog.at, seat.heldAt),
+          ),
+        )
+        .orderBy(asc(recExamLog.at), asc(recExamLog.id));
+      const lama = heldRunMs(
+        seat.heldAt.getTime(),
+        run,
+        jeda.map((x) => ({
+          act: x.act,
+          at: x.at.getTime(),
+          berakhir: (x.params as { berakhir?: number } | null)?.berakhir,
+        })),
+        now,
+      );
+      const deltaMs = Math.min(30, Math.ceil(lama / 60_000)) * 60_000;
+      const ctx = await konteksAksi(db, edisi.id, r.room, r.slot, pengawas, s.nim, null, now);
+      const hasil =
+        deltaMs > 0 &&
+        act(
+          r.room.state,
+          { act: "seat-time", seatId, deltaMs, kembali: true, seq: r.room.state.seq },
+          ctx,
         );
-        creditedMs = mnt * 60_000;
+      if (hasil && hasil.ok) {
         next = hasil.state;
-      } catch (e) {
-        if (!(e instanceof Kalah)) throw e;
+        creditedMs = deltaMs;
       }
     }
+    try {
+      const lepas = await db.transaction(async (tx) => {
+        await kunciRuang(tx);
+        const kena = await tx
+          .update(recExamSeat)
+          .set({ heldAt: null })
+          .where(and(eq(recExamSeat.id, seatId), eq(recExamSeat.heldAt, seat.heldAt!)))
+          .returning({ id: recExamSeat.id });
+        if (!kena.length) return false;
+        if (next)
+          await tulisAksi(
+            tx,
+            r.room,
+            next,
+            s.nim,
+            "seat-time",
+            { seatId, deltaMs: creditedMs, held: true },
+            {},
+            now,
+          );
+        await catatLog(tx, "lepas", { seatId, creditedMs });
+        return true;
+      });
+      // Somebody released it in the same moment, and paid its time.
+      if (!lepas) return void res.status(200).json({ ok: true, creditedMs: 0 });
+    } catch (e) {
+      // The room moved on first: count again from what is true now.
+      if (e instanceof Kalah) continue;
+      throw e;
+    }
+    const pesan: PesanUjian[] = [];
+    const cur = next?.cur ? next.runs[next.cur] : undefined;
+    if (next) pesan.push(pesanRuang(id, next, now));
+    pesan.push({
+      j: "kursi",
+      s: seatId,
+      d: {
+        held: false,
+        ...(next ? { seq: next.seq, extraMs: cur?.extra[String(seatId)] ?? 0 } : {}),
+      },
+    });
+    antreUjian(res, id, pesan);
+    return void res.status(200).json({ ok: true, creditedMs });
   }
-  const pesan: PesanUjian[] = [];
-  const cur = next?.cur ? next.runs[next.cur] : undefined;
-  if (next) pesan.push(pesanRuang(id, next, now));
-  pesan.push({
-    j: "kursi",
-    s: seatId,
-    d: {
-      held: false,
-      ...(next ? { seq: next.seq, extraMs: cur?.extra[String(seatId)] ?? 0 } : {}),
-    },
-  });
-  antreUjian(res, id, pesan);
-  res.status(200).json({ ok: true, creditedMs });
+  tolak(res, "versi_lama", 409);
 }
 
 /**
@@ -2030,33 +2319,44 @@ async function putuskanPotongan({ req, res, s, db, edisi, p }: Ctx) {
   const note = typeof b.note === "string" ? b.note.trim().slice(0, 300) : "";
   const r = await muatRuang(db, edisi.id, id);
   if (!r) return void tolak(res, "tidak_ditemukan", 404);
-  if (!(await kursiRuang(db, id, seatId))) return void tolak(res, "tidak_ditemukan", 404);
-  if (clear) {
-    await db
-      .delete(recSeatPenalty)
-      .where(and(eq(recSeatPenalty.seatId, seatId), eq(recSeatPenalty.part, part)));
-  } else {
-    await db
-      .insert(recSeatPenalty)
-      .values({
-        seatId,
-        part,
+  const seat = await kursiRuang(db, id, seatId);
+  if (!seat) return void tolak(res, "tidak_ditemukan", 404);
+  const rules = (await muatConfig(db, edisi.id)).violations;
+  const beku = await denganKunciNilai(db, edisi.id, async (tx) => {
+    if (!r.room.rehearsal && (await nilaiBeku(tx, edisi.id))) return true;
+    if (clear)
+      await tx
+        .delete(recSeatPenalty)
+        .where(and(eq(recSeatPenalty.seatId, seatId), eq(recSeatPenalty.part, part)));
+    else {
+      const { cut } = await poinKursi(tx, seatId, part, seat.strikeOverflow?.[part] ?? 0, rules);
+      const isi = {
         state: state as "applied" | "waived",
         pct,
+        // The suggestion they saw: a violation that came in while they decided asks again.
+        saran: Math.min(cut, Number.isInteger(b.saran) ? Number(b.saran) : cut),
         byNim: s.nim,
         note: note || null,
-      })
-      .onConflictDoUpdate({
-        target: [recSeatPenalty.seatId, recSeatPenalty.part],
-        set: {
-          state: state as "applied" | "waived",
-          pct,
-          byNim: s.nim,
-          note: note || null,
-          at: new Date(),
-        },
-      });
-  }
+        at: new Date(),
+      };
+      await tx
+        .insert(recSeatPenalty)
+        .values({ seatId, part, ...isi })
+        .onConflictDoUpdate({
+          target: [recSeatPenalty.seatId, recSeatPenalty.part],
+          set: isi,
+        });
+    }
+    await tx.insert(recExamLog).values({
+      roomId: id,
+      at: new Date(),
+      who: s.nim,
+      act: "potongan",
+      params: { seatId, part, state: clear ? null : state, pct: clear ? 0 : pct },
+    });
+    return false;
+  });
+  if (beku) return void tolak(res, "nilai_final", 409);
   antreUjian(res, id, [
     {
       j: "pelanggaran",
@@ -2147,12 +2447,16 @@ export function ruangBerjalan(state: RoomState, now: number): boolean {
  * is and Panitia use `room-move` once that room is between parts. Returns
  * `{ tetap: true }` then, so the caller can say so in its audit line and
  * answer. Pass the transaction the assignment was written in.
+ *
+ * `lepas`: the CaAs is taken out of a room, not sent to one. A seat that already sat the test in a
+ * finished room then stays there with everything it handed in.
  */
 export async function sinkronKursi(
   db: Pick<Db, "select" | "update" | "delete">,
   candidateId: number,
   slotId: number | null,
   now = Date.now(),
+  lepas = false,
 ): Promise<{ tetap: boolean }> {
   const kursi = await db
     .select({
@@ -2183,6 +2487,7 @@ export async function sinkronKursi(
       tetap = true;
       continue;
     }
+    if (lepas && dari?.state.stage === "finished" && Object.keys(k.draw).length) continue;
     if (tujuan) {
       await db.update(recExamSeat).set({ roomId: tujuan.id }).where(eq(recExamSeat.id, k.id));
       continue;

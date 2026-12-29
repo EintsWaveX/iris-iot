@@ -238,6 +238,7 @@ export const RG = dict({
       },
       grid: {
         filters: {
+          perhatian: "Perlu Perhatian",
           semua: "Semua",
           keluar: "Sedang Keluar",
           kejadian: "Ada Kejadian",
@@ -428,6 +429,7 @@ export const RG = dict({
           give: "menyerahkan Master",
           decline: "menolak permintaan Master",
           release: "melepas Master",
+          panggil: "memanggil Asisten",
         } as Record<string, string>,
         strike: (n: string, k: string) => `${n}: ${k}`,
         back: (n: string, d: string) => `${n} kembali setelah ${d}`,
@@ -778,6 +780,7 @@ export const RG = dict({
       },
       grid: {
         filters: {
+          perhatian: "Needs a Look",
           semua: "All",
           keluar: "Away Now",
           kejadian: "Has Events",
@@ -967,6 +970,7 @@ export const RG = dict({
           give: "handed over Master",
           decline: "declined a Master request",
           release: "released Master",
+          panggil: "called for an Assistant",
         } as Record<string, string>,
         strike: (n: string, k: string) => `${n}: ${k}`,
         back: (n: string, d: string) => `${n} came back after ${d}`,
@@ -1312,6 +1316,7 @@ export const RG = dict({
       },
       grid: {
         filters: {
+          perhatian: "需要留意",
           semua: "全部",
           keluar: "正在离开",
           kejadian: "有事件",
@@ -1488,6 +1493,7 @@ export const RG = dict({
           give: "交出了主控",
           decline: "拒绝了主控申请",
           release: "放弃了主控",
+          panggil: "呼叫了助教",
         } as Record<string, string>,
         strike: (n: string, k: string) => `${n}：${k}`,
         back: (n: string, d: string) => `${n} 离开 ${d} 后返回`,

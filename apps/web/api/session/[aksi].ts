@@ -24,7 +24,7 @@
  * POST /api/session/unggah-catat { modul, role, hasil, kode, via, ua, sistem, vid, pid, log, ms } — the browser reports how a board flash went (api/_lib/unggah-catat.ts): one audit row.
  * POST /api/session/bangun { modul, role, bahasa, ssid, password, group, key } — Live Upload: build a board's sketch with the person's values (api/_lib/live-build.ts); GET bangun-status?id= and bangun-berkas?id= (the image).
  * POST /api/session/lanjutkan { sesiId }             — reopen an ended session until 150 minutes after its start.
- * POST /api/session/durasi { menit }                 — (Phase 9) Extend the running session (api/_lib/berjalan.ts).
+ * POST /api/session/durasi { menit, sesiId? }        — (Phase 9) Extend the running session (api/_lib/berjalan.ts).
  * GET  /api/session/kejadian?sesiId=                 — (Phase 9) pairing and length changes, oldest first.
  * GET  /api/session/akses (P6.5)                     — public, cacheable. Which modules students may open.
  * POST /api/session/akses { terbuka: number[] } (P6.5) — asisten-only, sets the open-module list directly.
@@ -43,6 +43,7 @@
  * lab (api/_lib/lab.ts, public).
  */
 import { handleUbahSesi } from "../_lib/sesi-ubah.js";
+import { hostKuis } from "../../server/kuis-host.js";
 import { bisaJawab, handlePanggil, panggilanTerbuka } from "../_lib/panggil.js";
 import { handlePerburuan } from "../_lib/perburuan-api.js";
 import { handleJaringanGet, handleJaringanPost } from "../_lib/jaringan-api.js";
@@ -53,6 +54,7 @@ import { handleUnggahCatat } from "../_lib/unggah-catat.js";
 import { bacaPerburuanSesi, handlePerburuanPost, tutupPerburuan } from "../_lib/perburuan-sesi.js";
 import type { ApiRequest, ApiResponse } from "../_lib/http.js";
 import { cekHak, muatOrang } from "../_lib/hak.js";
+import { bolehDuduk } from "../../src/lib/recruitment/rights.js";
 import { boleh } from "../../src/lib/hak.js";
 import { handleTimGet, handleTimJejak, handleTimPost } from "../_lib/tim.js";
 import { handleBerandaGet, handleJendelaPost } from "../_lib/beranda.js";
@@ -83,6 +85,7 @@ import { getDb } from "../../src/lib/db.js";
 import {
   kelompok,
   anggota,
+  sesiKejadian,
   sesiKelompok,
   sesi,
   jawaban,
@@ -99,6 +102,8 @@ import {
 import type { NilaiKomponen } from "../../src/lib/schema.js";
 import {
   currentSesi,
+  sesiModul4,
+  sesiUntukNomor,
   resolvePraktikan,
   sesiBerjalanSemua,
   serahkanRentang,
@@ -122,6 +127,7 @@ import {
   statusRiwayat,
 } from "../../src/lib/akses.js";
 import { TELEMETRI_KOSONG, ringkasTelemetriSesi } from "../_lib/laporan-telemetri.js";
+import { akhirSesi, rosterLaporan } from "../_lib/laporan-roster.js";
 import { nomorWakil, wakilKelompok } from "../_lib/wakil.js";
 import {
   asistenMengajar,
@@ -149,11 +155,11 @@ import {
 import { kodeMasukSesi, writeAudit } from "../../src/lib/auth.js";
 import type { SessionPayload } from "../../src/lib/auth.js";
 import { jumlahCelahModul, kodeModul } from "../_lib/kode-aktif.js";
-import { l1PerKelompok } from "../_lib/l1-otomatis.js";
-import { l1Tampil, skorSah } from "../../src/lib/nilai-rubrik.js";
+import { blankCounts, l1PerKelompok } from "../_lib/l1-otomatis.js";
+import { l1Otomatis, l1Tampil, skorSah } from "../../src/lib/nilai-rubrik.js";
 import { SESI_CAP_DETIK, SESI_CAP_MENIT, durasiSesi } from "../../src/lib/jadwal.js";
 import { bolehIsiNilai } from "../../src/lib/penugasan.js";
-import { catatKejadian, handleDurasi, handleKit } from "../_lib/berjalan.js";
+import { catatKejadian, handleDurasi, handleKit, sesiLain } from "../_lib/berjalan.js";
 import {
   handleKejadianDaftar,
   handleKejadianPost,
@@ -173,6 +179,7 @@ import {
   handleRobotPost,
   jagaPengganti,
 } from "../_lib/seelabs-robot.js";
+import { handleGerbang } from "../_lib/seelabs-gerbang.js";
 import { JEDA_SUNTING_DETIK } from "../../src/lib/seelabs-robot.js";
 import {
   handlePenugasanGet,
@@ -212,7 +219,8 @@ async function handleNow(req: ApiRequest, res: ApiResponse) {
   // Every signed-in page polls this while in view: an Asisten's presence.
   const saya = currentSession(req);
   if (saya?.role === "asisten") await tandaiAktif(saya.nim);
-  const running = await currentSesi();
+  // The quiz page plays Module 4's session (server/kuis-db.ts), whichever the Konsol has open.
+  const running = hostKuis(req.headers.host) ? await sesiModul4() : await currentSesi();
   if (!running) {
     res.status(200).json({ ok: true, sesi: null });
     return;
@@ -306,7 +314,7 @@ async function handleTelemetry(req: ApiRequest, res: ApiResponse) {
   // Module 1 has no PC: its rows come from the group PC's browser (see
   // handleTelemetryModul1) and carry no seq of their own, so the log id is
   // its seq. Modules 2 to 4 keep the board's own seq.
-  const running = await currentSesi();
+  const running = await sesiUntukNomor(kelompok);
   if (modul === 1 && (!running || running.modul !== 1)) {
     res.status(200).json({ ok: true, reading: null, readings: [] });
     return;
@@ -353,8 +361,8 @@ const MODUL1_TS_RE = /^\d{2}:\d{2}:\d{2}:\d{3}$/;
  *  Accepted only into the running Module 1 session the student signed in
  *  to, and always under the student's own group. */
 async function handleTelemetryModul1(req: ApiRequest, res: ApiResponse, who: SessionPayload) {
-  const running = await currentSesi();
-  if (!running || running.modul !== 1 || who.sesiId !== running.id || !who.kelompokNomor) {
+  const running = (await sesiBerjalanSemua()).find((x) => x.id === who.sesiId);
+  if (!running || running.modul !== 1 || !who.kelompokNomor) {
     res.status(200).json({ ok: false, kode: "tidak_ada_sesi" });
     return;
   }
@@ -607,9 +615,9 @@ async function handleCurrent(_req: ApiRequest, res: ApiResponse, session: Sessio
   });
 }
 
-async function handleEnd(_req: ApiRequest, res: ApiResponse, session: SessionPayload) {
+async function handleEnd(req: ApiRequest, res: ApiResponse, session: SessionPayload) {
   const running = await currentSesi();
-  if (!running) {
+  if (!running || sesiLain(jsonBody(req).sesiId, running)) {
     res.status(200).json({ ok: false, kode: "sesi_tidak_ada" });
     return;
   }
@@ -688,7 +696,7 @@ async function handleGroup(req: ApiRequest, res: ApiResponse, session: SessionPa
  * earlier home-practice activity under the same groups -- see jawaban's
  * own schema comment for why a row's sesiId can be null.
  */
-async function handleLaporan(req: ApiRequest, res: ApiResponse) {
+async function handleLaporan(req: ApiRequest, res: ApiResponse, session: SessionPayload) {
   const sesiIdParam = req.query.sesiId;
   const db = getDb();
 
@@ -719,49 +727,80 @@ async function handleLaporan(req: ApiRequest, res: ApiResponse) {
   // Every read below depends only on the session, so they go out together
   // (the console polls this every 6 s; seven round trips in a row made its
   // first paint wait on the slowest chain, not the slowest query).
-  const [groups, members, overrides, jawabanRows, masukRows, telemetriGrup, pemilikMap] =
-    await Promise.all([
-      db.select().from(kelompok).where(eq(kelompok.aktif, true)),
-      db
-        .select({ kelompokId: anggota.kelompokId, nim: anggota.nim, nama: anggota.nama })
-        .from(anggota),
-      db.select().from(sesiKelompok).where(eq(sesiKelompok.sesiId, running.id)),
-      db
-        .select({
-          kelompokId: jawaban.kelompokId,
-          soalKode: jawaban.soalKode,
-          benar: jawaban.benar,
-          percobaan: jawaban.percobaan,
-          diubahPada: jawaban.diubahPada,
-        })
-        .from(jawaban)
-        .where(and(eq(jawaban.sesiId, running.id), like(jawaban.soalKode, `${prefix}%`))),
-      // P6.2/B9: a row written from this exact session (sesiId set by
-      // verifyPraktikanLogin's own recordAttempt call, since 0006) is
-      // authoritative. The time-window OR branch is only a fallback for rows
-      // written before that migration -- sesiId IS NULL on every one of them --
-      // so login attempts recorded before P6.2 still count toward attendance
-      // instead of silently vanishing from a report the day this shipped.
-      db
-        .select({ nim: percobaanMasuk.nim })
-        .from(percobaanMasuk)
-        .where(
-          and(
-            eq(percobaanMasuk.jenis, "praktikan"),
-            eq(percobaanMasuk.berhasil, true),
-            or(
-              eq(percobaanMasuk.sesiId, running.id),
-              and(isNull(percobaanMasuk.sesiId), gte(percobaanMasuk.pada, startedAt)),
-            ),
+  const berakhir = running.status !== "berjalan";
+  const [
+    semuaGrup,
+    live,
+    overrides,
+    jawabanRows,
+    masukRows,
+    telemetriGrup,
+    pemilikMap,
+    snap,
+    kejadian,
+    hak,
+  ] = await Promise.all([
+    db.select().from(kelompok),
+    db
+      .select({ kelompokId: anggota.kelompokId, nim: anggota.nim, nama: anggota.nama })
+      .from(anggota),
+    db.select().from(sesiKelompok).where(eq(sesiKelompok.sesiId, running.id)),
+    db
+      .select({
+        kelompokId: jawaban.kelompokId,
+        soalKode: jawaban.soalKode,
+        benar: jawaban.benar,
+        percobaan: jawaban.percobaan,
+        diubahPada: jawaban.diubahPada,
+      })
+      .from(jawaban)
+      .where(and(eq(jawaban.sesiId, running.id), like(jawaban.soalKode, `${prefix}%`))),
+    // P6.2/B9: a row written from this exact session (sesiId set by
+    // verifyPraktikanLogin's own recordAttempt call, since 0006) is
+    // authoritative. The time-window OR branch is only a fallback for rows
+    // written before that migration -- sesiId IS NULL on every one of them --
+    // so login attempts recorded before P6.2 still count toward attendance
+    // instead of silently vanishing from a report the day this shipped.
+    db
+      .select({ nim: percobaanMasuk.nim })
+      .from(percobaanMasuk)
+      .where(
+        and(
+          eq(percobaanMasuk.jenis, "praktikan"),
+          eq(percobaanMasuk.berhasil, true),
+          or(
+            eq(percobaanMasuk.sesiId, running.id),
+            and(isNull(percobaanMasuk.sesiId), gte(percobaanMasuk.pada, startedAt)),
           ),
         ),
-      // P6.8: per-group telemetry count and delays for the report. Module 1
-      // rows come from the group PC (Web Serial), 2 to 4 from the PC. Worked out in Postgres, one row per
-      // group (api/_lib/laporan-telemetri.ts), not read row by row: this report is polled every few seconds.
-      ringkasTelemetriSesi(db, running.id),
-      // P8: group owners, so the board needs one poll only.
-      pemilikKelompok(db, running.id),
-    ]);
+      ),
+    // P6.8: per-group telemetry count and delays for the report. Module 1
+    // rows come from the group PC (Web Serial), 2 to 4 from the PC. Worked out in Postgres, one row per
+    // group (api/_lib/laporan-telemetri.ts), not read row by row: this report is polled every few seconds.
+    ringkasTelemetriSesi(db, running.id),
+    // P8: group owners, so the board needs one poll only.
+    pemilikKelompok(db, running.id),
+    // An ended session: its own students, who ended it, and whether this Asisten may resume it.
+    berakhir
+      ? db
+          .select({
+            nomor: sesiAnggota.kelompokNomor,
+            nim: sesiAnggota.nim,
+            nama: sesiAnggota.nama,
+          })
+          .from(sesiAnggota)
+          .where(eq(sesiAnggota.sesiId, running.id))
+      : [],
+    berakhir
+      ? db
+          .select({ jenis: sesiKejadian.jenis, aktorNim: sesiKejadian.aktorNim })
+          .from(sesiKejadian)
+          .where(eq(sesiKejadian.sesiId, running.id))
+          .orderBy(asc(sesiKejadian.id))
+      : [],
+    berakhir ? hakKendaliSesi(session.nim, running.id) : null,
+  ]);
+  const { groups, members } = rosterLaporan(semuaGrup, live, snap, running);
   const overrideByKelompokId = new Map(overrides.map((o) => [o.kelompokId, o]));
   const hadirNims = new Set(masukRows.map((r) => r.nim));
   const total = jumlahCelahModul(await kodeModul(running.modul));
@@ -772,7 +811,6 @@ async function handleLaporan(req: ApiRequest, res: ApiResponse) {
     members.map((m) => m.nim),
   );
   const daftarKelompok = groups
-    .filter((g) => dalamRentang(g.nomor, running))
     .sort((a, b) => a.nomor - b.nomor)
     .map((g) => {
       const override = overrideByKelompokId.get(g.id);
@@ -862,6 +900,8 @@ async function handleLaporan(req: ApiRequest, res: ApiResponse) {
       durasiDetik,
       // The hand-over's kit count (Siapkan Sesi Berikutnya).
       kit: running.kit ?? null,
+      kelompokDari: running.kelompokDari,
+      ...(berakhir ? { akhir: akhirSesi(kejadian, running), kendali: hak === "ok" } : {}),
     },
     kelompok: daftarKelompok,
     stuck,
@@ -979,7 +1019,8 @@ async function handleNilaiGet(req: ApiRequest, res: ApiResponse, session: Sessio
     if (r.komponen === "L1" && r.diubahOleh === "otomatis") l1Sistem.add(r.nim);
   }
   const absen = await daftarAbsen(db, sesiId);
-  const l1Auto = await l1PerKelompok(db, sesiId, running.modul);
+  const blank = await blankCounts(db, sesiId, running.modul);
+  const l1Auto = new Map([...blank.benar].map(([nomor, b]) => [nomor, l1Otomatis(b, blank.total)]));
 
   const daftarKelompok = groups
     .filter((g) => dalamRentang(g.nomor, running))
@@ -992,6 +1033,8 @@ async function handleNilaiGet(req: ApiRequest, res: ApiResponse, session: Sessio
         nama: g.nama,
         // The group's automatic L1; a member with no stored L1 shows it.
         l1: l1Auto.get(g.nomor) ?? 0,
+        // For the L1 guide ("8 dari 12 blank benar") and the XLSX
+        blank: { benar: blank.benar.get(g.nomor) ?? 0, total: blank.total },
         anggota: anggotaKelompok.map((m) => {
           const skor = nilaiByNim.get(m.nim) ?? {};
           // L1 without a stored value is the system's (0 when Tidak Hadir).
@@ -1488,6 +1531,8 @@ async function handleCatatan(req: ApiRequest, res: ApiResponse, session: Session
   }
   const catatan = catatanMentah.length > 0 ? catatanMentah : null;
   const peran = peranMentah as "beacon" | "hunter" | null;
+  // A note sent without a role leaves the group's role alone (Module 4's beacon).
+  const ubah = "peran" in body ? { catatan, peran } : { catatan };
 
   const db = getDb();
   await db
@@ -1495,10 +1540,10 @@ async function handleCatatan(req: ApiRequest, res: ApiResponse, session: Session
     .values({ sesiId, kelompokId, catatan, peran })
     .onConflictDoUpdate({
       target: [sesiKelompok.sesiId, sesiKelompok.kelompokId],
-      set: { catatan, peran },
+      set: ubah,
     });
 
-  await writeAudit(session.nim, "sesi_kelompok_catatan", { sesiId, kelompokId, catatan, peran });
+  await writeAudit(session.nim, "sesi_kelompok_catatan", { sesiId, kelompokId, ...ubah });
   res.status(200).json({ ok: true });
 }
 
@@ -1527,6 +1572,12 @@ async function handleLanjutkan(req: ApiRequest, res: ApiResponse, session: Sessi
   }
   if (row.status !== "selesai") {
     res.status(200).json({ ok: false, kode: "tidak_bisa_dilanjutkan" });
+    return;
+  }
+  // The group list belongs to one side of the switch only.
+  const tot = await totAktif();
+  if (tot !== (row.jenis === "tot")) {
+    res.status(200).json({ ok: false, kode: tot ? "mode_tot" : "tot_mati" });
     return;
   }
   const startedAt = row.mulaiPada ?? row.dibuatPada;
@@ -1992,6 +2043,9 @@ async function handler(req: ApiRequest, res: ApiResponse) {
   }
   if (aksi === "penugasan") {
     if (req.method === "POST") {
+      const orang = await muatOrang(session.nim);
+      if (!orang || !bolehDuduk(orang.status))
+        return res.status(403).json({ ok: false, kode: "tanpa_hak", hak: "own" });
       await handlePenugasanPost(req, res, session);
       // A cover accepted or seated: their shift into SeeLabs' Input Jaga.
       return jagaPengganti(getDb());
@@ -2004,7 +2058,8 @@ async function handler(req: ApiRequest, res: ApiResponse) {
       // The jadwal right edits any slot; anyone else is judged slot by slot
       // inside (the PJ of a slot edits that slot).
       const orang = await muatOrang(session.nim);
-      if (!orang) return res.status(403).json({ ok: false, kode: "tanpa_hak", hak: "jadwal" });
+      if (!orang || !bolehDuduk(orang.status))
+        return res.status(403).json({ ok: false, kode: "tanpa_hak", hak: "jadwal" });
       const penuh = boleh(orang, "jadwal");
       const kodePj = (orang.kode ?? "").trim().toUpperCase();
       // No right and no code: nothing to judge slots by, so refuse (an empty
@@ -2039,7 +2094,7 @@ async function handler(req: ApiRequest, res: ApiResponse) {
   }
   if (aksi === "laporan") {
     if (!requireMethod(req, res, "GET")) return;
-    return handleLaporan(req, res);
+    return handleLaporan(req, res, session);
   }
   if (aksi === "riwayat") {
     if (!requireMethod(req, res, "GET")) return;
@@ -2102,6 +2157,12 @@ async function handler(req: ApiRequest, res: ApiResponse) {
     if (req.method === "POST") return handleRobotPost(req, res, session);
     if (!requireMethod(req, res, "GET")) return;
     return handleRobotGet(req, res, session);
+  }
+  // The SeeLabs gate: whose turn it is, entering, releasing, its settings.
+  if (aksi === "gerbang") {
+    if (req.method !== "POST" && !requireMethod(req, res, "GET")) return;
+    await handleGerbang(req, res, session);
+    return;
   }
   if (aksi === "bayar") {
     if (req.method === "POST") return handleBayarPost(req, res, session);

@@ -103,12 +103,14 @@ describe("vercel.json headers", () => {
     }
   });
 
-  it("gives the handbook its own CSP and cache time instead", () => {
-    expect(nilai("/handbook/x.pdf", "Content-Security-Policy")).toBe("frame-ancestors 'self'");
+  it("gives the handbook its own CSP and cache time instead, one that runs nothing (S15-01)", () => {
+    expect(nilai("/handbook/x.pdf", "Content-Security-Policy")).toBe(
+      "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'",
+    );
     expect(nilai("/handbook/x.pdf", "Cache-Control")).toBe(
       "public, max-age=86400, stale-while-revalidate=604800",
     );
-    expect(nilai("/handbook/x.pdf", "Content-Security-Policy")).not.toContain("default-src");
+    expect(nilai("/handbook/x.pdf", "Content-Security-Policy")).not.toContain("script-src");
   });
 
   it("has the longer limit for the TP routes", () => {

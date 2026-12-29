@@ -1,129 +1,131 @@
 /**
- * /lab-profile (Phase 23): the editor for the Lab Profile on Home, for the
- * "profil" right (ADC, DEV, Admins and whoever an Admin grants it). Three
- * tabs in Home's own order: Divisi, Foto Bersama, Acara. Every text needs
- * ID, EN and ZH before it saves; every save reaches open Homes at once.
+ * Profil Lab (/lab-profile, page 12): what Beranda shows of the lab, for the "profil" right (ADC, DEV, Admins and whoever an Admin gives it).
+ * Three tabs, each a list with one form. Every text needs ID, EN and ZH; every save reaches the open Berandas at once.
  */
 import { useEffect, useState } from "react";
-import { CaretRightIcon } from "@phosphor-icons/react";
-import Fade from "../ui/Fade";
-import TabLine from "../ui/TabLine";
-import ErrorView from "../ui/ErrorView";
-import { getJson, href, postJson, useMe } from "../../lib/app";
+import {
+  ArrowSquareOutIcon,
+  CalendarDotsIcon,
+  ImageIcon,
+  UsersThreeIcon,
+} from "@phosphor-icons/react";
+import { getJson, href, useMe } from "../../lib/app";
+import { usePoll } from "../../lib/hooks";
 import type { Lang } from "../../lib/kelas";
-import { useSegar } from "../../lib/siaran";
 import type { ProfilData } from "../../lib/profil";
-import { E } from "./editorStrings";
-import { toast } from "./fields";
-import DivisiTab from "./DivisiTab";
-import BersamaTab from "./BersamaTab";
+import { useTanyaPergi } from "../schedule/v2/BelumDisimpan";
+import ErrorView from "../ui/ErrorView";
+import PageHeader from "../v2/PageHeader";
+import StateView from "../v2/StateView";
+import Tabs from "../v2/Tabs";
 import AcaraTab from "./AcaraTab";
-import "../home/profil/profil.css";
-import "./editor.css";
+import BersamaTab from "./BersamaTab";
+import DivisiTab from "./DivisiTab";
+import { E } from "./editorStrings";
 
-export type TabProfil = "divisi" | "bersama" | "acara";
-const TABS: TabProfil[] = ["divisi", "bersama", "acara"];
-
-function tabDariUrl(): TabProfil {
-  if (typeof location === "undefined") return "divisi";
-  const v = new URLSearchParams(location.search).get("tab");
-  return (TABS as string[]).includes(v ?? "") ? (v as TabProfil) : "divisi";
-}
-
-/** A write's answer: { ok } or { ok: false, kode, ... }. */
-export interface Hasil {
-  ok: boolean;
-  kode?: string;
-  id?: number;
-}
-
-/** Posts one write; says Saved, or a plain failure for anything unexpected. */
-export async function tulis(
-  lang: Lang,
-  aksi: string,
-  body: Record<string, unknown>,
-  diam = false,
-): Promise<Hasil> {
-  try {
-    const r = await postJson<Hasil>(`/api/profil/${aksi}`, body);
-    if (r.ok && !diam) toast(E[lang].tersimpan);
-    return r;
-  } catch {
-    toast(E[lang].gagal, "danger");
-    return { ok: false, kode: "jaringan" };
-  }
-}
+const TABS = [
+  { id: "divisi", Ikon: UsersThreeIcon, Isi: DivisiTab },
+  { id: "bersama", Ikon: ImageIcon, Isi: BersamaTab },
+  { id: "acara", Ikon: CalendarDotsIcon, Isi: AcaraTab },
+] as const;
 
 export default function ProfilEditor({ lang }: { lang: Lang }) {
   const t = E[lang];
   const me = useMe();
-  const [tab, setTab0] = useState<TabProfil>(tabDariUrl);
-  const [data, setData] = useState<ProfilData | null | undefined>(undefined);
-  const [n, setN] = useState(0);
-  const segar = useSegar(["profil"], me?.role === "asisten");
-  const boleh = me?.role === "asisten" && me.hak?.profil === true;
+  const asisten = me?.role === "asisten";
+  // The time in the address asks past the edge's copy.
+  const { data, errors, refresh } = usePoll(
+    () =>
+      getJson<ProfilData>(`/api/profil/baca?v=${Date.now()}`).then((d) =>
+        d.ok ? d : Promise.reject(new Error("profil")),
+      ),
+    300_000,
+    asisten,
+    ["profil"],
+  );
+  const [mau, setMau] = useState("divisi");
+  const { jaga, pergi, dialog } = useTanyaPergi(lang);
+  useEffect(() => setMau(new URLSearchParams(location.search).get("tab") ?? "divisi"), []);
 
-  useEffect(() => {
-    if (!boleh) return;
-    let hidup = true;
-    getJson<ProfilData>(`/api/profil/baca?v=${Date.now()}`)
-      .then((d) => hidup && setData(d.ok ? d : null))
-      .catch(() => hidup && setData((x) => x ?? null));
-    return () => {
-      hidup = false;
-    };
-  }, [boleh, segar, n]);
-
-  const setTab = (v: TabProfil) => {
-    setTab0(v);
-    const u = new URL(location.href);
-    u.searchParams.set("tab", v);
-    u.searchParams.delete("jenis");
-    history.replaceState(history.state, "", u.pathname + u.search);
-  };
-  const muat = () => setN((x) => x + 1);
-
-  if (me === undefined) return <span className="skeleton" style={{ height: 420 }} />;
-  if (!boleh) return <ErrorView code={me ? 403 : 401} lang={lang} role={me?.role ?? null} />;
-
-  return (
-    <div className="pl-editor">
-      <header className="page-header">
-        <div className="page-header__row">
-          <div className="page-header__heading">
-            <span className="page-header__eyebrow">{t.eyebrow}</span>
-            <h1 className="page-header__title">{t.judul}</h1>
-            <p className="page-header__subtitle">{t.sub}</p>
-          </div>
-          <div className="page-header__actions">
-            <a className="btn btn--ghost" href={href(lang, "/")}>
-              <span className="btn__label">{t.lihat}</span>
-              <CaretRightIcon size={16} weight="bold" aria-hidden="true" />
-            </a>
-          </div>
-        </div>
-      </header>
-      <TabLine
-        value={tab}
-        onChange={setTab}
-        label={t.bagian}
-        tabs={TABS.map((v) => ({ v, label: t.tab[v] }))}
+  if (me !== undefined && !asisten)
+    return (
+      <ErrorView
+        code={me ? 403 : 401}
+        lang={lang}
+        role={me?.role ?? null}
+        why={me ? t.tolakJ : undefined}
       />
-      {data === undefined ? (
-        <span className="skeleton" style={{ height: 480 }} />
-      ) : data === null ? (
-        <ErrorView code={500} lang={lang} role="asisten" />
-      ) : (
-        <Fade k={tab}>
-          {tab === "divisi" ? (
-            <DivisiTab lang={lang} data={data} muat={muat} />
-          ) : tab === "bersama" ? (
-            <BersamaTab lang={lang} data={data} muat={muat} />
-          ) : (
-            <AcaraTab lang={lang} data={data} muat={muat} />
-          )}
-        </Fade>
-      )}
+    );
+
+  const tab = TABS.find((x) => x.id === mau) ?? TABS[0];
+  const beranda = (
+    <a className="btn" href={href(lang, "/")}>
+      <ArrowSquareOutIcon aria-hidden="true" />
+      {t.lihat}
+    </a>
+  );
+  const isi = () => {
+    if (me && !me.hak?.profil) {
+      const k = data?.divisi
+        .find((d) => d.kode === "ADC")
+        ?.anggota.find((o) => o.peran === "kepala");
+      return (
+        <StateView
+          kind="forbidden"
+          title={t.tolakJ}
+          body={t.tolakI(k ? `${k.nama} (${k.kode})` : t.tolakSiapa)}
+          action={beranda}
+        />
+      );
+    }
+    if (me && data)
+      return (
+        <>
+          <PageHeader title={t.judul} context={t.sub} action={beranda} />
+          <Tabs
+            label={t.bagian}
+            tabs={TABS.map((x) => ({
+              id: x.id,
+              label: t.tab[x.id],
+              icon: <x.Ikon aria-hidden="true" />,
+            }))}
+            value={tab.id}
+            onChange={(x) =>
+              pergi(() => {
+                setMau(x);
+                history.replaceState(history.state, "", `${location.pathname}?tab=${x}`);
+              })
+            }
+            panels
+          />
+          <section
+            className="gpanel prof"
+            id={`p-${tab.id}`}
+            role="tabpanel"
+            aria-labelledby={`t-${tab.id}`}
+          >
+            <tab.Isi lang={lang} data={data} jaga={jaga} pergi={pergi} muat={refresh} />
+          </section>
+          {dialog}
+        </>
+      );
+    if (errors > 0)
+      return (
+        <StateView
+          kind="error"
+          title={t.gagalMuat}
+          action={
+            <button type="button" className="btn btn--primary" onClick={() => void refresh()}>
+              {t.coba}
+            </button>
+          }
+        />
+      );
+    return <StateView kind="loading" title={t.memuat} />;
+  };
+  return (
+    <div className="v2">
+      <div className="wrap">{isi()}</div>
     </div>
   );
 }

@@ -14,7 +14,7 @@
  * hints, scores, feedback, captures, serial lines, pay units, events),
  * sign-in attempts, the schedule and its rosters, the Praktikan list,
  * uang kas rates, transfers, written reports with their files, the audit
- * log, closed role history, Konsol PC records, PC commands, heartbeats and
+ * log, who used the SeeLabs gate, closed role history, Konsol PC records, PC commands, heartbeats and
  * devices, and Phase 13's TP records (pointers, scores, typed answers,
  * extensions, the files in R2). What stays: the Asisten accounts, the groups' names, module
  * content and settings, and the Lab Profile on Home (api/_lib/profil.ts). The newest uang kas rate is carried into the next
@@ -42,6 +42,7 @@ import {
   anggota,
   asisten,
   audit,
+  auditZsh,
   denyut,
   jabatanPemegang,
   jadwal,
@@ -60,6 +61,8 @@ import {
   praktikan,
   rosterKelompok,
   rosterSlot,
+  seelabsGiliran,
+  zshMasuk,
   serahTerima,
   sesi,
   sesiAnggota,
@@ -256,6 +259,23 @@ export async function hapusSebelum(batas: string): Promise<Record<string, number
 
     // Logs: the audit trail, closed role history, consoles, the PC's side.
     await kena("audit", tx.delete(audit).where(lt(audit.pada, waktu)).returning({ id: audit.id }));
+    // ZSH's own records keep a year, whatever the semester.
+    const setahun = sql`now() - interval '1 year'`;
+    await kena(
+      "audit_zsh",
+      tx.delete(auditZsh).where(lt(auditZsh.pada, setahun)).returning({ id: auditZsh.id }),
+    );
+    await kena(
+      "zsh_masuk",
+      tx.delete(zshMasuk).where(lt(zshMasuk.mulai, setahun)).returning({ id: zshMasuk.id }),
+    );
+    await kena(
+      "seelabs_giliran",
+      tx
+        .delete(seelabsGiliran)
+        .where(lt(seelabsGiliran.mulai, waktu))
+        .returning({ id: seelabsGiliran.id }),
+    );
     await kena(
       "jabatan",
       tx

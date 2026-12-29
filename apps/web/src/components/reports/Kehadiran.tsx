@@ -1,0 +1,64 @@
+/** One person's teaching attendance this semester: the six counts, the cuts, and what happened. */
+import type { Lang } from "../../lib/kelas";
+import Beberapa from "../v2/Beberapa";
+import { barisRiwayat, ubin, type RekapOrang } from "./hadir-orang";
+import { H, rpPendek } from "./hadirStrings";
+
+export default function Kehadiran({
+  data,
+  ulang,
+  lang,
+}: {
+  data: RekapOrang | "gagal" | null;
+  ulang: () => void;
+  lang: Lang;
+}) {
+  const t = H[lang];
+  if (data === null) return <div className="org-skel" aria-busy="true" />;
+  if (data === "gagal")
+    return (
+      <p className="ed__row" role="alert">
+        {t.loadFail}
+        <button type="button" className="btn btn--small" onClick={ulang}>
+          {t.retry}
+        </button>
+      </p>
+    );
+  const baris = barisRiwayat(lang, data);
+  const potongan = [
+    data.potong ? rpPendek(data.potong) : "",
+    data.sesiNol ? t.unpaid(data.sesiNol) : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <>
+      <dl className="figs org-hadir">
+        {ubin(lang, data).map((u) => (
+          <div key={u.l}>
+            <dt>{u.l}</dt>
+            <dd data-tone={u.n ? u.tone : undefined}>{u.n}</dd>
+          </div>
+        ))}
+      </dl>
+      {data.potong !== undefined && (
+        <p className="ed__row">
+          <span>{t.cutsLine}</span>
+          <b className={potongan ? "mono" : undefined}>{potongan || t.noCuts}</b>
+        </p>
+      )}
+      {baris.length === 0 ? (
+        <p className="small">{t.listEmpty}</p>
+      ) : (
+        <Beberapa className="org-log" awal={3} lang={lang}>
+          {baris.map((b, i) => (
+            <li key={`${b.urut}-${i}`}>
+              <span className="small">{b.tgl}</span>
+              <span>{b.teks}</span>
+            </li>
+          ))}
+        </Beberapa>
+      )}
+    </>
+  );
+}

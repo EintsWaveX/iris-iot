@@ -44,6 +44,7 @@ vi.mock("../_lib/recruitment-s6", () => ({
 vi.mock("../_lib/recruitment-s5", () => ({
   S5_GET: {},
   S5_POST: {},
+  S5_OPREC_POST: {},
   guardTutup: async () => false,
 }));
 
@@ -97,6 +98,7 @@ describe("S3 dispatch", () => {
       ["test-answer", "POST", "seat"],
       ["lcc", "GET", "lcc"],
       ["lcc-send", "POST", "lcc"],
+      ["lcc-draft", "POST", "lcc"],
       ["scores", "GET", "score"],
       ["score-finalize", "POST", "score"],
     ];

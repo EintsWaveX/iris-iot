@@ -11,7 +11,7 @@
 import { and, eq, inArray, like } from "drizzle-orm";
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { getDb } from "../../src/lib/db.js";
-import { anggota, asisten, jawaban, kelompok } from "../../src/lib/schema.js";
+import { anggota, asisten, jawaban, kelompok, sesi } from "../../src/lib/schema.js";
 import { currentSesi, sesiUntukNomor } from "../../src/lib/sesi.js";
 import { soalKode } from "../../src/lib/blanks.js";
 import { teksUntuk } from "../../src/lib/kode-jurnal.js";
@@ -88,12 +88,21 @@ function letakBlank(
   return out;
 }
 
+/** The session `?sesiId=` names, ended or not (the Konsol after a session); undefined without one, null when it is unknown. */
+async function sesiDiminta(req: ApiRequest) {
+  if (req.query.sesiId === undefined) return undefined;
+  const id = Number(req.query.sesiId);
+  if (!Number.isInteger(id) || id <= 0) return null;
+  return (await getDb().select().from(sesi).where(eq(sesi.id, id)).limit(1))[0] ?? null;
+}
+
 export async function handleBlank(req: ApiRequest, res: ApiResponse) {
   const kelompokId = Number(
     Array.isArray(req.query.kelompok) ? req.query.kelompok[0] : req.query.kelompok,
   );
   const l = lang(req.query.lang);
-  if (!(await currentSesi())) {
+  const diminta = await sesiDiminta(req);
+  if (!(diminta === undefined ? await currentSesi() : diminta)) {
     res.status(200).json({ ok: false, kode: "tidak_ada_sesi" });
     return;
   }
@@ -106,7 +115,7 @@ export async function handleBlank(req: ApiRequest, res: ApiResponse) {
         .limit(1)
     : [];
   // The session that holds this group (several may run, src/lib/sesi-paralel.ts).
-  const running = g ? await sesiUntukNomor(g.nomor) : null;
+  const running = g ? (diminta ?? (await sesiUntukNomor(g.nomor))) : null;
   if (!g || !running) {
     res.status(200).json({ ok: false, kode: "kelompok_tidak_diketahui" });
     return;
@@ -195,12 +204,13 @@ export interface SelMatriks {
 
 /**
  * GET /api/modul/matriks (Phase 10, mockup c12-run): the running session's
- * every group against every blank, for the
+ * (or `?sesiId=`'s, once it has ended) every group against every blank, for the
  * Konsol's Blank Matrix, its group rail and its room feed. Asisten only,
  * like `blank`: keys are in it, the page shows them behind a switch.
  */
 export async function handleMatriks(req: ApiRequest, res: ApiResponse) {
-  const running = await currentSesi();
+  const diminta = await sesiDiminta(req);
+  const running = diminta === undefined ? await currentSesi() : diminta;
   if (!running) {
     res.status(200).json({ ok: false, kode: "tidak_ada_sesi" });
     return;

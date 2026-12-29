@@ -110,7 +110,9 @@ describe("the built site", () => {
 
   it("gives the handbook its own CSP and cache time", async () => {
     const r = await ambil("/handbook/x.pdf");
-    expect(r.headers.get("content-security-policy")).toBe("frame-ancestors 'self'");
+    expect(r.headers.get("content-security-policy")).toBe(
+      "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'",
+    );
     expect(r.headers.get("cache-control")).toBe(
       "public, max-age=86400, stale-while-revalidate=604800",
     );
@@ -354,5 +356,12 @@ describe("uraiBadan", () => {
     expect(uraiBadan("text/plain", Buffer.from("hi"))).toBe("hi");
     expect(Buffer.isBuffer(uraiBadan("application/octet-stream", Buffer.from("x")))).toBe(true);
     expect(uraiBadan("application/json", Buffer.alloc(0))).toBeUndefined();
+  });
+  it("drops the zero character no database keeps, and leaves the same letters as text alone", () => {
+    const badan = { a: ["x\0y"], kode: 'print("\\u0000")' };
+    expect(uraiBadan("application/json", Buffer.from(JSON.stringify(badan)))).toEqual({
+      a: ["xy"],
+      kode: 'print("\\u0000")',
+    });
   });
 });

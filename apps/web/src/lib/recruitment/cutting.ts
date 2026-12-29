@@ -35,6 +35,14 @@ export function tally(rows: readonly { proposal: Proposal | null }[]) {
 export const proposalFromVerdict = (v: "lolos" | "ragu" | "cut"): Proposal =>
   v === "lolos" ? "lolos" : v === "ragu" ? "tahan" : "gagal";
 
+/** What the examiners' part of a row proposes: out is out, whatever was written; null while there is nothing to go by. */
+export function usulanPenguji(
+  iv: Pick<NonNullable<ReasonRow["iv"]>, "verdict" | "case"> | null | undefined,
+): Proposal | null {
+  if (iv?.case?.status === "gugur") return "gagal";
+  return iv?.verdict && iv.case?.status !== "susulan" ? proposalFromVerdict(iv.verdict) : null;
+}
+
 export type Ambang = { mode: "top"; n: number } | { mode: "min"; min: number };
 
 /**
@@ -68,6 +76,10 @@ export function thresholdProposals(
   }
   return out;
 }
+
+/** Whether bar `i` of `n` equal bars from 0 to `skala` holds a score that passes a minimum. The last one also holds the full score. */
+export const batangLolos = (i: number, min: number, skala: number, n = 20): boolean =>
+  i === n - 1 || ((i + 1) * skala) / n > min;
 
 /**
  * The lock needs a proposal for everyone on the board, and nobody on hold: a Tahan is a decision not yet made,
@@ -153,7 +165,7 @@ export function revealAtFor(
    distance to the cut line, and the reason tags and filters built from them.
    --------------------------------------------------------------------------- */
 
-/** How many places either side of the cut line count as "near the line". */
+/** How many places either side of the cut line count as "near the line", unless Titik Awal says otherwise. */
 export const NEAR_LINE = 5;
 
 /** The part of a board row these helpers read (CutRowView satisfies it). */
@@ -171,6 +183,8 @@ export interface ReasonRow {
     sheets: number;
     expected: number;
     case: { status: "susulan" | "gugur" | null } | null;
+    /** Mengajar only: the interview score, which orders those with the same verdict */
+    waw?: number | null;
   } | null;
   potensiCut: boolean;
   revisions: number;
@@ -181,11 +195,17 @@ export interface ReasonRow {
 /**
  * The board in the order the committee reads it: best score first. Berkas has no total, so
  * its own score leads and a file with no score comes after those with one; ties and gaps
- * fall back to the name so the order never jumps between refreshes.
+ * fall back to the name so the order never jumps between refreshes. Mengajar has a verdict instead
+ * of a score: Lolos, Ragu-ragu, Cut, then who is out, each by the interview score.
  */
 export function boardOrder<T extends ReasonRow>(rows: readonly T[]): T[] {
-  const key = (r: T) => r.total ?? r.berkas?.score ?? Number.NEGATIVE_INFINITY;
+  const key = (r: T) => r.total ?? r.iv?.waw ?? r.berkas?.score ?? Number.NEGATIVE_INFINITY;
+  const vonis = (r: T) => {
+    if (r.iv?.waw === undefined) return -1;
+    return r.iv.case?.status || !r.iv.verdict ? 0 : { lolos: 3, ragu: 2, cut: 1 }[r.iv.verdict];
+  };
   return [...rows].sort((a, b) => {
+    if (vonis(a) !== vonis(b)) return vonis(b) - vonis(a);
     if (key(a) !== key(b)) return key(b) > key(a) ? 1 : -1;
     return a.nama.localeCompare(b.nama, "id");
   });
@@ -195,14 +215,13 @@ export type NearLine = { side: "above" | "below"; n: number } | null;
 
 /**
  * Where a place (1-based, in boardOrder) sits against the cut line, when it is within
- * NEAR_LINE places of it: "above" counts back from the last place inside (1 = the last one
+ * `near` places of it: "above" counts back from the last place inside (1 = the last one
  * in), "below" counts forward from the first place out (1 = the first one out).
  */
-export function nearLine(rank: number, passN: number | null): NearLine {
+export function nearLine(rank: number, passN: number | null, near = NEAR_LINE): NearLine {
   if (passN === null || passN <= 0) return null;
-  if (rank <= passN)
-    return passN - rank < NEAR_LINE ? { side: "above", n: passN - rank + 1 } : null;
-  return rank - passN <= NEAR_LINE ? { side: "below", n: rank - passN } : null;
+  if (rank <= passN) return passN - rank < near ? { side: "above", n: passN - rank + 1 } : null;
+  return rank - passN <= near ? { side: "below", n: rank - passN } : null;
 }
 
 export type ReasonKey =
@@ -233,10 +252,10 @@ export interface Reason {
  */
 export function reasonsOf(
   r: ReasonRow,
-  o: { stage: StageKey; ivStage: boolean; rank: number; passN: number | null },
+  o: { stage: StageKey; ivStage: boolean; rank: number; passN: number | null; near?: number },
 ): Reason[] {
   const out: Reason[] = [];
-  const line = nearLine(o.rank, o.passN);
+  const line = nearLine(o.rank, o.passN, o.near);
   if (line) out.push({ key: line.side === "above" ? "nearAbove" : "nearBelow", n: line.n });
   if (r.potensiCut) out.push({ key: "potensiCut" });
   if (r.revisions > 0) out.push({ key: "revisions", n: r.revisions });

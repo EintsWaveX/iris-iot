@@ -2,9 +2,6 @@
  *  session that day), shared by the running session's score tab and the
  *  SeeLabs page an ended session opens from "Pilih Akun SeeLabs". */
 import { useState } from "react";
-import { HandCoinsIcon } from "@phosphor-icons/react";
-import Confirm from "../../ui/Confirm";
-import Dropdown from "../../ui/Dropdown";
 import { kelompokLabel } from "../../../lib/labels";
 import { useDirektori } from "../../../lib/people";
 import type { Lang } from "../../../lib/kelas";
@@ -25,14 +22,8 @@ export function keperluanAkun(seelabs: SeelabsData | null, meNim: string, nomor:
   return { sg, punyaku, penuh, kedua, perlu: penuh || kedua };
 }
 
-/** The groups of this session `meNim` has to find a lender for. */
-export function kelompokButuhPinjam(seelabs: SeelabsData | null, meNim: string): number[] {
-  return (seelabs?.kelompok ?? [])
-    .map((g) => g.nomor)
-    .filter((n) => keperluanAkun(seelabs, meNim, n).perlu);
-}
-
-export function AkunPicker({
+/** One group's lender choices and the save, for v1's dropdown and the Konsol's group page. */
+export function useAkunPinjaman({
   lang,
   seelabs,
   nomor,
@@ -40,7 +31,7 @@ export function AkunPicker({
   onChanged,
 }: {
   lang: Lang;
-  seelabs: SeelabsData;
+  seelabs: SeelabsData | null;
   nomor: number;
   meNim: string;
   onChanged: () => void;
@@ -49,7 +40,7 @@ export function AkunPicker({
   const dir = useDirektori();
   const [busy, setBusy] = useState(false);
   const { sg } = keperluanAkun(seelabs, meNim, nomor);
-  if (!sg) return null;
+  if (!sg || !seelabs) return null;
   const label = kelompokLabel(nomor, lang);
   // Whoever this group's holder covers is offered first; the rest in the
   // usual order.
@@ -65,7 +56,7 @@ export function AkunPicker({
     try {
       const r = await kirimSeelabs({
         aksi: "akun",
-        sesiId: seelabs.sesi.id,
+        sesiId: seelabs!.sesi.id,
         kelompok: nomor,
         akun,
       });
@@ -85,39 +76,31 @@ export function AkunPicker({
     }
   }
 
-  return (
-    <Dropdown
-      id={`see-akun-${nomor}`}
-      label={t.accountFor(label)}
-      value={sg.pinjam && sg.akun ? sg.akun : "none"}
-      disabled={busy}
-      onChange={(v) => void pilih(v)}
-      options={[
-        { value: "none", label: t.pickLender },
-        ...(sg.pinjam && sg.akun && !seelabs.pemberi.includes(sg.akun)
-          ? [{ value: sg.akun, label: dir.nama(sg.akun) }]
-          : []),
-        ...pemberi.map((nim) => ({
-          value: nim,
-          label: dir.nama(nim),
-          ...(nim === saran ? { note: t.lenderSuggested } : {}),
-        })),
-        ...seelabs.pemberiTolak
-          .filter((x) => !(x.alasan === "dipinjam" && x.kelompok === nomor))
-          .map((x) => ({
-            value: x.nim,
-            label: dir.nama(x.nim),
-            disabled: true,
-            note:
-              x.alasan === "pegang"
-                ? t.lenderWhyHold
-                : x.alasan === "dua_sesi"
-                  ? t.lenderWhyCap
-                  : t.lenderWhyLent(kelompokLabel(x.kelompok ?? 0, lang)),
-          })),
-      ]}
-    />
-  );
+  const options = [
+    { value: "none", label: t.pickLender },
+    ...(sg.pinjam && sg.akun && !seelabs.pemberi.includes(sg.akun)
+      ? [{ value: sg.akun, label: dir.nama(sg.akun) }]
+      : []),
+    ...pemberi.map((nim) => ({
+      value: nim,
+      label: dir.nama(nim),
+      ...(nim === saran ? { note: t.lenderSuggested } : {}),
+    })),
+    ...seelabs.pemberiTolak
+      .filter((x) => !(x.alasan === "dipinjam" && x.kelompok === nomor))
+      .map((x) => ({
+        value: x.nim,
+        label: dir.nama(x.nim),
+        disabled: true,
+        note:
+          x.alasan === "pegang"
+            ? t.lenderWhyHold
+            : x.alasan === "dua_sesi"
+              ? t.lenderWhyCap
+              : t.lenderWhyLent(kelompokLabel(x.kelompok ?? 0, lang)),
+      })),
+  ];
+  return { label, busy, value: sg.pinjam && sg.akun ? sg.akun : "none", pilih, options };
 }
 
 /** The groups `meNim` holds that SeeLabs has not been seen holding, for the
@@ -139,8 +122,8 @@ const jamWib = (iso: string | null) =>
       }).format(new Date(iso))
     : "";
 
-/** One group's "Sudah Kuinput Sendiri" row: mark it (after a confirm) or take the mark back. */
-function TandaManual({
+/** One group's "Sudah Kuinput Sendiri" mark: what the row says, and the write that sets it or takes it back. */
+export function useTandaManual({
   lang,
   seelabs,
   nomor,
@@ -155,7 +138,6 @@ function TandaManual({
 }) {
   const t = SL[lang];
   const dir = useDirektori();
-  const [tanya, setTanya] = useState(false);
   const { sg, perlu } = keperluanAkun(seelabs, meNim, nomor);
   if (!sg) return null;
   const label = kelompokLabel(nomor, lang);
@@ -185,96 +167,12 @@ function TandaManual({
     }
   }
 
-  return (
-    <div className="seeline">
-      <span className="grow">
-        <b>{label}</b>
-        {sg.manual ? ` · ${t.manualOn(jamWib(sg.manual.pada))}` : ""}
-        {!sg.manual && tanpaPemberi ? ` · ${t.manualNeedsLender}` : ""}
-      </span>
-      {sg.manual ? (
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => void kirim(false)}>
-          {t.manualUndo}
-        </button>
-      ) : (
-        <button
-          type="button"
-          className="btn btn--secondary btn--sm"
-          disabled={tanpaPemberi}
-          onClick={() => setTanya(true)}
-        >
-          {t.manualBtn}
-        </button>
-      )}
-      <Confirm
-        open={tanya}
-        onOpenChange={setTanya}
-        title={t.manualConfirmTitle(label)}
-        body={t.manualConfirmBody(akun ? dir.nama(akun) : "")}
-        confirmLabel={t.manualConfirm}
-        tone="primary"
-        lang={lang}
-        onConfirm={() => kirim(true)}
-      />
-    </div>
-  );
-}
-
-/** The SeeLabs page's cards: a picker per group that needs a lender, and the
- *  "Sudah Kuinput Sendiri" marks for groups typed into SeeLabs by hand. */
-export default function AkunPanel({
-  lang,
-  seelabs,
-  meNim,
-  onChanged,
-}: {
-  lang: Lang;
-  seelabs: SeelabsData | null;
-  meNim: string;
-  onChanged: () => void;
-}) {
-  const t = SL[lang];
-  const butuh = kelompokButuhPinjam(seelabs, meNim);
-  const bisa = kelompokBisaDitandai(seelabs, meNim);
-  if (!seelabs || (butuh.length === 0 && bisa.length === 0)) return null;
-  const penuh = seelabs.penuh.includes(meNim);
-  return (
-    <>
-      {butuh.length > 0 && (
-        <div className="banner banner--warn dmbanner">
-          <HandCoinsIcon size={20} aria-hidden="true" />
-          <div className="stack stack--sm grow">
-            <b>{penuh ? t.capTitle : t.holdTitle(butuh.length)}</b>
-            <span>{penuh ? t.capBody : t.panelBody}</span>
-            {butuh.map((n) => (
-              <AkunPicker
-                key={n}
-                lang={lang}
-                seelabs={seelabs}
-                nomor={n}
-                meNim={meNim}
-                onChanged={onChanged}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-      {bisa.length > 0 && (
-        <div className="stack stack--sm">
-          <b>{t.manualTitle}</b>
-          <span className="hint">{t.manualBody}</span>
-          {bisa.map((n) => (
-            <TandaManual
-              key={n}
-              lang={lang}
-              seelabs={seelabs}
-              nomor={n}
-              meNim={meNim}
-              onChanged={onChanged}
-            />
-          ))}
-        </div>
-      )}
-    </>
-  );
+  return {
+    label,
+    ada: !!sg.manual,
+    tanpaPemberi,
+    ket: sg.manual ? t.manualOn(jamWib(sg.manual.pada)) : tanpaPemberi ? t.manualNeedsLender : "",
+    tanya: t.manualConfirmBody(akun ? dir.nama(akun) : ""),
+    kirim,
+  };
 }

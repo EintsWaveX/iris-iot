@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  MEPET_MS,
   NILAI_TAMPIL_MS,
+  jamMepet,
   judulPesan,
   kabarUntuk,
   templatKabar,
@@ -26,7 +26,7 @@ const simpan = (x: Partial<KabarSimpan>): KabarSimpan => ({
 
 const dasar = {
   simpan: [] as KabarSimpan[],
-  oto: { buka: false, mepet: false },
+  oto: { buka: false, mepet: false, jam: 3 },
   jendela: new Map([[2, J]]),
   belum: new Set<number>(),
   kelas: "reguler" as const,
@@ -100,24 +100,34 @@ describe("kabarUntuk", () => {
     expect(kabarUntuk({ ...dasar, belum: new Set([2]), now: jam(J.tutup, -1) })).toEqual([]);
   });
   it("shows the opening notice for the window's first day", () => {
-    const oto = { buka: true, mepet: false };
+    const oto = { buka: true, mepet: false, jam: 3 };
     expect(kabarUntuk({ ...dasar, oto }).map((k) => k.id)).toEqual(["buka-2"]);
     expect(kabarUntuk({ ...dasar, oto, now: jam(J.buka, 25) })).toEqual([]);
     expect(kabarUntuk({ ...dasar, oto, now: jam(J.buka, -1) })).toEqual([]);
   });
   it("reminds only those without a file in the last three hours", () => {
-    const oto = { buka: false, mepet: true };
+    const oto = { buka: false, mepet: true, jam: 3 };
     const t = Date.parse(J.tutup);
     const tanpa = { ...dasar, oto, belum: new Set([2]) };
-    expect(kabarUntuk({ ...tanpa, now: t - MEPET_MS - 1 })).toEqual([]);
-    expect(kabarUntuk({ ...tanpa, now: t - MEPET_MS })).toMatchObject([
+    expect(kabarUntuk({ ...tanpa, now: t - 3 * 3600_000 - 1 })).toEqual([]);
+    expect(kabarUntuk({ ...tanpa, now: t - 3 * 3600_000 })).toMatchObject([
       { id: "ingat-2", jenis: "ingat" },
     ]);
     expect(kabarUntuk({ ...tanpa, now: t })).toEqual([]);
     expect(kabarUntuk({ ...dasar, oto, now: t - 60_000 })).toEqual([]);
   });
+  it("reminds as many hours ahead as the lab set", () => {
+    const p = { ...dasar, belum: new Set([2]), oto: { buka: false, mepet: true, jam: 6 } };
+    expect(kabarUntuk({ ...p, now: jam(J.tutup, -7) })).toEqual([]);
+    expect(kabarUntuk({ ...p, now: jam(J.tutup, -5) })).toMatchObject([
+      { id: "ingat-2", pada: new Date(jam(J.tutup, -6)).toISOString() },
+    ]);
+  });
+  it("takes 1 to 24 whole hours, else three", () => {
+    expect([1, 24, 0, 25, 2.5, "6", undefined].map(jamMepet)).toEqual([1, 24, 3, 3, 3, 3, 3]);
+  });
   it("follows their own window, so an extension moves the reminder", () => {
-    const oto = { buka: false, mepet: true };
+    const oto = { buka: false, mepet: true, jam: 3 };
     const ext = { ...J, tutup: "2026-10-26T18:00:00+07:00" };
     const p = { ...dasar, oto, belum: new Set([2]), jendela: new Map([[2, ext]]) };
     expect(kabarUntuk({ ...p, now: jam(J.tutup, -1) })).toEqual([]);
@@ -140,7 +150,9 @@ describe("kabarUntuk", () => {
     ];
     const now = jam(J.buka, 2);
     expect(
-      kabarUntuk({ ...dasar, simpan: ks, oto: { buka: true, mepet: false }, now }).map((k) => k.id),
+      kabarUntuk({ ...dasar, simpan: ks, oto: { buka: true, mepet: false, jam: 3 }, now }).map(
+        (k) => k.id,
+      ),
     ).toEqual(["k2", "buka-2", "k1"]);
   });
 });

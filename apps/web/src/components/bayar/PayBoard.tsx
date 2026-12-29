@@ -1,25 +1,28 @@
 /**
- * Tim › Pembayaran (Phase 9 Stage 6, mockup t-pay), for the Bendahara and
- * Admins. Transfers still to make (each month's kotor from the Bendahara to
- * each Asisten, then each Asisten's uang kas back to the Kas IRIS) with
- * "Mark as Transferred" and Undo across the full width, the Uang Kas card
- * beside the unit rates, and the semester ledger with an XLSX export.
+ * Tim, Pembayaran, for the Tim right (Bendahara and Admins): the transfers still to make and the ones done, the uang kas,
+ * the rates and cuts, the semester's ledger and the SeeLabs checks. The sums come from lib/bayar.ts, as on the server.
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type RefObject } from "react";
+import { ArrowRightIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { tanggalPanjang } from "../../lib/app";
 import { jumlahkan, namaPeriode, rupiah, statusBalik } from "../../lib/bayar";
-import type { Lang } from "../../lib/kelas";
+import { jabatanLabel } from "../../lib/labels";
 import { unduhXlsx } from "../../lib/xlsx";
+import { semesterSelesai } from "../../lib/retensi";
+import { tambahHari } from "../../lib/tp";
+import { hariIni } from "../schedule/v2/tanggal";
+import type { Jaga } from "../schedule/v2/fokus";
+import { kategoriOf, type Ctx } from "../team/data";
+import Badge from "../v2/Badge";
+import Beberapa from "../v2/Beberapa";
 import BacaCards from "./BacaCards";
+import { kirimBayar, potonganDari, type BayarData, type SisaRow, type TransferRow } from "./data";
 import KasCard from "./KasCard";
-import { kirimBayar, potonganDari, type BayarData } from "./data";
-import { Stepper } from "../ui/Controls";
-import { TELAT_MAKS } from "../../lib/hadir-mengajar";
 import { B, pesanB } from "./strings";
-import "./bayar.css";
+import Tarif from "./Tarif";
 
 /** One row per Asisten who scored this semester, by name. */
-function bukuBesar(data: BayarData, nama: (nim: string | null) => string) {
+function bukuBesar(data: BayarData, nama: (nim: string) => string) {
   const per = new Map<string, BayarData["units"]>();
   for (const u of data.units) per.set(u.nimPenilai, [...(per.get(u.nimPenilai) ?? []), u]);
   const masukKe = (nim: string, jenis: "kotor" | "balik") =>
@@ -37,23 +40,15 @@ function bukuBesar(data: BayarData, nama: (nim: string | null) => string) {
     .sort((a, b) => nama(a.nim).localeCompare(nama(b.nim)));
 }
 
-/** The header's Download XLSX button on Tim › Pembayaran. */
-export function XlsxButton({
-  lang,
-  data,
-  nama,
-}: {
-  lang: Lang;
-  data: BayarData;
-  nama: (nim: string | null) => string;
-}) {
-  const t = B[lang];
-  const xlsx = () =>
+/** The page header's "Unduh XLSX" on this tab. */
+export function XlsxButton({ c, data }: { c: Ctx; data: BayarData }) {
+  const t = B[c.lang];
+  const unduh = () =>
     void unduhXlsx(
       `buku-besar-${data.semester}`,
       [t.cAsisten, t.reguler, t.internasional, t.cKotor, t.cKas, t.cBersih, t.cKotorIn, t.cBalik],
-      bukuBesar(data, nama).map((r) => [
-        nama(r.nim),
+      bukuBesar(data, c.w.who).map((r) => [
+        c.w.who(r.nim),
         r.j.reguler,
         r.j.internasional,
         r.j.kotor,
@@ -65,326 +60,262 @@ export function XlsxButton({
       t.ledger,
     ).then(() => window.Toast?.show(t.xlsxDone, "ok"));
   return (
-    <button type="button" className="btn" onClick={xlsx}>
+    <button type="button" className="btn" onClick={unduh}>
+      <DownloadSimpleIcon aria-hidden="true" />
       {t.xlsx}
     </button>
   );
 }
 
-export default function PayBoard({
-  lang,
-  data,
-  nama,
-  orang,
-  reload,
-  siapa,
-}: {
-  lang: Lang;
-  data: BayarData;
-  nama: (nim: string | null) => string;
-  orang: { nim: string; label: string }[];
-  reload: () => void;
-  /** The ledger's person cell (code, name, role), as on the Team list. */
-  siapa?: (nim: string) => ReactNode;
-}) {
+function Transfer({ c, data, muat }: { c: Ctx; data: BayarData; muat: () => Promise<void> }) {
+  const { lang, w } = c;
   const t = B[lang];
-  const [potong, setPotong] = useState(data.tarifPotongan);
-  const [rate, setRate] = useState({
-    reguler: String(data.tarifUnit.reguler),
-    internasional: String(data.tarifUnit.internasional),
-  });
-  const per = useMemo(() => {
-    const m = new Map<string, BayarData["units"]>();
-    for (const u of data.units) m.set(u.nimPenilai, [...(m.get(u.nimPenilai) ?? []), u]);
-    return m;
-  }, [data.units]);
-  const unitsOf = (nim: string, periode: string) =>
-    (per.get(nim) ?? []).filter((u) => u.tanggal.startsWith(periode));
-  const bendahara = data.bendahara ? nama(data.bendahara) : t.bendahara;
+  const [sudah, setSudah] = useState(false);
+  /** Rows on their way to the server: their button waits, so one press is one transfer. */
+  const [kirim, setKirim] = useState<ReadonlySet<string>>(new Set());
+  /** The turnover deletes the semester, its unpaid transfers too: said in its last month. */
+  const habis = semesterSelesai(data.semester);
+  const segera = data.sisa.length > 0 && tambahHari(hariIni(), 31) >= habis;
+  const bendahara = data.bendahara ? w.who(data.bendahara) : t.bendahara;
 
-  async function tandai(s: BayarData["sisa"][number]) {
-    const r = await kirimBayar({
-      aksi: "tandai",
-      periode: s.periode,
-      jenis: s.jenis,
-      nim: s.nim,
-      jumlah: s.jumlah,
-    });
-    if (!r.ok) return window.Toast?.show(pesanB(t, r.kode), "danger");
-    window.Toast?.show(t.marked, "ok", {
-      action: {
-        label: t.undo,
-        onClick: () =>
-          void kirimBayar({ aksi: "batal", id: r.id }).then((x) => {
-            window.Toast?.show(x.ok ? t.undone : pesanB(t, x.kode), x.ok ? "ok" : "danger");
-            reload();
-          }),
-      },
-    });
-    reload();
+  const dari = (x: { jenis: "kotor" | "balik"; nim: string }) =>
+    (x.jenis === "kotor" ? [bendahara, w.who(x.nim)] : [w.who(x.nim), t.kasIris]) as [
+      string,
+      string,
+    ];
+  const siapa = (x: { jenis: "kotor" | "balik"; nim: string }) => dari(x).join(` ${t.to} `);
+  async function sekali(kunci: string, body: Record<string, unknown>, ok: (id?: number) => void) {
+    setKirim((s) => new Set(s).add(kunci));
+    const r = await kirimBayar(body);
+    if (r.ok) ok(r.id);
+    else window.Toast?.show(pesanB(t, r.kode), "danger");
+    await muat();
+    setKirim((s) => new Set([...s].filter((x) => x !== kunci)));
   }
+  const batal = (id: number) =>
+    sekali(`b${id}`, { aksi: "batal", id }, () => window.Toast?.show(t.undone, "ok"));
+  const kunciSisa = (s: SisaRow) => `${s.periode}${s.jenis}${s.nim}`;
+  const tandai = (s: SisaRow) =>
+    sekali(
+      kunciSisa(s),
+      { aksi: "tandai", periode: s.periode, jenis: s.jenis, nim: s.nim, jumlah: s.jumlah },
+      (id) => window.Toast?.show(t.marked, "ok", id ? { undo: () => void batal(id) } : undefined),
+    );
 
-  const ledger = bukuBesar(data, nama);
+  /** Why this sum: groups, cuts, borrowed accounts, what an earlier transfer left. */
+  function rincian(s: SisaRow): string {
+    const us = data.units.filter((u) => u.nimPenilai === s.nim && u.tanggal.startsWith(s.periode));
+    const p = namaPeriode(s.periode, lang);
+    const lagi = s.jumlah < s.total && t.sisaDari(rupiah(s.total));
+    if (s.jenis === "balik")
+      return [t.balikCtx(p, [...new Set(us.map((u) => `${u.kasPersen}%`))].join(", ")), lagi]
+        .filter(Boolean)
+        .join(" · ");
+    const potongan = potonganDari(data, s.nim);
+    const j = jumlahkan(us, potongan);
+    const dipotong = potongan
+      .filter((x) => x.tanggal.startsWith(s.periode))
+      .reduce((a, x) => a + x.jumlah, 0);
+    const pinjam = us.filter((u) => u.nimAkunSeelabs && u.nimAkunSeelabs !== u.nimPenilai).length;
+    return [
+      t.kotorCtx(p, j.reguler, j.internasional),
+      dipotong > 0 && t.cutOff(rupiah(dipotong)),
+      pinjam > 0 && t.borrowed(pinjam),
+      lagi,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  const baris = (
+    x: SisaRow | TransferRow,
+    kunci: string,
+    id: number | undefined,
+    sub: string,
+    tombol: React.ReactNode,
+  ) => (
+    <li key={kunci} data-id={id}>
+      <span className="byr-tr__siapa">
+        <span>
+          <b>{dari(x)[0]}</b>
+          <ArrowRightIcon aria-hidden="true" />
+          <span className="sr"> {t.to} </span>
+          <b>{dari(x)[1]}</b>
+        </span>
+        <span className="small">{sub}</span>
+      </span>
+      <span className="mono byr-tr__rp">{rupiah(x.jumlah)}</span>
+      {tombol}
+    </li>
+  );
+  const tunggu = data.sisa.map((s) =>
+    baris(
+      s,
+      kunciSisa(s),
+      undefined,
+      rincian(s),
+      <button
+        type="button"
+        className="btn btn--small"
+        aria-label={t.markOf(siapa(s))}
+        disabled={kirim.has(kunciSisa(s))}
+        onClick={() => void tandai(s)}
+      >
+        {t.mark}
+      </button>,
+    ),
+  );
+  const beres = data.transfer.map((x) =>
+    baris(
+      x,
+      `t${x.id}`,
+      x.id,
+      `${namaPeriode(x.periode, lang)} · ${t.paidBy(w.who(x.oleh), tanggalPanjang(x.pada, lang))}`,
+      <button
+        type="button"
+        className="btn btn--small"
+        aria-label={t.undoOf(siapa(x))}
+        disabled={kirim.has(`b${x.id}`)}
+        onClick={() => void batal(x.id)}
+      >
+        {t.undo}
+      </button>,
+    ),
+  );
+  const isi = sudah ? beres : tunggu;
 
   return (
-    <div className="bayar">
-      <section className="panel bayar-due">
-        <div className="panel__head">
-          <h2 className="panel__title">{t.toPay}</h2>
-          <span className={`pill ${data.sisa.length ? "pill--warn" : "pill--ok"}`}>
-            {t.pending(data.sisa.length)}
-          </span>
+    <section className="card" aria-labelledby="byr-tr-h">
+      <div className="card__head">
+        <div>
+          <h2 id="byr-tr-h">Transfer</h2>
+          <p className="small">{t.toPayShort}</p>
         </div>
-        <p className="panel__sub">{t.toPayHint}</p>
-        {data.sisa.length === 0 ? (
-          <p className="hint bayar-due__none">{t.nothingDue}</p>
-        ) : (
-          <div className="tabstops txstops">
-            {data.sisa.map((s) => {
-              const us = unitsOf(s.nim, s.periode);
-              const j = jumlahkan(us, potonganDari(data, s.nim));
-              const pinjam = us.filter(
-                (u) => u.nimAkunSeelabs && u.nimAkunSeelabs !== u.nimPenilai,
-              ).length;
-              const dipotong = potonganDari(data, s.nim)
-                .filter((c) => c.tanggal.startsWith(s.periode))
-                .reduce((a, c) => a + c.jumlah, 0);
-              const persen = [...new Set(us.map((u) => `${u.kasPersen}%`))].join(", ");
-              const p = namaPeriode(s.periode, lang);
-              return (
-                <div key={`${s.periode}${s.jenis}${s.nim}`} className="tabstops__row">
-                  <span className="pill pill--warn">{t.waiting}</span>
-                  <span className="stack" style={{ gap: 0 }}>
-                    <b>
-                      {s.jenis === "kotor"
-                        ? `${bendahara} → ${nama(s.nim)}`
-                        : `${nama(s.nim)} → ${t.kasIris}`}
-                    </b>
-                    <span className="hint">
-                      {s.jenis === "kotor"
-                        ? t.kotorCtx(p, j.reguler, j.internasional)
-                        : t.balikCtx(p, persen)}
-                      {s.jenis === "kotor" && dipotong > 0
-                        ? ` · ${t.cutOff(rupiah(dipotong))}`
-                        : ""}
-                      {s.jenis === "kotor" && pinjam > 0 ? ` · ${t.borrowed(pinjam)}` : ""}
-                      {s.jumlah < s.total ? ` · ${t.sisaDari(rupiah(s.total))}` : ""}
-                    </span>
-                  </span>
-                  <b className="num">{rupiah(s.jumlah)}</b>
-                  <button type="button" className="btn btn--sm" onClick={() => void tandai(s)}>
-                    {t.mark}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {data.transfer.length > 0 && (
-          <>
-            <h3 className="panel__title" style={{ fontSize: "1rem" }}>
-              {t.paidList}
-            </h3>
-            <div className="tabstops txstops">
-              {data.transfer.slice(0, 12).map((x) => (
-                <div key={x.id} className="tabstops__row">
-                  <span className="pill pill--ok">{t.paid}</span>
-                  <span className="stack" style={{ gap: 0 }}>
-                    <b>
-                      {x.jenis === "kotor"
-                        ? `${bendahara} → ${nama(x.nim)}`
-                        : `${nama(x.nim)} → ${t.kasIris}`}
-                    </b>
-                    <span className="hint">{namaPeriode(x.periode, lang)}</span>
-                  </span>
-                  <b className="num">{rupiah(x.jumlah)}</b>
-                  <span className="hint">
-                    {t.paidBy(nama(x.oleh), tanggalPanjang(x.pada.slice(0, 10), lang))}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-      </section>
-
-      <div className="bayar-side">
-        <KasCard
-          lang={lang}
-          data={data}
-          bisa={data.admin}
-          nama={nama}
-          orang={orang}
-          reload={reload}
-        />
-        <section className="panel">
-          <h2 className="panel__title">{t.rates}</h2>
-          {(["reguler", "internasional"] as const).map((k) => (
-            <div key={k} className="field">
-              <label className="field__label" htmlFor={`rate-${k}`}>
-                {t[k]}
-              </label>
-              <span className="moneyin">
-                <span>Rp</span>
-                <input
-                  id={`rate-${k}`}
-                  className="field__input mono"
-                  inputMode="numeric"
-                  value={Number(rate[k] || 0).toLocaleString("id-ID")}
-                  onChange={(e) =>
-                    setRate({ ...rate, [k]: e.target.value.replace(/\D/g, "").slice(0, 8) })
-                  }
-                />
-                <span>,00</span>
-              </span>
-            </div>
+        <div className="seg byr-pil" role="group" aria-label="Transfer">
+          {([false, true] as const).map((x) => (
+            <button
+              key={String(x)}
+              type="button"
+              aria-pressed={sudah === x}
+              onClick={() => setSudah(x)}
+            >
+              {x ? t.paidList : t.waiting} <span className="n">{(x ? beres : tunggu).length}</span>
+            </button>
           ))}
-          <span className="hint">{t.ratesHint}</span>
-          <div className="panel__actions">
-            <button
-              type="button"
-              className="btn btn--primary btn--block"
-              disabled={!Number(rate.reguler) || !Number(rate.internasional)}
-              onClick={async () => {
-                const r = await kirimBayar({
-                  aksi: "tarif",
-                  reguler: Number(rate.reguler),
-                  internasional: Number(rate.internasional),
-                });
-                window.Toast?.show(r.ok ? t.ratesSaved : pesanB(t, r.kode), r.ok ? "ok" : "danger");
-                reload();
-              }}
-            >
-              {t.ratesSave}
-            </button>
-          </div>
-          <h3 className="panel__title" style={{ fontSize: "1rem", marginTop: 8 }}>
-            {t.cutsHead}
-          </h3>
-          <div className="field">
-            <span className="field__label">{t.cutRate}</span>
-            <Stepper
-              value={potong.perMenit}
-              min={0}
-              max={10000}
-              step={500}
-              onChange={(v) => setPotong({ ...potong, perMenit: v })}
-              fmt={rupiah}
-              label={t.cutRateLabel}
-              lessLabel="-500"
-              moreLabel="+500"
-            />
-          </div>
-          <div className="field">
-            <span className="field__label">{t.cutMax}</span>
-            <Stepper
-              value={potong.maks}
-              min={1}
-              max={TELAT_MAKS}
-              onChange={(v) => setPotong({ ...potong, maks: v })}
-              fmt={t.cutMin}
-              label={t.cutMaxLabel}
-              lessLabel="-1"
-              moreLabel="+1"
-            />
-          </div>
-          <span className="hint">{t.cutHint(rupiah(potong.perMenit * potong.maks))}</span>
-          <div className="panel__actions" style={{ marginTop: "auto" }}>
-            <button
-              type="button"
-              className="btn btn--primary btn--block"
-              onClick={async () => {
-                const r = await kirimBayar({
-                  aksi: "potongan",
-                  perMenit: potong.perMenit,
-                  maks: potong.maks,
-                });
-                window.Toast?.show(r.ok ? t.cutSaved : pesanB(t, r.kode), r.ok ? "ok" : "danger");
-                reload();
-              }}
-            >
-              {t.cutSave}
-            </button>
-          </div>
-        </section>
-      </div>
-
-      <section className="panel panel--flush">
-        <div className="panel__head" style={{ padding: "16px 20px 0" }}>
-          <h2 className="panel__title">{t.ledger}</h2>
         </div>
-        {ledger.length === 0 ? (
-          <p className="hint" style={{ padding: "0 20px 20px" }}>
-            {t.ledgerEmpty}
-          </p>
-        ) : (
-          <div className="bayar-scroll">
-            <table className="bayar-table">
-              <thead>
-                <tr>
-                  <th>{t.cAsisten}</th>
-                  <th className="num">{t.cUnit}</th>
-                  <th className="num">{t.cKotor}</th>
-                  <th className="num">{t.cKas}</th>
-                  <th className="num">{t.cBersih}</th>
-                  <th>{t.cKotorIn}</th>
-                  <th>{t.cBalik}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ledger.map((r) => (
-                  <tr key={r.nim}>
-                    <td>{siapa ? siapa(r.nim) : nama(r.nim)}</td>
-                    <td className="num">
-                      {r.j.reguler} + {r.j.internasional}
+      </div>
+      {segera && (
+        <p className="gbanner gbanner--warn">{t.payBefore(tanggalPanjang(habis, lang))}</p>
+      )}
+      {isi.length ? (
+        <Beberapa key={String(sudah)} className="byr-tr" awal={12} lang={lang}>
+          {isi}
+        </Beberapa>
+      ) : (
+        <p className="small">{sudah ? t.paidNone : t.nothingDue}</p>
+      )}
+    </section>
+  );
+}
+
+function Buku({ c, data }: { c: Ctx; data: BayarData }) {
+  const { lang, w } = c;
+  const t = B[lang];
+  const buku = useMemo(() => bukuBesar(data, w.who), [data, w]);
+  return (
+    <section className="byr-buku" aria-labelledby="byr-bk-h">
+      <div className="card__head">
+        <h2 id="byr-bk-h">{t.ledger}</h2>
+      </div>
+      {buku.length === 0 ? (
+        <p className="small">{t.ledgerEmpty}</p>
+      ) : (
+        <div className="tw11">
+          <table className="tbl t11">
+            <thead>
+              <tr>
+                <th>{t.cAsisten}</th>
+                <th>{t.cUnit}</th>
+                <th>{t.cKotor}</th>
+                <th>{t.cKas}</th>
+                <th>{t.cBersih}</th>
+                <th>{t.cKotorIn}</th>
+                <th>{t.cBalik}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {buku.map(({ nim, j, masuk, balik, persen }) => {
+                const s = statusBalik(j.kas, balik);
+                const terima = j.kotor > 0 && masuk >= j.kotor;
+                return (
+                  <tr key={nim}>
+                    <td className="who">
+                      <b>{w.who(nim)}</b>
+                      <span className="small">
+                        {jabatanLabel(kategoriOf(c.data, nim), w.by.get(nim)?.divisi ?? null, lang)}
+                      </span>
                     </td>
-                    <td className="num">{rupiah(r.j.kotor)}</td>
-                    <td className="num">
-                      {rupiah(r.j.kas)}{" "}
-                      {r.persen.length === 1 && r.persen[0] !== data.kas.persen && (
-                        <span className="pill pill--violet">{r.persen[0]}%</span>
+                    <td className="mono">
+                      {j.reguler} + {j.internasional}
+                    </td>
+                    <td className="mono">{rupiah(j.kotor)}</td>
+                    <td className="mono">
+                      {rupiah(j.kas)}
+                      {persen.length === 1 && persen[0] !== data.kas.persen && (
+                        <Badge tone="muted">{persen[0]}%</Badge>
                       )}
                     </td>
-                    <td className="num">
-                      <b>{rupiah(r.j.bersih)}</b>
-                    </td>
-                    {r.nim === data.bendahara ? (
-                      <td colSpan={2}>
-                        <span className="pill">{t.bendahara}</span>
+                    <td className="mono total">{rupiah(j.bersih)}</td>
+                    {nim === data.bendahara ? (
+                      <td colSpan={2} className="status">
+                        <Badge tone="muted">{t.bendahara}</Badge>
                       </td>
                     ) : (
                       <>
                         <td>
-                          <span
-                            className={`pill ${r.j.kotor > 0 && r.masuk >= r.j.kotor ? "pill--ok" : "pill--warn"}`}
-                          >
-                            {r.j.kotor > 0 && r.masuk >= r.j.kotor ? t.arrived : t.notYet}
-                          </span>
+                          <Badge tone={terima ? "ok" : "warn"}>
+                            {terima ? t.arrived : t.notYet}
+                          </Badge>
                         </td>
-                        <td>
-                          {(() => {
-                            const s = statusBalik(r.j.kas, r.balik);
-                            return (
-                              <span
-                                className={`pill ${s === "lunas" ? "pill--ok" : s === "belum" ? "pill--warn" : ""}`}
-                              >
-                                {s === "lunas" ? t.lunas : s === "belum" ? t.notYet : t.tanpaKas}
-                              </span>
-                            );
-                          })()}
+                        <td className="status">
+                          <Badge tone={s === "lunas" ? "ok" : s === "belum" ? "warn" : "muted"}>
+                            {s === "lunas" ? t.lunas : s === "belum" ? t.notYet : t.tanpaKas}
+                          </Badge>
                         </td>
                       </>
                     )}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
 
-      {/* 2026-10-17: the SeeLabs read-back's flags, Admins only */}
-      <BacaCards lang={lang} data={data} nama={nama} reload={reload} />
+export default function PayBoard({
+  c,
+  data,
+  jaga,
+  muat,
+}: {
+  c: Ctx;
+  data: BayarData;
+  jaga: RefObject<Jaga | null>;
+  muat: () => Promise<void>;
+}) {
+  return (
+    <div className="byr">
+      <div className="byr__atas">
+        <Transfer c={c} data={data} muat={muat} />
+        <div>
+          <KasCard c={c} data={data} muat={muat} />
+          <Tarif lang={c.lang} data={data} jaga={jaga} muat={muat} />
+        </div>
+      </div>
+      <Buku c={c} data={data} />
+      <BacaCards lang={c.lang} data={data} nama={c.w.who} muat={muat} />
     </div>
   );
 }

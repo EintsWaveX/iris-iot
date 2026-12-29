@@ -14,6 +14,7 @@ import {
   rentangPreset,
   SARINGAN_AWAL,
   senin,
+  partKosong,
   statusLaporan,
   urutkan,
   type SesiLaporan,
@@ -33,6 +34,8 @@ function sesi(p: Partial<SesiLaporan> & { id: number }): SesiLaporan {
     pasangan: [],
     hadir: [20, 20],
     dinilai: [20, 20],
+    kosong: 0,
+    kelompokDari: 0,
     skor: { jumlah: 0, n: 0 },
     blank: [0, 0],
     lab: { jumlah: 0, n: 0 },
@@ -45,15 +48,17 @@ function sesi(p: Partial<SesiLaporan> & { id: number }): SesiLaporan {
 describe("report rows", () => {
   it("names a session running, incomplete or complete", () => {
     expect(statusLaporan(sesi({ id: 1, status: "berjalan", dinilai: [0, 20] }))).toBe("jalan");
-    expect(statusLaporan(sesi({ id: 1, dinilai: [16, 20] }))).toBe("kurang");
+    // Every student has a score, but one part of one student is still empty.
+    expect(statusLaporan(sesi({ id: 1, kosong: 1 }))).toBe("kurang");
     expect(statusLaporan(sesi({ id: 1 }))).toBe("lengkap");
+    expect(statusLaporan(sesi({ id: 1, dinilai: [0, 0] }))).toBe("kurang");
   });
 
   it("filters on every field of the bar", () => {
     const rows = [
       sesi({ id: 1, modul: 2, pasangan: [{ nomor: 1, nim: "A" }] }),
       sesi({ id: 2, kelas: "internasional", slot: 2, tanggal: "2026-09-20" }),
-      sesi({ id: 3, ganti: ["B"], dinilai: [3, 4] }),
+      sesi({ id: 3, ganti: ["B"], dinilai: [3, 4], kosong: 7 }),
     ];
     const f = (x: Partial<typeof SARINGAN_AWAL>) =>
       rows.filter(cocok({ ...SARINGAN_AWAL, ...x })).map((r) => r.id);
@@ -146,7 +151,7 @@ describe("report rows", () => {
 describe("written reports", () => {
   it("accepts only blocks this editor writes", () => {
     expect(blokValid({ id: "b1", k: "p", v: "x" })).toBe(true);
-    expect(blokValid({ id: "b1", k: "chart", v: {} })).toBe(true);
+    expect(blokValid({ id: "b1", k: "chart", v: {} })).toBe(false);
     expect(blokValid({ id: "", k: "p" })).toBe(false);
     expect(blokValid({ id: "b1", k: "script" })).toBe(false);
     expect(blokValid(null)).toBe(false);
@@ -193,4 +198,111 @@ describe("Mandarin PDF font", () => {
     // Run `python scripts/subset_pdf_cjk.py <NotoSansSC[wght].ttf>` to refresh.
     expect([...missing].join("")).toBe("");
   });
+});
+
+describe("empty score parts", () => {
+  const penuh = (nim: string) =>
+    ["TP", "TA", "D1", "D2", "D3", "D4", "L2"].map((komponen) => ({ nim, komponen }));
+  it("counts what a present student still misses; L1 fills itself, an absent student misses nothing", () => {
+    expect(partKosong(["A"], [], new Set())).toBe(7);
+    expect(partKosong(["A"], penuh("A"), new Set())).toBe(0);
+    expect(
+      partKosong(
+        ["A", "B"],
+        [...penuh("A").slice(1), { nim: "A", komponen: "L1" }],
+        new Set(["B"]),
+      ),
+    ).toBe(1);
+    // A score of someone who left the roster does not cover for anyone.
+    expect(partKosong(["A"], penuh("X"), new Set())).toBe(7);
+  });
+});
+
+describe("filters set", () => {
+  it("counts the TOT source too", () => {
+    expect(jumlahSaringan({ ...SARINGAN_AWAL, modul: 2 })).toBe(1);
+    expect(jumlahSaringan({ ...SARINGAN_AWAL, modul: 2 }, true)).toBe(2);
+  });
+});
+
+describe("blocks", () => {
+  const pasang: [string, unknown, unknown[]][] = [
+    ["p", "teks", [{}, 3, ["x"]]],
+    ["h", "judul", [null, 3]],
+    ["callout", "", [{}]],
+    ["list", ["a", ""], ["a", [1]]],
+    [
+      "check",
+      [
+        [false, ""],
+        [true, "x"],
+      ],
+      [[["x", true]], "x"],
+    ],
+    ["div", undefined, []],
+    [
+      "sesi",
+      {
+        id: 1,
+        tanggal: "2026-12-01",
+        slot: null,
+        mulai: "06:30",
+        modul: 2,
+        kelas: "reguler",
+        status: "selesai",
+        asisten: ["1"],
+        hadir: [1, 2],
+        dinilai: [0, 2],
+      },
+      [undefined, {}, { tanggal: "x", asisten: "KRM" }],
+    ],
+    [
+      "kelompok",
+      { sesi: "s", nomor: 1, nama: null, pemegang: null, anggota: ["A"], blank: [1, 2] },
+      [{}, { sesi: "s", nomor: 1, nama: null, pemegang: null, anggota: null, blank: [1, 2] }],
+    ],
+    [
+      "praktikan",
+      { sesi: "s", nama: "A", nim: "1", nomor: 1, skor: { TP: 80 } },
+      [{ sesi: "s", nama: "A", nim: "1", nomor: 1 }],
+    ],
+    [
+      "nilai",
+      {
+        sesi: "s",
+        nomor: 1,
+        baris: [{ nama: "A", nim: "1", skor: {} }],
+        pada: "2026-12-01T00:00:00Z",
+      },
+      [{ sesi: "s", nomor: 1, baris: [{}], pada: "x" }],
+    ],
+    [
+      "chart",
+      { server: "PC", ukuran: "suhu", rentang: "1 jam", pts: [[1, 2]], pada: "x" },
+      [
+        { server: "PC", ukuran: "disk", rentang: "", pts: [], pada: "" },
+        { server: "PC", ukuran: "cpu", rentang: "", pts: [["a", 1]], pada: "" },
+      ],
+    ],
+    ["kejadian", { sesi: "s", jam: "07:00", tag: "t", teks: "x" }, [{ teks: "x" }]],
+    [
+      "foto",
+      { url: "/f/abc/x.png", nama: "x.png", tipe: "image/png", ukuran: 3, cap: "" },
+      [{ url: "/f/abc/x.png" }],
+    ],
+    [
+      "serial",
+      { sesi: "s", nomor: 1, baris: [{ seq: 1, tx: null, rx: "x", delayMs: null, pada: "x" }] },
+      [{ sesi: "s", nomor: 1, baris: "x" }],
+    ],
+    ["slot", { hari: 1, slot: 2, kelas: "reguler", dari: "1", ke: "2" }, [{ hari: "1" }]],
+    ["bayar", { jenis: "unit", teks: "x", jumlah: 1, lunas: false }, [{ teks: "x" }]],
+  ];
+  it.each(pasang)(
+    "%s takes what the editor writes and refuses a broken value",
+    (k, baik, rusak) => {
+      expect(blokValid({ id: "a", k, v: baik })).toBe(true);
+      for (const v of rusak) expect(blokValid({ id: "a", k, v }), JSON.stringify(v)).toBe(false);
+    },
+  );
 });

@@ -41,7 +41,6 @@
       "jumlah": "按需"
     }
   ],
-  "skema": "/schematics/Module 2.png",
   "pin": {
     "judul": "ESP32 上的 DHT22",
     "kolom": ["元件", "引脚"],

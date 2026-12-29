@@ -11,8 +11,11 @@
 import { useEffect, useRef } from "react";
 import { usePoll, usePollBersama } from "../hooks";
 import type { Topik } from "../siaran";
+import { SESI_HABIS, signInHref } from "../signin";
 import { setBebasHook } from "./bebas";
 import { modeDariCookie } from "./latihan";
+import type { SettingKey, SettingMap } from "./settings";
+import { qrDengan, qrUntuk, type QrSetting } from "./qr-luar";
 import type {
   AccountResponse,
   HakConfigResponse,
@@ -21,6 +24,7 @@ import type {
   BannerResponse,
   CalendarResponse,
   CandidateSlotsResponse,
+  CandidateDetailResponse,
   CandidatesResponse,
   CommitteeResponse,
   CutBoardResponse,
@@ -61,7 +65,7 @@ async function call<T>(aksi: string, init: RequestInit, query = ""): Promise<Rec
     const body = (await r.json().catch(() => ({}))) as Record<string, unknown>;
     if (r.ok && body.ok !== false) return body as T;
     if (r.status === 401 && body.kode === "belum_masuk" && typeof window !== "undefined")
-      window.dispatchEvent(new Event(REC_SESI_HABIS));
+      window.dispatchEvent(new Event(SESI_HABIS));
     return { ...body, ok: false, kode: (body.kode as RecError) ?? "data_salah", status: r.status };
   } catch {
     return { ok: false, kode: "offline", status: 0 };
@@ -83,17 +87,24 @@ export function recPost<T>(aksi: string, body: unknown = {}) {
   });
 }
 
-/** Refusals a page expects (signed out, not Panitia, no edition) read as "no data"; a lost network throws so the poller retries. */
-async function leaf<T extends { ok: true }>(p: Promise<RecResult<T>>): Promise<T | null> {
+/**
+ * Refusals a page expects (signed out, not Panitia, no edition) read as "no data"; a lost network throws so the poller retries. With
+ * `tahan` a session that ended throws too: what is on the screen, and typed in it, stays until they signed in again.
+ */
+export async function leaf<T extends { ok: true }>(
+  p: Promise<RecResult<T>>,
+  tahan = false,
+): Promise<T | null> {
   const r = await p;
   if (!isFail(r)) return r;
-  if (r.kode === "offline" || r.status >= 500) throw new Error(String(r.status || 408));
+  if (r.kode === "offline" || r.status >= 500 || (tahan && r.status === 401))
+    throw new Error(String(r.status || 408));
   return null;
 }
 
 const TOPIK_EDISI: Topik[] = ["recedition"];
-/** The edition also carries the open Plotting requests (navbar badge), so a plotting change refreshes it */
-const TOPIK_EDITION_PLOT: Topik[] = ["recedition", "recplotting"];
+/** The edition also carries the open Plotting requests (navbar badge) and which stages are locked (the panel's rail) */
+const TOPIK_EDITION_PLOT: Topik[] = ["recedition", "recplotting", "reccutting"];
 const TOPIK_KAL: Topik[] = ["recedition", "reccalendar"];
 
 /**
@@ -111,18 +122,13 @@ export function useRecAkun(enabled = true) {
   );
 }
 
-export const REC_AKUN_EVENT = "iris:rec-akun";
-/** Fired when the server says the session is gone ("belum_masuk", 401); RecNav asks the person to sign in again. */
-export const REC_SESI_HABIS = "iris:rec-sesi-habis";
-export type AkunMode = "masuk" | "daftar";
+/** The CaAs's page opened another tab: the header marks Jadwalku. */
+export const TAB_GANTI = "iris:rec-tab";
 
-/** Opens the candidate's Ganti Sandi dialog (RecNav hosts it) */
-export const REC_SANDI_EVENT = "iris:rec-sandi";
-export const bukaGantiSandi = () => window.dispatchEvent(new Event(REC_SANDI_EVENT));
-
-/** Opens the oprec account dialog (RecNav hosts it); after signing in the page goes to `next`. */
-export function bukaAkun(mode: AkunMode = "masuk", next?: string) {
-  window.dispatchEvent(new CustomEvent(REC_AKUN_EVENT, { detail: { mode, next } }));
+/** To the sign-in page with "Saya CaAs" on, and back here (or to `next`) after. */
+export function bukaAkun(next?: string) {
+  const to = signInHref(next);
+  location.assign(`${to}${to.includes("?") ? "&" : "?"}caas=1`);
 }
 
 export function useRecBanner(enabled = true) {
@@ -146,7 +152,12 @@ export function useRecEdition(enabled = true) {
 
 /** The editable settings (Panitia only); refresh() after saving one. */
 export function useRecSettings(enabled = true) {
-  return usePoll(() => leaf(recGet<SettingsResponse>("settings")), 300_000, enabled, TOPIK_EDISI);
+  return usePoll(
+    () => leaf(recGet<SettingsResponse>("settings"), true),
+    300_000,
+    enabled,
+    TOPIK_EDISI,
+  );
 }
 
 /** Hak Akses (Panitia only): who holds which right; refresh() after saving. */
@@ -168,18 +179,30 @@ export function useRecMe(enabled = true) {
     () => leaf(recGet<MeResponse>("me")),
     300_000,
     enabled,
-    ["recedition", "reccalendar", "reccandidates", "reccutting", "recplotting"],
+    ["recedition", "reccalendar", "reccandidates", "reccutting", "recplotting", "recpn"],
     2_000,
   );
 }
 
 export function useRecCandidates(enabled: boolean) {
   return usePoll(
-    () => leaf(recGet<CandidatesResponse>("candidates")),
+    () => leaf(recGet<CandidatesResponse>("candidates"), true),
     300_000,
     enabled,
     ["reccandidates"],
     2_000,
+  );
+}
+
+/** One CaAs in full, for the drawer; null when they are gone. `id` null asks nothing: a seat without the candidates right. */
+export function useRecCandidate(id: number | null) {
+  return usePoll(
+    () => leaf(recGet<CandidateDetailResponse>("candidate", { id: String(id) }), true),
+    300_000,
+    id !== null,
+    ["reccandidates"],
+    1_000,
+    id ?? undefined,
   );
 }
 
@@ -195,7 +218,7 @@ export function useRecSlots(enabled: boolean) {
     () => leaf(recGet<CandidateSlotsResponse>("slots")),
     300_000,
     enabled,
-    ["recplotting", "reccalendar", "reccandidates"],
+    ["recplotting", "reccalendar", "reccandidates", "recedition"],
     1_000,
   );
 }
@@ -203,10 +226,10 @@ export function useRecSlots(enabled: boolean) {
 /** The Panitia's plotting board for one stage. */
 export function useRecBoard(stage: StageKey, enabled: boolean) {
   return usePoll(
-    () => leaf(recGet<PlotBoardResponse>("slots", { stage })),
+    () => leaf(recGet<PlotBoardResponse>("slots", { stage }), true),
     300_000,
     enabled,
-    ["recplotting", "reccandidates", "reccalendar"],
+    ["recplotting", "reccandidates", "reccalendar", "recedition"],
     1_000,
     stage,
   );
@@ -215,7 +238,7 @@ export function useRecBoard(stage: StageKey, enabled: boolean) {
 /** The Cutting board of one stage. */
 export function useRecCut(stage: CutStage, enabled: boolean) {
   return usePoll(
-    () => leaf(recGet<CutBoardResponse>("results", { stage })),
+    () => leaf(recGet<CutBoardResponse>("results", { stage }), true),
     300_000,
     enabled,
     ["reccutting", "reccandidates", "reccalendar"],
@@ -230,7 +253,7 @@ export function useRecCut(stage: CutStage, enabled: boolean) {
  */
 export function useRecCutDetail(stage: CutStage, id: number | null) {
   return usePoll(
-    () => leaf(recGet<CutDetailResponse>("cutting-detail", { stage, id: String(id) })),
+    () => leaf(recGet<CutDetailResponse>("cutting-detail", { stage, id: String(id) }), true),
     300_000,
     id !== null,
     ["reccutting", "reccandidates"],
@@ -239,19 +262,43 @@ export function useRecCutDetail(stage: CutStage, id: number | null) {
   );
 }
 
+/**
+ * Changes a setting as it is on the server now, so what a colleague saved meanwhile in its other parts stays. Who saved
+ * between this read and this write makes it start again from theirs.
+ */
+export async function ubahSetelan<K extends SettingKey>(
+  key: K,
+  f: (kini: SettingMap[K] | undefined) => SettingMap[K],
+) {
+  for (let sisa = 3; ; sisa--) {
+    const s = await recGet<SettingsResponse>("settings");
+    if (isFail(s)) return s;
+    const kini = s.settings.find((x) => x.key === key);
+    const value = f(kini?.value as SettingMap[K] | undefined);
+    const r = await recPost<{ ok: true }>("setting-save", { key, value, at: kini?.at ?? null });
+    if (!isFail(r) || r.kode !== "setelan_berubah" || !sisa) return r;
+  }
+}
+
+/** Changes one event's QR entry; the other events' entries stay as they are. */
+export const ubahQr = (eventId: number, f: (q: QrSetting) => QrSetting) =>
+  ubahSetelan("qr", (map) => qrDengan(map, eventId, f(qrUntuk(map, eventId))));
+
 /** What the projector may show right now, with the counts. */
 export function useRecQrEvents(enabled: boolean) {
   return usePoll(
     () => leaf(recGet<QrEventsResponse>("qr-events")),
     300_000,
     enabled,
-    ["reccandidates", "reccalendar"],
+    // recedition: a colleague saved Atur QR on another laptop
+    ["reccandidates", "reccalendar", "recedition"],
     1_000,
   );
 }
 
-/** The last four scans of an event that shows a Google Form QR, read from its responses sheet (not ours, so it polls). */
-export function useRecQrRecent(eventId: number | null, enabled: boolean) {
+/** The last four scans of an event that shows a Google Form QR, read from its responses sheet (not ours, so it polls).
+ *  `sheet` is part of the key: names read from another spreadsheet never stay under a new link. */
+export function useRecQrRecent(eventId: number | null, sheet: string, enabled: boolean) {
   const aktif = enabled && eventId !== null;
   const p = usePoll(
     () => leaf(recGet<QrRecentResponse>("qr-recent", { event: String(eventId) })),
@@ -259,7 +306,7 @@ export function useRecQrRecent(eventId: number | null, enabled: boolean) {
     aktif,
     ["recqr"],
     500,
-    eventId,
+    `${eventId} ${sheet}`,
   );
   // The server announces a new scan (recqr). This slower ask backs that up, and keeps the server reading the sheet.
   const segarkan = useRef(p.refresh);

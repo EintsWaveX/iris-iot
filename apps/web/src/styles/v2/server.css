@@ -1,0 +1,519 @@
+/* IRIS web v2: the Server page (10), its list and one PC. Ported from docs/design/v2/server.css; every rule sits under .v2. */
+.v2 {
+  .srv10 {
+    @apply pb-12;
+  }
+  .srv10__dari {
+    @apply mt-8 -mb-4;
+  }
+
+  /* ---------- figures over a page: as many columns as there are figures ---------- */
+  .figs10 {
+    @apply mb-6 [grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))];
+  }
+  .figs10 dd {
+    @apply tabular-nums;
+  }
+  .figs10__teks {
+    @apply text-[1.15rem] leading-[1.4];
+  }
+
+  /* ---------- the list: a rack, one wide row per PC ---------- */
+  .pcs10 {
+    @apply m-0 p-0 list-none grid gap-3;
+  }
+  .pc10 {
+    @apply relative p-6 desktop:grid-cols-[17rem_20rem_minmax(0,1fr)] desktop:items-center desktop:gap-6 wide:grid-cols-[21rem_26rem_minmax(0,1fr)] wide:gap-8;
+  }
+  .pc10__id {
+    @apply grid gap-1.5;
+  }
+  .pc10 h2 {
+    @apply m-0 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-display font-bold text-[1.25rem]/[1.3];
+  }
+  .pc10 h2 .badge {
+    @apply font-body text-[0.8rem] leading-normal;
+  }
+  .pc10 h2 a {
+    @apply text-inherit no-underline after:absolute after:inset-0 after:rounded-card focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-focus;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pc10:hover {
+      @apply border-hairline-strong bg-surface-2;
+    }
+  }
+  .pc10 p {
+    @apply m-0;
+  }
+  .pc10__m {
+    @apply grid grid-cols-2 gap-3;
+  }
+  .pc10__m > span {
+    @apply grid grid-cols-[1fr_auto] items-baseline gap-x-2 gap-y-2 p-3 rounded-ctl border border-hairline-faint bg-page;
+  }
+  .spark {
+    @apply block col-span-2 w-full h-8 m-0 overflow-visible;
+  }
+  .spark polyline {
+    @apply fill-none stroke-2 [stroke:var(--accent)] [stroke-linejoin:round] [vector-effect:non-scaling-stroke];
+  }
+  .pc10__off {
+    @apply desktop:col-span-2 flex flex-wrap items-center gap-3 p-4 rounded-ctl border border-hairline-faint bg-page;
+  }
+  .pc10__off svg {
+    @apply size-5 flex-none fill-current text-muted;
+  }
+  .pc10__off[data-st="off"] > svg {
+    @apply text-danger;
+  }
+  .pc10__off .btn {
+    @apply relative z-[1] ml-auto max-tablet:ml-0;
+  }
+  .svcs10 {
+    @apply m-0 p-0 list-none grid gap-2 tablet:grid-cols-3;
+  }
+  .svc10 {
+    @apply flex flex-col items-start justify-between gap-2 p-3 rounded-ctl border border-hairline-faint bg-page max-tablet:flex-row max-tablet:items-center;
+  }
+  .svc10 b {
+    @apply font-semibold text-[0.92rem];
+  }
+
+  /* ---------- the wizard ---------- */
+  .cmd10 {
+    @apply flex items-start gap-3 p-3 rounded-ctl border border-hairline bg-page max-tablet:flex-col;
+  }
+  .cmd10 code {
+    @apply flex-1 min-w-0 text-[0.85rem]/[1.6] whitespace-pre-wrap [overflow-wrap:anywhere];
+  }
+  .cmd10__umur {
+    @apply m-0 mt-1 flex flex-wrap items-center justify-between gap-2;
+  }
+  .stage10 {
+    @apply m-0 p-0 list-none grid gap-2.5;
+  }
+  .stage10 li {
+    @apply flex items-start gap-3 text-muted;
+  }
+  .stage10 li > span {
+    @apply grid;
+  }
+  .stage10 b {
+    @apply font-medium;
+  }
+  .stage10 i {
+    @apply mt-1.5 size-3 rounded-full border-2 border-hairline-strong flex-none;
+  }
+  .stage10 :is([data-st="ok"], [data-st="jalan"], [data-st="gagal"]) {
+    @apply text-text;
+  }
+  .stage10 [data-st="jalan"] i {
+    @apply border-accent motion-safe:animate-pulse;
+  }
+  .stage10 [data-st="ok"] i {
+    @apply bg-ok border-ok;
+  }
+  .stage10 [data-st="gagal"] i {
+    @apply bg-danger border-danger;
+  }
+
+  /* ---------- Upgrade Website ---------- */
+  .web10 {
+    @apply mt-6 p-6 gap-6 min-h-40;
+  }
+  .web10__grid {
+    @apply grid gap-8 desktop:grid-cols-2 desktop:gap-12;
+  }
+  .web10__col {
+    @apply grid gap-3 content-start;
+  }
+  .web10__col p {
+    @apply m-0;
+  }
+  .web10__v b {
+    @apply text-[1.05rem];
+  }
+  .web10__new {
+    @apply m-0 p-0 list-none grid gap-1;
+  }
+  .web10__new .mono {
+    @apply text-text mr-1.5;
+  }
+  .web10__job {
+    @apply py-3 px-4 rounded-ctl border border-hairline text-text;
+  }
+  .web10__log summary {
+    @apply cursor-pointer font-semibold;
+  }
+  .out10 {
+    @apply m-0 p-4 rounded-ctl border border-hairline bg-page text-text text-[0.82rem]/[1.6] overflow-auto max-h-80 whitespace-pre-wrap [overflow-wrap:anywhere];
+  }
+  .web10__log .out10 {
+    @apply mt-3;
+  }
+
+  /* ---------- one PC: its head and six figures ---------- */
+  .back10 {
+    @apply mt-8 mb-4 inline-flex items-center gap-1.5 min-h-10 text-muted no-underline focus-visible:outline-2 focus-visible:outline-focus;
+  }
+  .back10 svg {
+    @apply size-4 fill-current;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .back10:hover {
+      @apply text-text;
+    }
+  }
+  .pch10 {
+    @apply grid gap-1.5 mb-6;
+  }
+  .pch10 h1 {
+    @apply m-0 flex flex-wrap items-center gap-3 font-display font-bold text-[1.7rem]/[1.2];
+  }
+  .pch10 h1 .badge {
+    @apply font-body text-[0.8rem] leading-normal;
+  }
+  .pch10 p {
+    @apply m-0 text-muted;
+  }
+  .pch10 p b {
+    @apply font-semibold text-text;
+  }
+  .pch10 p > span + span::before {
+    content: "·";
+    @apply mx-2 text-faint;
+  }
+  .pch10__kabar,
+  .kpc-banner {
+    @apply mt-0 mb-5;
+  }
+  .ukur10 {
+    @apply m-0 mb-6 p-0 list-none grid gap-3 grid-cols-2 tablet:grid-cols-3 desktop:grid-cols-6;
+  }
+  .ukur10 li > button,
+  .ukur10 li:last-child {
+    font: inherit;
+    @apply relative w-full h-full grid content-start justify-items-start gap-1 p-4 text-left rounded-card border border-hairline bg-surface-1 text-text;
+  }
+  .ukur10 li > button {
+    @apply cursor-pointer focus-visible:outline-2 focus-visible:outline-focus;
+  }
+  .ukur10 b {
+    @apply font-bold text-[1.6rem] leading-[1.2] tabular-nums max-tablet:text-[1.35rem];
+  }
+  .ukur10 svg {
+    @apply absolute top-4 right-4 size-4 fill-current text-muted;
+  }
+  .ukur10 li[data-warn] b {
+    @apply text-warn;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ukur10 li > button:hover {
+      @apply border-hairline-strong bg-surface-2;
+    }
+    .ukur10 li > button:hover svg {
+      @apply text-accent-bright;
+    }
+  }
+  .off10 {
+    @apply mb-6 p-6 gap-6 border-danger/50 tablet:grid-cols-[auto_minmax(0,1fr)] desktop:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)];
+  }
+  .off10 > svg {
+    @apply size-8 fill-current text-danger;
+  }
+  .off10 h2 {
+    @apply m-0 mb-1 font-display font-bold text-[1.2rem];
+  }
+  .off10 p {
+    @apply m-0 mb-4 text-muted;
+  }
+  .off10 ol {
+    @apply m-0 mt-2 pl-5 list-decimal text-muted;
+  }
+  .off10 li {
+    @apply mt-1;
+  }
+  .off10 > div:last-child:not(:nth-child(2)) {
+    @apply tablet:col-start-2 desktop:col-start-auto;
+  }
+
+  /* ---------- the tabs and what they share ---------- */
+  .panel10 {
+    @apply mt-6 grid grid-cols-[minmax(0,1fr)] gap-5;
+  }
+  .panel10[hidden] {
+    @apply hidden;
+  }
+  .h2x {
+    @apply m-0 font-display font-bold text-[1.25rem];
+  }
+  .figs10s {
+    @apply py-3;
+  }
+  .figs10s dd {
+    @apply text-[1.05rem] leading-snug [overflow-wrap:anywhere];
+  }
+  .duo10 {
+    @apply grid gap-5 items-start desktop:grid-cols-2;
+  }
+  .duo10__col {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-5;
+  }
+  .tab10 {
+    @apply w-full border-collapse;
+  }
+  .tab10 th {
+    @apply py-2 pr-4 text-left t-label text-muted;
+  }
+  .tab10 td {
+    @apply py-2.5 pr-4 border-t border-hairline-faint align-top tabular-nums;
+  }
+  .tab10 td b {
+    @apply block font-semibold;
+  }
+  .tab10 td .small {
+    @apply block;
+  }
+  .tab10 :is(th, td):last-child {
+    @apply pr-0;
+  }
+  .gulir10 {
+    @apply overflow-x-auto focus-visible:outline-2 focus-visible:outline-focus;
+  }
+  .seg10 {
+    @apply justify-self-start max-w-full overflow-x-auto;
+  }
+  .dlg10__lagi {
+    @apply justify-self-start;
+  }
+  .out10--tall {
+    @apply max-h-[60dvh];
+  }
+
+  /* ---------- Ringkasan ---------- */
+  .ring10 {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-5 items-start desktop:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] desktop:grid-rows-[auto_1fr];
+  }
+  .ring10__svc {
+    @apply desktop:row-span-2;
+  }
+  .ring10__hist:only-child {
+    @apply desktop:col-span-2;
+  }
+  .ch10__foot {
+    @apply flex flex-wrap items-center justify-between gap-3;
+  }
+  .ops10 li {
+    @apply grid grid-cols-[minmax(0,1fr)_auto] tablet:grid-cols-[minmax(0,1fr)_auto_auto];
+  }
+  .ops10 li > span:first-child {
+    @apply grid;
+  }
+  .ops10__acts {
+    @apply flex items-center justify-end gap-1 tablet:min-w-28 max-tablet:col-span-2 max-tablet:justify-start;
+  }
+  .ops10__acts:empty {
+    @apply hidden;
+  }
+  .ops10__kapan {
+    @apply block;
+  }
+  .quick10 {
+    @apply grid gap-2 pt-4 border-t border-hairline-faint;
+  }
+  .quick10 .h3 {
+    @apply mb-1;
+  }
+  .quick10 > .btn {
+    @apply justify-start;
+  }
+  .sw10 {
+    @apply flex items-center justify-between gap-4 p-4 rounded-ctl border border-hairline-faint bg-page cursor-pointer;
+  }
+  .sw10 > span:first-child {
+    @apply grid gap-0.5;
+  }
+  .sw10 .switch {
+    @apply flex-none;
+  }
+  .ev10 {
+    @apply m-0 p-0 list-none grid;
+  }
+  .ev10 li {
+    @apply grid grid-cols-[9rem_minmax(0,1fr)_auto_7rem] items-center gap-x-4 gap-y-1 py-3 border-t border-hairline-faint first:border-t-0 max-tablet:grid-cols-[minmax(0,1fr)_auto];
+  }
+  .ev10 li > .small:first-child {
+    @apply max-tablet:col-span-2;
+  }
+  .ev10 li > span:nth-child(2) {
+    @apply grid;
+  }
+  .ev10 b {
+    @apply font-semibold;
+  }
+  .ev10 li > .btn {
+    @apply justify-self-end max-tablet:col-start-2;
+  }
+
+  /* ---------- Siap Praktikum ---------- */
+  .siap10 {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-5;
+  }
+  .siap10__run {
+    @apply flex flex-wrap items-center gap-3;
+  }
+  .siap10__run .seg {
+    @apply max-w-full overflow-x-auto;
+  }
+  .siap10__mods {
+    @apply grid gap-5 items-start desktop:grid-cols-3;
+  }
+  .siap10__pulih {
+    @apply grid gap-2 pt-4 border-t border-hairline-faint;
+  }
+  .siap10__pulih p {
+    @apply m-0;
+  }
+  .cek10 {
+    @apply m-0 p-0 list-none grid gap-3;
+  }
+  .cek10--lebar {
+    @apply tablet:grid-cols-2 desktop:grid-cols-3 tablet:gap-x-8;
+  }
+  .cek10 li {
+    @apply grid grid-cols-[1.25rem_minmax(0,1fr)] gap-2.5 items-start;
+  }
+  .cek10 li > span {
+    @apply grid gap-0.5 justify-items-start;
+  }
+  .cek10 b {
+    @apply font-medium;
+  }
+  .cek10 .btn {
+    @apply mt-1.5;
+  }
+  .cek10 i {
+    @apply mt-1 size-3.5 rounded-full border-2 border-hairline-strong;
+  }
+  .cek10 [data-res="ok"] i {
+    @apply bg-ok border-ok;
+  }
+  .cek10 [data-res="gagal"] i {
+    @apply rounded-none bg-warn border-warn [clip-path:polygon(50%_0,100%_100%,0_100%)];
+  }
+
+  /* ---------- Pembaruan ---------- */
+  .upd10__grup {
+    @apply grid gap-2 pb-4 border-b border-hairline-faint;
+  }
+  .upd10__grup p {
+    @apply m-0;
+  }
+  .upd10__grup li > span:first-child {
+    @apply grid;
+  }
+  .upd10__do {
+    @apply flex flex-wrap items-center gap-3;
+  }
+  .upd10__galat {
+    @apply block mt-1 text-[0.86rem] [overflow-wrap:anywhere];
+  }
+  .upd10__pasang {
+    @apply justify-self-start;
+  }
+
+  /* ---------- Pengaturan ---------- */
+  .atur10__acts {
+    @apply justify-end;
+  }
+  .atur10__f :is(input, textarea):read-only {
+    @apply border-hairline-faint text-muted;
+  }
+  .opt10 {
+    @apply grid gap-3 py-4 border-t border-hairline-faint wide:grid-cols-[minmax(0,1fr)_auto] wide:items-center wide:gap-6;
+  }
+  .opt10:first-child,
+  .card__head + .opt10 {
+    @apply border-t-0 pt-0;
+  }
+  .opt10:last-child {
+    @apply pb-0;
+  }
+  .opt10 > span:first-child {
+    @apply grid gap-1;
+  }
+  .opt10 .seg {
+    @apply justify-self-start max-w-full overflow-x-auto;
+  }
+  .opt10 .seg button:disabled {
+    @apply cursor-default;
+  }
+  .opt10__garis {
+    @apply text-text;
+  }
+  .opt10__kontrol {
+    @apply grid gap-2 justify-items-start wide:justify-items-end;
+  }
+  .opt10__token {
+    @apply flex flex-wrap items-center gap-3;
+  }
+  .opt10__token b {
+    @apply text-[1.2rem] tracking-[0.15em];
+  }
+  .danger10 {
+    @apply grid-cols-[minmax(0,1fr)] tablet:grid-cols-[minmax(0,1fr)_auto] items-center border-danger/50;
+  }
+  .danger10 p {
+    @apply m-0 mt-1;
+  }
+  .rinci10 .disc {
+    @apply font-display font-bold text-[1.25rem];
+  }
+  .rinci10 p {
+    @apply m-0 mt-1;
+  }
+  .rinci10__kabar {
+    @apply flex-wrap justify-between;
+  }
+  .rinci10__kabar > .small {
+    @apply mr-auto;
+  }
+  .rinci10__g {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-8 desktop:grid-cols-2;
+  }
+  .rinci10__g > section {
+    @apply grid grid-cols-[minmax(0,1fr)] content-start gap-3;
+  }
+  .rinci10__g select {
+    font: inherit;
+    @apply h-10 px-3 rounded-ctl border border-hairline-strong bg-page text-text focus-visible:outline-2 focus-visible:outline-focus;
+  }
+  .ukurbar {
+    @apply grid grid-cols-[4.5rem_minmax(0,1fr)_7.5rem] tablet:grid-cols-[6rem_minmax(0,1fr)_10.5rem] items-center gap-3;
+  }
+  .hs10:empty {
+    @apply hidden;
+  }
+  .ukurbar b {
+    @apply text-right font-medium text-[0.9rem] tabular-nums;
+  }
+  .ukurbar__t {
+    @apply h-2 rounded-full bg-surface-2 overflow-hidden;
+  }
+  .ukurbar__t i {
+    @apply block h-full rounded-full;
+    background: var(--c, var(--accent));
+  }
+  .versi10 {
+    @apply m-0 grid gap-2;
+  }
+  .versi10 > div {
+    @apply grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-4;
+  }
+  .versi10 dt {
+    @apply text-muted [overflow-wrap:anywhere];
+  }
+  .versi10 dd {
+    @apply m-0 [overflow-wrap:anywhere];
+  }
+}

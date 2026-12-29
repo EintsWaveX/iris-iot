@@ -1,29 +1,25 @@
 /**
- * The written report's blocks (Phase 9 Stage 6b, mockup r-builder): text
- * blocks edit in place; data blocks show the snapshot taken when they were
- * inserted (src/lib/laporan.ts), so a report reads the same later.
+ * The written report's blocks: text blocks edit in place; data blocks show the snapshot taken when they were inserted
+ * (lib/laporan.ts), so a report reads the same later.
  */
-import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import {
-  ArrowRightIcon,
-  ArrowsLeftRightIcon,
-  CheckIcon,
-  FileTextIcon,
-  InfoIcon,
-  PlusIcon,
-} from "@phosphor-icons/react";
-import { localeOf, namaKelompok, tanggalPanjang, titikDua } from "../../lib/app";
+  useLayoutEffect,
+  useRef,
+  type KeyboardEvent,
+  type ReactNode,
+  type TextareaHTMLAttributes,
+} from "react";
+import { ArrowsLeftRightIcon, FileTextIcon, PlusIcon, WarningIcon } from "@phosphor-icons/react";
+import { localeOf, tanggalPanjang, titikDua } from "../../lib/app";
 import { rupiah } from "../../lib/bayar";
 import { hariLabel, kelasLabel, kelompokLabel, modulLabel, slotLabel } from "../../lib/labels";
 import type { Blok } from "../../lib/laporan";
-import type { Kelas, Lang } from "../../lib/kelas";
-import type { Direktori } from "../../lib/people";
+import type { Kelas } from "../../lib/kelas";
 import { NILAI_KOMPONEN, type NilaiKomponen } from "../../lib/nilai-komponen";
-import Pill from "../ui/Pill";
+import Badge from "../v2/Badge";
 import { jamSlot, jamWib, tanggalWib } from "./data";
-import type { Tx } from "./strings";
-import Nil from "../ui/Nil";
-import { tampil } from "../../lib/nomor-tampil";
+import { DS } from "./dokumen/strings";
+import { Kode, type Ctx } from "./home/umum";
 
 /* ------------------------------------------------------- snapshot shapes */
 
@@ -39,6 +35,7 @@ export interface VSesi {
   hadir: [number, number];
   dinilai: [number, number];
 }
+/** Group numbers in a snapshot are the ones people saw (from 1), so they are drawn with offset 0. */
 export interface VKelompok {
   sesi: string;
   nomor: number;
@@ -105,134 +102,102 @@ export interface VBayar {
   lunas: boolean;
 }
 
-/** Text areas that grow with their content (where `field-sizing` isn't
- *  supported). */
-function useTumbuh(v: string) {
-  const ref = useRef<HTMLTextAreaElement | null>(null);
+/** A text area as tall as its text (measured where `field-sizing` isn't supported). */
+function Teks(p: TextareaHTMLAttributes<HTMLTextAreaElement> & { value: string }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || CSS.supports?.("field-sizing", "content")) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
-  }, [v]);
-  return ref;
+  }, [p.value]);
+  return <textarea ref={ref} rows={1} {...p} />;
 }
 
-function Teks({
-  v,
-  ro,
-  cls,
-  ph,
-  upd,
-  onSlash,
-  label,
-}: {
-  v: string;
-  ro: boolean;
-  cls: string;
-  ph?: string;
-  upd?: (v: string) => void;
-  onSlash?: () => void;
-  label: string;
-}) {
-  const ref = useTumbuh(v);
-  return (
-    <textarea
-      ref={ref}
-      className={cls}
-      rows={1}
-      readOnly={ro}
-      value={v}
-      aria-label={label}
-      placeholder={ro ? undefined : ph}
-      onChange={(e) => upd?.(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === "/" && !v && onSlash) {
-          e.preventDefault();
-          onSlash();
-        }
-      }}
-    />
-  );
-}
+type Tugas = [boolean, string][];
 
-function Checklist({
-  v,
-  ro,
-  upd,
-  t,
-}: {
-  v: [boolean, string][];
-  ro: boolean;
-  upd?: (v: [boolean, string][]) => void;
-  t: Tx;
-}) {
-  const wrap = useRef<HTMLDivElement | null>(null);
+/** Tasks with a tick: Enter adds one under it, Backspace takes an empty one away. */
+function Periksa({ v, upd, c }: { v: Tugas; upd(v: Tugas): void; c: Ctx }) {
+  const wrap = useRef<HTMLDivElement>(null);
   const fokus = (i: number) =>
-    requestAnimationFrame(() => wrap.current?.querySelectorAll("input")[i]?.focus());
-  const onKey = (e: KeyboardEvent<HTMLInputElement>, i: number) => {
-    if (!upd) return;
+    requestAnimationFrame(() =>
+      wrap.current?.querySelectorAll<HTMLInputElement>("input:not([type])")[i]?.focus(),
+    );
+  const tambah = (i: number) => {
+    upd(v.toSpliced(i, 0, [false, ""]));
+    fokus(i);
+  };
+  const onKey = (e: KeyboardEvent, i: number) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      const next = [...v];
-      next.splice(i + 1, 0, [false, ""]);
-      upd(next);
-      fokus(i + 1);
-    } else if (e.key === "Backspace" && !v[i][1] && v.length > 1) {
+      tambah(i + 1);
+    } else if (e.key === "Backspace" && !v[i]![1] && v.length > 1) {
       e.preventDefault();
-      upd(v.filter((_, j) => j !== i));
+      upd(v.toSpliced(i, 1));
       fokus(Math.max(0, i - 1));
     }
   };
   return (
-    <div ref={wrap}>
+    <div ref={wrap} className="blk11__cs">
       {v.map(([on, teks], i) => (
-        <div key={i} className="rp-check" data-done={on ? "yes" : undefined}>
-          <button
-            type="button"
-            role="checkbox"
-            className="rp-check__box"
-            aria-checked={on}
-            aria-label={teks || t.checkPh}
-            disabled={!upd}
-            onClick={() => upd?.(v.map((x, j) => (j === i ? [!x[0], x[1]] : x)))}
-          >
-            <CheckIcon size={14} weight="bold" aria-hidden="true" />
-          </button>
-          {ro ? (
-            <span>{teks}</span>
-          ) : (
-            <input
-              value={teks}
-              placeholder={t.checkPh}
-              aria-label={t.checkPh}
-              onChange={(e) => upd?.(v.map((x, j) => (j === i ? [x[0], e.target.value] : x)))}
-              onKeyDown={(e) => onKey(e, i)}
-            />
-          )}
+        <div key={i} className="blk11__c">
+          <input
+            type="checkbox"
+            className="chk11"
+            checked={on}
+            aria-label={teks || c.t.checkPh}
+            onChange={() => upd(v.with(i, [!on, teks]))}
+          />
+          <input
+            value={teks}
+            placeholder={c.t.checkPh}
+            aria-label={c.t.checkPh}
+            onChange={(e) => upd(v.with(i, [on, e.target.value]))}
+            onKeyDown={(e) => onKey(e, i)}
+          />
         </div>
       ))}
-      {!ro && upd && (
-        <button
-          type="button"
-          className="btn btn--ghost btn--sm"
-          onClick={() => {
-            upd([...v, [false, ""]]);
-            fokus(v.length);
-          }}
-        >
-          <PlusIcon size={16} weight="bold" aria-hidden="true" />
-          {t.addCheck}
-        </button>
+      <button type="button" className="btn btn--small" onClick={() => tambah(v.length)}>
+        <PlusIcon aria-hidden="true" />
+        {c.t.addCheck}
+      </button>
+    </div>
+  );
+}
+
+/** A data block's box: what it is, its figures, and when it was taken. */
+function Data({
+  judul,
+  sub,
+  pada,
+  c,
+  children,
+}: {
+  judul?: ReactNode;
+  sub?: ReactNode;
+  pada?: string;
+  c: Ctx;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="blk11__data">
+      {judul && <b>{judul}</b>}
+      {sub && <span className="small">{sub}</span>}
+      {children}
+      {pada && (
+        <span className="small">
+          {c.t.frozenAt(`${tanggalPanjang(tanggalWib(pada), c.lang)} ${jamWib(pada)}`)}
+        </span>
       )}
     </div>
   );
 }
 
-function Grafik({ v, t, lang }: { v: VChart; t: Tx; lang: Lang }) {
+function Grafik({ v, c }: { v: VChart; c: Ctx }) {
+  const { t, lang } = c;
   const W = 640;
   const H = 180;
-  if (v.pts.length < 2) return <p className="hint">{t.noChart}</p>;
+  if (v.pts.length < 2) return <p className="small">{t.noChart}</p>;
   const xs = v.pts.map((p) => p[0]);
   const ys = v.pts.map((p) => p[1]);
   const x0 = Math.min(...xs);
@@ -260,7 +225,7 @@ function Grafik({ v, t, lang }: { v: VChart; t: Tx; lang: Lang }) {
       viewBox={`0 0 ${W} ${H}`}
       role="img"
       aria-label={`${v.server} · ${t.metric[v.ukuran]}`}
-      style={{ width: "100%", height: "auto" }}
+      className="grafik11"
     >
       {[0, 0.5, 1].map((f) => {
         const y = y0 + (y1 - y0) * f;
@@ -285,186 +250,171 @@ function Grafik({ v, t, lang }: { v: VChart; t: Tx; lang: Lang }) {
   );
 }
 
-const jamFrozen = (iso: string, lang: Lang) =>
-  `${tanggalPanjang(tanggalWib(iso), lang)} ${jamWib(iso)}`;
+type Skor = Partial<Record<NilaiKomponen, number>>;
+const skorTeks = (skor: Skor) =>
+  NILAI_KOMPONEN.filter((k) => skor[k] != null)
+    .map((k) => `${k} ${skor[k]}`)
+    .join(" · ");
 
+/** One block. With `upd` it can be edited; without, it is read. */
 export function BlokIsi({
   b,
-  ro,
   upd,
   onSlash,
-  t,
-  lang,
-  dir,
+  c,
 }: {
   b: Blok;
-  ro: boolean;
-  upd?: (v: unknown) => void;
-  onSlash?: () => void;
-  t: Tx;
-  lang: Lang;
-  dir: Direktori;
+  upd?(v: unknown): void;
+  onSlash?(): void;
+  c: Ctx;
 }) {
-  const kode = (nim: string) => dir.byNim.get(nim)?.kode ?? "?";
+  const { t, lang, dir } = c;
+  const s = DS[lang];
+  const teks = String(b.v ?? "");
+  const ketik = (e: { target: { value: string } }) => upd?.(e.target.value);
   switch (b.k) {
     case "p":
-      return (
+      return upd ? (
         <Teks
-          v={String(b.v ?? "")}
-          ro={ro}
-          cls="rp-doc__p"
-          ph={t.pPh}
-          upd={upd}
-          onSlash={onSlash}
-          label={t.blk.p[0]}
+          className="blk11__p"
+          value={teks}
+          placeholder={t.pPh}
+          aria-label={t.blk.p[0]}
+          onChange={ketik}
+          onKeyDown={(e) => {
+            if (e.key !== "/" || teks) return;
+            e.preventDefault();
+            onSlash?.();
+          }}
         />
+      ) : (
+        <p className="blk11__p">{teks}</p>
       );
     case "h":
-      return ro ? (
-        <h2 className="rp-doc__h" style={{ margin: 0 }}>
-          {String(b.v ?? "")}
-        </h2>
-      ) : (
+      return upd ? (
         <input
-          className="rp-doc__h"
-          value={String(b.v ?? "")}
+          className="blk11__h"
+          value={teks}
           placeholder={t.hPh}
           aria-label={t.blk.h[0]}
-          onChange={(e) => upd?.(e.target.value)}
+          onChange={ketik}
         />
+      ) : (
+        <h2 className="blk11__h">{teks}</h2>
       );
     case "list": {
-      const items = Array.isArray(b.v) ? (b.v as string[]) : [];
-      return ro ? (
-        <ul className="rp-doc__ul">
-          {items.filter(Boolean).map((x, i) => (
+      const v = (b.v as string[] | undefined) ?? [];
+      return upd ? (
+        <Teks
+          className="blk11__l"
+          value={v.join("\n")}
+          placeholder={t.listPh}
+          aria-label={t.blk.list[0]}
+          onChange={(e) => upd(e.target.value.split("\n"))}
+        />
+      ) : (
+        <ul className="blk11__l">
+          {v.filter(Boolean).map((x, i) => (
             <li key={i}>{x}</li>
           ))}
         </ul>
-      ) : (
-        <Teks
-          v={items.join("\n")}
-          ro={false}
-          cls="rp-doc__li"
-          ph={t.listPh}
-          upd={(s) => upd?.(s.split("\n"))}
-          label={t.blk.list[0]}
-        />
       );
     }
-    case "check":
-      return (
-        <Checklist
-          v={Array.isArray(b.v) ? (b.v as [boolean, string][]) : [[false, ""]]}
-          ro={ro}
-          upd={upd as ((v: [boolean, string][]) => void) | undefined}
-          t={t}
-        />
+    case "check": {
+      const v = (b.v as Tugas | undefined) ?? [[false, ""]];
+      return upd ? (
+        <Periksa v={v} upd={upd} c={c} />
+      ) : (
+        <div className="blk11__cs">
+          {v.map(([on, x], i) => (
+            <label key={i} className="blk11__c">
+              <input type="checkbox" className="chk11" checked={on} disabled />
+              <span>{x}</span>
+            </label>
+          ))}
+        </div>
       );
+    }
     case "callout":
       return (
-        <div className="rp-doc__callout">
-          <InfoIcon size={20} aria-hidden="true" />
-          <Teks
-            v={String(b.v ?? "")}
-            ro={ro}
-            cls="rp-doc__p"
-            ph={t.calloutPh}
-            upd={upd}
-            label={t.blk.callout[0]}
-          />
+        <div className="blk11__call">
+          <WarningIcon aria-hidden="true" />
+          {upd ? (
+            <Teks
+              className="blk11__p"
+              value={teks}
+              placeholder={t.calloutPh}
+              aria-label={t.blk.callout[0]}
+              onChange={ketik}
+            />
+          ) : (
+            <p className="blk11__p">{teks}</p>
+          )}
         </div>
       );
     case "div":
-      return <hr className="rp-doc__div" />;
+      return <hr className="blk11__div" />;
     case "sesi": {
       const v = b.v as VSesi;
       return (
-        <div className="rp-dblock">
-          <div className="row">
-            <Pill modul={v.modul}>{modulLabel(v.modul, lang)}</Pill>
-            <b>
-              {tanggalPanjang(v.tanggal, lang)} · {v.slot ? `${slotLabel(v.slot, lang)} · ` : ""}
-              {jamSlot(v.slot, v.mulai)}
-            </b>
-            <Pill tone={v.status === "berjalan" ? "ok" : undefined}>
-              {v.status === "berjalan" ? t.st.jalan : kelasLabel(v.kelas, lang)}
-            </Pill>
-          </div>
-          <div className="row hint">
-            {t.col.asisten}:
+        <Data
+          c={c}
+          judul={`${tanggalPanjang(v.tanggal, lang)} · ${modulLabel(v.modul, lang)} · ${v.slot ? `${slotLabel(v.slot, lang)} · ` : ""}${jamSlot(v.slot, v.mulai)}`}
+          sub={`${v.status === "berjalan" ? t.st.jalan : kelasLabel(v.kelas, lang)} · ${v.hadir[0]}/${v.hadir[1]} ${t.stHadir} · ${v.dinilai[0]}/${v.dinilai[1]} ${t.stNilai}`}
+        >
+          <span className="chips11">
             {v.asisten.map((n) => (
-              <span key={n} className="acode">
-                {kode(n)}
-              </span>
+              <Kode key={n} nim={n} c={c} />
             ))}
-            · {v.hadir[0]}/{v.hadir[1]} {t.stHadir} · {v.dinilai[0]}/{v.dinilai[1]} {t.stNilai}
-          </div>
-        </div>
+          </span>
+        </Data>
       );
     }
     case "kelompok": {
       const v = b.v as VKelompok;
       return (
-        <div
-          className="rp-dblock rp-dblock--g"
-          style={{ "--g": `var(--group-${tampil(v.nomor)})` } as CSSProperties}
+        <Data
+          c={c}
+          judul={[kelompokLabel(v.nomor, lang, 0), v.nama].filter(Boolean).join(" · ")}
+          sub={v.sesi}
         >
-          <div className="row">
-            <Pill group={v.nomor}>{namaKelompok(v.nomor, v.nama)}</Pill>
-            <span className="hint">{v.sesi}</span>
-          </div>
-          <span className="hint">
-            {v.anggota.join(", ")}
-            {v.pemegang ? ` · ${dir.nama(v.pemegang)}` : ""}
+          <span>{v.anggota.join(", ")}</span>
+          <span className="small">
+            {v.pemegang ? dir.nama(v.pemegang) : t.noHolder} · {t.progress} {v.blank[0]}/
+            {v.blank[1]}
           </span>
-          <span className="row row--nowrap">
-            <span
-              className="meter grow"
-              aria-hidden="true"
-              style={
-                {
-                  "--meter": v.blank[1] ? (v.blank[0] / v.blank[1]) * 100 : 0,
-                  "--meter-hue": `var(--group-${tampil(v.nomor)})`,
-                } as CSSProperties
-              }
-            />
-            <span className="hint num">
-              {t.progress} {v.blank[0]}/{v.blank[1]}
-            </span>
-          </span>
-        </div>
+        </Data>
       );
     }
     case "praktikan": {
       const v = b.v as VPraktikan;
-      const isi = NILAI_KOMPONEN.filter((k) => v.skor[k] != null);
-      const rata = isi.length
-        ? Math.round(isi.reduce((a, k) => a + (v.skor[k] ?? 0), 0) / isi.length)
-        : null;
+      const nilai = Object.values(v.skor).filter((x) => x != null);
       return (
-        <div className="rp-dblock">
-          <b>{v.nama}</b>
-          <span className="hint mono">
-            {v.nim} · {kelompokLabel(v.nomor, lang)} · {v.sesi}
-          </span>
-          <span className="hint">
-            {isi.map((k) => `${k} ${v.skor[k]}`).join(" · ")}
-            {rata != null ? ` · ${t.average} ${rata}` : ""}
-          </span>
-        </div>
+        <Data
+          c={c}
+          judul={v.nama}
+          sub={`${v.nim} · ${kelompokLabel(v.nomor, lang, 0)} · ${v.sesi}`}
+        >
+          {nilai.length > 0 && (
+            <span className="mono">
+              {skorTeks(v.skor)} · {t.average}{" "}
+              {Math.round(nilai.reduce((a, x) => a + x, 0) / nilai.length)}
+            </span>
+          )}
+        </Data>
       );
     }
     case "nilai": {
       const v = b.v as VNilai;
       return (
-        <div className="rp-dblock">
-          <div className="row">
-            <Pill group={v.nomor}>{kelompokLabel(v.nomor, lang)}</Pill>
-            <span className="hint">{v.sesi}</span>
-          </div>
-          <div className="rp-scrollx">
-            <table className="rp-table rp-table--tight">
+        <Data
+          c={c}
+          judul={`${t.sTabs.nilai} ${kelompokLabel(v.nomor, lang, 0)}`}
+          sub={v.sesi}
+          pada={v.pada}
+        >
+          <div className="skor11" tabIndex={0} role="group" aria-label={t.blk.nilai[0]}>
+            <table>
               <thead>
                 <tr>
                   <th>{t.nama}</th>
@@ -478,130 +428,119 @@ export function BlokIsi({
                   <tr key={r.nim}>
                     <td>{r.nama}</td>
                     {NILAI_KOMPONEN.map((k) => (
-                      <td key={k} className="num">
-                        {r.skor[k] ?? <Nil dot />}
-                      </td>
+                      <td key={k}>{r.skor[k] ?? "–"}</td>
                     ))}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <span className="hint">{t.frozenAt(jamFrozen(v.pada, lang))}</span>
-        </div>
+        </Data>
       );
     }
     case "chart": {
       const v = b.v as VChart;
       return (
-        <div className="rp-dblock">
-          <b>
-            {t.metric[v.ukuran]} · {v.server} · {v.rentang}
-          </b>
-          <Grafik v={v} t={t} lang={lang} />
-          <span className="hint">{t.frozenAt(jamFrozen(v.pada, lang))}</span>
-        </div>
+        <Data c={c} judul={`${v.server} · ${t.metric[v.ukuran]} · ${v.rentang}`} pada={v.pada}>
+          <Grafik v={v} c={c} />
+        </Data>
       );
     }
     case "kejadian": {
       const v = b.v as VKejadian;
       return (
-        <div className="rp-dblock">
-          <div className="row row--nowrap" style={{ alignItems: "start" }}>
-            <span className="mono hint">{v.jam}</span>
-            <Pill>{v.tag}</Pill>
+        <Data c={c} sub={v.sesi}>
+          <span className="blk11__kej">
+            <span className="mono">{v.jam}</span>
+            <Badge tone="muted">{v.tag}</Badge>
             <span>{v.teks}</span>
-          </div>
-          <span className="hint">{v.sesi}</span>
-        </div>
+          </span>
+        </Data>
       );
     }
     case "foto": {
       const v = b.v as VFoto;
-      const gambar = v.tipe.startsWith("image/");
       return (
-        <div className="rp-dblock">
-          {gambar ? (
-            <img className="rp-photo" src={v.url} alt={v.cap || v.nama} loading="lazy" />
+        <figure className="blk11__foto">
+          {v.tipe.startsWith("image/") ? (
+            <a href={v.url} target="_blank" rel="noreferrer" title={s.bukaFoto}>
+              <img src={v.url} alt={v.cap || v.nama} loading="lazy" />
+            </a>
           ) : (
-            <a className="rp-file" href={v.url} target="_blank" rel="noreferrer">
-              <FileTextIcon size={28} aria-hidden="true" />
-              <span>
-                <b>{v.nama}</b>
-                <span className="hint" style={{ display: "block" }}>
-                  {(v.ukuran / 1024 / 1024).toLocaleString(localeOf(lang), {
-                    maximumFractionDigits: 1,
-                  })}{" "}
-                  MB · {t.openFile}
-                </span>
+            <a className="blk11__file" href={v.url} target="_blank" rel="noreferrer">
+              <FileTextIcon aria-hidden="true" />
+              <b>{v.nama}</b>
+              <span className="small">
+                {(v.ukuran / 1024 / 1024).toLocaleString(localeOf(lang), {
+                  maximumFractionDigits: 1,
+                })}{" "}
+                MB · {t.openFile}
               </span>
             </a>
           )}
-          {ro ? (
-            v.cap && <span className="hint">{v.cap}</span>
-          ) : (
+          {upd ? (
             <input
-              className="rp-doc__cap"
               value={v.cap ?? ""}
               placeholder={t.captionPh}
               aria-label={t.caption}
-              onChange={(e) => upd?.({ ...v, cap: e.target.value })}
+              onChange={(e) => upd({ ...v, cap: e.target.value })}
             />
+          ) : (
+            v.cap && <figcaption className="small">{v.cap}</figcaption>
           )}
-        </div>
+        </figure>
       );
     }
     case "serial": {
       const v = b.v as VSerial;
       return (
-        <div className="rp-dblock">
-          <div className="row">
-            <Pill group={v.nomor}>{kelompokLabel(v.nomor, lang)}</Pill>
-            <span className="hint">{v.sesi}</span>
-          </div>
-          <pre className="rp-log">
+        <Data c={c} judul={kelompokLabel(v.nomor, lang, 0)} sub={v.sesi}>
+          <pre className="serial11" tabIndex={0} aria-label={t.blk.serial[0]}>
             {v.baris
-              .map(
-                (r) =>
-                  `[${new Date(r.pada).toLocaleTimeString("en-GB", { timeZone: "Asia/Jakarta" })}] #${r.seq}` +
-                  `${r.tx ? ` TX ${r.tx}` : ""}${r.rx ? ` RX ${r.rx}` : ""}${r.delayMs != null ? ` · ${r.delayMs} ms` : ""}`,
+              .map((r) =>
+                [
+                  `[${jamWib(r.pada, true)}] #${r.seq}`,
+                  r.tx && `TX ${r.tx}`,
+                  r.rx && `RX ${r.rx}`,
+                  r.delayMs != null && `· ${r.delayMs} ms`,
+                ]
+                  .filter(Boolean)
+                  .join(" "),
               )
               .join("\n")}
           </pre>
-        </div>
+        </Data>
       );
     }
     case "slot": {
       const v = b.v as VSlot;
       return (
-        <div className="rp-dblock">
-          <div className="row">
-            <Pill tone={v.kelas === "internasional" ? "violet" : undefined}>
-              {hariLabel(v.hari, lang)} · {slotLabel(v.slot, lang)} · {jamSlot(v.slot)}
-            </Pill>
-            <ArrowsLeftRightIcon size={18} aria-hidden="true" />
-            <span>{dir.nama(v.dari)}</span>
-            <ArrowRightIcon size={14} aria-hidden="true" />
-            <span>{dir.nama(v.ke)}</span>
-          </div>
-        </div>
+        <Data
+          c={c}
+          judul={`${hariLabel(v.hari, lang)} · ${slotLabel(v.slot, lang)} · ${jamSlot(v.slot)}`}
+          sub={kelasLabel(v.kelas, lang)}
+        >
+          <span className="blk11__kej">
+            {dir.nama(v.dari)}
+            <ArrowsLeftRightIcon aria-hidden="true" />
+            <span className="sr">{t.pickSwap}</span>
+            {dir.nama(v.ke)}
+          </span>
+        </Data>
       );
     }
     case "bayar": {
       const v = b.v as VBayar;
       return (
-        <div className="rp-dblock">
-          <div className="row">
-            <Pill tone={v.lunas ? "ok" : "warn"}>
+        <Data c={c} judul={v.teks}>
+          <span className="blk11__kej">
+            <span className="mono">{rupiah(v.jumlah)}</span>
+            <Badge tone={v.lunas ? "ok" : "warn"}>
               {v.lunas ? t.stat.selesai : t.seelabsSt.siap}
-            </Pill>
-            <span className="grow">{v.teks}</span>
-            <b className="num">{rupiah(v.jumlah)}</b>
-          </div>
-        </div>
+            </Badge>
+          </span>
+        </Data>
       );
     }
-    default:
-      return null;
   }
 }

@@ -277,7 +277,7 @@ beforeEach(() => {
     slot: [SLOT()],
     examiner: PENGAWAS,
     asisten: PENGAWAS,
-    config: [{ config: DEFAULT_EXAM_CONFIG }],
+    config: [{ config: DEFAULT_EXAM_CONFIG, salt: "ab".repeat(32) }],
     question: SIAP,
     seat: [SEAT_MASUK(11, 101)],
     assignment: [{ candidateId: 101, slotId: 3, n: 1 }],

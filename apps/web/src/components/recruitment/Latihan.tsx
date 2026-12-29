@@ -1,20 +1,10 @@
 /**
- * Mode Latihan on the page (mockup n7-latihan): the bar that stays under the
- * nav while it is on, the card on Ringkasan, and the entry in the Account
- * menu. The state is the server's `iris_latihan` cookie (lib/recruitment/
- * latihan-client.ts); every switch reloads the page onto the right edition.
+ * Mode Latihan on the page (mockup 14): the bar under the header while it is on, and its row in the account menu. The
+ * state is the server's `__Host-iris_latihan` cookie (lib/recruitment/latihan-client.ts); every switch reloads the page onto
+ * the right edition.
  */
 import { useState } from "react";
-import {
-  ArrowsClockwiseIcon,
-  ArrowsLeftRightIcon,
-  FastForwardIcon,
-  SparkleIcon,
-  UsersThreeIcon,
-} from "@phosphor-icons/react";
-import Confirm from "../ui/Confirm";
-import Dropdown from "../ui/Dropdown";
-import Pill from "../ui/Pill";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../lib/kelas";
 import { isFail } from "../../lib/recruitment/client";
 import {
@@ -26,234 +16,165 @@ import {
   latihanSiapkan,
   latihanUlang,
   useLatihanMode,
-  useLatihanRingkas,
 } from "../../lib/recruitment/latihan-client";
 import type { LatihanMode } from "../../lib/recruitment/latihan";
 import { STAGES, type StageKey } from "../../lib/recruitment/types";
+import Menu, { Baris } from "../reports/home/Menu";
+import Badge from "../v2/Badge";
+import Confirm from "../v2/Confirm";
+import Dialog from "../v2/Dialog";
+import Field from "../v2/Field";
 import { REC } from "./recruitmentStrings";
 import { LAT } from "./latihanStrings";
-import "./recruitment-latihan.css";
 
 const awalan = (lang: Lang) => (lang === "id" ? "" : `/${lang}`);
 
-type AksiReset = "ulang" | "samakan";
-
-/**
- * The confirmation of the two resets. Mulai Ulang wipes what was done in practice and keeps the practice
- * setup; Samakan dengan Oprec Asli copies the real Oprec's setup over the practice one again. Both act on
- * the one practice edition every Asisten shares, so the dialog says so.
- */
-function KonfirmasiReset({
-  lang,
-  aksi,
-  onClose,
-}: {
-  lang: Lang;
-  aksi: AksiReset | null;
-  onClose: () => void;
-}) {
-  const t = LAT[lang];
-  const ulang = aksi !== "samakan";
-  return (
-    <Confirm
-      open={aksi !== null}
-      onOpenChange={(o) => !o && onClose()}
-      title={ulang ? t.ulangTitle : t.samakanTitle}
-      body={ulang ? t.ulangBody : t.samakanBody}
-      confirmLabel={ulang ? t.ulangYes : t.samakanYes}
-      cancelLabel={t.cancel}
-      tone="primary"
-      lang={lang}
-      onConfirm={async () => !(await (ulang ? latihanUlang : latihanSamakan)(awalan(lang)))}
-    >
-      <span className="hint">{t.resetHint}</span>
-    </Confirm>
-  );
-}
-
-/** The bar under the nav; nothing when practice is off. */
+/** The bar under the header; nothing when practice is off. */
 export function LatihanBar({ lang }: { lang: Lang }) {
   const t = LAT[lang];
   const mode = useLatihanMode();
-  const [tanya, setTanya] = useState<AksiReset | null>(null);
-  const [lompat, setLompat] = useState(false);
+  /** `ulang` wipes what was done in practice and keeps its setup; `samakan` copies the real Oprec's setup over it again. */
+  const [tanya, setTanya] = useState<"ulang" | "samakan" | "lompat" | null>(null);
   const [tahap, setTahap] = useState<StageKey>("tes_tulis");
-  const [galat, setGalat] = useState(false);
+  const [sibuk, setSibuk] = useState(false);
   if (!mode) return null;
-  const pindah = async (to: LatihanMode) => {
-    if (to === mode) return;
-    setGalat(!!(await latihanGanti(to, awalan(lang))));
+  const gagal = () => window.Toast?.show(t.failed, "danger");
+  /** Every one of these reloads the page when it worked. */
+  const jalan = async (f: () => Promise<unknown>) => {
+    setSibuk(true);
+    if (await f()) gagal();
+    setSibuk(false);
   };
+  const pindah = (to: LatihanMode) =>
+    to !== mode && void jalan(() => latihanGanti(to, awalan(lang)));
+  const siapkan = async () => {
+    const r = await latihanSiapkan();
+    if (isFail(r))
+      return window.Toast?.show(r.kode === "tidak_ada_edisi" ? t.noEdition : t.failed, "danger");
+    window.Toast?.show(t.prepared(r.latihan.asisten), "ok");
+  };
+  const ulang = tanya === "ulang";
   return (
-    <div className="lat-bar" role="region" aria-label={t.title}>
-      <span className="lat-bar__ic" aria-hidden="true">
-        <SparkleIcon size={20} weight="fill" />
-      </span>
-      <div className="lat-bar__txt">
-        <b>{t.title}</b>
-        <span className="hint">{galat ? t.failed : t.bar}</span>
+    <div className="v2">
+      <div className="wrap">
+        <div className="pan-lat" role="region" aria-label={t.title}>
+          <Badge tone="warn">{t.title}</Badge>
+          <p className="small">{t.bar}</p>
+          <span className="seg" role="group" aria-label={t.actAs}>
+            <span className="seg__lbl" aria-hidden="true">
+              {t.actAs}
+            </span>
+            <button
+              type="button"
+              aria-pressed={mode === "asisten"}
+              onClick={() => pindah("asisten")}
+            >
+              {t.asAsisten}
+            </button>
+            <button type="button" aria-pressed={mode === "caas"} onClick={() => pindah("caas")}>
+              {t.asCaas}
+            </button>
+          </span>
+          <Menu
+            label={t.menu}
+            align="end"
+            pemicu={
+              <button type="button" className="btn btn--small">
+                {t.menu}
+                <CaretDownIcon aria-hidden="true" />
+              </button>
+            }
+          >
+            {(tutup) => {
+              const baris = (label: string, f: () => void) => (
+                <Baris
+                  onClick={() => {
+                    tutup();
+                    f();
+                  }}
+                >
+                  {label}
+                </Baris>
+              );
+              return (
+                <>
+                  {baris(t.jump, () => setTanya("lompat"))}
+                  {baris(t.ulang, () => setTanya("ulang"))}
+                  {baris(t.samakan, () => setTanya("samakan"))}
+                  {baris(t.prepare, () => void siapkan())}
+                  {baris(t.leaveMenu, () => void jalan(() => latihanKeluar(awalan(lang))))}
+                </>
+              );
+            }}
+          </Menu>
+        </div>
       </div>
-      <span className="lat-bar__grow" />
-      <span className="lat-seg" role="group" aria-label={t.actAs}>
-        <button
-          type="button"
-          aria-pressed={mode === "asisten"}
-          onClick={() => void pindah("asisten")}
-        >
-          {t.asAsisten}
-        </button>
-        <button type="button" aria-pressed={mode === "caas"} onClick={() => void pindah("caas")}>
-          {t.asCaas}
-        </button>
-      </span>
-      <div className="lat-bar__acts">
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setLompat(true)}>
-          <FastForwardIcon size={16} aria-hidden="true" />
-          <span className="btn__label">{t.jump}</span>
-        </button>
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setTanya("ulang")}>
-          <ArrowsClockwiseIcon size={16} aria-hidden="true" />
-          <span className="btn__label">{t.ulang}</span>
-        </button>
-        <button
-          type="button"
-          className="btn btn--ghost btn--sm"
-          onClick={() => setTanya("samakan")}
-        >
-          <ArrowsLeftRightIcon size={16} aria-hidden="true" />
-          <span className="btn__label">{t.samakan}</span>
-        </button>
-        <button
-          type="button"
-          className="btn btn--sm"
-          onClick={async () => setGalat(!!(await latihanKeluar(awalan(lang))))}
-        >
-          <span className="btn__label">{t.leave}</span>
-        </button>
-      </div>
-      <Confirm
-        open={lompat}
-        onOpenChange={setLompat}
-        title={t.jumpTitle}
-        body={t.jumpBody}
-        confirmLabel={t.jumpYes}
-        cancelLabel={t.cancel}
-        tone="primary"
-        lang={lang}
-        onConfirm={async () => !(await latihanLompat(tahap, awalan(lang)))}
-      >
-        <Dropdown
-          id="lat-tahap"
-          label={t.jumpPick}
-          options={STAGES.map((s) => ({
-            value: s,
-            label: REC[lang].stage[s],
-          }))}
-          value={tahap}
-          onChange={(v) => setTahap(v as StageKey)}
+      {(ulang || tanya === "samakan") && (
+        <Confirm
+          lang={lang}
+          title={ulang ? t.ulangTitle : t.samakanTitle}
+          body={`${ulang ? t.ulangBody : t.samakanBody} ${t.resetHint}`}
+          no={t.cancel}
+          yes={ulang ? t.ulangYes : t.samakanYes}
+          busy={sibuk}
+          onNo={() => setTanya(null)}
+          onYes={() => void jalan(() => (ulang ? latihanUlang : latihanSamakan)(awalan(lang)))}
         />
-        <span className="hint">{t.jumpHint}</span>
-      </Confirm>
-      <KonfirmasiReset lang={lang} aksi={tanya} onClose={() => setTanya(null)} />
+      )}
+      <Dialog
+        open={tanya === "lompat"}
+        onClose={() => setTanya(null)}
+        title={t.jumpTitle}
+        lang={lang}
+        actions={
+          <>
+            <button type="button" className="btn dlg__left" onClick={() => setTanya(null)}>
+              {t.cancel}
+            </button>
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={sibuk}
+              aria-busy={sibuk || undefined}
+              onClick={() => void jalan(() => latihanLompat(tahap, awalan(lang)))}
+            >
+              {t.jumpYes}
+            </button>
+          </>
+        }
+      >
+        <p>{t.jumpBody}</p>
+        <Field label={t.jumpPick} hint={t.jumpHint}>
+          <select value={tahap} onChange={(e) => setTahap(e.target.value as StageKey)}>
+            {STAGES.map((s) => (
+              <option key={s} value={s}>
+                {REC[lang].stage[s]}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </Dialog>
     </div>
   );
 }
 
-/** The card on Ringkasan: what it is, the counts, and the way in. */
-export function LatihanCard({ lang }: { lang: Lang }) {
-  const t = LAT[lang];
-  const mode = useLatihanMode();
-  const ringkas = useLatihanRingkas(true);
-  const [galat, setGalat] = useState<string | null>(null);
-  const [tanya, setTanya] = useState<AksiReset | null>(null);
-  const r = ringkas.data;
-  const masuk = async (as: LatihanMode) => {
-    const g = await latihanMasuk(as, awalan(lang));
-    setGalat(g ? (isFail(g) && g.kode === "tidak_ada_edisi" ? t.noEdition : t.failed) : null);
-  };
-  const siapkan = async () => {
-    const g = await latihanSiapkan();
-    if (isFail(g)) return setGalat(g.kode === "tidak_ada_edisi" ? t.noEdition : t.failed);
-    setGalat(null);
-    ringkas.refresh();
-    window.Toast?.show(t.prepared(g.latihan.asisten));
-  };
-  return (
-    <section className="panel lat-card" data-on={mode ? "yes" : "no"}>
-      <div className="panel__head">
-        <h2 className="panel__title">{t.title}</h2>
-        <Pill tone={mode ? "gold" : undefined}>{mode ? t.on : t.off}</Pill>
-      </div>
-      <span className="hint">{t.cardText}</span>
-      <div className="lat-card__stats">
-        <div>
-          <b className="num">{r?.asisten ?? "-"}</b>
-          <small>{t.statAsisten}</small>
-        </div>
-        <div>
-          <b className="num">{r?.siap ? r.caas : "-"}</b>
-          <small>{t.statCaas}</small>
-        </div>
-        <div>
-          <b className="num">{r?.siap ? 1 : 0}</b>
-          <small>{t.statEdition}</small>
-        </div>
-      </div>
-      {galat && <span className="hint">{galat}</span>}
-      <div className="lat-card__row">
-        {mode ? (
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={async () => setGalat((await latihanKeluar(awalan(lang))) ? t.failed : null)}
-          >
-            <SparkleIcon size={18} aria-hidden="true" />
-            <span className="btn__label">{t.leaveMenu}</span>
-          </button>
-        ) : (
-          <button type="button" className="btn btn--primary" onClick={() => void masuk("asisten")}>
-            <SparkleIcon size={18} aria-hidden="true" />
-            <span className="btn__label">{t.enter}</span>
-          </button>
-        )}
-        <button type="button" className="btn btn--ghost" onClick={() => void siapkan()}>
-          <UsersThreeIcon size={18} aria-hidden="true" />
-          <span className="btn__label">{t.prepare}</span>
-        </button>
-        {r?.siap && (
-          <>
-            <button type="button" className="btn btn--ghost" onClick={() => setTanya("ulang")}>
-              <ArrowsClockwiseIcon size={18} aria-hidden="true" />
-              <span className="btn__label">{t.ulang}</span>
-            </button>
-            <button type="button" className="btn btn--ghost" onClick={() => setTanya("samakan")}>
-              <ArrowsLeftRightIcon size={18} aria-hidden="true" />
-              <span className="btn__label">{t.samakan}</span>
-            </button>
-          </>
-        )}
-      </div>
-      <KonfirmasiReset lang={lang} aksi={tanya} onClose={() => setTanya(null)} />
-    </section>
-  );
-}
-
-/** The Account menu row (Asisten only). */
+/** The account menu's row (Asisten only). */
 export function LatihanBaris({ lang, onDone }: { lang: Lang; onDone?: () => void }) {
   const t = LAT[lang];
   const mode = useLatihanMode();
   return (
     <button
       type="button"
-      className="acct__row"
+      className="menu__link"
       onClick={async () => {
         onDone?.();
-        if (mode) await latihanKeluar(awalan(lang));
-        else await latihanMasuk("asisten", awalan(lang));
+        const g = await (mode
+          ? latihanKeluar(awalan(lang))
+          : latihanMasuk("asisten", awalan(lang)));
+        if (g) window.Toast?.show(g.kode === "tidak_ada_edisi" ? t.noEdition : t.failed, "danger");
       }}
     >
-      <span>{mode ? t.leaveMenu : t.enterMenu}</span>
-      <SparkleIcon size={20} aria-hidden="true" />
+      {mode ? t.leaveMenu : t.enterMenu}
     </button>
   );
 }

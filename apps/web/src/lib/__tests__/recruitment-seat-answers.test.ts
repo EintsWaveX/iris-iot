@@ -149,6 +149,91 @@ describe("AnswerSaver", () => {
     expect(states.at(-1)).toBe("closed");
   });
 
+  it.each(["bagian_ditahan", "belum_masuk_oprec", "tidak_ada_edisi", "belum_masuk"])(
+    "keeps an answer refused with %s, says so, and sends it once it is taken (F1, F2)",
+    async (kode) => {
+      let boleh = false;
+      const send = vi.fn(async (): Promise<SaveResult> =>
+        boleh ? { ok: true, rev: 1, at: 1 } : { ok: false, kode },
+      );
+      const { saver, storage, states } = make(send);
+      saver.set(5, { pick: "x" });
+      await vi.advanceTimersByTimeAsync(500);
+      expect(storage.data.get("iris-rec-ans:7:logika")).toContain('"pick":"x"');
+      expect(states.at(-1)).toBe("wait");
+      expect(await saver.flush()).toBe(false);
+      expect(saver.sisa).toBe(1);
+      boleh = true;
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(storage.data.size).toBe(0);
+      expect(states.at(-1)).toBe("ok");
+      expect(saver.sisa).toBe(0);
+    },
+  );
+
+  it("takes the newer answer another device left, instead of sending its own again (F4)", async () => {
+    const send = vi.fn(async (): Promise<SaveResult> => ({
+      ok: false,
+      kode: "basi",
+      value: { pick: "baru" },
+      rev: 4,
+    }));
+    const onBasi = vi.fn();
+    const revs: Record<number, number> = { 5: 1 };
+    const saver = new AnswerSaver({
+      seat: 7,
+      part: "logika",
+      tab: "tabA",
+      send,
+      storage: memory(),
+      revs,
+      onState: () => {},
+      onBasi,
+    });
+    saver.set(5, { pick: "lama" });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(onBasi).toHaveBeenCalledWith(5, { pick: "baru" });
+    expect(revs[5]).toBe(4);
+  });
+
+  it("also when a key was pressed while the older answer was on its way: blanks of the other device are not erased", async () => {
+    const send = vi.fn(async (): Promise<SaveResult> => {
+      await new Promise((r) => setTimeout(r, 80));
+      return { ok: false, kode: "basi", value: { blanks: { 1: "int", 2: "x" } }, rev: 4 };
+    });
+    const onBasi = vi.fn();
+    const saver = new AnswerSaver({
+      seat: 7,
+      part: "fitb",
+      tab: "tabA",
+      send,
+      storage: memory(),
+      revs: { 5: 1 },
+      onState: () => {},
+      onBasi,
+    });
+    saver.set(5, { blanks: { 1: "i" } });
+    await vi.advanceTimersByTimeAsync(440);
+    saver.set(5, { blanks: { 1: "in" } });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(onBasi).toHaveBeenCalledWith(5, { blanks: { 1: "int", 2: "x" } });
+    expect(saver.sisa).toBe(0);
+  });
+
+  it("a reloaded page sends the rev the answer was typed on, not the newest one (F4)", async () => {
+    const storage = memory();
+    const mati = make(async () => ({ ok: false, offline: true }), storage, { 5: 1 });
+    mati.saver.set(5, { pick: "lama" });
+    await vi.advanceTimersByTimeAsync(500);
+    mati.saver.dispose();
+    const send = vi.fn(async (_b: unknown): Promise<SaveResult> => ({ ok: true, rev: 5, at: 1 }));
+    make(send, storage, { 5: 4 }).saver.resume();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(send.mock.calls[0][0]).toMatchObject({ q: 5, rev: 1 });
+  });
+
   it("passes the other-tab warning on", async () => {
     const send = vi.fn(async (): Promise<SaveResult> => ({
       ok: true,

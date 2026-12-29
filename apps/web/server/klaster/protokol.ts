@@ -22,7 +22,7 @@ export interface Cincin {
 export type BarisHadir = [worker: number, ruang: string, id: number, info: InfoHadir];
 
 /** What the supervisor can ask every worker: its status, its route numbers, or to start those numbers over. */
-export type ApaTanya = "stat" | "metrik" | "ulang";
+export type ApaTanya = "stat" | "metrik" | "ulang" | "log";
 
 /** A worker's own numbers, for /api/sehat. */
 export interface StatPekerja {

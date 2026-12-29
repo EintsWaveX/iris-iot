@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { IncidentList } from "../Incidents";
+import { L } from "../home/strings";
 import { R } from "../strings";
 import { kejadianAsisten, type Kejadian } from "../../../lib/laporan";
 import type { Direktori } from "../../../lib/people";
@@ -15,7 +16,12 @@ function baris(id: number, jenis: string, detail: Record<string, unknown> = {}):
 /** The aria-labels of every button the list draws. */
 function tombol(rows: Kejadian[]): string[] {
   const html = renderToStaticMarkup(
-    createElement(IncidentList, { rows, t: R.id, lang: "id", dir, onChanged: () => {} }),
+    createElement(IncidentList, {
+      rows,
+      dari: 0,
+      c: { t: R.id, l: L.id, lang: "id", dir, me: "" },
+      onChanged: () => {},
+    }),
   );
   return [...html.matchAll(/<button[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]);
 }

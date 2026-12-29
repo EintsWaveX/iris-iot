@@ -15,7 +15,12 @@ interface Window {
     show(
       message: string,
       tone?: "info" | "ok" | "warn" | "danger",
-      opts?: { action?: { label: string; onClick: () => void }; duration?: number },
+      /** undo: a change that already applied can be taken back; the toast offers "Urungkan" for it */
+      opts?: {
+        action?: { label: string; onClick: () => void };
+        duration?: number;
+        undo?: () => void;
+      },
     ): void;
   };
   // packages/kosmik/js/*.core.js -- shared with apps/games, so these stay

@@ -163,6 +163,16 @@ export function tanggalBerikut(hari: number, hariIni: string): string {
 /** How many weeks past its next date Tim › Penugasan Slot can plan a slot. */
 export const GESER_MAKS = 16;
 
+/** The seats and helpers of a date in one line: a save sends the one it was arranged on, and a colleague's change in between is refused. */
+export const sidikMinggu = (m: Pick<MingguSlot, "kursi" | "tugas">): string =>
+  JSON.stringify([
+    m.kursi.map((k) => [k.tetap, k.izin, k.kode, k.jenis]),
+    m.tugas
+      .filter((t) => t.status === "diterima" && t.kelompokNomor == null)
+      .map((t) => `${t.kode}${t.jenis}`)
+      .sort(),
+  ]);
+
 /** The slot's date `geser` weeks after its next one. */
 export function tanggalMinggu(hari: number, hariIni: string, geser = 0): string {
   const [y, m, d] = tanggalBerikut(hari, hariIni).split("-").map(Number);

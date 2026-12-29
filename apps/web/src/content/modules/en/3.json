@@ -37,7 +37,6 @@
       "jumlah": "as needed"
     }
   ],
-  "skema": "/schematics/Module 3.png",
   "pin": {
     "judul": "Potentiometer on the Publisher",
     "kolom": ["Component", "Pin"],

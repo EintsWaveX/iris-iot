@@ -1,0 +1,1 @@
+ALTER TABLE "rec_c_submission" ADD COLUMN "otomatis" boolean DEFAULT false NOT NULL;

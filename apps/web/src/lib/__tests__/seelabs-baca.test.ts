@@ -19,6 +19,7 @@ import {
   uraiPraktikum,
   waktunyaMalam,
   type NilaiTersimpan,
+  kolomBeda,
 } from "../seelabs-baca";
 import { PROTOKOL_BACA, jenisDiambil } from "../seelabs-robot";
 
@@ -518,5 +519,23 @@ describe("bacakuUntuk", () => {
     expect(bacakuUntuk(grup, "S").map((g) => `${g.sesiId}|${g.kelompokNomor}`)).toEqual(["1|1"]);
     expect(bacakuUntuk(grup, "L")).toEqual([]);
     expect(bacakuUntuk(grup, "X").map((g) => g.status)).toEqual(["hilang"]);
+  });
+});
+
+describe("kolomBeda (Periksa SeeLabs › Cocokkan Nilai)", () => {
+  const n = (tp: number, ta: number, praktikum: number, jurnal: number) => ({
+    tp,
+    ta,
+    praktikum,
+    jurnal,
+    presensi: true,
+  });
+  it("lists each Praktikan's differing columns, within the same tolerances as bandingkan", () => {
+    const iris = { a: n(80, 70, 80.025, 90), b: n(90, 90, 85, 90), c: n(70, 70, 70, 70) };
+    const seelabs = { a: n(80, 70, 80.03, 90), b: n(90, 65, 85, 0) };
+    expect(kolomBeda(iris, seelabs)).toEqual([
+      { nim: "b", kolom: "ta", iris: 90, seelabs: 65 },
+      { nim: "b", kolom: "jurnal", iris: 90, seelabs: 0 },
+    ]);
   });
 });

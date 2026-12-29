@@ -192,7 +192,7 @@ export const BK = dict({
     } as Record<string, string>,
     fitbWidth: "Lebar",
     fitbWidthAria: "Lebar celah",
-    fitbHint: "Petunjuk untuk kandidat (boleh kosong)",
+    fitbHint: "Petunjuk untuk CaAs (boleh kosong)",
     fitbNoAnswer: (n: number) => `Celah (${n}) belum punya jawaban yang diterima.`,
     caseAria: "Huruf besar kecil",
     spaceAria: "Aturan spasi",
@@ -273,12 +273,14 @@ export const BK = dict({
     } as Record<string, string>,
     /* errors from the API */
     err: {
+      nilai_final:
+        "Nilai sudah Final, jadi soal yang sudah tampil tidak bisa diubah. Buka lagi nilainya di Penilaian.",
       versi_lama:
         "Orang lain menyimpan soal ini lebih dulu. Muat ulang untuk melihat versi terbaru.",
       ruang_berjalan: "Ada ruang yang sedang berjalan, jadi soal yang siap belum bisa diubah.",
       struktur_terkunci: "Susunan soal yang sudah tampil tidak bisa diubah.",
       perlu_catatan: "Mengubah kunci soal yang sudah tampil butuh catatan.",
-      bahasa_salah: "Bagian ini tidak memakai bahasa itu. Cek Pengaturan.",
+      bahasa_salah: "Bagian ini tidak memakai bahasa itu.",
       sudah_tampil: "Soal yang sudah tampil tidak bisa dihapus. Batalkan saja.",
       gambar_hilang: "Ada gambar yang belum terupload.",
       format_salah: "Soalnya belum benar. Cek masalah di sebelah kiri.",
@@ -432,6 +434,7 @@ export const BK = dict({
       denda_salah:
         "Potongannya tidak masuk akal (paling besar tidak boleh lebih kecil dari potongan tiap Submit).",
       bobot_salah: "Jatah harus berjumlah 100.",
+      total_salah: "Nilai penuhnya harus antara 500 dan 10.000.",
       poin_tidak_cocok: "Poin soal yang dibagikan belum pas dengan jatah Live Coding.",
       poin_salah: "Poin harus bilangan bulat di atas 0.",
       jumlah_salah: "Jumlahnya tidak masuk akal.",
@@ -693,11 +696,13 @@ export const BK = dict({
       delete: "Deleted",
     } as Record<string, string>,
     err: {
+      nilai_final:
+        "The scores are Final, so a question that was shown cannot change. Reopen the scores under Scoring.",
       versi_lama: "Someone else saved this question first. Reload to see the latest version.",
       ruang_berjalan: "A room is running, so a ready question can't change yet.",
       struktur_terkunci: "The structure of a question that was shown can't change.",
       perlu_catatan: "Changing the key of a shown question needs a note.",
-      bahasa_salah: "This part does not use that language. Check Settings.",
+      bahasa_salah: "This part does not use that language.",
       sudah_tampil: "A question that was shown can't be deleted. Withdraw it instead.",
       gambar_hilang: "A picture has not been uploaded yet.",
       format_salah: "The question is not right yet. Check the problems on the left.",
@@ -849,6 +854,7 @@ export const BK = dict({
       denda_salah:
         "The cut is not valid (the biggest cut cannot be smaller than the cut per Submit).",
       bobot_salah: "The shares must add up to 100.",
+      total_salah: "The full score must be between 500 and 10,000.",
       poin_tidak_cocok: "The dealt problems do not add up to the Live Coding share.",
       poin_salah: "Points must be a whole number above 0.",
       jumlah_salah: "That number does not make sense.",
@@ -1105,11 +1111,12 @@ export const BK = dict({
       delete: "已删除",
     } as Record<string, string>,
     err: {
+      nilai_final: "分数已定稿，已显示的题目不能修改。请先在评分中重新开放分数。",
       versi_lama: "别人先保存了这道题。请刷新以查看最新版本。",
       ruang_berjalan: "有考场正在进行，已就绪的题目暂时不能修改。",
       struktur_terkunci: "已出现过的题目不能更改结构。",
       perlu_catatan: "更改已出现题目的答案需要填写说明。",
-      bahasa_salah: "这个分类不使用该语言。请查看设置。",
+      bahasa_salah: "这个分类不使用该语言。",
       sudah_tampil: "已出现过的题目不能删除，请改为作废。",
       gambar_hilang: "有图片还没有上传。",
       format_salah: "题目还不正确。请查看左侧的问题。",
@@ -1258,6 +1265,7 @@ export const BK = dict({
       pelanggaran_salah: "违规规则无效（警告点数必须递增，最大扣分不能小于每点扣分）。",
       denda_salah: "扣分设置无效（最大扣分不能小于每次扣分）。",
       bobot_salah: "占比之和必须为 100。",
+      total_salah: "满分必须在 500 到 10,000 之间。",
       poin_tidak_cocok: "发出的题目分数之和与现场编程占比不符。",
       poin_salah: "分数必须是大于 0 的整数。",
       jumlah_salah: "这个数量不合理。",

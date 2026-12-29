@@ -5,6 +5,7 @@
 import { usePoll } from "../hooks";
 import { isFail, recGet } from "./client";
 import { SYNC_EVERY_MS } from "./iv-sync";
+import type { Ajar, RekapResponse } from "./mengajar";
 import type { TesDetail } from "./score-api";
 import type {
   Bi,
@@ -21,9 +22,21 @@ import type {
 export interface IvCandidate {
   id: number;
   nim: string;
+  /** Kode CaAs; the sheet does not send it */
+  kode?: string | null;
   nama: string;
   kelas: string;
 }
+
+export interface IvKasus {
+  kind: string;
+  minutes?: number;
+  status: "susulan" | "gugur" | null;
+}
+/** Mengajar: what the arrival of a CaAs is judged by */
+export type AturanDatang = Pick<IvTemplate, "late" | "excuse"> & {
+  ajar: Pick<Ajar, "alasan" | "bukti">;
+};
 
 export interface IvCrewSlot {
   id: number;
@@ -31,17 +44,30 @@ export interface IvCrewSlot {
   startsAt: string;
   endsAt: string;
   capacity: number;
-  booths: IvCandidate[];
-  /** Examiners per CaAs set for this slot, in booth order; null follows the template */
-  crewSizes: number[] | null;
+  /** The CaAs in order of picking, each with their own examiners (booth mode) */
+  booths: (IvCandidate & {
+    pair: string[];
+    /** self: picked by the CaAs; anything else was the committee's */
+    via?: string;
+    varian?: string | null;
+    here?: string | null;
+    case?: IvKasus | null;
+  })[];
+  /** Booth mode: who stands by. Panel mode: who examines everybody here. */
   penguji: string[];
   pjOut: string[];
   pjIn: string[];
+  /** Mengajar: the other roles of the template, by key */
+  lain?: Record<string, string[]>;
+  eventId?: number | null;
 }
 
 export interface IvCrewResponse {
   ok: true;
-  template: Pick<IvTemplate, "mode" | "per" | "pjOut" | "pjIn" | "minutes" | "maxMinutes" | "gap">;
+  template: Pick<IvTemplate, "mode" | "per" | "pjOut" | "pjIn" | "minutes" | "maxMinutes" | "gap"> &
+    Partial<Pick<IvTemplate, "late" | "excuse">> & {
+      ajar?: Pick<Ajar, "peran" | "varian" | "alasan" | "bukti">;
+    };
   slots: IvCrewSlot[];
   pool: { nim: string; nama: string; kode: string; div: string | null }[];
 }
@@ -56,7 +82,8 @@ export interface IvBooth {
   need: number;
   mineSent: boolean;
   verdict: Verdict | null;
-  case: { kind: string; status: "susulan" | "gugur" | null } | null;
+  varian?: string | null;
+  case: IvKasus | null;
 }
 
 export interface IvMineSlot {
@@ -64,8 +91,12 @@ export interface IvMineSlot {
   room: string;
   startsAt: string;
   endsAt: string;
-  role: "penguji" | "pj_luar" | "pj_dalam";
+  /** penguji, siaga, pj_luar, pj_dalam, or another role of the Mengajar template */
+  role: string;
+  eventId?: number | null;
   penguji: { nim: string; kode: string }[];
+  /** Codes of who stands by in this room */
+  siaga: string[];
   pjOut: string[];
   pjIn: string[];
   booths: IvBooth[];
@@ -74,10 +105,16 @@ export interface IvMineSlot {
 export interface IvMineResponse {
   ok: true;
   me: { nim: string; kode: string | null };
-  template: Pick<IvTemplate, "mode" | "per" | "minutes" | "maxMinutes" | "gap"> & {
+  template: Pick<
+    IvTemplate,
+    "mode" | "per" | "minutes" | "maxMinutes" | "gap" | "siap" | "tugasLuar" | "tugasDalam"
+  > & {
     example: boolean;
     /** The template has Catatan Khusus checklists */
     catatan: boolean;
+    late?: number;
+    excuse?: number;
+    ajar?: Pick<Ajar, "peran" | "datang" | "hasil" | "alasan" | "bukti">;
   };
   slots: IvMineSlot[];
 }
@@ -105,10 +142,28 @@ export interface IvSheetResponse {
   ok: true;
   template: IvTemplate;
   candidate: IvCandidate;
-  slot: { id: number; room: string; startsAt: string; endsAt: string; booth: number };
+  /** Null when the CaAs left the shift after a sheet was sent */
+  slot: {
+    id: number;
+    room: string;
+    startsAt: string;
+    endsAt: string;
+    booth: number;
+    eventId: number | null;
+  } | null;
+  /** Mengajar: the one sheet of the pair has been sent */
+  sent?: { at: string; by: string } | null;
+  /** Mengajar: the recap is with the Cutting, so no sheet changes any more */
+  tahap?: boolean;
+  /** Mengajar: this seat is the Susulan's, so an earlier Izin no longer closes the sheet */
+  susulan?: boolean;
+  /** Mengajar: the code variant; its configuration is for the pair and the control seats */
+  varian?: { huruf: string; isi: string } | null;
   pair: { nim: string; kode: string; sent: boolean }[];
   /** The viewer holds a control seat (may reopen another examiner's sent sheet) */
   penuh?: boolean;
+  /** Examines this CaAs, so has levels of their own; a control seat who does not reads the examiners' */
+  penguji: boolean;
   me: string;
   /** fm: missed or late to First Meet. a24 and te: null when the form did not say (the card then shows with a note). */
   cond: { fm: boolean; a24: boolean | null; te: boolean | null };
@@ -163,8 +218,10 @@ export interface IvNilaiRow {
   startsAt: string | null;
   booth: number | null;
   total: number | null;
-  /** Teaching test: the interview average and the Tubes score, for context */
-  ctx: [number | null, number | null] | null;
+  /** v1 only: the server no longer sends it */
+  ctx?: [number | null, number | null] | null;
+  /** The parameters this CaAs was scored by, when they differ from today's */
+  params: IvParam[] | null;
   detail: {
     by: string;
     levels: Record<string, number>;
@@ -249,7 +306,9 @@ async function leaf<T extends { ok: true }>(
 ): Promise<T | null> {
   const r = await recGet<T>(aksi, q);
   if (!isFail(r)) return r;
-  if (r.kode === "offline" || r.status >= 500) throw new Error(String(r.status || 408));
+  // Signed out (401) too: what is open stays, and the page asks to sign in.
+  if (r.kode === "offline" || r.status >= 500 || r.status === 401)
+    throw new Error(String(r.status || 408));
   return null;
 }
 
@@ -272,6 +331,16 @@ export const useIvNilai = (stage: IvStage, enabled = true) =>
     TOPIK,
     1_000,
     stage,
+  );
+
+export const useRekap = (enabled = true) =>
+  usePoll(
+    () => leaf<RekapResponse>("mg-rekap", {}),
+    300_000,
+    enabled,
+    [...TOPIK, "recsheet", "reccutting"],
+    1_000,
+    "rekap",
   );
 
 /** The Catatan Khusus of one CaAs, kept fresh by the sheet topic (a null answer: not yours to open, or no checklist). */

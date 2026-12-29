@@ -1,161 +1,62 @@
 ---
 /**
- * The site footer: who runs the practicum, where the lab is, and the
- * privacy and terms pages. Static, no script.
+ * The site footer (mockup 01-shell .ftr): Telkom University's mark, the lab and where it is, the site links, then a fine
+ * line with the version and its "Yang baru" notes. The smoke (scripts/smoke.ts) parts around it.
  */
-import { LAB_CONTACT, LAB_FULL, instagramUrl, labPlace } from "../lib/lab";
+import { instagramUrl } from "../lib/lab";
 import { href } from "../lib/app";
 import { tri } from "../lib/labels";
 import type { Lang } from "../lib/kelas";
+import WhatsNew from "./v2/shell/WhatsNew";
 
 interface Props {
   lang: Lang;
 }
 
 const { lang } = Astro.props;
-const place = labPlace(lang);
 const insta = instagramUrl();
 const year = new Date().getFullYear();
 ---
 
-<footer class="sitefoot" aria-label={tri(lang, "Tentang situs ini", "About this site", "关于本站")}>
-  <div class="sitefoot__in page-wide">
-    <div class="sitefoot__plate">
-      <div class="sitefoot__who">
-        <b class="sitefoot__lab">{LAB_FULL}</b>
-        <span>{place.unit}</span>
-        <span>{place.room}</span>
-        {(LAB_CONTACT.email || insta) && (
-          <span class="sitefoot__contact">
-            {LAB_CONTACT.email && <a href={`mailto:${LAB_CONTACT.email}`}>{LAB_CONTACT.email}</a>}
-            {insta && (
-              <a href={insta} rel="noopener" target="_blank">
-                Instagram @{LAB_CONTACT.instagram}
-              </a>
+<div class="v2">
+  <footer class="ftr" aria-label={tri(lang, "Tentang situs ini", "About this site", "关于本站")}>
+    <div class="wrap ftr__band">
+      <span class="telu">
+        <img src="/brand/telkom-university.png" alt="Telkom University" width="157" height="192" />
+      </span>
+      <div class="lab">
+        <img src="/brand/iris-logo-mark.webp" alt="" width="198" height="90" />
+        <span>
+          <b>IRIS Laboratory</b>
+          <span class="hide-narrow">
+            {tri(
+              lang,
+              "Fakultas Teknik Elektro · Gedung P (Deli), P313",
+              "School of Electrical Engineering · Building P (Deli), P313",
+              "电气工程学院 · P 楼（Deli）P313",
             )}
           </span>
-        )}
+        </span>
       </div>
-      <nav class="sitefoot__links" aria-label={tri(lang, "Tautan situs", "Site links", "站点链接")}>
+      <nav class="links" aria-label={tri(lang, "Tautan situs", "Site links", "站点链接")}>
         <a href={href(lang, "/modules")}>{tri(lang, "Modul", "Modules", "模块")}</a>
-        <a href={href(lang, "/privacy")}>
-          {tri(lang, "Kebijakan Privasi", "Privacy Notice", "隐私声明")}
-        </a>
-        <a href={href(lang, "/terms")}>
-          {tri(lang, "Ketentuan Penggunaan", "Terms of Use", "使用条款")}
-        </a>
-      </nav>
-      <p class="sitefoot__fine">
-        © {year} IRIS Laboratory, Telkom University.{" "}
-        {tri(
-          lang,
-          "Ikon Phosphor (MIT). Huruf Inter, Plus Jakarta Sans, JetBrains Mono dan Noto Sans SC (SIL Open Font License).",
-          "Phosphor icons (MIT). Inter, Plus Jakarta Sans, JetBrains Mono and Noto Sans SC typefaces (SIL Open Font License).",
-          "Phosphor 图标（MIT）。Inter、Plus Jakarta Sans、JetBrains Mono 与 Noto Sans SC 字体（SIL Open Font License）。",
+        <a href={href(lang, "/recruitment")}>{tri(lang, "Rekrutmen", "Recruitment", "招募")}</a>
+        {insta && (
+          <a href={insta} rel="noopener" target="_blank">
+            Instagram
+          </a>
         )}
-      </p>
+        <a href={href(lang, "/privacy")}>{tri(lang, "Privasi", "Privacy", "隐私")}</a>
+        <a href={href(lang, "/terms")}>{tri(lang, "Ketentuan", "Terms", "条款")}</a>
+      </nav>
     </div>
-  </div>
-</footer>
-
-<style>
-  .sitefoot {
-    color: var(--text-muted);
-    font-size: 0.86rem;
-    margin-top: var(--space-7);
-    padding-block: var(--space-8);
-    position: relative;
-  }
-
-  /* The footer text sits on the painted sky, so it gets a frosted reading plate (Nov 2026). */
-  .sitefoot__plate {
-    background: var(--glass-frost);
-    border: 1px solid var(--glass-bd);
-    border-radius: var(--radius-xl);
-    box-shadow:
-      inset 0 1px 0 var(--glass-hi),
-      0 14px 34px var(--glass-sh);
-    display: grid;
-    gap: var(--space-6) var(--space-7);
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding: var(--space-6) var(--space-7);
-  }
-
-  :global(:root[data-detail="ldm"]) .sitefoot__plate,
-  :global(:root[data-motion-tier="0"]) .sitefoot__plate {
-    background: var(--surface-1);
-  }
-
-  .sitefoot__who {
-    display: grid;
-    gap: var(--space-2);
-    line-height: 1.5;
-    min-width: 0;
-  }
-
-  .sitefoot__lab {
-    color: var(--text);
-    font-size: 0.95rem;
-    font-weight: 600;
-    margin-bottom: var(--space-1);
-  }
-
-  .sitefoot__contact {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-    margin-top: var(--space-2);
-  }
-
-  .sitefoot__links {
-    align-content: start;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-  }
-
-  .sitefoot a {
-    color: var(--text-muted);
-    text-decoration: underline;
-    text-decoration-color: var(--hairline-strong);
-    text-underline-offset: 3px;
-  }
-
-  /* The fine print sits apart, under its own rule. */
-  .sitefoot__fine {
-    border-top: 1px solid var(--hairline-faint);
-    font-size: 0.78rem;
-    grid-column: 1 / -1;
-    line-height: 1.6;
-    margin: 0;
-    max-width: none;
-    padding-top: var(--space-5);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .sitefoot a:hover {
-      color: var(--text);
-    }
-  }
-
-  @media (max-width: 759px) {
-    .sitefoot__plate {
-      grid-template-columns: minmax(0, 1fr);
-      padding: var(--space-5);
-    }
-  }
-
-  /* A finger needs a 44 px row; the links keep their look, the row grows. */
-  @media (pointer: coarse) {
-    .sitefoot__links {
-      row-gap: 0;
-    }
-
-    .sitefoot__links a,
-    .sitefoot__contact a {
-      align-items: center;
-      display: inline-flex;
-      min-height: var(--tap, 44px);
-    }
-  }
-</style>
+    <div class="ftr__fineline">
+      <div class="wrap ftr__fine">
+        <span>
+          © {year} IRIS Laboratory<span class="hide-phone">, Telkom University</span>
+        </span>
+        <WhatsNew client:idle lang={lang} />
+      </div>
+    </div>
+  </footer>
+</div>

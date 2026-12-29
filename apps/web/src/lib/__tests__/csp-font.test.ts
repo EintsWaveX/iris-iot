@@ -2,7 +2,7 @@
  * The CSP allows fonts from the site only (font-src 'self'), so a stylesheet
  * that embeds a font as a data: URL is blocked on every page that loads it
  * and logs a violation. Swiper's own swiper.css does that for its arrow
- * icons; the Lab Profile carries a copy without it (home/profil/swiper-core.css).
+ * icons.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";

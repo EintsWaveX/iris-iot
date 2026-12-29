@@ -13,31 +13,26 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePoll, usePollBersama } from "../hooks";
 import { jamServer } from "../jam";
-import { isFail, recGet, recPost, type RecResult } from "./client";
+import { leaf, recGet, recPost } from "./client";
 import type { PartKey } from "./exam-types";
 import type { ConsoleView, RoomLogLine, RoomsResponse } from "./room-api";
 import type { RoomPublic, PesanUjian } from "./room-relay";
 
-async function leaf<T extends { ok: true }>(p: Promise<RecResult<T>>): Promise<T | null> {
-  const r = await p;
-  if (!isFail(r)) return r;
-  if (r.kode === "offline" || r.status >= 500) throw new Error(String(r.status || 408));
-  return null;
-}
-
 /** The rooms the caller may watch. One shared fetch for the navbar and the panel. */
 export function useRecRooms(enabled: boolean) {
-  return usePollBersama("rec-rooms", () => leaf(recGet<RoomsResponse>("rooms")), 300_000, enabled, [
-    "recroom",
-    "recplotting",
-    "reccalendar",
-  ]);
+  return usePollBersama(
+    "rec-rooms",
+    () => leaf(recGet<RoomsResponse>("rooms"), true),
+    300_000,
+    enabled,
+    ["recroom", "recplotting", "reccalendar"],
+  );
 }
 
 /** One room's console. */
 export function useRecRoom(id: number | null, enabled: boolean) {
   return usePoll(
-    () => leaf(recGet<ConsoleView>("room", { id: String(id) })),
+    () => leaf(recGet<ConsoleView>("room", { id: String(id) }), true),
     300_000,
     enabled && id !== null,
     ["recroom"],
@@ -48,7 +43,7 @@ export function useRecRoom(id: number | null, enabled: boolean) {
 
 export function useRecRoomLog(id: number | null, enabled: boolean) {
   return usePoll(
-    () => leaf(recGet<{ ok: true; log: RoomLogLine[] }>("room-log", { id: String(id) })),
+    () => leaf(recGet<{ ok: true; log: RoomLogLine[] }>("room-log", { id: String(id) }), true),
     300_000,
     enabled && id !== null,
     ["recroom"],

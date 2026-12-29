@@ -7,6 +7,7 @@ export const UP = dict({
     intro:
       "Isi data ini, lalu tekan Unggah di papan yang mau diisi. Kode jurnal yang sudah benar dibangun di PC Server dan ditulis ke papan lewat kabel USB sebagai pemasangan baru: isi lama papan dihapus lebih dulu, pustakanya ikut terpasang lagi. Tidak ada yang perlu dipasang di laptopmu.",
     ssid: "Nama Wi-Fi",
+    ssidHint4: "Hotspot ponsel kelompok ini, maksimal 32 karakter.",
     ssidHint: "Hotspot ponsel atau Wi-Fi lab, maksimal 32 karakter.",
     password: "Kata Sandi Wi-Fi",
     passwordHint: "Kosongkan kalau jaringannya terbuka.",
@@ -16,8 +17,6 @@ export const UP = dict({
     keyHint: "Dari langkah Perburuan. Kosong berarti tempat kunci di kode dibiarkan.",
     keyFilled: "Diisi otomatis dari langkah Perburuan.",
     upload: "Unggah",
-    uploadTip: "Bangun kode dan tulis ke papan ini",
-    fillFirst: "Isi Pengaturan Unggah dulu",
     cancel: "Batal",
     practice: "Latihan",
     practiceNote:
@@ -87,6 +86,7 @@ export const UP = dict({
     intro:
       "Fill these in, then press Upload on the board you want to fill. The module's correct code is built on the PC Server and written to the board over USB as a fresh install: whatever was on the board is erased first and the libraries come back with the new code. Nothing to install on your laptop.",
     ssid: "Wi-Fi Name",
+    ssidHint4: "This group's phone hotspot, 32 characters at most.",
     ssidHint: "Your phone hotspot or the lab Wi-Fi, 32 characters at most.",
     password: "Wi-Fi Password",
     passwordHint: "Leave empty for an open network.",
@@ -96,8 +96,6 @@ export const UP = dict({
     keyHint: "From the Hunt step. Empty keeps the key placeholder in the code.",
     keyFilled: "Filled in from the Hunt step.",
     upload: "Upload",
-    uploadTip: "Build the code and write it to this board",
-    fillFirst: "Fill in Upload Settings first",
     cancel: "Cancel",
     practice: "Practice",
     practiceNote:
@@ -168,6 +166,7 @@ export const UP = dict({
     intro:
       "填好这些，再在要写入的开发板上点上传。正确的模块代码在 PC 服务器上编译，经 USB 线以全新安装的方式写入开发板：板上原有内容先全部清除，库会随新代码一起装回。笔记本上无需安装任何东西。",
     ssid: "Wi-Fi 名称",
+    ssidHint4: "本组的手机热点，最多 32 个字符。",
     ssidHint: "手机热点或实验室 Wi-Fi，最多 32 个字符。",
     password: "Wi-Fi 密码",
     passwordHint: "开放网络请留空。",
@@ -177,8 +176,6 @@ export const UP = dict({
     keyHint: "来自搜寻步骤。留空则保留代码中的密钥占位。",
     keyFilled: "已从搜寻步骤自动填入。",
     upload: "上传",
-    uploadTip: "编译代码并写入这块开发板",
-    fillFirst: "请先填写上传设置",
     cancel: "取消",
     practice: "练习",
     practiceNote: "练习模式：不会保存到任何场次。可任选一个小组，试用它的两块开发板。",

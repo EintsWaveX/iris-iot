@@ -96,7 +96,7 @@ def main() -> int:
         abjad = set(srv.TOKEN_ALPHABET)
         cek("token asisten: 6 huruf dari abjad token, bukan rahasia mesinnya",
             len(a["token"]) == 6 and set(a["token"]) <= abjad and a["token"] != "MESIN1")
-        cek("kode papan: 6 huruf", len(a["kode"]) == 6 and set(a["kode"]) <= abjad)
+        cek("kode papan: 8 huruf", len(a["kode"]) == 8 and set(a["kode"]) <= abjad)
         cek("kunci papan: 8 huruf, sepuluh kelompok sepuluh kunci berbeda",
             all(len(k) == 8 and set(k) <= abjad for k in a["kunci"].values())
             and len(set(a["kunci"].values())) == 10)

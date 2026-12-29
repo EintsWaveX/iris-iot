@@ -18,7 +18,9 @@ set -euo pipefail
 
 REF="${1:-origin/main}"
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-RUN_DIR="${IRIS_RUN_DIR:-/run/iris-web}"
+# The test copy (DEPLOY.md section 10) deploys itself with this script too: IRIS_UNIT, PORT and IRIS_RUN_DIR name it.
+UNIT="${IRIS_UNIT:-iris-web}"
+RUN_DIR="${IRIS_RUN_DIR:-/run/$UNIT}"
 URL="http://127.0.0.1:${PORT:-8787}/api/sehat"
 cd "$ROOT"
 
@@ -73,14 +75,14 @@ if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null && [ -n "$SIDIK_BARU" ] && [ "$SI
     fi
     sleep 1
   done
-  echo "the workers did not all come up on $SHA; the old ones may still be serving (see: journalctl -u iris-web)" >&2
+  echo "the workers did not all come up on $SHA; the old ones may still be serving (see: journalctl -u $UNIT)" >&2
   exit 1
 fi
 
 if [ -n "$PID" ] && [ "$SIDIK_LAMA" != "$SIDIK_BARU" ]; then
   echo "the supervisor's own files changed: restarting the whole service this once"
 fi
-sudo /usr/bin/systemctl restart iris-web
+sudo /usr/bin/systemctl restart "$UNIT"
 for i in $(seq 1 60); do
   if curl -fsS "$URL" >/dev/null 2>&1; then
     echo "up: $(curl -fsS "$URL")"

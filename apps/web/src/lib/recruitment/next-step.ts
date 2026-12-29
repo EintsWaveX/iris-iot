@@ -1,80 +1,112 @@
 /**
- * Ringkasan's "Langkah Berikutnya untukmu" (mockup r1-panel): per stage and
- * per division, a few steps, one of them "now". Pure. The panel turns the
- * keys into words (components/recruitment/panel/nextStrings.ts) and fills the
+ * Ringkasan's next step: per stage and per seat a few steps in the order they are done, without the ones that are finished
+ * or that this person cannot do. Pure. The panel turns the keys into words (panel/ringkas/langkahKata.ts) and fills the
  * numbers and dates from the real data, so nothing here is a sample.
- *
- * Built for the stages up to and including the Tes Tulis. Later stages fall
- * back to a single step that points at the Kalender until their slice lands.
  */
 import { eventEnded, phaseOf, tanggalWib } from "./gates.js";
-import type { PanelTab } from "./panel-tab.js";
-import { STAGES, type CommitteeDivision, type RecEvent, type StageKey } from "./types.js";
+import { alamatCutting, type Alamat, type PanelTab } from "./panel-tab.js";
+import {
+  CUT_STAGES,
+  STAGES,
+  type CommitteeDivision,
+  type CutStage,
+  type RecEvent,
+  type RecRights,
+  type StageKey,
+} from "./types.js";
 
 export type StepKey =
   | "seatPanitia"
   | "watchApplicants"
   | "prepReview"
   | "decideExtend"
-  | "backupFirstMeet"
-  | "prepTesNights"
-  | "buildBank"
-  | "setPlotting"
   | "checkWaiting"
   | "addFromForm"
   | "tellFix"
   | "followReview"
-  | "followPicking"
-  | "lockCuttingBerkas"
-  | "plenoTulis"
+  | "buildBank"
+  | "plot"
+  | "followPick"
+  | "pleno"
   | "prepFirstMeet"
-  | "openPilihJadwal"
-  | "sendEnvelope"
   | "attendFirstMeet"
   | "runFirstMeet"
-  | "lockBank"
-  | "rehearseNight"
   | "recordFirstMeet"
   | "markAbsent"
+  | "prepNights"
+  | "rehearse"
   | "followNight"
-  | "lockCuttingTulis"
-  | "announceTulis"
   | "runNight"
-  | "makeupTulis"
   | "superviseNight"
-  | "proposeCutTulis"
   | "recordNight"
+  | "makeup"
+  | "form"
+  | "followIv"
+  | "runIv"
+  | "recordIv"
   | "tubesTeams"
   | "tubesTopics"
   | "tubesFollow"
   | "tubesOrder"
-  | "watchCalendar"
-  | "nothing";
+  | "finalScore"
+  | "recap"
+  | "cutPropose"
+  | "cutLock"
+  | "pnConfirm"
+  | "pnWait"
+  | "pnAccounts"
+  | "pnClose"
+  | "closed"
+  | "watchCalendar";
 
-export type StepState = "done" | "now" | "next";
-export interface Step {
+export interface Step extends Alamat {
   key: StepKey;
-  state: StepState;
-  /** The panel part that does this step, or null when it is only to know. */
-  tab: PanelTab | null;
+  /** The stage the step is about, for its words and its date */
+  stage: StageKey | "daftar";
 }
 
-/** Where the edition stands: one of the stages and how the registration is going. */
+/** Where the edition stands: one of the stages and how far it is. */
 export interface Where {
   stage: StageKey | "daftar";
   /** The phase of that stage (gates.ts) */
   phase: ReturnType<typeof phaseOf>;
   /**
-   * First Meet and Tes Tulis only: every gathering of the stage has ended
-   * (the First Meet evening, the exam nights), so the steps move on to what
-   * follows even though the next stage has not begun.
+   * Every gathering of the stage has ended (the First Meet evening, the exam nights, the interviews, the Presentasi), so
+   * the steps move on to what follows even though the next stage has not begun.
    */
   over?: boolean;
+  /** `stage:kind` of what is not over yet */
+  depan?: ReadonlySet<string>;
+}
+
+/** What the panel knows of the edition and of the person looking. */
+export interface Fakta {
+  /** The parts this person has */
+  tabs: readonly PanelTab[];
+  /** What this person may do; null when they have no right at all */
+  hak: RecRights | null;
+  /** The Cutting page of the stage that runs is open (tahapCuttingAktif) */
+  cuttingBuka: boolean;
+  /** The stages whose results are locked */
+  terkunci: Partial<Record<StageKey, boolean>>;
+  kursiLengkap: boolean;
+  /** Documents that wait for a check, and that need a fix; null when this person is not told */
+  tunggu: number | null;
+  revisi: number | null;
+  /** CaAs without a proposal in the stage that runs, whether its recap was sent, whether Tes Tulis's scores are final */
+  belum: number | null;
+  rekap: boolean | null;
+  nilaiFinal: boolean | null;
+  /** How far Penerimaan is */
+  akhir: "belum" | "dikonfirmasi" | "diumumkan" | "selesai" | "ditutup";
 }
 
 const GATHERING: Partial<Record<StageKey, RecEvent["kind"]>> = {
   first_meet: "meeting",
   tes_tulis: "test",
+  wawancara: "interview",
+  tubes: "presentation",
+  mengajar: "teaching",
 };
 function selesai(events: readonly RecEvent[], stage: StageKey, now: Date): boolean {
   const kind = GATHERING[stage];
@@ -82,240 +114,248 @@ function selesai(events: readonly RecEvent[], stage: StageKey, now: Date): boole
   return rows.length > 0 && rows.every((e) => eventEnded(e, now));
 }
 
-/**
- * The last stage that has begun. While the registration is the only thing
- * going on in Berkas, the answer is "daftar".
- */
+/** The last stage that has begun; "daftar" as long as registration is open or still to open. */
 export function whereNow(events: readonly RecEvent[], now: Date): Where {
   const hari = tanggalWib(now).tanggal;
+  const depan = new Set(
+    events.filter((e) => !eventEnded(e, now)).map((e) => `${e.stage}:${e.kind}`),
+  );
+  const daftar = events.filter((e) => e.gates.includes("daftar"));
   // Registration still open: the edition is in "daftar", whatever else has begun.
-  if (events.some((e) => e.gates.includes("daftar") && e.startsOn <= hari && hari <= e.endsOn))
-    return { stage: "daftar", phase: "open" };
-  let hasil: Where = { stage: "daftar", phase: "before" };
+  if (daftar.some((e) => e.endsOn >= hari))
+    return {
+      stage: "daftar",
+      phase: daftar.some((e) => e.startsOn <= hari) ? "open" : "before",
+      depan,
+    };
+  let hasil: Where = { stage: "daftar", phase: "before", depan };
   for (const stage of STAGES) {
     const phase = phaseOf(events, stage, now);
-    if (phase === "before") continue;
-    hasil = { stage, phase, over: selesai(events, stage, now) };
+    if (phase !== "before") hasil = { stage, phase, over: selesai(events, stage, now), depan };
   }
-  if (hasil.stage === "berkas" && hasil.phase === "open") return { stage: "daftar", phase: "open" };
   return hasil;
 }
 
-const s = (key: StepKey, state: StepState, tab: PanelTab | null): Step => ({ key, state, tab });
-
 type Role = "ketua" | "acara" | "akademik" | "admin" | "other";
+/** The Wakil works beside the Ketua: the same steps, less what the Wakil has no right to. */
 export const roleOf = (division: CommitteeDivision | null, penuh: boolean): Role => {
   if (penuh || division === "ketua" || division === "wakil") return "ketua";
   if (division === "acara" || division === "akademik" || division === "admin") return division;
   return "other";
 };
 
-type Table = Partial<Record<Role, Step[]>>;
-const LAIN: Step[] = [s("watchCalendar", "now", "kalender")];
+type Tahap = Step["stage"];
+/** A step with the part that does it: the first of `tabs` this person has. */
+type Baris = { key: StepKey; stage: Tahap; tabs: readonly PanelTab[]; sub?: Alamat["sub"] };
+type Table = Partial<Record<Role, Baris[]>>;
+const s = (key: StepKey, stage: Tahap, ...tabs: PanelTab[]): Baris => ({ key, stage, tabs });
 
-const DAFTAR: Table = {
-  ketua: [
-    s("seatPanitia", "done", "panitia"),
-    s("watchApplicants", "now", "kandidat"),
-    s("prepReview", "next", "kalender"),
-  ],
-  acara: [
-    s("decideExtend", "now", "kalender"),
-    s("backupFirstMeet", "next", "kalender"),
-    s("prepTesNights", "next", "kalender"),
-  ],
-  akademik: [
-    s("buildBank", "now", "bank"),
-    s("setPlotting", "next", "plotting"),
-    s("watchCalendar", "next", "kalender"),
-  ],
-  admin: [
-    s("checkWaiting", "now", "kandidat"),
-    s("addFromForm", "next", "kandidat"),
-    s("tellFix", "next", "kandidat"),
-  ],
+const PLENO = (stage: StageKey) => s("pleno", stage, "kalender");
+const PLOT = (stage: StageKey) => s("plot", stage, "plotting");
+const PICK = (stage: StageKey) => s("followPick", stage, "plotting");
+const BANK = s("buildBank", "tes_tulis", "bank");
+const MALAM = s("prepNights", "tes_tulis", "tes", "kalender");
+const ABSEN = s("markAbsent", "first_meet", "firstmeet");
+
+/** While a stage runs. */
+const JALAN: Partial<Record<Tahap, Table>> = {
+  daftar: {
+    ketua: [
+      s("seatPanitia", "daftar", "panitia"),
+      s("watchApplicants", "daftar", "kandidat"),
+      s("prepReview", "berkas", "kalender"),
+    ],
+    acara: [
+      s("decideExtend", "daftar", "kalender"),
+      s("prepFirstMeet", "first_meet", "firstmeet", "kalender"),
+    ],
+    akademik: [BANK, PLOT("tes_tulis")],
+    admin: [
+      s("checkWaiting", "berkas", "kandidat"),
+      s("tellFix", "berkas", "kandidat"),
+      s("addFromForm", "daftar", "kandidat"),
+    ],
+  },
+  berkas: {
+    ketua: [s("followReview", "berkas", "kandidat")],
+    acara: [s("prepFirstMeet", "first_meet", "firstmeet", "kalender")],
+    akademik: [BANK, PLOT("tes_tulis")],
+    admin: [s("checkWaiting", "berkas", "kandidat"), s("tellFix", "berkas", "kandidat")],
+  },
+  first_meet: {
+    ketua: [s("attendFirstMeet", "first_meet", "firstmeet", "kalender"), PLENO("tes_tulis")],
+    acara: [s("runFirstMeet", "first_meet", "firstmeet", "kalender"), MALAM],
+    akademik: [BANK, PLOT("tes_tulis")],
+    admin: [s("recordFirstMeet", "first_meet", "firstmeet"), ABSEN],
+  },
+  tes_tulis: {
+    ketua: [s("followNight", "tes_tulis", "tes")],
+    acara: [s("runNight", "tes_tulis", "tes")],
+    akademik: [s("superviseNight", "tes_tulis", "tes")],
+    admin: [s("recordNight", "tes_tulis", "tes")],
+  },
+  tubes: {
+    ketua: [
+      s("tubesTeams", "tubes", "tubes"),
+      s("tubesFollow", "tubes", "tubes"),
+      s("tubesOrder", "tubes", "tubes"),
+    ],
+    akademik: [
+      s("tubesTopics", "tubes", "tubes"),
+      s("tubesOrder", "tubes", "tubes"),
+      s("tubesFollow", "tubes", "tubes"),
+    ],
+    admin: [
+      s("tubesTeams", "tubes", "tubes"),
+      s("tubesFollow", "tubes", "tubes"),
+      s("tubesOrder", "tubes", "tubes"),
+    ],
+    acara: [s("tubesFollow", "tubes", "tubes")],
+  },
 };
-const BERKAS: Table = {
-  ketua: [
-    s("followReview", "now", "kandidat"),
-    s("lockCuttingBerkas", "next", "cutting"),
-    s("plenoTulis", "next", "kalender"),
-  ],
-  acara: [
-    s("prepFirstMeet", "now", "kalender"),
-    s("openPilihJadwal", "next", "kalender"),
-    s("prepTesNights", "next", "kalender"),
-  ],
-  akademik: [
-    s("buildBank", "now", "bank"),
-    s("setPlotting", "next", "plotting"),
-    s("watchCalendar", "next", "kalender"),
-  ],
-  admin: [
-    s("checkWaiting", "now", "kandidat"),
-    s("lockCuttingBerkas", "next", "cutting"),
-    s("sendEnvelope", "next", "cutting"),
-  ],
+for (const x of ["wawancara", "mengajar"] as const)
+  JALAN[x] = {
+    ketua: [s("followIv", x, x)],
+    acara: [s("runIv", x, x)],
+    akademik: [s("followIv", x, x)],
+    admin: [s("recordIv", x, x)],
+  };
+
+/** Before a stage begins, once the one before it is locked, announced, or over. */
+const SIAP: Partial<Record<StageKey, Table>> = {
+  first_meet: {
+    ...JALAN.first_meet,
+    acara: [s("prepFirstMeet", "first_meet", "firstmeet", "kalender"), MALAM],
+  },
+  tes_tulis: {
+    ketua: [PICK("tes_tulis"), PLENO("tes_tulis")],
+    acara: [MALAM],
+    akademik: [BANK, s("rehearse", "tes_tulis", "tes"), PLOT("tes_tulis")],
+    admin: [ABSEN, PICK("tes_tulis")],
+  },
+  tubes: JALAN.tubes,
 };
-const FIRST_MEET: Table = {
-  ketua: [
-    s("attendFirstMeet", "now", "kalender"),
-    s("plenoTulis", "next", "kalender"),
-    s("watchCalendar", "next", "kalender"),
-  ],
-  acara: [
-    s("runFirstMeet", "now", "kalender"),
-    s("prepTesNights", "next", "tes"),
-    s("watchCalendar", "next", "kalender"),
-  ],
-  akademik: [
-    s("lockBank", "now", "bank"),
-    s("setPlotting", "next", "plotting"),
-    s("rehearseNight", "next", "tes"),
-  ],
-  admin: [
-    s("recordFirstMeet", "now", "kalender"),
-    s("markAbsent", "next", "kalender"),
-    s("watchCalendar", "next", "kalender"),
-  ],
-};
-/** First Meet is over and the exam nights have not begun. */
-const FIRST_MEET_OVER: Table = {
-  ketua: [
-    s("attendFirstMeet", "done", "kalender"),
-    s("followPicking", "now", "plotting"),
-    s("plenoTulis", "next", "kalender"),
-  ],
-  acara: [
-    s("runFirstMeet", "done", "kalender"),
-    s("prepTesNights", "now", "tes"),
-    s("watchCalendar", "next", "kalender"),
-  ],
-  akademik: [
-    s("lockBank", "now", "bank"),
-    s("rehearseNight", "next", "tes"),
-    s("setPlotting", "next", "plotting"),
-  ],
-  admin: [
-    s("recordFirstMeet", "done", "kalender"),
-    s("markAbsent", "now", "kalender"),
-    s("followPicking", "next", "plotting"),
-  ],
-};
-/** The exam nights have ended: grading, the makeup, Cutting and the announcement. */
-const TES_TULIS_OVER: Table = {
-  ketua: [
-    s("followNight", "done", "tes"),
-    s("lockCuttingTulis", "now", "cutting"),
-    s("announceTulis", "next", "kalender"),
-  ],
-  acara: [
-    s("runNight", "done", "tes"),
-    s("makeupTulis", "now", "kalender"),
-    s("watchCalendar", "next", "kalender"),
-  ],
-  akademik: [
-    s("superviseNight", "done", "tes"),
-    s("proposeCutTulis", "now", "cutting"),
-    s("watchCalendar", "next", "kalender"),
-  ],
-  admin: [
-    s("recordNight", "done", "tes"),
-    s("proposeCutTulis", "now", "cutting"),
-    s("sendEnvelope", "next", "cutting"),
-  ],
-};
-const TES_TULIS: Table = {
-  ketua: [
-    s("followNight", "now", "tes"),
-    s("lockCuttingTulis", "next", "cutting"),
-    s("announceTulis", "next", "kalender"),
-  ],
-  acara: [
-    s("runNight", "now", "tes"),
-    s("makeupTulis", "next", "kalender"),
-    s("watchCalendar", "next", "kalender"),
-  ],
-  akademik: [
-    s("superviseNight", "now", "tes"),
-    s("proposeCutTulis", "next", "cutting"),
-    s("setPlotting", "next", "plotting"),
-  ],
-  admin: [
-    s("recordNight", "now", "tes"),
-    s("proposeCutTulis", "next", "cutting"),
-    s("sendEnvelope", "next", "cutting"),
-  ],
+for (const x of ["wawancara", "mengajar"] as const)
+  SIAP[x] = {
+    ketua: [s("form", x, x), PICK(x), PLENO(x)],
+    acara: [PLENO(x)],
+    akademik: [s("form", x, x), PLOT(x)],
+    admin: [PICK(x)],
+  };
+
+/** Steps the server refuses without one of these rights. */
+const BUTUH_HAK: Partial<Record<StepKey, readonly (keyof RecRights)[]>> = {
+  seatPanitia: ["board", "seatKetua"],
+  checkWaiting: ["documents"],
+  tellFix: ["approve"],
+  buildBank: ["bank"],
+  form: ["bank"],
+  finalScore: ["bank"],
+  plot: ["plotting"],
+  markAbsent: ["attendance"],
+  recordFirstMeet: ["attendance"],
+  tubesTopics: ["bank"],
+  tubesTeams: ["plotting"],
+  tubesOrder: ["plotting", "plotPengawas"],
 };
 
-/** Tubes: the teams, the topics, the evenings, the submission and the Presentasi. */
-const TUBES: Table = {
-  ketua: [
-    s("tubesTeams", "now", "tubes"),
-    s("tubesFollow", "next", "tubes"),
-    s("tubesOrder", "next", "tubes"),
-  ],
-  akademik: [
-    s("tubesTopics", "now", "tubes"),
-    s("tubesOrder", "next", "tubes"),
-    s("tubesFollow", "next", "tubes"),
-  ],
-  admin: [
-    s("tubesTeams", "now", "tubes"),
-    s("tubesFollow", "next", "tubes"),
-    s("tubesOrder", "next", "tubes"),
-  ],
-  acara: [s("tubesFollow", "now", "tubes"), s("tubesOrder", "next", "tubes")],
-};
+const AKHIR = {
+  belum: "pnConfirm",
+  dikonfirmasi: "pnWait",
+  diumumkan: "pnAccounts",
+  selesai: "pnClose",
+  ditutup: "closed",
+} as const satisfies Record<Fakta["akhir"], StepKey>;
 
-/**
- * The steps for a division at a place in the edition. A step is only
- * offered with its tab when the person has that tab (`has`), otherwise it is
- * kept as a thing to know.
- */
-export function nextSteps(
-  where: Where,
-  role: Role,
-  has: readonly PanelTab[],
-): { now: Step; others: Step[] } {
-  const table =
-    where.stage === "daftar"
-      ? DAFTAR
-      : where.stage === "berkas"
-        ? BERKAS
-        : where.stage === "first_meet"
-          ? where.over
-            ? FIRST_MEET_OVER
-            : FIRST_MEET
-          : where.stage === "tes_tulis"
-            ? where.phase === "announced"
-              ? null
-              : where.over
-                ? TES_TULIS_OVER
-                : TES_TULIS
-            : where.stage === "tubes" && where.phase !== "announced"
-              ? TUBES
-              : null;
-  const list = (table?.[role] ?? LAIN).map((x) => ({
-    ...x,
-    tab: x.tab && has.includes(x.tab) ? x.tab : null,
-  }));
-  const now = list.find((x) => x.state === "now") ?? list[0] ?? s("nothing", "now", null);
-  return { now, others: list.filter((x) => x !== now) };
+function daftarLangkah(where: Where, role: Role, f: Fakta): Baris[] {
+  const { stage, phase, over, depan } = where;
+  if (f.akhir === "ditutup" || stage === "penerimaan" || f.terkunci.mengajar)
+    return f.hak?.accept || f.akhir === "ditutup"
+      ? [s(AKHIR[f.akhir], "penerimaan", "penerimaan")]
+      : [];
+  if (stage !== "daftar") {
+    const beres = phase === "announced" || f.terkunci[stage] || (stage === "first_meet" && over);
+    if (beres) return SIAP[STAGES[STAGES.indexOf(stage) + 1]]?.[role] ?? [];
+  }
+  const kerja = over ? [] : (JALAN[stage]?.[role] ?? []);
+  if (!(CUT_STAGES as readonly string[]).includes(stage)) return kerja;
+  const x = stage as CutStage;
+  // The page takes no proposal before its own day, nor before the recap was sent.
+  const usulBuka = f.cuttingBuka && f.rekap !== false;
+  const susulan = (role === "acara" || role === "admin") && depan?.has(`${x}:makeup`);
+  const cutting = (key: StepKey): Baris => {
+    const a = alamatCutting(x);
+    return { key, stage: x, tabs: [a.tab], sub: a.sub };
+  };
+  return [
+    ...kerja,
+    ...(susulan ? [s("makeup", x, "plotting", "kalender")] : []),
+    ...(f.nilaiFinal === false && x === "tes_tulis"
+      ? [{ ...s("finalScore", x, "tes"), sub: "nilai" as const }]
+      : []),
+    ...(f.hak?.cuttingLock && f.rekap === false && (x === "tubes" || x === "mengajar")
+      ? [s("recap", x, x)]
+      : []),
+    ...(usulBuka && f.hak?.cuttingPropose && f.belum !== 0 ? [cutting("cutPropose")] : []),
+    ...(usulBuka && f.hak?.cuttingLock ? [cutting("cutLock")] : []),
+  ];
 }
 
-/** The first event of a stage and kind, for the dates in the step text. */
-export function eventOf(
-  events: readonly RecEvent[],
-  stage: StageKey,
-  kind: RecEvent["kind"],
-): RecEvent | null {
-  return (
-    [...events]
-      .filter((e) => e.stage === stage && e.kind === kind)
-      .sort((a, b) => (a.startsOn < b.startsOn ? -1 : 1))[0] ?? null
-  );
+/** Whether a step is behind this edition already. */
+function sudah(b: Baris, where: Where, f: Fakta): boolean {
+  if (b.key === "seatPanitia") return f.kursiLengkap;
+  if (b.key === "checkWaiting") return f.tunggu === 0;
+  if (b.key === "tellFix") return !f.revisi;
+  if (b.key === "followReview") return !f.tunggu && !f.revisi;
+  if (b.key === "pleno") return !where.depan?.has(`${b.stage}:pleno`);
+  return false;
 }
 
-/** Today's WIB date, for callers that only have a Date. */
-export const hariWib = (now: Date) => tanggalWib(now).tanggal;
+/** What this person does now, and what they do after it. */
+export function nextSteps(where: Where, role: Role, f: Fakta): { now: Step; others: Step[] } {
+  const bisa = daftarLangkah(where, role, f).flatMap((b) => {
+    const tab = b.tabs.find((x) => f.tabs.includes(x));
+    const boleh = BUTUH_HAK[b.key]?.some((h) => f.hak?.[h]) ?? true;
+    return tab && boleh && !sudah(b, where, f)
+      ? [{ key: b.key, stage: b.stage, tab, sub: b.sub ?? null } satisfies Step]
+      : [];
+  });
+  const [
+    now = { key: "watchCalendar", stage: where.stage, tab: "kalender", sub: null },
+    ...others
+  ] = bisa as Step[];
+  return { now, others };
+}
+
+/** What in the calendar a step is about; the evenings of its stage unless named here. */
+const JENIS: Partial<Record<StepKey, RecEvent["kind"]>> = {
+  watchApplicants: "registration",
+  decideExtend: "registration",
+  prepReview: "review",
+  checkWaiting: "review",
+  tellFix: "review",
+  followReview: "review",
+  buildBank: "pleno",
+  pleno: "pleno",
+  followPick: "pick",
+  makeup: "makeup",
+  cutPropose: "cutting",
+  cutLock: "cutting",
+  pnConfirm: "announcement",
+  pnWait: "announcement",
+};
+/** Registration's own event is one of Berkas's. */
+const tahapAcara = (stage: Tahap): StageKey => (stage === "daftar" ? "berkas" : stage);
+
+/** The first event a step is about that is not over yet. */
+export function eventStep(x: Step, events: readonly RecEvent[], hariIni: string): RecEvent | null {
+  const stage = tahapAcara(x.stage);
+  if (x.key === "watchCalendar" || x.key === "seatPanitia" || x.key === "addFromForm") return null;
+  const kind = JENIS[x.key] ?? GATHERING[stage];
+  const milik = events
+    .filter((e) => e.stage === stage && e.kind === kind && e.endsOn >= hariIni)
+    .sort((a, b) => (a.startsOn < b.startsOn ? -1 : 1));
+  if (!milik.length) return null;
+  // An extension is part of the same registration.
+  return kind === "registration" ? { ...milik[0], endsOn: milik.at(-1)!.endsOn } : milik[0];
+}

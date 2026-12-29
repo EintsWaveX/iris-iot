@@ -67,6 +67,11 @@ describe("normalizeOutput and sameOutput", () => {
 describe("validateProblem", () => {
   it("accepts a sound problem", () => {
     expect(validateProblem(draft())).toEqual([]);
+    const d = draft();
+    d.body.en = { statement: "Add.", input: "", output: "One number." };
+    expect(fields(d)).toEqual(["body.en:en_tidak_lengkap"]);
+    d.body.en.input = "Two numbers.";
+    expect(fields(d)).toEqual([]);
   });
 
   it("wants a title, the three texts, a reference and an output for every example", () => {
@@ -366,6 +371,33 @@ describe("repairHiddenTests", () => {
 
   it("every default problem is already sound, so installing the bank never mends anything", () => {
     for (const p of SEED_PROBLEMS) expect(repairHiddenTests(p).dropped, p.title).toBe(0);
+  });
+});
+
+describe("code handed in by itself at the end", () => {
+  const p = { free: 0, step: 10, max: 50 };
+  const nilai = (runs: { passed: number; total: number; at: number; auto?: boolean }[]) =>
+    livecodeResult([{ problemId: 1, points: 300, runs }], p).problems[0];
+  it("is never a failed Submit", () => {
+    expect(nilai([{ passed: 5, total: 10, at: 1 }]).got).toBe(135);
+    expect(
+      nilai([
+        { passed: 5, total: 10, at: 1 },
+        { passed: 0, total: 10, at: 2, auto: true },
+      ]),
+    ).toMatchObject({ fails: 1, got: 135 });
+  });
+  it("counts when it is better", () => {
+    expect(
+      nilai([
+        { passed: 5, total: 10, at: 1 },
+        { passed: 8, total: 10, at: 2, auto: true },
+      ]),
+    ).toMatchObject({ fails: 1, got: 216 });
+    expect(nilai([{ passed: 4, total: 10, at: 2, auto: true }])).toMatchObject({
+      fails: 0,
+      got: 120,
+    });
   });
 });
 

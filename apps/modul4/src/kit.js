@@ -1,10 +1,9 @@
-/* Perburuan LoRa IRIS: the shared kit.
-   Ported from the Phase 9 mockup's core.js (the source of truth for the
-   look), cut down to what the hunt uses. Classic script: everything hangs
-   off window.H so the screen files stay classic scripts too, and build.py
-   can concatenate them into one offline page. */
+/* Perburuan LoRa IRIS: the shared kit: the store, the three languages, and
+   the v2 controls of the IRIS site in Preact. Classic script: everything
+   hangs off window.H so the screen files stay classic scripts too, and
+   build.py can concatenate them into one offline page. */
 (function () {
-  const { html, render, useState, useEffect, useLayoutEffect, useRef } = window.htmPreact;
+  const { html, useState, useEffect, useLayoutEffect, useRef } = window.htmPreact;
   const H = (window.H = window.H || {});
 
   /* ---------------------------------------------------------------- store */
@@ -43,12 +42,10 @@
     return nav.startsWith("zh") ? "zh" : nav.startsWith("en") ? "en" : "id";
   };
   const state = Object.assign(
-    { theme: "dark", sun: false, sound: false, vib: true, width: window.innerWidth, short: window.innerHeight <= 700, reduce: false },
+    { theme: "dark", sun: false, sound: false, vib: true },
     saved,
     { lang: firstLang() },
   );
-  const mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-  state.reduce = !!(mq && mq.matches);
   H.state = state;
   H.set = (patch) => {
     Object.assign(state, typeof patch === "function" ? patch(state) : patch);
@@ -66,12 +63,6 @@
     }, []);
     return state;
   };
-  window.addEventListener("resize", () => {
-    /* width drives the tab placement, height flags a short laptop window (data-short) */
-    const short = window.innerHeight <= 700;
-    if (Math.abs(window.innerWidth - state.width) > 2 || short !== state.short) H.set({ width: window.innerWidth, short });
-  });
-  if (mq && mq.addEventListener) mq.addEventListener("change", () => H.set({ reduce: mq.matches }));
 
   /* Copy: L("Indonesia", "English"). In Mandarin the English text is the
      key into window.HUNT_ZH (src/i18n/zh.json). Strings built from template
@@ -121,8 +112,12 @@
   H.title = (str) => {
     if (typeof str !== "string" || state.lang === "zh") return str;
     let first = true;
+    let num = false;
     return str.replace(/[^\s]+/g, (w) => {
       const lead = first;
+      const unit = num && w === "m"; /* "1 m" stays a metre */
+      num = /^\d+$/.test(w);
+      if (unit) return w;
       first = /[:·.!?]$/.test(w) || w === "·";
       /* "8-facing" reads "8-Facing": a number joined to a word */
       const nw = w.match(/^(\d+-)([a-z])(.*)$/);
@@ -177,41 +172,40 @@
 
   /* ---------------------------------------------------------------- icons */
   const PH = window.PH_ICONS || {};
-  H.Icon = ({ n, sm, lg, label }) =>
-    html`<svg class=${"ic" + (sm ? " ic--sm" : "") + (lg ? " ic--lg" : "")} viewBox="0 0 256 256" aria-hidden=${label ? undefined : "true"} role=${label ? "img" : undefined} aria-label=${label}><path d=${PH[n] || PH.x || ""} /></svg>`;
+  H.Icon = ({ n, class: klass }) => html`<svg class=${klass} viewBox="0 0 256 256" aria-hidden="true"><path d=${PH[n] || PH.x} /></svg>`;
   const Icon = H.Icon;
 
-  /* ------------------------------------------------------------ primitives */
-  H.Btn = ({ kind, lg, sm, block, icon, iconEnd, children, onClick, disabled, tip, pressed, type }) =>
-    html`<button type=${type || "button"} class=${cls("btn", kind && "btn--" + kind, lg && "btn--lg", sm && "btn--sm", block && "btn--block")} onClick=${onClick} disabled=${disabled} data-tip=${tip} aria-pressed=${pressed === undefined ? undefined : String(pressed)}>
+  /* ------------------------------------------------------------ primitives
+     The web's own v2 markup (apps/web/src/components/v2), so its sheets dress it. */
+  H.Btn = ({ kind, sm, icon, iconEnd, children, onClick, disabled, tip, pressed, type }) =>
+    html`<button type=${type || "button"} class=${cls("btn", kind && "btn--" + kind, sm && "btn--small")} onClick=${onClick} disabled=${disabled} data-tip=${tip} aria-pressed=${pressed === undefined ? undefined : String(pressed)}>
       ${icon && html`<${Icon} n=${icon} />`}${tc(children)}${iconEnd && html`<${Icon} n=${iconEnd} />`}
     </button>`;
   /* Icon-only buttons always carry a tooltip and an aria-label */
-  H.IconBtn = ({ icon, label, onClick, kind, sm, pressed, disabled }) =>
-    html`<button type="button" class=${cls("iconbtn", kind && "iconbtn--" + kind, sm && "iconbtn--sm")} aria-label=${label} data-tip=${label} onClick=${onClick} disabled=${disabled} aria-pressed=${pressed === undefined ? undefined : String(pressed)}><${Icon} n=${icon} /></button>`;
-  H.Badge = ({ tone, g, children, tip }) =>
-    html`<span class=${cls("badge", tone && "badge--" + tone, g && "badge--g")} style=${g ? `--g:var(--group-${g})` : ""} data-tip=${tip}>${children}</span>`;
-  H.Switch = ({ on, onChange, label }) =>
-    html`<button type="button" class="switch" role="switch" aria-checked=${String(!!on)} aria-label=${label} onClick=${() => onChange(!on)}></button>`;
-  H.Bar = ({ p, g }) =>
-    html`<div class="bar" role="progressbar" aria-valuenow=${p} aria-valuemin="0" aria-valuemax="100"><i style=${`width:${p}%;${g ? `--g:var(--group-${g})` : ""}`}></i></div>`;
-  H.Stepper = ({ value, min, max, step = 1, onChange, fmt, label }) =>
-    html`<div class="stepper" role="group" aria-label=${label}>
-      <button type="button" aria-label=${L("Kurangi", "Less")} data-tip=${L("Kurangi", "Less")} disabled=${value <= min} onClick=${() => onChange(Math.max(min, value - step))}><${Icon} n="caret-left" /></button>
-      <output aria-live="polite">${fmt ? fmt(value) : value}</output>
-      <button type="button" aria-label=${L("Tambah", "More")} data-tip=${L("Tambah", "More")} disabled=${value >= max} onClick=${() => onChange(Math.min(max, value + step))}><${Icon} n="caret-right" /></button>
+  H.IconBtn = ({ icon, label, onClick, sm, pressed, disabled, class: klass }) =>
+    html`<button type="button" class=${cls("icon-btn", sm && "icon-btn--sm", klass)} aria-label=${label} data-tip=${label} onClick=${onClick} disabled=${disabled} aria-pressed=${pressed === undefined ? undefined : String(pressed)}><${Icon} n=${icon} /></button>`;
+  H.Badge = ({ tone, children }) => html`<span class=${"badge badge--" + (tone || "muted")}>${children}</span>`;
+  H.Switch = ({ on, onChange, children }) =>
+    html`<label class="switch hn-switch"><span>${children}</span><input type="checkbox" role="switch" checked=${!!on} onChange=${(e) => onChange(e.target.checked)} /></label>`;
+  H.Bar = ({ p, label }) =>
+    html`<span class="hn-bar" role="progressbar" aria-label=${label} aria-valuenow=${p} aria-valuemin="0" aria-valuemax="100"><i style=${`width:${p}%`}></i></span>`;
+  H.Stepper = ({ value, min, max, step = 1, onChange, fmt, label }) => {
+    const to = (v) => onChange(Math.min(max, Math.max(min, +v.toFixed(2))));
+    return html`<div class="stepper" role="group" aria-label=${label}>
+      <${H.IconBtn} sm icon="minus" label=${L("Kurangi", "Less")} disabled=${value <= min} onClick=${() => to(value - step)} />
+      <b class="mono" aria-live="polite">${fmt ? fmt(value) : value}</b>
+      <${H.IconBtn} sm icon="plus" label=${L("Tambah", "More")} disabled=${value >= max} onClick=${() => to(value + step)} />
     </div>`;
-  H.Tabs = ({ value, tabs, onChange, fill, label }) =>
-    html`<div class=${cls("tabs", fill && "tabs--fill")} role="tablist" aria-label=${label}>
-      ${tabs.map((t) => html`<button role="tab" type="button" aria-selected=${String(t.v === value)} onClick=${() => onChange(t.v)}>${t.icon && html`<${Icon} n=${t.icon} sm />`}${H.title(t.l)}</button>`)}
+  };
+  /* one choice out of a few */
+  H.Seg = ({ value, items, onChange, label, class: klass }) =>
+    html`<div class=${cls("seg", klass)} role="group" aria-label=${label}>
+      ${items.map((t) => html`<button type="button" aria-pressed=${String(t.v === value)} lang=${t.lang} onClick=${() => onChange(t.v)}>${t.icon && html`<${Icon} n=${t.icon} />`}${H.title(t.l)}</button>`)}
     </div>`;
-  H.StateView = ({ icon, title, body, actions, tone }) =>
-    html`<div class="card" style="justify-items:center;text-align:center;padding:42px 20px;gap:14px">
-      <div style=${`width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:var(--${tone || "accent"}-soft);color:var(--${tone || "accent"}${tone ? "" : "-bright"})`}><${Icon} n=${icon} lg /></div>
-      <h2 class="h2">${title}</h2>
-      ${body && html`<p class="lede" style="max-width:46ch">${body}</p>`}
-      ${actions && html`<div class="row" style="justify-content:center">${actions}</div>`}
-    </div>`;
+  /* one message in place of a screen: the icon, what is so, what to do */
+  H.StateView = ({ icon, title, body, note, children }) =>
+    html`<section class="hn-inf"><span class="hn-inf__i"><${Icon} n=${icon} /></span><h1>${title}</h1>
+      <p class="hn-muted">${body}</p>${note && html`<p class="small">${note}</p>`}${children}</section>`;
   H.useInterval = (fn, ms) => {
     const r = useRef(fn);
     r.current = fn;
@@ -226,248 +220,184 @@
     H.useInterval(() => tick((n) => n + 1), ms);
   };
 
-  /* ------------------------------------------------ overlay layer, stack
-     Every overlay (dialog, sheet, toasts) renders into .huntapp__layers, outside
-     the page's grids and overflow. One stack orders them: Esc and scrim
-     clicks close only the top layer. */
-  H.Portal = ({ children }) => {
-    const host = useRef(null);
-    useLayoutEffect(() => {
-      const root = document.querySelector(".huntapp__layers");
-      if (!root) return;
-      const el = document.createElement("div");
-      el.className = "layer";
-      root.appendChild(el);
-      host.current = el;
-      return () => {
-        render(null, el);
-        el.remove();
-        host.current = null;
-      };
-    }, []);
-    useLayoutEffect(() => {
-      if (host.current) render(children, host.current);
-    });
-    return null;
-  };
-  const stack = [];
-  const subs = new Set();
-  const notify = () => subs.forEach((f) => f());
-  const unstack = (id) => {
-    const i = stack.findIndex((x) => x.id === id);
-    if (i >= 0) {
-      stack.splice(i, 1);
-      notify();
-    }
-  };
-  H.closeTop = () => stack.length && stack[stack.length - 1].close();
-  window.addEventListener(
-    "keydown",
-    (e) => {
-      if (e.key !== "Escape" || !stack.length) return;
-      e.preventDefault();
-      e.stopPropagation();
-      H.closeTop();
-    },
-    true,
-  );
-  const useOverlay = (onClose, ms = 190) => {
-    const [st, setSt] = useState("open");
-    const idRef = useRef(Math.random());
-    const id = idRef.current;
-    const closing = useRef(false);
+  /* ------------------------------------------------ dialogs, menus, toasts
+     The browser's own dialog: focus stays inside, Esc closes the top one, and
+     it stands above the page without a layer of ours. */
+  H.Dialog = ({ title, desc, onClose, children, foot, size }) => {
+    const box = useRef(null);
     const cb = useRef(onClose);
     cb.current = onClose;
-    const [, force] = useState(0);
-    const close = () => {
-      if (closing.current) return;
-      closing.current = true;
-      unstack(id);
-      setSt("closed");
-      setTimeout(() => cb.current && cb.current(), state.reduce ? 0 : ms);
-    };
-    const closeRef = useRef(close);
-    closeRef.current = close;
+    const close = () => box.current && box.current.close();
+    const [opener] = useState(document.activeElement);
+    const shut = useRef(false);
     useLayoutEffect(() => {
-      stack.push({ id, close: () => closeRef.current() });
-      notify();
-      const f = () => force((n) => n + 1);
-      subs.add(f);
-      return () => {
-        subs.delete(f);
-        unstack(id);
+      /* also when the page around it changed and moved it: a moved dialog loses its place on top */
+      const d = box.current;
+      if (shut.current || d.matches(":modal")) return;
+      d.removeAttribute("open");
+      d.showModal();
+    });
+    useLayoutEffect(() => {
+      const d = box.current;
+      const gone = () => {
+        shut.current = true;
+        cb.current();
+        if (opener && opener.isConnected) opener.focus({ preventScroll: true });
       };
+      d.addEventListener("close", gone);
+      return () => d.removeEventListener("close", gone);
     }, []);
-    const top = stack.length > 0 && stack[stack.length - 1].id === id;
-    const under = stack.some((x) => x.id === id) && !top;
-    return { st, close, top, under, scrimClick: () => (top ? close() : H.closeTop()) };
+    return html`<dialog class=${cls("dlg", size && "dlg--" + size)} ref=${box} aria-label=${title}><div class="dlg__in">
+      <div class="dlg__head"><div><h2>${H.title(title)}</h2>${desc && html`<p class="small">${desc}</p>`}</div>
+        <${H.IconBtn} sm icon="x" label=${L("Tutup", "Close")} onClick=${close} /></div>
+      ${typeof children === "function" ? children(close) : children}
+      ${foot && html`<div class="dlg__acts">${foot(close)}</div>`}
+    </div></dialog>`;
   };
-  const useAutoFocus = (ref) =>
-    useEffect(() => {
-      const t = setTimeout(() => ref.current && ref.current.focus({ preventScroll: true }), 30);
-      return () => clearTimeout(t);
-    }, []);
-  /* Footers: Cancel on the left, the main action on the right */
-  H.Dialog = ({ title, desc, onClose, children, foot, lg, sm }) => {
-    const o = useOverlay(onClose);
+  /* A question with a way back. onOk runs after the dialog has closed. */
+  H.Confirm = ({ title, body, okLabel, cancelLabel, danger, onOk, onClose }) =>
+    html`<${H.Dialog} title=${title} onClose=${onClose}
+      foot=${(c) => html`<${H.Btn} onClick=${c}>${cancelLabel || L("Batal", "Cancel")}</${H.Btn}><${H.Btn} kind=${danger ? "danger" : "primary"} onClick=${() => { c(); onOk(); }}>${okLabel}</${H.Btn}>`}><p>${body}</p></${H.Dialog}>`;
+
+  /* A button with a panel under it. children(close) draws the panel; it stands
+     fixed to the window, so a table that scrolls sideways cannot cut it. */
+  H.Menu = ({ label, icon, text, sm, children }) => {
+    const [at, setAt] = useState(null);
+    const btn = useRef(null);
     const box = useRef(null);
-    useAutoFocus(box);
-    return html`<${H.Portal}>
-      <div class="scrim" data-state=${o.st} data-under=${o.under ? "yes" : "no"} onClick=${o.scrimClick}></div>
-      <div class=${"dialog" + (lg ? " dialog--lg" : sm ? " dialog--sm" : "")} ref=${box} tabindex="-1" data-state=${o.st} data-under=${o.under ? "yes" : "no"} inert=${o.under ? "" : undefined} role="dialog" aria-modal="true" aria-label=${title}>
-        <div class="dialog__head">
-          <div class="stack stack--sm"><h2 class="h2">${H.title(title)}</h2>${desc && html`<p class="dialog__desc">${desc}</p>`}</div>
-          <${H.IconBtn} icon="x" label=${L("Tutup", "Close")} onClick=${o.close} />
-        </div>
-        ${children && html`<div class="dialog__body">${typeof children === "function" ? children(o.close) : children}</div>`}
-        ${foot && html`<div class="dialog__foot">${typeof foot === "function" ? foot(o.close) : foot}</div>`}
-      </div>
-    </${H.Portal}>`;
+    const close = () => setAt(null);
+    const open = () => {
+      const r = btn.current.getBoundingClientRect();
+      setAt({ right: Math.max(8, document.documentElement.clientWidth - r.right), top: r.bottom + 6, up: window.innerHeight - r.top + 6, over: r.top - 14, under: window.innerHeight - r.bottom - 14 });
+    };
+    useLayoutEffect(() => {
+      if (!at) return undefined;
+      /* it opens towards the side with room */
+      if (box.current.scrollHeight > at.under && at.over > at.under) Object.assign(box.current.style, { top: "auto", bottom: at.up + "px", maxHeight: at.over + "px" });
+      const first = box.current.querySelector("a, button, input");
+      if (first) first.focus({ preventScroll: true });
+      const away = (e) => !box.current.contains(e.target) && !btn.current.contains(e.target) && close();
+      const key = (e) => {
+        if (e.key === "Escape") {
+          close();
+          btn.current.focus();
+        }
+        if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+        const list = [...box.current.querySelectorAll("a, button, input")];
+        const i = list.indexOf(document.activeElement) + (e.key === "ArrowDown" ? 1 : -1);
+        list[(i + list.length) % list.length].focus();
+        e.preventDefault();
+      };
+      document.addEventListener("pointerdown", away, true);
+      document.addEventListener("keydown", key);
+      window.addEventListener("resize", close);
+      window.addEventListener("scroll", close, { passive: true });
+      return () => {
+        document.removeEventListener("pointerdown", away, true);
+        document.removeEventListener("keydown", key);
+        window.removeEventListener("resize", close);
+        window.removeEventListener("scroll", close);
+      };
+    }, [at]);
+    const on = { ref: btn, "aria-expanded": String(!!at), "aria-haspopup": "true", onClick: () => (at ? close() : open()) };
+    return html`${text
+      ? html`<button type="button" class="btn" ...${on}>${H.title(text)}<${Icon} n="caret-down" /></button>`
+      : html`<button type="button" class=${cls("icon-btn", sm && "icon-btn--sm")} aria-label=${label} data-tip=${at ? "" : label} ...${on}><${Icon} n=${icon} /></button>`}
+      ${at && html`<div class="menu11 hn-menu" ref=${box} role="group" aria-label=${label || text} style=${`right:${at.right}px;top:${at.top}px;max-height:${at.under}px`}>${children(close)}</div>`}`;
   };
-  /* A bottom sheet on a phone. From 640px up it is a centred card, or, with
-     `pop`, a panel hanging from the header's right corner (the Display
-     panel, like the IRIS site's Tampilan). `done` adds a Done button that
-     only the phone layout shows. */
-  H.Sheet = ({ title, onClose, children, pop, done }) => {
-    const o = useOverlay(onClose);
-    const box = useRef(null);
-    useAutoFocus(box);
-    return html`<${H.Portal}>
-      <div class="scrim" data-state=${o.st} data-under=${o.under ? "yes" : "no"} onClick=${o.scrimClick}></div>
-      <div class=${cls("sheet", pop && "sheet--pop")} ref=${box} tabindex="-1" data-state=${o.st} inert=${o.under ? "" : undefined} role="dialog" aria-modal="true" aria-label=${title}>
-        <div class="row row--between" style="flex-wrap:nowrap"><h2 class="h2">${H.title(title)}</h2><${H.IconBtn} icon="x" label=${L("Tutup", "Close")} onClick=${o.close} /></div>
-        ${typeof children === "function" ? children(o.close) : children}
-        ${done && html`<div class="sheet__done"><${H.Btn} kind="primary" lg block onClick=${o.close}>${L("Selesai", "Done")}</${H.Btn}></div>`}
-      </div>
-    </${H.Portal}>`;
+  H.MenuItem = ({ icon, children, note, onClick, href, danger, ...rest }) => {
+    const inner = html`<${Icon} n=${icon} /><span>${tc(children)}</span>${note && html`<span class="small">${note}</span>`}`;
+    const klass = cls("menu11__i", danger && "hn-merah");
+    return href ? html`<a class=${klass} href=${href} ...${rest}>${inner}</a>` : html`<button type="button" class=${klass} onClick=${onClick} ...${rest}>${inner}</button>`;
   };
 
-  /* A side drawer, sized like the IRIS site's: "third" (1/3) to look at one
-     thing or set one control, "half" for a short form or list beside the
-     page, "wide" (2/3) for big content. Below 640px it is a bottom sheet.
-     Same overlay stack as Dialog, so Esc and the scrim close the top layer. */
-  H.Drawer = ({ title, desc, onClose, children, foot, size }) => {
-    const o = useOverlay(onClose, 160);
-    const box = useRef(null);
-    useAutoFocus(box);
-    return html`<${H.Portal}>
-      <div class="scrim" data-state=${o.st} data-under=${o.under ? "yes" : "no"} onClick=${o.scrimClick}></div>
-      <aside class=${cls("drawer", "drawer--" + (size || "third"))} ref=${box} tabindex="-1" data-state=${o.st} inert=${o.under ? "" : undefined} role="dialog" aria-modal="true" aria-label=${title}>
-        <div class="drawer__head">
-          <div class="stack stack--sm"><h2 class="h2">${H.title(title)}</h2>${desc && html`<p class="dialog__desc">${desc}</p>`}</div>
-          <${H.IconBtn} icon="x" label=${L("Tutup", "Close")} onClick=${o.close} />
-        </div>
-        <div class="drawer__body">${typeof children === "function" ? children(o.close) : children}</div>
-        ${foot && html`<div class="drawer__foot">${typeof foot === "function" ? foot(o.close) : foot}</div>`}
-      </aside>
-    </${H.Portal}>`;
-  };
-
-  /* The pieces every screen repeated by hand: a card with a head, a stat
-     tile, and the row of group chips (Hunt, Layers, Results, Mission). */
-  H.Card = ({ title, sub, action, class: klass, children, ...rest }) => html`
-    <section class=${cls("card", klass)} ...${rest}>
-      ${(title || action) && html`<div class="card__head">${title && html`<h2 class="card__title">${H.title(title)}</h2>`}${action}</div>`}
-      ${sub && html`<p class="card__sub">${sub}</p>`}
+  H.Card = ({ title, sub, action, class: klass, children }) => html`
+    <section class=${cls("card", klass)}>
+      <div class="card__head"><h2>${H.title(title)}</h2>${action || (sub && html`<span class="small">${sub}</span>`)}</div>
       ${children}
     </section>`;
-  H.Stat = ({ label, value, sub }) => html`<div class="stat"><b class="num">${value}</b><span>${label}</span>${sub && html`<span>${sub}</span>`}</div>`;
-  H.GroupChips = ({ ids, pressed, onPick, label }) =>
-    html`<div class="row gchips" role="group" aria-label=${label}>${ids.map((n) => html`<button type="button" class="chipbtn gchip" style=${`--g:var(--group-${n})`} aria-pressed=${String(pressed(n))} onClick=${() => onPick(n)}><i></i>${H.gname(n)}</button>`)}</div>`;
+  /* a name with its value, in a row of figures; `on` makes it a button */
+  H.Fig = ({ label, value, children }) => html`<div><dt>${label}</dt><dd class="mono">${value}${children}</dd></div>`;
+  H.GroupChips = ({ ids, value, onPick, label }) =>
+    html`<${H.Seg} class="hn-gseg" value=${value} onChange=${onPick} label=${label} items=${ids.map((n) => ({ v: n, l: H.gname(n) }))} />`;
 
-  /* Toasts */
+  /* A toast or a tooltip has to stand above an open dialog too: a popover does,
+     and each new one goes on top. A browser without popovers shows it under. */
+  const onTop = (el) => {
+    if (!el || !el.showPopover) return;
+    if (el.matches(":popover-open")) el.hidePopover();
+    el.showPopover();
+  };
   let pushToast = () => {};
   H.toast = (msg, opts) => pushToast(msg, opts || {});
   H.Toasts = () => {
     const [list, setList] = useState([]);
+    const box = useRef(null);
     pushToast = (msg, opts) => {
       const id = Math.random();
       setList((l) => [...l.slice(-3), { id, msg, ...opts }]);
-      /* it leaves the way it came (htoast-out, 180 ms), then goes; calm motion removes it at once */
-      const gone = () => setList((l) => l.filter((x) => x.id !== id));
-      setTimeout(() => {
-        if (state.reduce) return gone();
-        setList((l) => l.map((x) => (x.id === id ? { ...x, leaving: true } : x)));
-        setTimeout(gone, 180);
-      }, opts.ms || 4200);
+      setTimeout(() => setList((l) => l.filter((x) => x.id !== id)), opts.ms || 4200);
     };
-    return html`<${H.Portal}><div class="toasts" aria-live="polite">
-      ${list.map((t) => html`<div class=${"toast" + (t.tone ? " toast--" + t.tone : "")} data-leaving=${t.leaving ? "" : undefined}>
-        <${Icon} n=${t.icon || (t.tone === "danger" || t.tone === "warn" ? "warning" : "check-circle")} /><span>${t.msg}</span>
-      </div>`)}
-    </div></${H.Portal}>`;
+    const last = list.length && list[list.length - 1].id;
+    useLayoutEffect(() => onTop(box.current), [last]);
+    return html`<div class="toast-host hn-toasts" popover="manual" ref=${box} role="status" aria-live="polite">
+      ${list.map((t) => html`<div class="toast" data-shown="" data-tone=${t.tone} key=${t.id}><${Icon} class="toast__icon" n=${t.icon || (t.tone === "warn" ? "warning" : "check-circle")} /><p class="toast__msg">${t.msg}</p></div>`)}
+    </div>`;
   };
 
-  /* One tooltip on top of every layer. Any element with data-tip shows it
-     on hover or keyboard focus; it flips below when there is no room. */
+  /* A tooltip for every [data-tip], after a short rest of the pointer or on
+     keyboard focus. A finger never opens one: the label is on the page. */
   H.TipLayer = () => {
     const [t, setT] = useState(null);
     const box = useRef(null);
     useEffect(() => {
-      const app = document.querySelector(".huntapp");
-      if (!app) return;
       let cur = null;
-      const show = (el) => {
-        cur = el;
-        setT({ text: el.getAttribute("data-tip"), r: el.getBoundingClientRect() });
-      };
+      let timer = 0;
       const hide = () => {
+        clearTimeout(timer);
         cur = null;
         setT(null);
       };
+      const show = (el, wait) => {
+        clearTimeout(timer);
+        cur = el;
+        timer = setTimeout(() => el.isConnected && setT({ r: el.getBoundingClientRect(), text: el.getAttribute("data-tip") }), wait);
+      };
+      const at = (e) => (e.target.closest ? e.target.closest("[data-tip]") : null);
       const over = (e) => {
         if (e.pointerType === "touch") return;
-        const el = e.target.closest && e.target.closest("[data-tip]");
-        if (el && el !== cur && el.getAttribute("data-tip")) show(el);
+        const el = at(e);
+        if (el === cur) return;
+        if (el && el.getAttribute("data-tip")) show(el, 350);
+        else hide();
       };
-      const out = (e) => {
-        if (!cur) return;
-        const to = e.relatedTarget;
-        if (!to || !cur.contains(to)) hide();
-      };
-      const focus = (e) => {
-        const el = e.target;
-        if (el.matches && el.matches(":focus-visible") && el.getAttribute("data-tip")) show(el);
-      };
-      app.addEventListener("pointerover", over);
-      app.addEventListener("pointerout", out);
-      app.addEventListener("focusin", focus);
-      app.addEventListener("focusout", out);
-      app.addEventListener("pointerdown", hide);
-      app.addEventListener("scroll", hide, true);
+      const focus = (e) => at(e) && e.target.matches(":focus-visible") && e.target.getAttribute("data-tip") && show(e.target, 0);
+      const D = document;
+      D.addEventListener("pointerover", over);
+      D.addEventListener("focusin", focus);
+      ["focusout", "pointerdown", "keydown"].forEach((k) => D.addEventListener(k, hide));
+      D.addEventListener("scroll", hide, true);
       return () => {
-        app.removeEventListener("pointerover", over);
-        app.removeEventListener("pointerout", out);
-        app.removeEventListener("focusin", focus);
-        app.removeEventListener("focusout", out);
-        app.removeEventListener("pointerdown", hide);
-        app.removeEventListener("scroll", hide, true);
+        D.removeEventListener("pointerover", over);
+        D.removeEventListener("focusin", focus);
+        ["focusout", "pointerdown", "keydown"].forEach((k) => D.removeEventListener(k, hide));
+        D.removeEventListener("scroll", hide, true);
       };
     }, []);
     useLayoutEffect(() => {
       const el = box.current;
       if (!el || !t) return;
-      const w = el.offsetWidth;
-      const h = el.offsetHeight;
+      onTop(el);
       const { r } = t;
-      const W = window.innerWidth;
-      const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), W - w - 8);
-      const above = r.top - h - 8;
+      const left = Math.min(Math.max(8, r.left + r.width / 2 - el.offsetWidth / 2), document.documentElement.clientWidth - el.offsetWidth - 8);
+      const above = r.top - el.offsetHeight - 8;
       el.style.left = left + "px";
       el.style.top = (above >= 8 ? above : r.bottom + 8) + "px";
-      el.setAttribute("data-side", above >= 8 ? "top" : "bottom");
     }, [t]);
-    return t ? html`<div class="tip" ref=${box} role="tooltip" style="position:fixed">${t.text}</div>` : null;
+    return t ? html`<div class="hn-tip" popover="manual" role="tooltip" ref=${box}>${t.text}</div>` : null;
   };
 
-  /* ------------------------------------------------------- language pick */
-  H.LANGS = [{ v: "id", l: "Bahasa Indonesia" }, { v: "en", l: "English" }, { v: "zh", l: "中文 (简体)" }];
-  H.LangPick = () => {
-    const st = H.useStore();
-    const sub = { id: L("Indonesia", "Indonesian"), en: L("Inggris", "English"), zh: L("Mandarin, aksara sederhana", "Mandarin, Simplified") };
-    return html`<div class="langpick" role="radiogroup" aria-label=${L("Bahasa", "Language")}>${H.LANGS.map((o) => html`<button type="button" role="radio" class="langpick__o" aria-checked=${String(st.lang === o.v)} onClick=${() => H.set({ lang: o.v })}>
-      <span class="stack" style="gap:0"><b lang=${o.v === "zh" ? "zh-Hans" : o.v}>${o.l}${o.v === "zh" && html` <${H.Badge} tone="warn">Beta</${H.Badge}>`}</b><span class="hint">${sub[o.v]}</span></span>${st.lang === o.v && html`<${Icon} n="check" />`}</button>`)}</div>`;
-  };
+  H.LANGS = [{ v: "id", l: "ID" }, { v: "en", l: "EN" }, { v: "zh", l: "中文", lang: "zh-Hans" }];
 
   /* ------------------------------------------------------------- charts
      Inline SVG, one axis, 2px line, a light area wash, hairline grid and a
@@ -483,11 +413,11 @@
     return { a, b, ticks };
   };
   /* data: [{t: epoch ms, v}] */
-  H.LineChart = ({ data, unit, dp = 0, tone = "var(--mod-4)", title, h = 190 }) => {
+  H.LineChart = ({ data, unit, dp = 0, title, h = 190 }) => {
     const ref = useRef(null);
     const [hi, setHi] = useState(null);
     if (!data || data.length < 2)
-      return html`<p class="hint">${L("Belum cukup data untuk grafik. Tunggu beberapa detik.", "Not enough data for a chart yet. Wait a few seconds.")}</p>`;
+      return html`<p class="small">${L("Belum cukup data untuk grafik. Tunggu beberapa detik.", "Not enough data for a chart yet. Wait a few seconds.")}</p>`;
     const vals = data.map((d) => d.v);
     const W = 640;
     const pad = { l: 46, r: 14, t: 12, b: 26 };
@@ -507,68 +437,24 @@
       setHi(Math.max(0, Math.min(data.length - 1, i)));
     };
     const xt = [0, Math.floor((data.length - 1) / 2), data.length - 1];
-    return html`<figure class="vchart" style=${`--c:${tone}`}>
-      ${title && html`<figcaption class="chart__cap"><b>${title}</b><span class="hint">${unit}</span></figcaption>`}
-      <div class="chart__box">
+    return html`<figure class="hn-chart">
+      <figcaption><b>${title}</b><span class="small">${unit}</span></figcaption>
+      <div>
         <svg ref=${ref} viewBox=${`0 0 ${W} ${h}`} role="img" aria-label=${`${title || ""}, ${data.length} ${L("titik", "points")}`} onPointerMove=${move} onPointerLeave=${() => setHi(null)} tabindex="0"
           onKeyDown=${(e) => {
             if (e.key === "ArrowRight") setHi(Math.min(data.length - 1, (hi == null ? data.length - 2 : hi) + 1));
             if (e.key === "ArrowLeft") setHi(Math.max(0, (hi == null ? data.length : hi) - 1));
           }}>
-          ${ticks.map((t) => html`<g><line class="chart__grid" x1=${pad.l} x2=${W - pad.r} y1=${y(t)} y2=${y(t)} /><text class="chart__tick" x=${pad.l - 8} y=${y(t) + 4} text-anchor="end">${H.fmt(t, dp && b - a < 5 ? 1 : 0)}</text></g>`)}
-          <path class="chart__area" d=${area} />
-          <path class="chart__line" d=${path} />
-          ${xt.map((i) => html`<text class="chart__tick" x=${x(i)} y=${h - 6} text-anchor=${i === 0 ? "start" : i === data.length - 1 ? "end" : "middle"}>${clock(data[i].t)}</text>`)}
-          <circle class="chart__end" cx=${x(data.length - 1)} cy=${y(vals[vals.length - 1])} r="4.5" />
-          ${hi != null && html`<g><line class="chart__cross" x1=${x(hi)} x2=${x(hi)} y1=${pad.t} y2=${h - pad.b} /><circle class="chart__dot" cx=${x(hi)} cy=${y(vals[hi])} r="5" /></g>`}
+          ${ticks.map((t) => html`<g><line class="hn-chart__grid" x1=${pad.l} x2=${W - pad.r} y1=${y(t)} y2=${y(t)} /><text class="hn-chart__tick" x=${pad.l - 8} y=${y(t) + 4} text-anchor="end">${H.fmt(t, dp && b - a < 5 ? 1 : 0)}</text></g>`)}
+          <path class="hn-chart__area" d=${area} />
+          <path class="hn-chart__line" d=${path} />
+          ${xt.map((i) => html`<text class="hn-chart__tick" x=${x(i)} y=${h - 6} text-anchor=${i === 0 ? "start" : i === data.length - 1 ? "end" : "middle"}>${clock(data[i].t)}</text>`)}
+          <circle class="hn-chart__end" cx=${x(data.length - 1)} cy=${y(vals[vals.length - 1])} r="4.5" />
+          ${hi != null && html`<g><line class="hn-chart__cross" x1=${x(hi)} x2=${x(hi)} y1=${pad.t} y2=${h - pad.b} /><circle class="hn-chart__dot" cx=${x(hi)} cy=${y(vals[hi])} r="5" /></g>`}
         </svg>
-        ${hi != null && html`<div class="chart__tip" style=${`left:${(x(hi) / W) * 100}%`} data-side=${hi > data.length * 0.6 ? "left" : "right"}>
-          <b class="num">${H.fmt(vals[hi], dp)} ${unit}</b><span><i class="chart__key"></i>${title}</span><span class="hint mono">${clock(data[hi].t)}</span></div>`}
+        ${hi != null && html`<div class="hn-chart__tip" style=${`left:${(x(hi) / W) * 100}%`} data-side=${hi > data.length * 0.6 ? "left" : "right"}>
+          <b class="mono">${H.fmt(vals[hi], dp)} ${unit}</b><span class="small mono">${clock(data[hi].t)}</span></div>`}
       </div>
     </figure>`;
-  };
-  H.Spark = ({ data, tone = "var(--mod-4)" }) => {
-    if (!data || data.length < 2) return html`<svg class="vspark" viewBox="0 0 100 30" aria-hidden="true"></svg>`;
-    const vals = data.slice(-40).map((d) => d.v);
-    const lo = Math.min(...vals);
-    const hi = Math.max(...vals);
-    const n = vals.length;
-    const pts = vals.map((v, i) => `${((i / (n - 1)) * 100).toFixed(1)},${(26 - ((v - lo) / (hi - lo || 1)) * 22).toFixed(1)}`).join(" ");
-    return html`<svg class="vspark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true" style=${`--c:${tone}`}><polyline points=${pts} /></svg>`;
-  };
-  const statsOf = (a) => {
-    const s = a.slice().sort((x, y) => x - y);
-    const q = (p) => s[Math.min(s.length - 1, Math.floor(p * (s.length - 1)))];
-    return { min: s[0], max: s[s.length - 1], mean: a.reduce((x, y) => x + y, 0) / a.length, p50: q(0.5), p95: q(0.95), now: a[a.length - 1] };
-  };
-  H.statsOf = statsOf;
-  /* A live value. Tap (or Enter) opens its chart, drawn from the samples
-     this phone has kept since it opened the page. */
-  const RANGES = [{ v: 1, l: ["1 menit", "1 minute"] }, { v: 5, l: ["5 menit", "5 minutes"] }, { v: 15, l: ["15 menit", "15 minutes"] }];
-  H.DataCard = ({ label, value, unit, sub, series, dp = 0, tone, desc }) => {
-    const [open, setOpen] = useState(false);
-    return html`<button type="button" class="dcard" style=${tone ? `--tone:${tone}` : ""} onClick=${() => setOpen(true)} aria-haspopup="dialog">
-        <span class="dcard__l">${label}</span>
-        <span class="dcard__v"><b class="num">${value}</b>${unit && html`<small>${unit}</small>`}</span>
-        ${sub && html`<span class="hint">${sub}</span>`}
-        <${H.Spark} data=${series && series()} tone=${tone} />
-        <span class="dcard__more"><${Icon} n="arrows-out-simple" sm /></span>
-      </button>
-      ${open && html`<${DataModal} label=${label} unit=${unit} dp=${dp} series=${series} tone=${tone} desc=${desc} onClose=${() => setOpen(false)} />`}`;
-  };
-  const DataModal = ({ label, unit, dp, series, tone, desc, onClose }) => {
-    const [range, setRange] = useState(5);
-    H.useTick(1000);
-    const all = (series && series()) || [];
-    const since = Date.now() - range * 60000;
-    const data = all.filter((d) => d.t >= since);
-    const s = data.length ? statsOf(data.map((d) => d.v)) : null;
-    const items = s ? [[L("Sekarang", "Now"), s.now], [L("Terendah", "Lowest"), s.min], [L("Tertinggi", "Highest"), s.max], [L("Rata-rata", "Average"), s.mean]] : [];
-    return html`<${H.Dialog} lg title=${label} desc=${desc} onClose=${onClose}
-      foot=${(c) => html`<${H.Btn} kind="primary" onClick=${c}>${L("Selesai", "Done")}</${H.Btn}>`}>
-      <div class="row row--between"><${H.Tabs} value=${range} onChange=${setRange} label=${L("Rentang", "Range")} tabs=${RANGES.map((r) => ({ v: r.v, l: L(...r.l) }))} /><span class="hint"><span class="dot dot--ok"></span> ${L("diperbarui tiap detik", "updates every second")}</span></div>
-      ${s && html`<div class="stats">${items.map(([t, v]) => html`<div class="stat"><b>${H.fmt(v, dp)} <small class="hint">${unit}</small></b><span>${t}</span></div>`)}</div>`}
-      <${H.LineChart} data=${data} unit=${unit} dp=${dp} tone=${tone} title=${L("Garis waktu", "Timeline")} />
-    </${H.Dialog}>`;
   };
 })();

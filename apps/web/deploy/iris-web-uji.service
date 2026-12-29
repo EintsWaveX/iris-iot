@@ -1,0 +1,45 @@
+# The test copy of IRIS beside the site, with fictional data only (DEPLOY.md section 10). `uji.sh create` installs this.
+# Its own user, code, settings and database, so nothing it does can reach production's.
+
+[Unit]
+Description=IRIS web, test copy
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=iris-uji
+Group=iris-uji
+WorkingDirectory=/opt/iris-web-uji/apps/web
+# Written by uji.sh, root only: systemd reads it before it changes to the user.
+EnvironmentFile=/etc/iris-web/uji.env
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=8797
+Environment=IRIS_PERCAYA_CF=1
+# As root ("+"): what this user may reach on this PC. No rule, no start.
+ExecStartPre=+/usr/sbin/nft -f /etc/iris-web/uji.nft
+ExecStart=/opt/node24/bin/node --import tsx server/supervisor.ts
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=3
+# The server drains background jobs for up to 60 s after SIGTERM.
+KillSignal=SIGTERM
+TimeoutStopSec=70
+# The site comes first on this PC.
+Nice=10
+CPUWeight=20
+MemoryMax=1500M
+RuntimeDirectory=iris-web-uji
+Environment=IRIS_RUN_DIR=/run/iris-web-uji
+
+# The server writes nothing under the checkout and needs no privileges.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

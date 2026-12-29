@@ -7,7 +7,11 @@
  * section 2. Where this file adds to the architecture, the reason is in
  * docs/recruitment/prompts/handoffs/02.md.
  */
-import type { DocSetting, SettingMap } from "./settings.js";
+import type { Ajar, RingkasAjar } from "./mengajar.js";
+import type { Hadir } from "./tubes-nilai.js";
+import type { DocSetting, SettingKey, SettingMap } from "./settings.js";
+import type { PlottingSetting } from "./slots.js";
+import type { PnAkhir } from "./terima-api.js";
 import type { TesDetail } from "./score-api.js";
 
 /* ------------------------------------------------------------ vocabulary */
@@ -123,7 +127,8 @@ export const DOC_OPTIONAL: readonly DocKind[] = ["portofolio"];
 
 /** The three study programmes oprec 2026 is open to: S1 Teknik Elektro, Telekomunikasi, Biomedis. */
 export const PRODI = ["te", "tt", "tb"] as const;
-export type Prodi = (typeof PRODI)[number];
+/** A key of the `kodeCaas` setting's jurusan; PRODI are the three it starts with */
+export type Prodi = string;
 
 export const DIVISIONS = [
   "ketua",
@@ -186,6 +191,8 @@ export interface RecEvent {
   /** Overrides the kind's colour when set. */
   color: string | null;
   sort: number;
+  /** When it was last written; a save sends it back, so nobody overwrites a change they have not seen */
+  versi?: string;
 }
 
 export interface Biodata {
@@ -302,18 +309,32 @@ export type RecError =
   | "tiket_salah"
   | "penyimpanan_mati"
   | "perlu_konfirmasi"
+  | "berubah"
+  // Somebody saved the same setting, or the rights table, in the meantime
+  | "setelan_berubah"
+  | "edisi_ditutup"
+  // A jurusan that CaAs of this edition belong to cannot go
+  | "jurusan_dipakai"
+  | "acara_dipakai"
+  // The new time of a Pengumuman has passed while results are still sealed
+  | "amplop_lewat"
+  // Sealed results would move along, and only whoever may lock them may do that
+  | "amplop_hak"
   | "ketua_sudah_ada"
   | "bukan_asisten"
   | "status_salah"
   | "sesi_berganti"
   // S2: Cutting
   | "terkunci"
+  | "rekap_belum"
   // Rollback (2026-11-05)
   | "terblokir"
   | "pakai_pn_undo"
   | "belum_dijadikan"
   | "amplop_sudah_dibuka"
   | "belum_ditutup"
+  // The applicants' data is still within the time it is kept
+  | "belum_waktunya"
   | "belum_lengkap"
   // A stage with someone still on Tahan cannot be locked
   | "ada_tahan"
@@ -327,6 +348,7 @@ export type RecError =
   | "bukan_jadwalmu"
   | "absensi_belum"
   | "tidak_bisa_batal"
+  | "latihan_tidak_bisa"
   // S2: Pilih Jadwal
   | "sudah_pilih"
   | "penuh"
@@ -336,16 +358,16 @@ export type RecError =
   | "sudah_ada_permintaan"
   | "slot_sama"
   | "slot_terisi"
+  // Tubes: scores hang on it; a table still has groups
+  | "ada_nilai"
+  | "meja_terisi"
   // Oprec accounts (2026-10-24)
   | "belum_masuk_oprec"
   | "salah"
   | "terlalu_sering"
-  | "akun_ada"
-  | "sandi_salah"
-  | "sandi_sama"
+  | "terkunci_panitia"
+  | "kode_habis"
   | "nim_asisten"
-  | "perlu_klaim"
-  | "klaim_salah"
   // S3: the question bank (prompt 09)
   | "versi_lama"
   | "perlu_catatan"
@@ -357,15 +379,14 @@ export type RecError =
   | "ruang_ada_jawaban"
   | "sudah_jadi_asisten"
   | "sudah_ada_hasil"
-  // Deleting a CaAs who leads a Tubes group
-  | "pimpin_kelompok"
-  // Penerimaan: already made Asisten, or changed by a colleague meanwhile
+  // Penerimaan
+  | "tanpa_kandidat"
+  | "kode_bermasalah"
   | "sudah_dijadikan"
-  | "berubah"
-  // Moving a Pengumuman into the past while its results are sealed
-  | "amplop_lewat"
-  // Sealed results would move along, and only whoever may lock them may do that
-  | "amplop_hak"
+  | "belum_diumumkan"
+  | "penerimaan_terkunci"
+  | "usul_ditutup"
+  | "pimpin_kelompok"
   | "sudah_tampil"
   | "gambar_hilang"
   | "tidak_ada"
@@ -419,14 +440,28 @@ export interface EditionResponse {
   latihan?: "asisten" | "caas";
   /** Panitia with the Plotting right: slot change requests still open (the navbar badge) */
   plotRequests?: number;
+  /** Panitia only: the stages whose results are locked, or already announced */
+  kunci?: Partial<Record<StageKey, "kunci" | "umum">>;
   /** The documents a CaAs sends, as the Ketua and Admin set them (settings.ts) */
   docs?: DocSetting[];
+  /** What a Kode CaAs looks like, for the sign-in page */
+  kodeCaas?: { digit: number; jurusan: { huruf: string; nama: string }[] };
+  /** Where to register and which LINE group to join; an empty link has no button */
+  daftar?: { formulir: string; grupLine: string };
+  /** Panitia only: how many applicants the lab hopes for */
+  target?: number;
   /** Asisten only: Sembunyikan Oprec is on (nobody else sees recruitment) */
   hidden?: boolean;
   /** Asisten only: may flip it (the Ketua and hakPenuh) */
   canHide?: boolean;
   /** Asisten only: may add a candidate by hand from the Google Form (the Ketua and Admin seats, hakPenuh) */
   canAdd?: boolean;
+  /** With canAdd: may change the document list (Atur Berkas), narrower than the documents right */
+  canDocs?: boolean;
+  /** With canAdd: the batches this edition takes */
+  angkatan?: import("./pendaftaran.js").Angkatan;
+  /** With canAdd: the jurusan a CaAs can come from (the kodeCaas setting) */
+  jurusan?: { prodi: Prodi; nama: string }[];
 }
 
 /** GET calendar */
@@ -450,25 +485,34 @@ export interface CandidateSelf {
 }
 
 /** GET me (Praktikan only) */
-/** An oprec account (2026-10-24), apart from the practicum sign-in */
+/** A CaAs signed in with NIM and Kode CaAs, apart from the practicum sign-in */
 export interface OprecAccount {
   nim: string;
   nama: string;
+  /** Null when the Panitia took the CaAs out of the edition, or never gave a code */
+  kode: string | null;
 }
-/** GET account; POST account-signup and account-signin answer the same shape */
+/** GET account; POST account-signin answers the same shape */
 export interface AccountResponse {
   ok: true;
   account: OprecAccount | null;
 }
-/** POST account-reset: the one-time claim code, shown once to the Admin */
+/** POST account-reset: a new Kode CaAs; every device is signed out */
 export interface AccountResetResponse {
   ok: true;
-  klaim: string;
+  kode: string;
+}
+/** POST account-codes: codes for every CaAs without one */
+export interface AccountCodesResponse {
+  ok: true;
+  dibuat: number;
+  /** Still without: no jurusan on file, or its letter is full */
+  tanpa: { id: number; nim: string }[];
 }
 
 /** GET settings: every editable setting, for a Panitia member. */
 export interface SettingView {
-  key: "docs" | "words" | "cutting" | "wawancara" | "mengajar" | "penerimaan" | "qr";
+  key: SettingKey;
   label: { id: string; en: string };
   value: unknown;
   default: unknown;
@@ -476,7 +520,6 @@ export interface SettingView {
   custom: boolean;
   by: string | null;
   at: string | null;
-  roles: CommitteeDivision[];
   canEdit: boolean;
 }
 export interface SettingsResponse {
@@ -493,8 +536,9 @@ export interface HakConfigResponse {
   custom: boolean;
   by: string | null;
   at: string | null;
-  /** The Ketua and the Pencipta only */
+  /** The Ketua and the Pencipta only, and nobody in practice */
   canManage: boolean;
+  practice?: boolean;
 }
 
 export interface MeResponse {
@@ -507,6 +551,8 @@ export interface MeResponse {
   envelopes: EnvelopeView[];
   /** Locked but not yet revealed: stage and time only */
   pending: { stage: CutStage; revealAt: string }[];
+  /** Accepted, and they opened the envelope that says so: their code */
+  akhir: PnAkhir | null;
   /** Whether Daftar is open right now (the server's own gate check) */
   daftarOpen: boolean;
   /** The envelope wording the editors changed (Ubah Teks Amplop); an envelope not listed keeps the built-in text */
@@ -570,6 +616,8 @@ export type BannerResponse =
 export interface CandidateRow {
   id: number;
   nim: string;
+  /** Kode CaAs; null when none was given yet */
+  kode: string | null;
   nama: string;
   kelas: string | null;
   angkatan: number | null;
@@ -610,6 +658,19 @@ export interface CandidateDetailResponse {
   };
   biodata: Biodata | null;
   documents: BerkasFile[] | null;
+  /** The Cutting of Berkas is locked for them: no more revision, and an approval stays */
+  berkasLocked: boolean;
+  /** What happened so far, oldest first; a result only once it was announced */
+  riwayat: {
+    apa: "daftar" | "berkas" | "hadir" | "alpa" | "lolos" | "gagal";
+    stage: StageKey | null;
+    /** The event's name, for attendance */
+    judul: string | null;
+    /** An instant; for an absence the day */
+    at: string;
+    /** Code of the Asisten who did it */
+    by: string | null;
+  }[];
 }
 
 export interface SeatRow {
@@ -670,15 +731,14 @@ export interface DocumentResponse {
 export interface CandidateAddRequest {
   nim: string;
   nama: string;
-  /** Required for a new candidate; on `ubah`, a new password or nothing */
-  sandi?: string;
   biodata: Biodata;
   /** Correct a candidate already added instead of adding one */
   ubah?: boolean;
 }
 export interface CandidateAddResponse {
   ok: true;
-  candidate: { id: number; nim: string; nama: string };
+  /** `kode` is what they sign in with; null when their jurusan has no letter */
+  candidate: { id: number; nim: string; nama: string; kode: string | null };
 }
 
 /** POST withdraw */
@@ -690,9 +750,12 @@ export interface WithdrawResponse {
 /** POST review */
 export interface ReviewRequest {
   id: number;
-  decision: "approve" | "revision" | "withdraw";
+  /** `mark` keeps the marks and the score as they are made, and decides nothing */
+  decision: "approve" | "revision" | "withdraw" | "mark";
   /** Required with a revision */
   note?: string;
+  /** uploadedAt of each file as it was read; a file replaced meanwhile answers 409 `berubah` */
+  seen?: Partial<Record<DocKind, string>>;
 }
 export interface ReviewResponse {
   ok: true;
@@ -702,6 +765,10 @@ export interface ReviewResponse {
 /** POST event-save: create (no id) or edit */
 export interface EventSaveRequest {
   id?: number;
+  /** The version being edited (RecEvent.versi); another one answers 409 `berubah` with the newer event */
+  versi?: string;
+  /** A deleted event made again: its own number and place, so what is kept by its number (the QR setup) still fits */
+  dulu?: { id: number; sort: number };
   kind: EventKind;
   title: string;
   startsOn: string;
@@ -711,6 +778,7 @@ export interface EventSaveRequest {
   place?: string | null;
   internal?: boolean;
   audience?: Audience;
+  /** Left out: an edit keeps the event's own, a new registration opens registration */
   gates?: GateKey[];
   stage?: StageKey | null;
   color?: string | null;
@@ -719,12 +787,14 @@ export interface EventSaveRequest {
 }
 export interface EventMoveRequest {
   id: number;
+  versi?: string;
   startsOn: string;
   endsOn: string;
   confirm?: boolean;
 }
 export interface EventDeleteRequest {
   id: number;
+  versi?: string;
   confirm?: boolean;
 }
 export interface EventResponse {
@@ -732,6 +802,8 @@ export interface EventResponse {
   event: RecEvent | null;
   /** True when the change was written to the audit log */
   logged: boolean;
+  /** Sealed envelopes that moved along with their Pengumuman */
+  amplop: number;
 }
 
 /** POST seat */
@@ -788,6 +860,8 @@ export interface ReviewRequestS2 extends ReviewRequest {
 export interface CutRowView {
   id: number;
   nim: string;
+  /** Kode CaAs */
+  kode: string | null;
   nama: string;
   kelas: string | null;
   /** First Meet and Tes Tulis attendance */
@@ -808,6 +882,7 @@ export interface CutRowView {
   proposal: Proposal | null;
   /** The proposer's 3-letter code */
   proposedBy: string | null;
+  locked: boolean;
   note: string | null;
   /** The candidate opened their envelope (after the reveal) */
   opened: boolean | null;
@@ -827,17 +902,23 @@ export interface CutRowView {
     sheets: number;
     expected: number;
     case: { kind: string; status: "susulan" | "gugur" | null } | null;
+    /** Mengajar only: the interview score, for the order */
+    waw?: number | null;
   } | null;
   /** Tubes only: the CaAs's team, its topic and how complete its submission is */
   tubes?: {
     team: string | null;
     topic: string | null;
     submission: "none" | "partial" | "complete" | "late" | "over" | null;
+    hadir: Hadir | null;
   } | null;
 }
 
 export interface CutLock {
+  /** Everyone on the board is locked */
   locked: boolean;
+  /** Added after the lock and not locked yet; 0 while nobody is locked */
+  sisa: number;
   lockedBy: string | null;
   lockedAt: string | null;
   /** When the envelopes open, once locked */
@@ -858,8 +939,14 @@ export interface CutBoardResponse {
   lock: CutLock;
   /** What the deck aims for, from PRD 3 targets, for the threshold card */
   target: { min: number; max: number } | null;
+  /** What a score of this stage is out of */
+  skala: number;
   /** Tes Tulis only: the scores are frozen by Finalkan (true) or still provisional (false) */
   scoreFinal?: boolean | null;
+  /** Tubes and Mengajar only: the recap has not been sent, so the rows say nothing of it */
+  belumDikirim?: boolean;
+  /** Mengajar only: what its form calls Lolos, Ragu-ragu and Cut */
+  hasil?: Ajar["hasil"];
   now: string;
 }
 
@@ -898,6 +985,8 @@ export interface CutDetailResponse {
   attendance: {
     title: string;
     stage: StageKey | null;
+    kind: EventKind;
+    on: string;
     at: string | null;
     via: string | null;
     by: string | null;
@@ -936,6 +1025,16 @@ export interface CutDetailResponse {
       notes: { who: string; text: string }[];
       final: string;
     } | null;
+    /** Mengajar only: what the pair wrote */
+    ajar?: RingkasAjar | null;
+    /** Tubes only: what the total (`mean`) is made of; Sistem IoT and Bonus are the group's */
+    tubes?: {
+      hadir: Hadir | null;
+      p: number | null;
+      k: number | null;
+      sistem: number | null;
+      bonus: number | null;
+    };
   } | null;
   /** Who proposed what and when in this stage, newest first */
   history: { proposal: Proposal | null; by: string; at: string; note: string | null }[];
@@ -949,13 +1048,16 @@ export interface CutDetailResponse {
 /** POST propose */
 export interface ProposeRequest {
   stage: CutStage;
-  items: { id: number; proposal: Proposal | null; note?: string | null }[];
+  /** Left out, the choice or the note stays as it is. `dari` is the note this one started from: another one there now refuses it (berubah). */
+  items: { id: number; proposal?: Proposal | null; note?: string | null; dari?: string }[];
 }
 export interface ProposeResponse {
   ok: true;
   changed: number;
   /** Proposals by someone else that this call replaced */
   overwrote: { id: number; by: string }[];
+  /** After the write: a board with a later `now` has it in */
+  now: string;
 }
 
 /** POST lock and unlock */
@@ -978,6 +1080,8 @@ export interface EnvelopeView {
   result: FinalResult | null;
   /** When the envelope became available */
   revealAt: string;
+  /** When the candidate opened it */
+  openedAt: string | null;
   /** What they got through (stages passed), for the Gagal copy; no scores */
   through: StageKey[];
 }
@@ -1082,6 +1186,8 @@ export interface AttendanceResponse {
   event: EventLite;
   rows: AttendanceRow[];
   live: boolean;
+  /** When a gathering's code starts to count (HH:MM, WIB); null for an event that takes it at the door */
+  opensAt: string | null;
 }
 
 /** POST attend-manual */
@@ -1091,6 +1197,8 @@ export interface AttendManualRequest {
   reason?: string;
   /** Take a manual mark back (QR marks cannot be taken back) */
   undo?: boolean;
+  /** Take back a scan too: only a seat that may roll back */
+  force?: boolean;
 }
 
 /** A seat count in a slot, with no names. */
@@ -1125,14 +1233,22 @@ export interface MySlotChange {
 
 /** What one stage's Pilih Jadwal looks like to the candidate who is in it. */
 export interface CandidateSlotsStage {
-  window: PickWindowInfo;
+  stage: StageKey;
+  /** Null when the stage has no Pilih Jadwal: the Panitia gave the seat */
+  window: PickWindowInfo | null;
   slots: SlotSeat[];
   mine: { slotId: number; via: SlotVia; at: string } | null;
-  /** Changes stop at H-1 23.59 of mine; an ISO instant */
+  /** When asking for another slot ends (H-1 23.59 unless the committee set more days); an ISO instant */
   changeUntil: string | null;
   canChange: boolean;
+  /** The shortest reason a request takes */
+  alasanMin: number;
   /** Their latest request, open or decided */
   change: MySlotChange | null;
+  /** Their attendance at this stage is in (a test scan does not count) */
+  hadir: boolean;
+  /** Mengajar with a seat: minutes to come early, late before they are out, and before which to excuse */
+  tata?: { datang: number; late: number; excuse: number; bukti: boolean };
 }
 
 /** GET slots (a candidate): stages they may pick in; no other candidate's name or number ever. */
@@ -1146,6 +1262,7 @@ export interface CandidateSlotsResponse {
 export interface BoardSeat {
   candidateId: number;
   nim: string;
+  kode: string | null;
   nama: string;
   via: SlotVia;
   /** Another slot (any stage) the same candidate holds at the same time, if any */
@@ -1155,6 +1272,7 @@ export interface BoardRequest {
   id: number;
   candidateId: number;
   nim: string;
+  kode: string | null;
   nama: string;
   fromSlot: number | null;
   toSlot: number | null;
@@ -1162,6 +1280,7 @@ export interface BoardRequest {
   status: SlotChangeStatus;
   note: string | null;
   createdAt: string;
+  /** The code of the Asisten who decided */
   decidedBy: string | null;
   decidedAt: string | null;
 }
@@ -1169,10 +1288,12 @@ export interface PlotBoardResponse {
   ok: true;
   stage: StageKey;
   window: PickWindowInfo | null;
-  slots: (SlotSeat & { seats: BoardSeat[] })[];
+  slots: (SlotSeat & { susulan: boolean; seats: BoardSeat[] })[];
   /** In the stage with no seat yet */
-  unplaced: { candidateId: number; nim: string; nama: string }[];
+  unplaced: { candidateId: number; nim: string; kode: string | null; nama: string }[];
   requests: BoardRequest[];
+  /** The committee's rules: what a new room starts from */
+  aturan: PlottingSetting;
   now: string;
 }
 
@@ -1204,7 +1325,15 @@ export type SlotSetRequest =
     }
   | { op: "edit"; id: number; room?: string; startsAt?: string; endsAt?: string; capacity?: number }
   | { op: "delete"; id: number }
-  | { op: "move"; candidateId: number; stage: StageKey; toSlot: number | null; over?: boolean }
+  /** `from`: where the screen showed them; elsewhere by now is refused (berubah) */
+  | {
+      op: "move";
+      candidateId: number;
+      stage: StageKey;
+      from?: number | null;
+      toSlot: number | null;
+      over?: boolean;
+    }
   | { op: "window"; stage: StageKey; mode: "extend" | "close" };
 export interface SlotAutofillRequest {
   stage: StageKey;

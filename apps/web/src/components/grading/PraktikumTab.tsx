@@ -1,308 +1,290 @@
 /**
- * Penilaian › Praktikum (mockup a13-praktikum, cards reworked 2026-10-12):
- * every session this semester where I hold a group, newest first, with no
- * three week limit (that stays on the Home inbox). The four summary cards
- * are instruments and filters at once: sessions per module, groups sent as
- * a gauge, ready to send and not graded as segment meters; pressing one
- * shows only those sessions. Buka Tabel Nilai opens the familiar score
- * table in a drawer, where TP cells graded in Penilaian are read only.
+ * Penilaian › Histori Praktikum (mockup 02): every session this semester where I hold a group (Sesiku), or the whole lab's
+ * (Semua Sesi Lab, another's read only, narrowed to one assistant), newest first, with no three week limit (that stays on
+ * the Home inbox). Four tally tiles count and filter at once; Perlu Tindakan keeps the sessions with a group still to grade
+ * or send. Buka Tabel Nilai opens the session's score table, where TP cells graded in Nilai TP are read only.
  */
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { CaretRightIcon, ListChecksIcon } from "@phosphor-icons/react";
-import Pill from "../ui/Pill";
-import Dialog from "../ui/Dialog";
-import { CountUp, StateView } from "../ui/Display";
-import { Arc, Cells } from "../shared/Instruments";
-import "../shared/instruments.css";
-import { getJson, href, tanggalPanjang, useMe } from "../../lib/app";
+import { useMemo, useState } from "react";
+import { CheckCircleIcon, LockSimpleIcon } from "@phosphor-icons/react";
+import Dialog from "../v2/Dialog";
+import ScoreTable, { downloadScores } from "./nilai/ScoreTable";
+import { SC } from "./nilai/scoreStrings";
+import { canEditGroup } from "../../lib/score-entry";
+import { getJson, tanggalPanjang, useMe } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
 import type { Lang } from "../../lib/kelas";
 import { kelompokLabel, modulLabel } from "../../lib/labels";
-import NilaiTable from "../console/NilaiTable";
-import { S } from "../console/strings";
 import { useAssignment, useNilaiLive } from "../console/data";
 import { useSeelabs } from "../console/seelabs/data";
 import type { AsistenRef } from "../console/types";
-import "../console/console.css";
 import { TPS } from "../tp/tpStrings";
-import { modulStyle } from "../tp/shared";
+import Badge from "../v2/Badge";
+import StateView from "../v2/StateView";
+import { filterHistory, historyTally, type HistoryFilter, type HistoryTallyKey } from "./derive";
+import { PEN } from "./penilaianStrings";
+import type { SesiNilai } from "./types";
 
-interface GrupSesi {
-  nomor: number;
-  anggota: number;
-  lengkap: number;
-  status: "todo" | "ready" | "sent";
-}
-interface SesiNilai {
-  sesiId: number;
-  tanggal: string;
-  slot: number | null;
-  mulai: string;
-  modul: number;
-  kelas: string;
-  jenis: string;
-  berjalan: boolean;
-  kelompok: GrupSesi[];
-}
-
-type Saring = "act" | "all" | "sent" | "ready" | "todo";
+const pct = (a: number, b: number) => `${b ? Math.round((a / b) * 100) : 0}%`;
+const TONE = { todo: "warn", ready: "ok", sent: "ok" } as const;
 
 export default function PraktikumTab({ lang }: { lang: Lang }) {
   const t = TPS[lang];
+  const p = PEN[lang];
+  const [f, setF] = useState<HistoryFilter>({ scope: "mine", who: "", act: false, tally: null });
+  const set = (x: Partial<HistoryFilter>) => setF((o) => ({ ...o, ...x }));
+  const [open, setOpen] = useState<SesiNilai | null>(null);
   const poll = usePoll(
     () =>
-      getJson<{ ok: boolean; sesi: SesiNilai[] }>("/api/tp/praktikum").then((d) =>
-        d.ok ? d.sesi : null,
-      ),
+      getJson<{ ok: boolean; sesi: SesiNilai[] }>(
+        `/api/tp/praktikum${f.scope === "lab" ? "?lingkup=lab" : ""}`,
+      ).then((d) => (d.ok ? { scope: f.scope, sesi: d.sesi } : null)),
     120_000,
     true,
     ["nilai", "sesi", "tp"],
+    0,
+    f.scope,
   );
-  const [f, setF] = useState<Saring>("act");
-  const [buka, setBuka] = useState<SesiNilai | null>(null);
-  const list = poll.data;
-
-  const hitung = useMemo(() => {
-    const g = (list ?? []).flatMap((s) => s.kelompok);
-    const perModul = [1, 2, 3, 4].map((m) => (list ?? []).filter((s) => s.modul === m).length);
-    return {
-      sesi: list?.length ?? 0,
-      perModul,
-      modul: perModul.filter(Boolean).length,
-      grup: g.length,
-      sent: g.filter((x) => x.status === "sent").length,
-      ready: g.filter((x) => x.status === "ready").length,
-      todo: g.filter((x) => x.status === "todo").length,
-      kosong: g.reduce((a, x) => a + (x.status === "todo" ? x.anggota - x.lengkap : 0), 0),
-    };
-  }, [list]);
-
-  if (!list) return <span className="skeleton" style={{ height: 420 }} />;
-  const tampil = list.filter((s) => {
-    const st = s.kelompok.map((x) => x.status);
-    if (f === "all") return true;
-    if (f === "act") return st.some((x) => x !== "sent");
-    return st.includes(f);
-  });
-  const pilih = (v: Saring) => setF(f === v ? "act" : v);
+  // The other scope's answer until this one's arrives is not this list.
+  const list = poll.data?.scope === f.scope ? poll.data.sesi : null;
+  const base = useMemo(
+    () => (list ? filterHistory(list, { ...f, act: false, tally: null }) : []),
+    [list, f],
+  );
+  const tally = historyTally(base);
+  const nAct = filterHistory(base, { ...f, act: true, tally: null }).length;
+  const codes = useMemo(
+    () => [...new Set((list ?? []).flatMap((s) => s.kelompok.map((g) => g.pemegang)))].sort(),
+    [list],
+  );
+  const shown = list ? filterHistory(list, f) : [];
+  const press = (k: HistoryTallyKey) => set({ tally: f.tally === k ? null : k });
+  const me = useMe();
 
   return (
-    <div className="stack stack--lg">
-      <div className="tptally">
-        <Tally
-          lang={lang}
-          tone="--accent"
-          n={hitung.sesi}
-          label={t.kSesi}
-          sub={t.kSesiSub(hitung.modul)}
-          pressed={f === "all"}
-          onClick={() => pilih("all")}
-        >
-          <span className="tptally__mods">
-            {hitung.perModul.map((n, i) => (
-              <span key={i} data-n={n} style={modulStyle(i + 1)} title={modulLabel(i + 1, lang)}>
-                {modulLabel(i + 1, lang)} · {n}
-              </span>
+    <div className="v2">
+      <div className="gpanel">
+        <div className="tally" role="group" aria-label={p.filterSessions}>
+          <button type="button" aria-pressed={f.tally === "all"} onClick={() => press("all")}>
+            <b className="mono">{tally.all}</b>
+            <span className="tally__l">{t.kSesi}</span>
+            <span className="mchips">
+              {tally.perModul.map((n, i) => (
+                <span key={i} className="mbadge" data-m={i + 1} data-off={n ? undefined : ""}>
+                  {modulLabel(i + 1, lang)} · {n}
+                </span>
+              ))}
+            </span>
+          </button>
+          <button type="button" aria-pressed={f.tally === "sent"} onClick={() => press("sent")}>
+            <b className="mono">{tally.sent}</b>
+            <span className="tally__l">{t.kTerkirim}</span>
+            <span className="tile__bar">
+              <i style={{ "--w": pct(tally.sent, tally.groups) } as React.CSSProperties} />
+            </span>
+            <small>{t.kTerkirimSub(tally.sent, tally.groups)}</small>
+          </button>
+          <button
+            type="button"
+            aria-pressed={f.tally === "ready"}
+            data-tone="ok"
+            onClick={() => press("ready")}
+          >
+            <b className="mono">{tally.ready}</b>
+            <span className="tally__l">{t.kSiap}</span>
+            <span className="tile__bar tile__bar--ok">
+              <i
+                style={{ "--w": pct(tally.ready, tally.ready + tally.todo) } as React.CSSProperties}
+              />
+            </span>
+            <small>{t.kSiapSub}</small>
+          </button>
+          <button
+            type="button"
+            aria-pressed={f.tally === "todo"}
+            data-tone="warn"
+            onClick={() => press("todo")}
+          >
+            <b className="mono">{tally.todo}</b>
+            <span className="tally__l">{t.kBelum}</span>
+            <span className="tile__bar tile__bar--warn">
+              <i
+                style={{ "--w": pct(tally.todo, tally.ready + tally.todo) } as React.CSSProperties}
+              />
+            </span>
+            <small>{t.kBelumSub(tally.empty)}</small>
+          </button>
+        </div>
+
+        <div className="hbar">
+          <div className="seg" role="group" aria-label={p.whose}>
+            {(
+              [
+                ["mine", p.mineScope],
+                ["lab", p.labScope],
+              ] as const
+            ).map(([v, l]) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={f.scope === v}
+                onClick={() => set({ scope: v, who: "" })}
+              >
+                {l}
+              </button>
             ))}
-          </span>
-        </Tally>
-        <Tally
-          lang={lang}
-          tone="--ok"
-          n={hitung.sent}
-          label={t.kTerkirim}
-          sub={t.kTerkirimSub(hitung.sent, hitung.grup)}
-          pressed={f === "sent"}
-          onClick={() => pilih("sent")}
-          gauge={
-            <Arc
-              v={hitung.grup ? Math.round((hitung.sent / hitung.grup) * 100) : 0}
-              min={0}
-              max={100}
-              unit="%"
-              label=""
-              color="--ok"
-            />
-          }
-        >
-          <span className="tptally__bar" aria-hidden="true">
-            <i style={{ width: `${pct(hitung.sent, hitung.grup)}%`, background: "var(--ok)" }} />
-            <i
-              style={{ width: `${pct(hitung.ready, hitung.grup)}%`, background: "var(--accent)" }}
-            />
-            <i style={{ width: `${pct(hitung.todo, hitung.grup)}%`, background: "var(--warn)" }} />
-          </span>
-        </Tally>
-        <Tally
-          lang={lang}
-          tone="--accent"
-          n={hitung.ready}
-          label={t.kSiap}
-          sub={t.kSiapSub}
-          pressed={f === "ready"}
-          onClick={() => pilih("ready")}
-        >
-          <Cells
-            label={t.kSiap}
-            a={hitung.ready}
-            b={Math.max(1, hitung.ready + hitung.todo)}
-            tone="--accent"
-          />
-        </Tally>
-        <Tally
-          lang={lang}
-          tone="--warn"
-          n={hitung.todo}
-          label={t.kBelum}
-          sub={t.kBelumSub(hitung.kosong)}
-          pressed={f === "todo"}
-          onClick={() => pilih("todo")}
-        >
-          <Cells label={t.kBelum} a={hitung.todo} b={Math.max(1, hitung.grup)} tone="--warn" />
-        </Tally>
-      </div>
-
-      <div className="tpfilter">
-        <div className="seg seg--fit" role="tablist" aria-label={t.saring} data-segfit="off">
-          {(
-            [
-              ["act", t.perluTindakan],
-              ["all", t.semuaSesi],
-            ] as const
-          ).map(([v, l]) => (
-            <button
-              key={v}
-              type="button"
-              role="tab"
-              aria-selected={f === v}
-              onClick={() => setF(v)}
+          </div>
+          {f.scope === "lab" && (
+            <select
+              className="hbar__who"
+              aria-label={p.asisten}
+              value={f.who}
+              onChange={(e) => set({ who: e.target.value })}
             >
-              {l}
+              <option value="">{p.allAsisten}</option>
+              {codes.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          )}
+          <div className="seg" role="group" aria-label={p.show}>
+            <button type="button" aria-pressed={f.act} onClick={() => set({ act: true })}>
+              {t.perluTindakan}
+              <span className="n" data-tone={nAct ? "warn" : undefined}>
+                {nAct}
+              </span>
             </button>
-          ))}
+            <button type="button" aria-pressed={!f.act} onClick={() => set({ act: false })}>
+              {t.fSemua}
+            </button>
+          </div>
+          <p className="small hbar__hint">{f.scope === "lab" ? p.labHint : t.praktikumHint}</p>
         </div>
-        {f === "all" && <span className="hint">{t.praktikumHint}</span>}
-      </div>
 
-      {list.length === 0 ? (
-        <section className="panel">
-          <StateView icon={<ListChecksIcon size={28} />} title={t.kosongPraktikum} />
-        </section>
-      ) : tampil.length === 0 ? (
-        <section className="panel">
-          <StateView icon={<ListChecksIcon size={28} />} title={t.kosongTindakan} tone="ok" />
-        </section>
-      ) : (
-        <div className="tpsesslist">
-          {tampil.map((s) => {
-            const aksi = s.kelompok.some((x) => x.status !== "sent");
-            const terkirim = s.kelompok.filter((x) => x.status === "sent").length;
-            return (
-              <section key={s.sesiId} className="panel tpsess" style={modulStyle(s.modul)}>
-                <div className="tpsess__info">
-                  <div className="row">
-                    <Pill modul={s.modul}>{modulLabel(s.modul, lang)}</Pill>
-                    <span className="hint">
-                      {s.kelas === "internasional" ? t.internasional : t.reguler}
-                      {s.slot ? ` · Slot ${s.slot}` : ""}
-                      {s.jenis === "susulan" ? " · Susulan" : ""}
-                    </span>
-                    {s.berjalan && (
-                      <Pill tone="ok">
-                        <span className="dot dot--ok dot--pulse" aria-hidden="true" />
-                        {t.berjalan}
-                      </Pill>
-                    )}
-                  </div>
-                  <b>{tanggalPanjang(s.tanggal, lang)}</b>
-                  <div className="tpsess__prog">
-                    <i aria-hidden="true">
-                      <b style={{ width: `${pct(terkirim, s.kelompok.length)}%` }} />
-                    </i>
-                    <span className="hint mono">
-                      {terkirim}/{s.kelompok.length}
-                    </span>
-                  </div>
-                </div>
-                <div className="tpsess__g">
-                  {s.kelompok.map((g) => (
-                    <span key={g.nomor} className="tpsess__gi" data-st={g.status}>
-                      <Pill group={g.nomor}>{kelompokLabel(g.nomor, lang)}</Pill>
-                      <span className="hint">
-                        {t.gst[g.status]}
-                        {g.status === "todo" ? ` · ${g.lengkap}/${g.anggota}` : ""}
-                      </span>
-                    </span>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  className="btn btn--nilai"
-                  data-st={aksi ? "todo" : "sent"}
-                  onClick={() => setBuka(s)}
-                >
-                  {aksi ? t.bukaTabel : t.bukaTabelSudah}
-                </button>
-              </section>
-            );
-          })}
-        </div>
-      )}
-      {buka && (
-        <TabelDrawer lang={lang} s={buka} onClose={() => setBuka(null)} onChanged={poll.refresh} />
+        {!list ? (
+          <StateView kind="loading" title={p.loadingTp} />
+        ) : !list.length ? (
+          <StateView kind="empty" title={f.scope === "lab" ? p.labEmpty : t.kosongPraktikum} />
+        ) : !shown.length ? (
+          <StateView kind="empty" title={t.kosongTindakan} />
+        ) : (
+          <div className="hgrid">
+            {shown.map((s) => (
+              <SessionCard
+                key={s.sesiId}
+                lang={lang}
+                s={s}
+                lab={f.scope === "lab"}
+                myCode={me?.kode ?? ""}
+                onOpen={() => setOpen(s)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+      {open && (
+        <SheetDialog lang={lang} s={open} onClose={() => setOpen(null)} onChanged={poll.refresh} />
       )}
     </div>
   );
 }
 
-const pct = (a: number, b: number) => (b ? (a / b) * 100 : 0);
-
-function Tally({
+function SessionCard({
   lang,
-  tone,
-  n,
-  label,
-  sub,
-  pressed,
-  onClick,
-  gauge,
-  children,
+  s,
+  lab,
+  myCode,
+  onOpen,
 }: {
   lang: Lang;
-  tone: string;
-  n: number;
-  label: string;
-  sub: string;
-  pressed: boolean;
-  onClick: () => void;
-  gauge?: ReactNode;
-  children?: ReactNode;
+  s: SesiNilai;
+  lab: boolean;
+  /** In Semua Sesi Lab a session holds others' groups too: the action follows mine. */
+  myCode: string;
+  onOpen: () => void;
 }) {
+  const t = TPS[lang];
+  const p = PEN[lang];
+  const sent = s.kelompok.filter((g) => g.status === "sent").length;
+  const todo = s.kelompok.some((g) => g.status !== "sent" && (!lab || g.pemegang === myCode));
   return (
-    <button
-      type="button"
-      className="panel panel--tight sweep-hover tptally__c"
-      aria-pressed={pressed}
-      data-tip={TPS[lang].tallyTip(label)}
-      style={{ "--t": `var(${tone})` } as CSSProperties}
-      onClick={onClick}
-    >
-      <span className="tptally__top">
-        <span className="stack stack--sm">
-          <span className="tptally__n">
-            <CountUp value={n} />
-          </span>
-          <span className="tptally__l">{label}</span>
+    <article className="hs" data-mine={s.milikku} data-sesi={s.sesiId}>
+      <div className="hs__head">
+        <span className="mbadge" data-m={s.modul}>
+          {modulLabel(s.modul, lang)}
         </span>
-        {gauge && <span style={{ width: 84 }}>{gauge}</span>}
-      </span>
-      <span className="tptally__vis">{children}</span>
-      <span className="hint">{sub}</span>
-    </button>
+        <span className="small">{sessionKind(s, lang)}</span>
+        {s.berjalan && <Badge tone="ok">{t.berjalan}</Badge>}
+        {!s.milikku && (
+          <Badge tone="muted">
+            <LockSimpleIcon aria-hidden="true" />
+            {p.readOnly}
+          </Badge>
+        )}
+      </div>
+      <h3>{tanggalPanjang(s.tanggal, lang)}</h3>
+      <div className="hs__prog">
+        <span className="tile__bar">
+          <i style={{ "--w": pct(sent, s.kelompok.length) } as React.CSSProperties} />
+        </span>
+        <span className="mono small">{p.sentOf(sent, s.kelompok.length)}</span>
+      </div>
+      <ul className="hs__groups">
+        {s.kelompok.map((g) => (
+          <li key={g.nomor} data-tone={TONE[g.status]}>
+            <span
+              className="grp"
+              style={{ "--g": `var(--group-${((g.nomor - 1) % 10) + 1})` } as React.CSSProperties}
+            >
+              <i />
+              <b>{kelompokLabel(g.nomor, lang)}</b>
+            </span>
+            <span className="small">
+              {[
+                t.gst[g.status],
+                g.status === "todo" ? `${g.lengkap}/${g.anggota}` : "",
+                lab ? g.pemegang : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="hs__act">
+        {!s.milikku ? (
+          <button type="button" className="btn" onClick={onOpen}>
+            <LockSimpleIcon aria-hidden="true" />
+            {t.lihat}
+          </button>
+        ) : todo ? (
+          <button type="button" className="btn btn--primary" onClick={onOpen}>
+            {t.bukaTabel}
+          </button>
+        ) : (
+          <button type="button" className="btn" onClick={onOpen}>
+            <CheckCircleIcon aria-hidden="true" />
+            {t.bukaTabelSudah}
+          </button>
+        )}
+      </div>
+    </article>
   );
 }
 
-function TabelDrawer({
+/** "Reguler · Slot 2", "Susulan" */
+function sessionKind(s: SesiNilai, lang: Lang): string {
+  const t = TPS[lang];
+  if (s.jenis === "susulan") return PEN[lang].susulan;
+  return [s.kelas === "internasional" ? t.internasional : t.reguler, s.slot ? `Slot ${s.slot}` : ""]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** "Nilai Modul N": the session's score table (mockup 02 d-sesi), the same table as the Konsol. Groups another
+ *  assistant holds are view only in it. */
+function SheetDialog({
   lang,
   s,
   onClose,
@@ -313,8 +295,7 @@ function TabelDrawer({
   onClose: () => void;
   onChanged: () => void;
 }) {
-  const t = TPS[lang];
-  const ct = S[lang];
+  const t = SC[lang];
   const me = useMe();
   const nilai = useNilaiLive(s.sesiId, me?.nim);
   const assign = useAssignment(s.sesiId);
@@ -323,40 +304,54 @@ function TabelDrawer({
     () => new Map<string, AsistenRef>((assign.data?.asisten ?? []).map((a) => [a.nim, a])),
     [assign.data],
   );
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }) === s.tanggal;
   return (
     <Dialog
       open
-      onOpenChange={(o) => {
-        if (!o) {
-          onClose();
-          onChanged();
-        }
+      onClose={() => {
+        onClose();
+        onChanged();
       }}
-      title={t.nilaiModul(modulLabel(s.modul, lang))}
-      description={`${tanggalPanjang(s.tanggal, lang)}${s.slot ? ` · Slot ${s.slot}` : ""}`}
-      size="wide"
+      title={TPS[lang].nilaiModul(modulLabel(s.modul, lang))}
+      sub={`${tanggalPanjang(s.tanggal, lang)} · ${sessionKind(s, lang)}`}
+      size="sheet"
       lang={lang}
+      headActs={
+        <button
+          type="button"
+          className="btn btn--small"
+          disabled={!nilai.data}
+          onClick={() => nilai.data && downloadScores(s.sesiId, nilai.data, [])}
+        >
+          {t.xlsx}
+        </button>
+      }
     >
-      <div className="stack tpdlg">
-        <p className="hint">{t.tabelSama}</p>
-        {me && (
-          <NilaiTable
-            t={ct}
-            lang={lang}
-            sesiId={s.sesiId}
-            nilai={nilai}
-            groups={[]}
-            asisten={asisten}
-            meNim={me.nim}
-            seelabs={seelabs.data}
-            onSeelabs={() => location.assign(href(lang, `/session?seelabs=${s.sesiId}`))}
-          />
+      <p className="small ss__note">
+        {t.note}
+        {today && ` ${t.noteToday}`}
+      </p>
+      {/* view only when no group is open to me: none mine and none free (a free group takes anyone's scores) */}
+      {me &&
+        nilai.data?.kelompok.every((k) => !canEditGroup(nilai.data!.pemilik, k.id, me.nim)) && (
+          <p className="gbanner">
+            <span>
+              <b>{t.roHead}</b> {t.roBody}
+            </span>
+          </p>
         )}
-        <a className="btn btn--ghost" href={href(lang, `/session?tabel=${s.sesiId}`)}>
-          {ct.tableTitle}
-          <CaretRightIcon size={16} weight="bold" className="btn__go" aria-hidden="true" />
-        </a>
-      </div>
+      {me && (
+        <ScoreTable
+          lang={lang}
+          sesiId={s.sesiId}
+          modul={s.modul}
+          nilai={nilai}
+          groups={[]}
+          asisten={asisten}
+          meNim={me.nim}
+          seelabs={seelabs.data}
+        />
+      )}
     </Dialog>
   );
 }

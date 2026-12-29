@@ -32,6 +32,7 @@ import { requireMethod, jsonBody, noStore, pgErrorCode } from "./_lib/http.js";
 import { requireRole } from "./_lib/session.js";
 import { getDb } from "../src/lib/db.js";
 import { denyut, perintah, server } from "../src/lib/schema.js";
+import { AKSI_FULL } from "../src/lib/server-shared.js";
 import {
   aksiValid,
   bangunTimelineLayanan,
@@ -307,8 +308,6 @@ async function handleRiwayatHapus(req: ApiRequest, res: ApiResponse, session: Se
 // layanan.mulai (2026-10-05): the start check offers it for a stopped
 // practicum service; stopping and restarting still need the Server right.
 const AKSI_SLOT = new Set(["ap.nyala", "ap.mati", "jam.selaraskan", "diag.siap", "layanan.mulai"]);
-/** Commands that belong to the Full view (DEV, Admin, Pencipta). */
-const AKSI_FULL = new Set(["diag.rinci", "diag.journal", "ap.sumber"]);
 
 async function handler(req: ApiRequest, res: ApiResponse) {
   noStore(res);

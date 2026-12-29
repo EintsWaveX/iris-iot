@@ -49,7 +49,7 @@ export const CW = dict({
     loadFail: "Rincian belum bisa dimuat.",
     why: "Kenapa di posisi ini",
     whyNone: "Tidak ada hal khusus. Posisinya murni dari nilainya.",
-    whyScore: (s: number, max: number) => `Nilai ${s} dari ${max}.`,
+    whyScore: (s: number | string, max: number | string) => `Nilai ${s} dari ${max}.`,
     whyNoScore: "Belum punya nilai di tahap ini.",
     whyLine: (rank: number, pass: number, inside: boolean) =>
       inside
@@ -105,7 +105,7 @@ export const CW = dict({
     // The trail
     trail: "Perjalanan sebelumnya",
     trailNone: "Ini tahap pertama.",
-    trailScore: (s: number, max: number) => `${s} dari ${max}`,
+    trailScore: (s: number | string, max: number | string) => `${s} dari ${max}`,
     trailNoScore: "tanpa nilai",
     verdicts: { lolos: "Fix Lolos", ragu: "Ragu-ragu", cut: "Fix Cut" },
     result: { lolos: "Lolos", gagal: "Gagal", tahan: "Tahan" },
@@ -124,6 +124,7 @@ export const CW = dict({
     historyNone: "Belum ada perubahan tercatat. Riwayat mulai dari hari fitur ini aktif.",
     proposed: (by: string, what: string) => `${by} mengusulkan ${what}`,
     cleared: (by: string) => `${by} mencabut usulannya`,
+    noted: (by: string) => `${by} menulis catatan`,
     // Notes
     panitiaNote: "Catatan Panitia",
     panitiaHint: "Berlaku untuk semua tahap. Hanya terlihat oleh Panitia.",
@@ -261,7 +262,7 @@ export const CW = dict({
     loadFail: "Couldn't load the details.",
     why: "Why they are here",
     whyNone: "Nothing special. The position comes purely from the score.",
-    whyScore: (s: number, max: number) => `Score ${s} out of ${max}.`,
+    whyScore: (s: number | string, max: number | string) => `Score ${s} out of ${max}.`,
     whyNoScore: "No score in this stage yet.",
     whyLine: (rank: number, pass: number, inside: boolean) =>
       inside
@@ -314,7 +315,7 @@ export const CW = dict({
     missed: "Did not come",
     trail: "Earlier stages",
     trailNone: "This is the first stage.",
-    trailScore: (s: number, max: number) => `${s} out of ${max}`,
+    trailScore: (s: number | string, max: number | string) => `${s} out of ${max}`,
     trailNoScore: "no score",
     verdicts: { lolos: "Fix Pass", ragu: "Undecided", cut: "Fix Cut" },
     result: { lolos: "Pass", gagal: "Fail", tahan: "Hold" },
@@ -331,6 +332,7 @@ export const CW = dict({
     historyNone: "No changes recorded yet. History starts the day this feature went live.",
     proposed: (by: string, what: string) => `${by} proposed ${what}`,
     cleared: (by: string) => `${by} cleared the proposal`,
+    noted: (by: string) => `${by} wrote a note`,
     panitiaNote: "Panitia Notes",
     panitiaHint: "Applies to every stage. Only Panitia see this.",
     cutNote: "Note on this stage's proposal",
@@ -464,7 +466,7 @@ export const CW = dict({
     loadFail: "无法加载详情。",
     why: "为什么排在这里",
     whyNone: "没有特别原因，名次完全由分数决定。",
-    whyScore: (s: number, max: number) => `得分 ${s}，满分 ${max}。`,
+    whyScore: (s: number | string, max: number | string) => `得分 ${s}，满分 ${max}。`,
     whyNoScore: "本阶段还没有分数。",
     whyLine: (rank: number, pass: number, inside: boolean) =>
       inside
@@ -514,7 +516,7 @@ export const CW = dict({
     missed: "缺席",
     trail: "之前的阶段",
     trailNone: "这是第一个阶段。",
-    trailScore: (s: number, max: number) => `${s} / ${max}`,
+    trailScore: (s: number | string, max: number | string) => `${s} / ${max}`,
     trailNoScore: "无分数",
     verdicts: { lolos: "确定通过", ragu: "犹豫", cut: "确定淘汰" },
     result: { lolos: "通过", gagal: "未通过", tahan: "暂缓" },
@@ -531,6 +533,7 @@ export const CW = dict({
     historyNone: "还没有记录到变更。记录从本功能上线当天开始。",
     proposed: (by: string, what: string) => `${by} 提议 ${what}`,
     cleared: (by: string) => `${by} 撤回了提议`,
+    noted: (by: string) => `${by} 写了备注`,
     panitiaNote: "Panitia 备注",
     panitiaHint: "适用于所有阶段，只有 Panitia 能看到。",
     cutNote: "本阶段提议的备注",

@@ -13,6 +13,8 @@ export interface AnggotaTp {
   dikirimPada: string | null;
   telatMenit: number | null;
   perpanjangan?: string | null;
+  /** Their own extension's end, used or not. */
+  panjangSampai?: string | null;
   terimaTelat: boolean | null;
   berkas: number;
   kirimanId: number | null;
@@ -44,10 +46,18 @@ export interface DataKelompok {
   ok: boolean;
   jendela: JendelaInfo | null;
   keadaan: KeadaanJendela | null;
-  modul: { modul: number; jendela: JendelaInfo | null; keadaan: KeadaanJendela | null }[];
+  modul: {
+    modul: number;
+    jendela: JendelaInfo | null;
+    keadaan: KeadaanJendela | null;
+    /** null for a module whose window has not opened */
+    hitung: DataKelompok["hitung"] | null;
+  }[];
   slot: SlotTp[];
   tanpaKelompok: AnggotaTp[];
   hitung: { peserta: number; masuk: number; dinilai: number; perluNilaiku: number };
+  /** The question with the lowest share of its points so far; null under five graded files. */
+  sulit: { nomor: number; rata: number; maks: number; n: number } | null;
   bolehKelola?: boolean;
   /** Grades groups with no Per Modul seat and Tanpa Kelompok (Admin, Pencipta). */
   bolehTanpaPemegang?: boolean;
@@ -93,4 +103,45 @@ export interface DetailPraktikan {
   boleh: boolean;
   pemegang: string | null;
   pemegangKode?: string | null;
+}
+
+/** One change to a module's TP files (GET /api/tp/jejak), newest first. */
+export interface JejakTp {
+  id: number;
+  nim: string;
+  nama: string;
+  kursus: string | null;
+  jenis: "baru" | "ganti" | "tarik" | "unggah";
+  dikirimPada: string | null;
+  dicatatPada: string;
+}
+export interface DataJejak {
+  ok: boolean;
+  jejak: JejakTp[];
+  /** More changes than were asked for exist. */
+  batas: boolean;
+}
+
+/** Histori Praktikum: one group of a session (GET /api/tp/praktikum). */
+export interface GrupSesi {
+  nomor: number;
+  anggota: number;
+  lengkap: number;
+  status: "todo" | "ready" | "sent";
+  /** The holder's code. */
+  pemegang: string;
+}
+/** Histori Praktikum: one session; with ?lingkup=lab every session of the lab, else only mine with my groups. */
+export interface SesiNilai {
+  sesiId: number;
+  tanggal: string;
+  slot: number | null;
+  mulai: string;
+  modul: number;
+  kelas: string;
+  jenis: string;
+  berjalan: boolean;
+  /** I hold a group here. */
+  milikku: boolean;
+  kelompok: GrupSesi[];
 }

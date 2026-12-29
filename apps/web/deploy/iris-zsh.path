@@ -1,0 +1,12 @@
+# Watches for the request file ZSH writes for a restart, a backup, a restore or a reset of the test copy, and starts
+# iris-zsh.service. The job moves the file away as its first step, so one request runs once. See DEPLOY.md section 12.
+
+[Unit]
+Description=IRIS ZSH machine request
+
+[Path]
+PathExists=/var/lib/iris-web/zsh/request.json
+Unit=iris-zsh.service
+
+[Install]
+WantedBy=multi-user.target

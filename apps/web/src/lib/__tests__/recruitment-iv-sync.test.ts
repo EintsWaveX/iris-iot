@@ -6,6 +6,7 @@ import {
   SAVE_WORD_MS,
   baseOf,
   endsWord,
+  mixAll,
   mixSheet,
   saveDelay,
   sheetDelta,
@@ -34,6 +35,17 @@ describe("sheetDelta", () => {
     expect(sheetDelta(old, cur)?.body.shared).toEqual({ answers: { q1: "x" } });
   });
 
+  it("sends a skip mark by itself, so two examiners never undo each other's", () => {
+    const old = { ...empty(), skipped: ["a"] };
+    expect(sheetDelta(old, { ...old, skipped: ["a", "b"] })?.body.shared).toEqual({
+      skip: { b: true },
+    });
+    const off = sheetDelta(old, { ...old, skipped: [] });
+    expect(off?.body.shared).toEqual({ skip: { a: false } });
+    expect(off?.next.skipped).toEqual([]);
+    expect(sheetDelta({ ...old, skipped: ["a", "b"] }, { ...old, skipped: ["b", "a"] })).toBeNull();
+  });
+
   it("sends own levels apart from the shared part", () => {
     const d = sheetDelta(empty(), { ...empty(), levels: { teknis: 3 } });
     expect(d?.body.levels).toEqual({ teknis: 3 });
@@ -57,6 +69,34 @@ describe("mixSheet", () => {
     const nu = { ...old, answers: { q1: "a dari partner", q2: "baru" } };
     const r = mixSheet(loc, old, nu);
     expect(r.next.answers).toEqual({ q1: "a (diketik)", q2: "baru" });
+  });
+
+  it("mixes the skip marks one by one", () => {
+    const old = { ...empty(), skipped: ["x", "y"] };
+    const r = mixSheet({ ...old, skipped: ["x", "y", "a"] }, old, { ...old, skipped: ["x", "b"] });
+    expect([...r.next.skipped].sort()).toEqual(["a", "b", "x"]);
+    expect(r.changed).toBe(true);
+  });
+
+  it("sees no change in levels the database answers in another order", () => {
+    const old = { ...empty(), levels: { komitmen: 3, attitude: 4 } };
+    expect(sheetDelta(old, { ...old, levels: { attitude: 4, komitmen: 3 } })).toBeNull();
+  });
+
+  it("lets untouched levels follow the server, and keeps the one just pressed", () => {
+    const old = { ...empty(), levels: { a: 3, b: 4 } };
+    expect(mixAll(old, old, empty()).next.levels).toEqual({});
+    const r = mixAll({ ...old, levels: { a: 5, b: 4 } }, old, { ...old, levels: { a: 3, b: 2 } });
+    expect(r.next.levels).toEqual({ a: 5, b: 2 });
+    // Levels are the reader's own: they never say that somebody else wrote.
+    expect(r.changed).toBe(false);
+  });
+
+  it("an answer asked for before my save does not put the older text back", () => {
+    const b0 = { ...empty(), answers: { q1: "old", q2: "" } };
+    const saved = { ...b0, answers: { q1: "new", q2: "" } };
+    const nu = { ...b0, answers: { q1: "old", q2: "theirs" } };
+    expect(mixAll(saved, b0, nu).next.answers).toEqual({ q1: "new", q2: "theirs" });
   });
 
   it("reports no change when the server copy equals the screen", () => {

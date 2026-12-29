@@ -1,322 +1,264 @@
-/**
- * Written reports list (Phase 9 Stage 6b, mockup r-docs): My Drafts, Sent
- * (mine) and All Reports (every sent one), filters by type and author, and
- * New Report, which asks for the type and opens the editor.
- */
+/** Written reports (?dokumen): my drafts, the ones I sent, and everyone's; Laporan Baru asks for the kind and opens the editor. */
+import { useCallback, useEffect, useState } from "react";
+import { CaretLeftIcon, ChatCircleTextIcon, PlusIcon } from "@phosphor-icons/react";
+import { getJson, tanggalPanjang } from "../../lib/app";
 import { slotLabel } from "../../lib/labels";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  CalendarBlankIcon,
-  ChatCircleTextIcon,
-  NoteIcon,
-  PaperPlaneTiltIcon,
-  WarningOctagonIcon,
-} from "@phosphor-icons/react";
-import { getJson, kodeGalat, tanggalPanjang, type ErrorCode } from "../../lib/app";
-import { blokAwal, JENIS_DOKUMEN, type JenisDokumen, type StatusDokumen } from "../../lib/laporan";
-import type { Lang } from "../../lib/kelas";
-import type { Direktori } from "../../lib/people";
-import BackButton from "../ui/BackButton";
-import Dialog from "../ui/Dialog";
-import Dropdown from "../ui/Dropdown";
-import Pill from "../ui/Pill";
-import TabLine from "../ui/TabLine";
-import Fade from "../ui/Fade";
-import ErrorView from "../ui/ErrorView";
-import { kirim } from "./data";
-import type { Tx } from "./strings";
+import { JENIS_DOKUMEN, type JenisDokumen } from "../../lib/laporan";
 import { useSiaran } from "../../lib/siaran";
+import Badge from "../v2/Badge";
+import Dialog from "../v2/Dialog";
+import PageHeader from "../v2/PageHeader";
+import StateView from "../v2/StateView";
+import Tabs from "../v2/Tabs";
+import { tanggalWib } from "./data";
+import { API, buatDraf, STAT_TONE, type Laporan } from "./dokumen/daftar";
+import { DS } from "./dokumen/strings";
+import Menu, { Baris } from "./home/Menu";
+import { Kode, type Ctx } from "./home/umum";
 
-export const TYPE_TONE: Record<JenisDokumen, "accent" | "danger" | "violet" | undefined> = {
-  sesi: "accent",
-  kerusakan: "danger",
-  permintaan: "violet",
-  lainnya: undefined,
-};
-const TYPE_IC = {
-  sesi: CalendarBlankIcon,
-  kerusakan: WarningOctagonIcon,
-  permintaan: PaperPlaneTiltIcon,
-  lainnya: NoteIcon,
-};
-const STAT_TONE: Record<StatusDokumen, "accent" | "warn" | "ok" | undefined> = {
-  draf: undefined,
-  terkirim: "accent",
-  diproses: "warn",
-  selesai: "ok",
-};
-
-export function TypeBadge({ jenis, t }: { jenis: JenisDokumen; t: Tx }) {
-  const Ic = TYPE_IC[jenis];
-  return (
-    <Pill tone={TYPE_TONE[jenis]}>
-      <Ic size={14} aria-hidden="true" />
-      {t.types[jenis]}
-    </Pill>
-  );
+type Baca = Omit<Laporan, "blok" | "balasan" | "diprosesOleh"> & { komentar: number };
+interface Data {
+  laporan: Baca[];
+  sesi: { id: number; tanggal: string; slot: number | null }[];
 }
-
-interface DocRow {
-  id: number;
-  judul: string;
-  jenis: JenisDokumen;
-  status: StatusDokumen;
-  konteks: { sesiId?: number; sebut?: string[] };
-  penulisNim: string;
-  diubahPada: string;
-  dikirimPada: string | null;
-  komentar: number;
-}
-
-type TabDoc = "draf" | "kirim" | "semua";
-const idBaru = () => `b${Math.random().toString(36).slice(2, 9)}`;
-
-/** Makes a draft and returns its id (the editor opens on it). */
-export async function buatDraf(
-  jenis: JenisDokumen,
-  isi?: { judul?: string; blok?: unknown[]; sesiId?: number },
-): Promise<number | null> {
-  const r = await kirim<{ id: number }>("/api/session/dokumen", {
-    aksi: "buat",
-    jenis,
-    judul: isi?.judul ?? "",
-    blok: isi?.blok ?? blokAwal(jenis, idBaru),
-    konteks: isi?.sesiId ? { sesiId: isi.sesiId } : {},
-  });
-  return r.ok ? r.id : null;
-}
+const TAB = ["draf", "kirim", "semua"] as const;
+type Tab = (typeof TAB)[number];
 
 export default function Docs({
-  t,
-  lang,
-  dir,
-  me,
+  c,
   onBack,
   onOpen,
 }: {
-  t: Tx;
-  lang: Lang;
-  dir: Direktori;
-  me: string;
-  onBack: () => void;
-  onOpen: (id: number) => void;
+  c: Ctx;
+  onBack(): void;
+  onOpen(id: number): void;
 }) {
-  const [rows, setRows] = useState<DocRow[] | null>(null);
-  const [sesi, setSesi] = useState<{ id: number; tanggal: string; slot: number | null }[]>([]);
-  const [fail, setFail] = useState<ErrorCode | false>(false);
-  const [tab, setTab] = useState<TabDoc>("semua");
-  const [jenis, setJenis] = useState<JenisDokumen | "all">("all");
-  const [penulis, setPenulis] = useState("all");
-  const [neu, setNeu] = useState(false);
-  // ?baru=1 (an error page's "Laporkan") opens the type picker at once;
-  // ?baru=kerusakan&konteks=N (the hand-over's "Laporkan Kerusakan") makes
-  // that kind of draft, tied to the session, and opens it.
-  useEffect(() => {
-    const q = new URLSearchParams(location.search);
-    const b = q.get("baru");
-    if (!b) return;
-    const sesiId = Number(q.get("konteks")) || undefined;
-    q.delete("baru");
-    q.delete("konteks");
-    const rest = q.toString().replace(/=(&|$)/g, "$1");
-    history.replaceState(history.state, "", location.pathname + (rest ? `?${rest}` : ""));
-    if ((JENIS_DOKUMEN as readonly string[]).includes(b)) {
-      void buatDraf(b as JenisDokumen, { sesiId }).then((id) =>
-        id ? onOpen(id) : window.Toast?.show(t.err, "danger"),
-      );
-    } else setNeu(true);
-  }, []);
+  const { t, lang, dir, me } = c;
+  const s = DS[lang];
+  const [data, setData] = useState<Data | null>(null);
+  const [gagal, setGagal] = useState(false);
+  const [pilih, setPilih] = useState(() =>
+    TAB.find((x) => x === new URLSearchParams(location.search).get("dokumen")),
+  );
+  const [jenis, setJenis] = useState<JenisDokumen>();
+  const [penulis, setPenulis] = useState<string>();
+  const [baru, setBaru] = useState(false);
   const [busy, setBusy] = useState(false);
-  useSiaran(["laporan"], () => void load());
   const load = useCallback(async () => {
     try {
-      const d = await getJson<{ ok: boolean; laporan: DocRow[]; sesi: typeof sesi }>(
-        "/api/session/dokumen",
-      );
+      const d = await getJson<{ ok: boolean } & Data>(API);
       if (!d.ok) throw new Error("dokumen");
-      setRows(d.laporan);
-      setSesi(d.sesi);
-      setFail(false);
-    } catch (e) {
-      setFail(kodeGalat(e));
+      setData(d);
+      setGagal(false);
+    } catch {
+      setGagal(true);
     }
   }, []);
   useEffect(() => {
     void load();
   }, [load]);
-  const all = rows ?? [];
-  const list = useMemo(
-    () =>
-      all
-        .filter((d) =>
-          tab === "draf"
-            ? d.status === "draf" && d.penulisNim === me
-            : tab === "kirim"
-              ? d.status !== "draf" && d.penulisNim === me
-              : d.status !== "draf" || d.penulisNim === me,
-        )
-        .filter((d) => jenis === "all" || d.jenis === jenis)
-        .filter((d) => penulis === "all" || d.penulisNim === penulis),
-    [all, tab, jenis, penulis, me],
+  useSiaran(["laporan"], () => void load(), true, 3_000);
+
+  const buat = async (j: JenisDokumen, sesiId?: number) => {
+    setBusy(true);
+    const id = await buatDraf(j, sesiId ? { konteks: { sesiId } } : undefined);
+    setBusy(false);
+    if (id) onOpen(id);
+    else window.Toast?.show(s.gagalAksi, "danger");
+  };
+  // ?baru=1 (an error page's "Laporkan") opens the kinds at once; ?baru=kerusakan&konteks=N (the hand-over's "Laporkan
+  // Kerusakan") makes that draft, tied to the session, and opens it. The address drops them, so a reload makes no second one.
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    const b = q.get("baru");
+    if (!b) return;
+    history.replaceState(history.state, "", `${location.pathname}?dokumen`);
+    const j = JENIS_DOKUMEN.find((k) => k === b);
+    if (j) void buat(j, Number(q.get("konteks")) || undefined);
+    else setBaru(true);
+  }, []);
+
+  const semua = data?.laporan ?? [];
+  const milikku = semua.filter((d) => d.penulisNim === me);
+  const isi: Record<Tab, Baca[]> = {
+    draf: milikku.filter((d) => d.status === "draf"),
+    kirim: milikku.filter((d) => d.status !== "draf"),
+    semua,
+  };
+  const tab = pilih ?? (isi.draf.length ? "draf" : "semua");
+  const tampil = isi[tab].filter(
+    (d) =>
+      (!jenis || d.jenis === jenis) && (!penulis || tab !== "semua" || d.penulisNim === penulis),
   );
-  const penulisList = [...new Set(all.map((d) => d.penulisNim))].sort((a, b) =>
+  const orang = [...new Set(semua.map((d) => d.penulisNim))].sort((a, b) =>
     dir.nama(a).localeCompare(dir.nama(b)),
   );
-  const ctx = (d: DocRow) => {
-    const s = sesi.find((x) => x.id === d.konteks.sesiId);
-    return s
-      ? `${tanggalPanjang(s.tanggal, lang)}${s.slot ? ` · ${slotLabel(s.slot, lang)}` : ""}`
-      : "";
+  const kapan = (d: Baca) =>
+    d.dikirimPada
+      ? s.kapanKirim(tanggalPanjang(tanggalWib(d.dikirimPada), lang))
+      : s.kapanDraf(tanggalPanjang(tanggalWib(d.diubahPada), lang));
+  const sesi = (d: Baca) => {
+    const x = data?.sesi.find((y) => y.id === d.konteks.sesiId);
+    return (
+      x &&
+      s.tentang(
+        `${tanggalPanjang(x.tanggal, lang)}${x.slot ? ` · ${slotLabel(x.slot, lang)}` : ""}`,
+      )
+    );
   };
-  const baru = async (j: JenisDokumen) => {
-    setBusy(true);
-    const id = await buatDraf(j);
-    setBusy(false);
-    if (!id) return void window.Toast?.show(t.err, "danger");
-    setNeu(false);
-    onOpen(id);
-  };
+  const tombolBaru = (
+    <button type="button" className="btn btn--primary" onClick={() => setBaru(true)}>
+      <PlusIcon aria-hidden="true" />
+      {t.newDoc}
+    </button>
+  );
 
   return (
-    <div className="rp">
-      <BackButton lang={lang} label={t.docsBack} onClick={onBack} />
-      <header className="page-header">
-        <div className="page-header__row">
-          <div className="page-header__heading">
-            <span className="page-header__eyebrow">{t.eyebrow}</span>
-            <h1 className="page-header__title">{t.written}</h1>
-          </div>
-          <div className="page-header__actions">
-            <button type="button" className="btn btn--primary" onClick={() => setNeu(true)}>
-              {t.newDoc}
-            </button>
-          </div>
-        </div>
-      </header>
-      <TabLine
-        label={t.written}
-        value={tab}
-        onChange={setTab}
-        tabs={[
-          {
-            v: "draf",
-            label: t.docTabs.draf,
-            n: all.filter((d) => d.status === "draf" && d.penulisNim === me).length,
-          },
-          {
-            v: "kirim",
-            label: t.docTabs.kirim,
-            n: all.filter((d) => d.status !== "draf" && d.penulisNim === me).length,
-          },
-          { v: "semua", label: t.docTabs.semua },
-        ]}
-      />
-      <div className="rp-dbar">
-        <Dropdown
-          id="doc-jenis-f"
-          label={t.jenis}
-          hideLabel
-          value={jenis}
-          onChange={(v) => setJenis(v as JenisDokumen | "all")}
-          options={[
-            { value: "all", label: t.allTypes },
-            ...JENIS_DOKUMEN.map((k) => ({ value: k, label: t.types[k] })),
-          ]}
-        />
-        <Dropdown
-          id="doc-penulis-f"
-          label={t.penulis}
-          hideLabel
-          value={penulis}
-          onChange={setPenulis}
-          options={[
-            { value: "all", label: t.allAuthors },
-            ...penulisList.map((n) => ({ value: n, label: dir.nama(n) })),
-          ]}
-        />
-        <span className="hint">{t.docsHint}</span>
-      </div>
-      <Fade k={tab}>
-        <section className="panel">
-          {fail && !rows ? (
-            <ErrorView code={fail} lang={lang} onRetry={() => void load()} />
-          ) : rows === null ? (
-            <span className="skeleton" style={{ height: 220 }} />
-          ) : list.length === 0 ? (
-            <p className="rp-empty">{t.noDocs}</p>
-          ) : (
-            <div className="rp-stops rp-stops--doc">
-              {list.map((d) => {
-                const when = d.dikirimPada ?? d.diubahPada;
-                const c = ctx(d);
-                return (
-                  <div
-                    key={d.id}
-                    className="rp-stops__row"
-                    role="link"
-                    tabIndex={0}
-                    onClick={() => onOpen(d.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
+    <>
+      <button type="button" className="back10 small" onClick={onBack}>
+        <CaretLeftIcon aria-hidden="true" />
+        {t.docsBack}
+      </button>
+      <PageHeader title={t.written} context={t.docsHint} action={tombolBaru} />
+      {!data ? (
+        gagal ? (
+          <StateView
+            kind="error"
+            title={s.loadFail}
+            action={
+              <button type="button" className="btn" onClick={() => void load()}>
+                {s.retry}
+              </button>
+            }
+          />
+        ) : (
+          <StateView kind="loading" title={s.loading} />
+        )
+      ) : (
+        <>
+          <Tabs
+            label={t.written}
+            panels
+            tabs={TAB.map((x) => ({ id: x, label: t.docTabs[x], n: isi[x].length }))}
+            value={tab}
+            onChange={(x) => {
+              setPilih(x as Tab);
+              history.replaceState(history.state, "", `${location.pathname}?dokumen=${x}`);
+            }}
+          />
+          <div className="panel11" role="tabpanel" id={`p-${tab}`} aria-labelledby={`t-${tab}`}>
+            {isi[tab].length > 0 && (
+              <div className="fbar11">
+                <Menu label={t.jenis} value={jenis ? t.types[jenis] : t.allTypes} set={!!jenis}>
+                  {(tutup) =>
+                    [undefined, ...JENIS_DOKUMEN].map((k) => (
+                      <Baris
+                        key={k ?? ""}
+                        on={k === jenis}
+                        onClick={() => {
+                          tutup();
+                          setJenis(k);
+                        }}
+                      >
+                        {k ? t.types[k] : t.allTypes}
+                      </Baris>
+                    ))
+                  }
+                </Menu>
+                {tab === "semua" && (
+                  <Menu
+                    label={t.penulis}
+                    value={penulis ? dir.nama(penulis) : t.allAuthors}
+                    set={!!penulis}
+                    lebar
+                  >
+                    {(tutup) =>
+                      [undefined, ...orang].map((x) => (
+                        <Baris
+                          key={x ?? ""}
+                          on={x === penulis}
+                          onClick={() => {
+                            tutup();
+                            setPenulis(x);
+                          }}
+                        >
+                          {x ? dir.nama(x) : t.allAuthors}
+                        </Baris>
+                      ))
+                    }
+                  </Menu>
+                )}
+              </div>
+            )}
+            {tampil.length === 0 ? (
+              <StateView kind="empty" title={t.noDocs} body={s.noDocsBody} action={tombolBaru} />
+            ) : (
+              <ul className="docs11">
+                {tampil.map((d) => (
+                  <li key={d.id}>
+                    <a
+                      className="card doc11"
+                      href={`?dok=${d.id}`}
+                      onClick={(e) => {
+                        if (e.ctrlKey || e.metaKey || e.shiftKey) return;
                         e.preventDefault();
                         onOpen(d.id);
-                      }
-                    }}
-                  >
-                    <TypeBadge jenis={d.jenis} t={t} />
-                    <span className="stack" style={{ gap: 2 }}>
-                      <b>{d.judul || t.untitled}</b>
-                      <span className="hint">
-                        {dir.nama(d.penulisNim)} · {tanggalPanjang(when, lang)}
-                        {c ? ` · ${c}` : ""}
-                      </span>
-                      {d.konteks.sebut?.includes(me) && d.penulisNim !== me && (
-                        <span>
-                          <Pill tone="gold">{t.mentionsYou}</Pill>
+                      }}
+                    >
+                      <span className="doc11__t">
+                        <b>{d.judul || t.untitled}</b>
+                        <span className="small">
+                          <Kode nim={d.penulisNim} c={c} />
+                          {[kapan(d), sesi(d)].filter(Boolean).join(" · ")}
                         </span>
-                      )}
-                    </span>
-                    <Pill tone={STAT_TONE[d.status]}>{t.stat[d.status]}</Pill>
-                    <span className="row row--nowrap hint" aria-label={t.comments(d.komentar)}>
-                      <ChatCircleTextIcon size={16} aria-hidden="true" />
-                      {d.komentar}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      </Fade>
+                      </span>
+                      <span className="doc11__j small">{t.types[d.jenis]}</span>
+                      <span className="doc11__st">
+                        {d.penulisNim !== me && d.konteks.sebut?.includes(me) && (
+                          <span className="badge badge--accent">{t.mentionsYou}</span>
+                        )}
+                        {d.komentar > 0 && (
+                          <span className="small doc11__k">
+                            <ChatCircleTextIcon aria-hidden="true" />
+                            <span aria-hidden="true">{d.komentar}</span>
+                            <span className="sr">{t.comments(d.komentar)}</span>
+                          </span>
+                        )}
+                        <Badge tone={STAT_TONE[d.status]}>{t.stat[d.status]}</Badge>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </>
+      )}
       <Dialog
-        open={neu}
-        onOpenChange={setNeu}
+        open={baru}
+        onClose={() => setBaru(false)}
         title={t.newDoc}
-        description={t.newDocDesc}
-        size="lg"
+        sub={t.newDocDesc}
         lang={lang}
       >
-        <div className="rp-newdoc">
-          {JENIS_DOKUMEN.map((k) => {
-            const Ic = TYPE_IC[k];
-            return (
+        <ul className="pilih11">
+          {JENIS_DOKUMEN.map((k) => (
+            <li key={k}>
               <button
-                key={k}
                 type="button"
-                className="rp-newdoc__b"
+                className="menu11__i"
                 disabled={busy}
-                onClick={() => void baru(k)}
+                onClick={() => void buat(k)}
               >
-                <span className="rp-newdoc__ic" data-tone={TYPE_TONE[k] ?? "none"}>
-                  <Ic size={26} aria-hidden="true" />
+                <span>
+                  <b>{t.types[k]}</b>
+                  <span className="small">{t.typeHint[k]}</span>
                 </span>
-                <b>{t.types[k]}</b>
-                <span className="hint">{t.typeHint[k]}</span>
               </button>
-            );
-          })}
-        </div>
+            </li>
+          ))}
+        </ul>
       </Dialog>
-    </div>
+    </>
   );
 }

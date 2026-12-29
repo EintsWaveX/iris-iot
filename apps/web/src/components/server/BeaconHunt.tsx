@@ -1,7 +1,7 @@
 /**
  * The Module 4 board layout (2026-11-13): how many Beacons the lab uses, and which groups each one
- * serves (src/lib/beacon-bersama.ts). One control, two homes like JaringanHunt: a card on the
- * Server page's Settings and inline in the Konsol's Mulai Perburuan dialog. Changing it is refused
+ * serves (src/lib/beacon-bersama.ts). One control, two homes like JaringanHunt: the Server page's
+ * Pengaturan and the Konsol's Mulai Perburuan dialog. Changing it is refused
  * once the hunt has started (api/_lib/beacon-api.ts).
  */
 import { useState } from "react";
@@ -15,8 +15,7 @@ import {
   type PengaturanBeacon,
   type PolaBeacon,
 } from "../../lib/beacon-bersama";
-import SegmentedControl from "../ui/SegmentedControl";
-import { Stepper } from "../ui/Controls";
+import Stepper from "../v2/Stepper";
 import { B } from "./beaconStrings";
 
 interface Keadaan {
@@ -28,7 +27,7 @@ interface Keadaan {
   sesiModul4: boolean;
 }
 
-export default function BeaconHunt({ lang, kartu = false }: { lang: Lang; kartu?: boolean }) {
+export default function BeaconHunt({ lang }: { lang: Lang }) {
   const t = B[lang];
   const baca = usePoll(
     () => getJson<Keadaan>("/api/session/beacons"),
@@ -71,70 +70,79 @@ export default function BeaconHunt({ lang, kartu = false }: { lang: Lang; kartu?
     }
   }
 
-  const isi = (
-    <div className="stack stack--sm">
-      {p && G > 1 && (
-        <>
-          <SegmentedControl
-            fill
-            value={p.jumlah === null ? "satu" : "bagi"}
-            onValueChange={(v) =>
-              void simpan({ ...p, jumlah: v === "satu" ? null : Math.max(1, G - 1) })
-            }
-            aria-label={t.label}
-            options={[
-              { value: "satu", label: t.perGroup },
-              { value: "bagi", label: t.shared },
-            ]}
-          />
-          {p.jumlah !== null && (
-            <>
-              <Stepper
-                value={Math.min(p.jumlah, G)}
-                onChange={(v) => void simpan({ ...p, jumlah: v })}
-                min={1}
-                max={G}
-                label={t.label}
-                lessLabel={t.less}
-                moreLabel={t.more}
-                disabled={!!data?.terkunci || sibuk}
-              />
-              <SegmentedControl
-                fill
-                value={p.pola}
-                onValueChange={(v) => void simpan({ ...p, pola: v as PolaBeacon })}
-                aria-label={t.pattern}
-                options={[
-                  { value: "selang", label: t.interleaved },
-                  { value: "berurutan", label: t.contiguous },
-                ]}
-              />
-            </>
-          )}
-        </>
-      )}
-      {garis.length > 0 && (
-        <ul className="hint" aria-live="polite">
-          {garis.map((x) => (
-            <li key={x}>{x}</li>
-          ))}
-        </ul>
-      )}
-      <p className="hint" aria-live="polite">
-        {data?.terkunci ? t.lockedHint : dibagi ? t.sharedHint : t.ownHint}
-      </p>
-      {data?.sesiModul4 && !data.terkunci && dibagi && <p className="hint">{t.redownload}</p>}
+  const kunci = !data || data.terkunci || sibuk;
+  const pilihan = <T extends string>(
+    label: string,
+    nilai: T,
+    opsi: [T, string][],
+    onPilih: (v: T) => void,
+  ) => (
+    <div className="seg" role="group" aria-label={label}>
+      {opsi.map(([v, l]) => (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={nilai === v}
+          disabled={kunci}
+          onClick={() => onPilih(v)}
+        >
+          {l}
+        </button>
+      ))}
     </div>
   );
-
-  if (!kartu) return isi;
   return (
-    <section className="panel">
-      <div className="stack stack--sm">
-        <h2 className="panel__title">{t.title}</h2>
-        <span className="hint">{t.sub}</span>
-      </div>
-      {isi}
-    </section>
+    <div className="opt10">
+      <span>
+        <b>{t.title}</b>
+        <span className="small" role="status">
+          {data?.terkunci ? t.lockedHint : dibagi ? t.sharedHint : t.ownHint}
+        </span>
+        {garis.map((x) => (
+          <span key={x} className="small opt10__garis">
+            {x}
+          </span>
+        ))}
+        {data?.sesiModul4 && !data.terkunci && dibagi && (
+          <span className="small">{t.redownload}</span>
+        )}
+      </span>
+      {p && G > 1 && (
+        <span className="opt10__kontrol">
+          {pilihan(
+            t.label,
+            p.jumlah === null ? "satu" : "bagi",
+            [
+              ["satu", t.perGroup],
+              ["bagi", t.shared],
+            ],
+            (v) => void simpan({ ...p, jumlah: v === "satu" ? null : Math.max(1, G - 1) }),
+          )}
+          {p.jumlah !== null && !data?.terkunci && (
+            <>
+              <span role="group" aria-label={t.label}>
+                <Stepper
+                  value={Math.min(p.jumlah, G)}
+                  min={1}
+                  max={G}
+                  unit="Beacon"
+                  onChange={(v) => void simpan({ ...p, jumlah: v })}
+                  lang={lang}
+                />
+              </span>
+              {pilihan<PolaBeacon>(
+                t.pattern,
+                p.pola,
+                [
+                  ["selang", t.interleaved],
+                  ["berurutan", t.contiguous],
+                ],
+                (v) => void simpan({ ...p, pola: v }),
+              )}
+            </>
+          )}
+        </span>
+      )}
+    </div>
   );
 }

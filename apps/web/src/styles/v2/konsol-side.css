@@ -1,0 +1,381 @@
+/* IRIS web v2: the Konsol's right side (mockup 04): Untuk Dikerjakan, Riwayat Kelas, a group's page with its four parts, and the
+   SeeLabs sheet. Ported from docs/design/v2/console.css. Every rule sits under .v2 (DECISIONS 42). */
+
+.v2 {
+  .tag {
+    @apply justify-self-start text-[0.78rem] font-semibold py-0.5 px-2 rounded-pill bg-surface-2 text-muted whitespace-nowrap;
+  }
+  .tag--warn {
+    @apply text-warn bg-warn-soft;
+  }
+  .tag--ok {
+    @apply text-ok bg-transparent shadow-[inset_0_0_0_1px_var(--ok)];
+  } /* a tint under small teal text fails 4.5:1 on the light page */
+
+  /* Untuk Dikerjakan: yours first, then the class's. A task is a sentence, its reason, its action; Beres and Nanti on the right. */
+  .todo {
+    @apply grid pb-4;
+  }
+  .todo__head {
+    @apply flex items-baseline justify-between gap-3 pt-5 px-5 pb-2 max-tablet:px-4;
+  }
+  .todo__head h2 {
+    @apply m-0 font-display font-bold text-[1.4rem] outline-none;
+  }
+  .todo__sec {
+    @apply m-0 pt-4 pb-1 px-5 t-label text-muted max-tablet:px-4;
+  }
+  .todo__none {
+    @apply m-0 flex items-center gap-2.5 py-6 px-5 text-muted max-tablet:px-4;
+  }
+  .todo__none svg {
+    @apply size-5.5 flex-none fill-ok;
+  }
+  .tasks {
+    @apply m-0 p-0 list-none;
+  }
+  .task {
+    @apply grid grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-x-3 py-4 px-5 border-t border-hairline-faint max-tablet:px-4 max-tablet:grid-cols-[28px_minmax(0,1fr)] max-tablet:gap-y-2;
+  }
+  .task__ic {
+    @apply grid place-items-center size-7 rounded-full;
+  }
+  .task__ic svg {
+    @apply size-4 fill-current;
+  }
+  .task--warn .task__ic {
+    @apply text-warn bg-warn-soft;
+  }
+  .task--info .task__ic {
+    @apply text-muted bg-surface-2;
+  }
+  .task__b {
+    @apply grid gap-1.5 min-w-0;
+  }
+  .task__t {
+    @apply m-0 font-semibold text-[1.04rem];
+  }
+  .task__b .small {
+    @apply m-0;
+  }
+  .task__b .mono {
+    @apply [overflow-wrap:anywhere];
+  }
+  .task__b .acts {
+    @apply mt-1;
+  }
+  .task__k {
+    @apply flex gap-1 max-tablet:col-start-2;
+  } /* on the phone under the actions, so the sentence keeps the width */
+  .task.is-later {
+    @apply py-3;
+  }
+  .task.is-later .task__t {
+    @apply text-muted font-medium;
+  }
+  .task.is-later .task__ic {
+    @apply hidden;
+  } /* put off: one quiet line until it comes back */
+  .task.is-later .task__b {
+    @apply col-start-1 col-span-2;
+  }
+  .task.is-later .task__k {
+    @apply max-tablet:col-start-1;
+  }
+  .task.is-done .task__t,
+  .task.is-done .task__ic {
+    @apply text-muted;
+  }
+  .todo__foot {
+    @apply flex flex-wrap items-center justify-between gap-2 pt-4 px-5 border-t border-hairline max-tablet:px-4;
+  }
+  .tasks--done {
+    @apply mt-2;
+  }
+
+  /* Riwayat Kelas */
+  .seg--wrap {
+    @apply flex-wrap h-auto justify-self-start;
+  }
+  .seg--wrap button {
+    @apply h-8 min-w-8;
+  }
+  .rows.log li {
+    @apply grid grid-cols-[44px_84px_minmax(0,1fr)_auto] items-center gap-x-3 max-tablet:grid-cols-[44px_minmax(0,1fr)_auto];
+  }
+  .log .tag {
+    @apply max-tablet:hidden;
+  }
+  .log time {
+    @apply text-[0.85rem] text-muted;
+  }
+  .log p {
+    @apply m-0 text-[0.94rem];
+  }
+  .log p .mono {
+    @apply [overflow-wrap:anywhere];
+  }
+
+  /* The group page: its name and assistant, the four parts as tabs, then the part. Each part opens with its sentence. */
+  .gp__head {
+    @apply grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 pt-5 px-6 pb-4 border-b border-hairline bg-surface-1 rounded-t-card sticky top-0 z-2 max-desktop:rounded-none max-tablet:px-4 max-tablet:pt-4;
+  }
+  .gp__head h2 {
+    @apply m-0 flex items-center gap-2.5 font-display font-bold text-[1.4rem];
+  }
+  .gp__head .small {
+    @apply m-0 mt-1;
+  }
+  .gp__acts {
+    @apply col-span-full;
+  }
+  .gp__tabs {
+    @apply col-span-full -mx-6 -mb-4 max-tablet:-mx-4;
+  } /* edge to edge under the head */
+  .gp__tabs .tabs,
+  .gp__tabs [role="tab"] {
+    @apply rounded-none;
+  }
+  .gp__tabs .tabs {
+    @apply border-b-0;
+  }
+  .gp__tabs [role="tab"] {
+    @apply max-tablet:px-1.5 max-tablet:gap-1.5;
+  }
+  .gp__tabs [role="tab"] svg {
+    @apply max-tablet:hidden;
+  }
+  .gp__tabs [role="tab"][data-tone="warn"]::after {
+    content: "";
+    @apply size-2 flex-none rounded-full bg-warn;
+  } /* the part that needs you, as its desk says */
+  .gp__body {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-4 content-start pt-5 px-6 pb-6 max-tablet:px-4;
+  }
+  .gp__body .small {
+    @apply m-0;
+  }
+  .gp__bar {
+    @apply flex flex-wrap items-center justify-between gap-3;
+  }
+  .lead {
+    @apply m-0 flex items-start gap-2.5 font-display font-bold text-[1.3rem]/[1.3];
+  }
+  .lead svg {
+    @apply size-5.5 flex-none mt-1;
+  }
+  .lead--warn svg {
+    @apply fill-warn;
+  }
+  .lead--ok svg {
+    @apply fill-ok;
+  }
+  .gv {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-4 min-w-0;
+  }
+  .gp__body .h3 {
+    @apply mt-2;
+  }
+
+  /* Data: the sentence, the figures that matter, the cause when it stopped. */
+  .figs dd small {
+    @apply text-[0.55em] text-muted font-semibold;
+  }
+  .figs dd.figs__none {
+    @apply text-[1rem] leading-[1.6rem] text-muted font-semibold;
+  }
+  .cause {
+    @apply m-0 grid gap-1 py-3 px-4 rounded-ctl bg-page;
+  }
+  .cause .mono {
+    @apply [overflow-wrap:anywhere];
+  }
+  .gacts {
+    @apply pt-1 max-tablet:grid max-tablet:grid-cols-1;
+  }
+
+  /* Nilai: a compact row per student, Isi Sekaligus above it, then Kirim Nilai. */
+  .lend {
+    @apply grid grid-cols-[auto_minmax(0,1fr)] gap-3 py-3 px-4 rounded-ctl border border-warn;
+    background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--surface-1);
+  }
+  .lend > svg {
+    @apply size-5 mt-0.5 fill-warn;
+  }
+  .lend > div {
+    @apply grid gap-2 min-w-0;
+  }
+  .lend .small {
+    @apply text-text;
+  }
+  .ntab {
+    @apply w-full border-collapse max-tablet:min-w-[600px];
+  }
+  .ntab th {
+    @apply static py-2 px-1 bg-transparent text-left t-label text-muted font-bold whitespace-nowrap border-b border-hairline;
+  }
+  .ntab thead th:not(:first-child),
+  .ntab--bulk thead th {
+    @apply text-center;
+  }
+  .ntab tbody th {
+    @apply py-2 pr-3 font-body text-[0.95rem] font-semibold text-text normal-case tracking-normal border-b border-hairline-faint
+                          max-tablet:sticky max-tablet:left-0 max-tablet:z-1 max-tablet:bg-surface-1;
+  } /* the name stays while the boxes scroll */
+  .ntab tbody th :is(.tag, .small) {
+    @apply block mt-0.5 w-max font-normal;
+  }
+  .ntab td {
+    @apply py-2 px-1 text-center whitespace-nowrap border-b border-hairline-faint;
+  }
+  .ntab input.cell {
+    @apply w-11 h-10;
+  }
+  .ntab .ntot {
+    @apply text-right pl-2 font-bold;
+  }
+  .ntab--bulk :is(td, th) {
+    @apply border-b-0;
+  }
+  .ntab.ntab--bulk input.cell:not([readonly]):placeholder-shown {
+    @apply border-hairline-strong;
+  } /* empty here is normal, not a gap to fill */
+  .bulk {
+    @apply rounded-card border border-hairline bg-page overflow-hidden;
+  }
+  .bulk__t {
+    font: inherit;
+    @apply w-full flex items-center gap-3 py-3 px-4 border-0 bg-transparent text-left text-text cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .bulk__t:hover {
+      @apply bg-surface-2;
+    }
+  }
+  .bulk__t > svg {
+    @apply size-4 fill-current text-muted flex-none transition-transform duration-150 motion-reduce:transition-none;
+  }
+  .bulk__t[aria-expanded="true"] > svg {
+    @apply rotate-90;
+  }
+  .bulk__t > span:last-child {
+    @apply grid gap-0.5;
+  }
+  .bulk__ic {
+    @apply size-9 grid place-items-center rounded-ctl bg-accent-soft text-accent flex-none;
+  }
+  .bulk__ic svg {
+    @apply size-5 fill-current;
+  }
+  .bulk__body {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-3 px-4 pb-4 border-t border-hairline-faint pt-3;
+  }
+  .bulk__acts {
+    @apply flex flex-wrap items-center justify-between gap-3;
+  }
+  .bulk__acts .small {
+    @apply flex-[1_1_240px];
+  }
+  .tscroll {
+    @apply overflow-x-auto;
+  }
+  .nsend {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2 pt-4 border-t border-hairline;
+  }
+  .nsend .slchip {
+    @apply ml-auto inline-flex items-center gap-2 py-1 pl-3 pr-1 rounded-pill border border-hairline text-[0.86rem] text-muted;
+  }
+  .nsend .slchip b {
+    @apply text-text;
+  }
+
+  /* Anggota */
+  .rows__full {
+    @apply basis-full;
+  }
+  /* Siapkan Sesi Berikutnya: the makeup draft's date, time and button in one line, and the kit count */
+  .draf {
+    @apply flex flex-wrap items-end gap-3 py-3;
+  }
+  .draf .fld {
+    @apply w-44 max-tablet:flex-1;
+  }
+  .draf .btn {
+    @apply h-11;
+  }
+  .draf > .small {
+    @apply m-0 basis-full;
+  }
+  .kit {
+    @apply gap-y-3;
+  }
+  .kit__row {
+    @apply flex flex-wrap gap-x-6 gap-y-2;
+  }
+  .kit__n {
+    @apply inline-flex items-center gap-2 text-muted;
+  }
+  .rows li > span .tag {
+    @apply ml-2;
+  }
+  .notes {
+    font: inherit;
+    @apply w-full min-h-20 p-3 rounded-ctl border border-hairline-strong bg-page text-text resize-y focus-visible:outline-2 focus-visible:outline-focus;
+  }
+  .notes__foot {
+    @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2 -mt-2;
+  }
+  .notes__foot [data-status="gagal"] {
+    @apply text-danger;
+  }
+
+  /* Ganti Asisten: every assistant, this slot's first, with a search; the line Laporan will show follows the pick. */
+  .apick {
+    @apply grid gap-2;
+  }
+  .apick__list {
+    @apply grid gap-1 max-h-[300px] overflow-y-auto overscroll-contain p-1 -m-1;
+  }
+  .apick__sec {
+    @apply m-0 pt-2 px-1 t-label text-muted first:pt-0;
+  }
+  .arow {
+    @apply grid grid-cols-[auto_auto_1fr] items-center gap-3 py-2 px-3 rounded-ctl border border-hairline cursor-pointer has-checked:border-accent has-checked:bg-accent-soft;
+  }
+  .arow input {
+    @apply appearance-none size-5 m-0 flex-none rounded-full border-2 border-hairline-strong bg-page cursor-pointer transition-colors duration-150
+                       checked:border-accent checked:bg-[radial-gradient(circle,var(--accent)_38%,transparent_42%)] focus-visible:outline-2 focus-visible:outline-focus;
+  }
+  .arow > span {
+    @apply grid;
+  }
+  .audit {
+    @apply grid gap-1 py-3 px-4 rounded-ctl bg-page;
+  }
+  .audit p {
+    @apply m-0;
+  }
+
+  /* Bandingkan and SeeLabs */
+  .bars {
+    @apply m-0 p-0 list-none grid gap-2.5;
+  }
+  .bars li {
+    @apply grid grid-cols-[120px_1fr_minmax(64px,auto)] items-center gap-3 max-tablet:grid-cols-[104px_1fr_minmax(56px,auto)];
+  }
+  .bars__t {
+    @apply h-3 rounded-pill bg-surface-2 overflow-hidden;
+  }
+  .bars__t i {
+    @apply block h-full rounded-pill bg-(--g);
+  }
+  .bars .mono {
+    @apply text-[0.88rem] text-muted text-right;
+  }
+  .sl .grp > span {
+    @apply grid;
+  }
+  .steps {
+    @apply list-decimal m-0 pl-5 grid gap-2 text-muted text-[0.92rem];
+  }
+}

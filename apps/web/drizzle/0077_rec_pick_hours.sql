@@ -1,0 +1,2 @@
+ALTER TABLE "rec_event" DROP CONSTRAINT "rec_event_jam";--> statement-breakpoint
+ALTER TABLE "rec_event" ADD CONSTRAINT "rec_event_jam" CHECK (("rec_event"."day_start" is null and "rec_event"."day_end" is null) or ("rec_event"."day_start" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and "rec_event"."day_end" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ("rec_event"."day_end" > "rec_event"."day_start" or ("rec_event"."kind" = 'pick' and "rec_event"."ends_on" > "rec_event"."starts_on"))));

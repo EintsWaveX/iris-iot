@@ -106,7 +106,12 @@ function res() {
   };
   return r;
 }
-const req = { method: "GET", query: {}, body: {}, headers: { cookie: "iris_session=x" } } as never;
+const req = {
+  method: "GET",
+  query: {},
+  body: {},
+  headers: { cookie: "__Host-iris_session=x" },
+} as never;
 
 describe("requireCurrentPraktikanSesi with several sessions running", () => {
   beforeEach(() => {

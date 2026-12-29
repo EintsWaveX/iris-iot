@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { aturKelompokDari, tampil } from "../nomor-tampil";
+import { aturKelompokDari, pakuKelompokDari, tampil } from "../nomor-tampil";
 import { namaKelompok } from "../kelompok-nama";
 
 afterEach(() => aturKelompokDari(0));
@@ -12,6 +12,16 @@ describe("the group number people see", () => {
     aturKelompokDari(3);
     expect(tampil(4)).toBe(1);
     expect(tampil(5)).toBe(2);
+  });
+  it("a page about a past session keeps its own numbers while the running one sets its own", () => {
+    pakuKelompokDari(5);
+    aturKelompokDari(0);
+    expect(tampil(6)).toBe(1);
+    pakuKelompokDari(0);
+    aturKelompokDari(5);
+    expect(tampil(6)).toBe(6);
+    pakuKelompokDari(null);
+    expect(tampil(6)).toBe(1);
   });
   it("never turns a number at or below the offset into 0 or less", () => {
     aturKelompokDari(3);

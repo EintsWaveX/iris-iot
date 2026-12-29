@@ -179,7 +179,9 @@ production on PostgreSQL 18.4: 119 tables, the same row counts, the lab clock an
 A dump at 02:00 WIB, kept 14 days on the PC (`/var/lib/iris-backup`), and the same dump encrypted with the
 existing age key and uploaded to R2. Without the R2 half, losing the PC's disk loses everything, so do not
 cut over before one upload has been seen. In Cloudflare: R2, create the bucket `iris-backups`, create an API
-token with Object Read & Write on that bucket only, and add a lifecycle rule deleting objects after 30 days.
+token with Object Read & Write on that bucket only, and add a lifecycle rule deleting objects after 30 days. That token lies
+on this PC and may delete, so also add a **bucket lock** of 30 days (the bucket, Settings, Bucket lock rules): then nobody
+who takes over the PC can remove the copies.
 
 ```sh
 sudo cp /opt/iris-web/apps/web/deploy/iris-backup.service /opt/iris-web/apps/web/deploy/iris-backup.timer /etc/systemd/system/
@@ -190,7 +192,8 @@ sudo systemctl start iris-backup.service && sudo journalctl -u iris-backup -n 5 
 ```
 
 `backup.sh` refuses a dump with fewer than 50 tables of data or under 50 KB (the service then shows as
-failed), writes under a `.partial` name and renames only when it checks out, and keeps the newest 14.
+failed), writes under a `.partial` name and renames only when it checks out, and keeps the newest 14. Neither the database's
+password nor the R2 key appears on a command line, where every user of the PC could read it.
 Tested locally (success, refusal on an empty database, retention, restore matching row for row); the R2
 upload works (a dump every night since 8 Nov). To restore, on any machine with the age key:
 
@@ -225,7 +228,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://games.irisiotlab.com/dashboard 
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: x3JJHMbDL1EzLkh9GBhXDw==' https://games.irisiotlab.com/kuis/ws   # 403: a socket needs a browser's Origin and a session
 ```
 
-- The games host has its **own cookie** (`iris_session` is host-only, so the main site's is not sent). A person
+- The games host has its **own cookie** (`__Host-iris_session` is host-only, so the main site's is not sent). A person
   opening the link from the Konsol or the Module 4 page arrives signed in through a one-minute, single-use
   ticket in the link; anyone typing the address signs in on the site's own sign-in page, served on that host.
 - The game exists only while a **Module 4** session is running. A room is kept in memory and saved to
@@ -483,6 +486,10 @@ journalctl -u iris-web -n 20 --no-pager        # "[supervisor] up: 4 worker(s)",
 curl -s 'http://127.0.0.1:8787/api/sehat?klaster=1'   # one line per worker: gen, pid, sockets, pool, event-loop delay, leader
 ```
 
+**Copy the unit again whenever it changed in the repository.** Since 29 December 2026 it no longer has the line
+`EnvironmentFile=-…/.build-sha`: systemd reads such a file as root, in a folder the site can write, so a link there could
+have handed over any root-only file. The server reads the build's name itself now.
+
 The new unit starts `server/supervisor.ts`, gives the service a `/run/iris-web` folder (the supervisor writes
 `supervisor.json` there for `deploy.sh`) and raises `LimitNOFILE` to 65536. **Changing `/etc/iris-web/env` still
 needs `sudo systemctl restart iris-web`**: the supervisor reads it once at start, and workers inherit it.
@@ -564,3 +571,193 @@ SQL
 After a restart, check with `show shared_buffers;` and run section 8's database baseline again to compare the cache hit
 ratio and the top statements. With several workers (section 8a) `IRIS_DB_TOTAL` is the number to keep under
 `max_connections` minus a margin; it is split between the workers.
+
+## 10. The test copy (uji.irisiotlab.com)
+
+A second IRIS beside the site, for trying a change before it is installed. It has its own user (`iris-uji`), code
+(`/opt/iris-web-uji`), settings (`/etc/iris-web/uji.env`), database (`iris_uji`) and port (8797), and **fictional data
+only**: `uji.sh` refuses any dump that was not made by the rig. It has no relay, no storage and no publish secret, so it
+has no Konsol and reaches nothing of production. The logins are the rig's (`docs/maintainers/RIG.md`), which is why it must
+stay behind Cloudflare Access.
+
+On the laptop, make the data and send it over (any rig instance will do; `golden` is the plain one):
+
+```sh
+rig/rig -i 4 up --from=golden && rig/rig -i 4 dump golden.dump && rig/rig -i 4 down
+scp golden.dump <you>@<pc>:/tmp/
+```
+
+On the PC, once, with root's own copy of the code (section 12, "Root's own copy"):
+
+```sh
+sudo useradd --system --create-home --home-dir /var/lib/iris-uji --shell /sbin/nologin iris-uji
+sudo install -m 640 -o root -g iris-uji /tmp/golden.dump /var/lib/iris-uji/golden.dump && rm /tmp/golden.dump
+sudo install -d -o iris-uji -g iris-uji /opt/iris-web-uji
+sudo -u iris-uji ssh-keygen -t ed25519 -N '' -C iris-uji@pc -f /var/lib/iris-uji/.ssh/id_ed25519
+sudo cat /var/lib/iris-uji/.ssh/id_ed25519.pub     # GitHub, Settings, Deploy keys: add it, read only
+sudo -u iris-uji sh -c 'ssh-keyscan -p 443 ssh.github.com >> /var/lib/iris-uji/.ssh/known_hosts'
+sudo -u iris-uji git clone ssh://git@ssh.github.com:443/EintsWaveX/iris-iot.git /opt/iris-web-uji
+echo 'iris-uji ALL=(root) NOPASSWD: /usr/bin/systemctl restart iris-web-uji' | sudo tee /etc/sudoers.d/iris-uji
+sudo visudo -cf /etc/sudoers.d/iris-uji
+
+sudo install -m 755 -o root -g root /root/iris-iot/apps/web/deploy/uji.sh /usr/local/sbin/iris-uji
+cd /root/iris-iot/apps/web && sudo deploy/uji.sh create          # the database, the settings, the firewall rule, the service
+```
+
+**Trying a branch** (this is also the first build, so run it right after `create`; the service waits for it):
+
+```sh
+sudo -u iris-uji env IRIS_UNIT=iris-web-uji PORT=8797 /opt/iris-web-uji/apps/web/deploy/deploy.sh origin/<branch>
+sudo iris-uji reset     # when the branch has a migration, or to start clean
+curl -s 'http://127.0.0.1:8797/api/sehat?db=1'
+```
+
+`iris-uji` is a root-owned copy of the site's own `uji.sh` (install it again when that file changes): root never runs a
+script from the copy's checkout, which the branch under test could change. The dump and the branch's migrations are opened
+and run by the copy's own user and database role, so neither can act as root or as the superuser. `uji.nft` lets that user
+reach only Postgres, its own port and DNS on this PC: the real site and the Hunt trust whoever asks from this PC.
+
+`reset` puts the data back as in the dump and applies the migrations the code has and the dump lacks. `iris-uji remove` takes the
+service, the database, the role and the settings away after its name is typed; the code and the dump stay.
+
+**The way in.** First Cloudflare Zero Trust, Access, Applications: a self-hosted application on `uji.irisiotlab.com` that
+allows the owner's email only. Only then the route, above the catch-all:
+
+```sh
+cloudflared tunnel route dns iris-pc uji.irisiotlab.com
+sudo sed -i '/- service: http_status:404/i\  - hostname: uji.irisiotlab.com\n    service: http://127.0.0.1:8797' /etc/cloudflared/config.yml
+sudo systemctl restart cloudflared
+curl -s -o /dev/null -w '%{http_code}\n' https://uji.irisiotlab.com/     # 302, to the Access sign-in, never 200
+```
+
+**This PC on the copy's Server page** (optional). In the copy: Server, Daftarkan Server, name it "PC Server P313 · Uji", then:
+
+```sh
+sudo install -d -m 700 -o iris-uji -g iris-uji /var/lib/iris-uji/agent
+sudo -u iris-uji env IRIS_AGENT_CONFIG=/var/lib/iris-uji/agent/config.json \
+  python3 /opt/iris-agent/agent.py enroll --kode <kode> --token <token> --server http://127.0.0.1:8797
+sudo cp /opt/iris-web-uji/apps/web/deploy/iris-agent-uji.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now iris-agent-uji
+```
+
+That second agent only watches: `iris-uji` has no sudo rules, so commands pressed in the copy fail instead of touching the
+PC. A `reset` forgets the enrolment; register it again after one.
+
+What was tested: `rig/uji-coba.sh` runs `create`, `reset` and `remove` against the rig's Postgres and signs in to the site on
+that database; the firewall rule ran in a network of its own. The two units, the tunnel, Access and the second agent have not run on the PC yet.
+
+## 11. The SeeLabs gate (seelabs.irisiotlab.com)
+
+Asisten outside campus reach SeeLabs through this PC, one person at a time (DECISIONS 54). It is part of `iris-web`: the
+same server answers `seelabs.irisiotlab.com` with the gate and nothing of IRIS (`server/gerbang/`). It is **off** until
+somebody with the full right switches it on in Penilaian, Periksa SeeLabs, Atur.
+
+**Only after whoever runs SeeLabs has agreed.** Tell them that sign-ins and pages pass through this PC and Cloudflare.
+
+1. Migration `0083_seelabs_giliran.sql`, by hand like the others.
+2. Can the PC reach SeeLabs, and does Node trust its certificate? On the PC:
+   `sudo -u iris-web node -e "fetch('https://seelabs.telkomuniversity.ac.id/').then(r=>console.log(r.status),e=>console.log(e.cause?.code??e))"`
+   prints `200`. `UNABLE_TO_VERIFY_LEAF_SIGNATURE` means SeeLabs leaves out a certificate of its chain: give that one to
+   Node with `NODE_EXTRA_CA_CERTS=/etc/iris-web/seelabs-ca.pem` in the unit. Never switch the check off.
+3. The tunnel, one entry **above** the catch-all:
+
+```bash
+cloudflared tunnel route dns iris-pc seelabs.irisiotlab.com
+sudo sed -i '/- service: http_status:404/i\  - hostname: seelabs.irisiotlab.com\n    service: http://127.0.0.1:8787' /etc/cloudflared/config.yml
+sudo systemctl restart cloudflared
+```
+
+4. In Cloudflare, one Configuration Rule for this host name: Rocket Loader, Email Obfuscation and Automatic HTTPS Rewrites
+   off, and one Cache Rule: bypass. The gate's pages and SeeLabs' must arrive unchanged.
+5. Check while it is still off: `https://seelabs.irisiotlab.com/` says the turn is over, and
+   `https://seelabs.irisiotlab.com/api/sehat` does **not** answer as IRIS.
+6. Switch it on and go through the list in `docs/design/v2/build-reports/for-the-owner.md`, section 4.
+
+To close it at once: the same switch, which ends the running turn too. If the site itself is down, remove the tunnel entry.
+
+`IRIS_GERBANG_HULU` names a fake SeeLabs on this computer and is for tests only; never set it here. `athena.ptrkr.moe`
+stays in the code and the robot's settings until the gate is proven on the real SeeLabs.
+
+## 12. ZSH (irisiotlab.com/zsh)
+
+The owner's own panel: the database, accounts, the server's log, maintenance, restarts and backups. One person uses it. It
+does not exist on a server without its settings: `/zsh` and `/api/zsh/*` then answer 404.
+
+**Three locks, checked by the server on every call.** Cloudflare Access lets one email through, and the server verifies the
+token Access signs, so reaching the PC another way does not help. Then a password, kept only as a hash. Then a code from
+an authenticator app; each code works once. Fifteen idle minutes lock the panel, and a change needs a code of the last ten.
+
+**What it can never do.** It has no shell. Password hashes, tokens and keys are not readable for its database logins, so no
+query brings them out. Every change is written to `audit_zsh` in the same transaction as the change, and nothing in the
+panel can alter that table. It keeps a year.
+
+**Root's own copy.** `/opt/iris-web` belongs to the site's user, so whoever breaks into the site can change what lies there.
+Root therefore runs setup scripts, and copies units, only from a folder of its own. From the laptop, for the commit that
+is deployed, and again whenever one of these files changed:
+
+```sh
+git archive --prefix=iris-iot/ <commit> | ssh <you>@<pc> 'cat > /tmp/iris-iot.tar'
+ssh -t <you>@<pc> 'sudo rm -rf /root/iris-iot && sudo tar -x -C /root -f /tmp/iris-iot.tar && rm /tmp/iris-iot.tar'
+ssh -t <you>@<pc> 'sudo sh -c "cd /root/iris-iot/apps/web && PATH=/opt/node24/bin:\$PATH npm ci --ignore-scripts --no-audit --no-fund"'
+```
+
+1. Migration `0084_zsh.sql`, by hand like the others, as the site's own database role.
+2. Cloudflare Zero Trust, Access controls, Applications, Create new application, Self-hosted and private. Add **two** public
+   hostnames to the **same** application: `irisiotlab.com` with the path `zsh`, and `irisiotlab.com` with the path
+   `api/zsh`. Without an asterisk: that covers the path and everything under it, while `zsh/*` would leave `/zsh` itself
+   open. One Allow policy with your email only. Session duration 24 hours or less. Then Edit, Additional settings: copy
+   the Application Audience (AUD) Tag.
+3. The settings, in one go. It asks for a new password twice, shows a QR for the authenticator app once, asks for the code
+   to be sure the app has it, makes the two database logins (`iris_zsh_baca`, `iris_zsh_tulis`) and adds the `ZSH_*` lines to
+   `/etc/iris-web/env`. Run it again for a new password or a new phone; the old ones stop working.
+
+```sh
+sudo sh -c 'cd /root/iris-iot/apps/web && exec /opt/node24/bin/node --import tsx scripts/zsh-siapkan.ts "$@"' zsh \
+  <team>.cloudflareaccess.com <AUD tag> <your email>
+```
+
+4. The machine job, for restarts, backups and the test copy. The web process cannot start a program; it leaves a request
+   in one folder, and this job, outside the web's sandbox, does it. Root is reached only through these exact lines:
+
+```sh
+sudo install -d -m 700 -o iris-web -g iris-web /var/lib/iris-web/zsh
+sudo tee /etc/sudoers.d/iris-zsh >/dev/null <<'S'
+iris-web ALL=(root) NOPASSWD: /usr/bin/systemctl restart iris-web
+iris-web ALL=(root) NOPASSWD: /usr/bin/systemctl stop iris-web
+iris-web ALL=(root) NOPASSWD: /usr/bin/systemctl restart postgresql
+iris-web ALL=(root) NOPASSWD: /usr/bin/systemctl restart cloudflared
+iris-web ALL=(root) NOPASSWD: /usr/bin/systemctl start iris-backup
+iris-web ALL=(root) NOPASSWD: /usr/bin/systemctl start iris-uji-setel
+S
+sudo chmod 440 /etc/sudoers.d/iris-zsh && sudo visudo -cf /etc/sudoers.d/iris-zsh
+sudo sh -c 'cd /root/iris-iot/apps/web/deploy && cp iris-web.service iris-zsh.service iris-zsh.path iris-uji-setel.service /etc/systemd/system/'
+sudo systemctl daemon-reload && sudo systemctl enable --now iris-zsh.path && sudo systemctl restart iris-web
+```
+
+5. Check, in this order: `curl -s -o /dev/null -w '%{http_code}\n' https://irisiotlab.com/zsh` and the same for
+   `https://irisiotlab.com/api/zsh/keadaan` both give `302` (Access), never `200`;
+   `curl -s -X POST http://127.0.0.1:8787/api/zsh/keadaan` on the PC is refused; then sign in at `/zsh`, and press
+   **Cadangkan Sekarang** in Sistem.
+
+**After every migration that adds a table or a column**, run the rights again, or ZSH does not see it. As the site's own
+login, never as `postgres`, because the file lies where the site can write:
+
+```sh
+sudo systemd-run --pipe --wait -q -p User=iris-web -p EnvironmentFile=/etc/iris-web/env \
+  /opt/node24/bin/node /opt/iris-web/apps/web/deploy/zsh-job.mjs peran      # "ok"
+```
+
+A column that holds a secret goes into `src/lib/zsh-rahasia.ts` and that file first; a test fails until somebody decides.
+
+**Restoring.** Pulihkan stops the site, makes a fresh backup, puts the chosen one back in one transaction and starts the site
+again, also when something fails on the way; count on a few minutes. It leaves ZSH's own two tables and the list of people who
+were signed out as they are, keeps Mode Perawatan on or off as it was, and signs every CaAs out. Passwords changed since that
+backup are the old ones again. It refuses a backup whose tables have another shape than today's. For such an
+older backup, by hand and with the site stopped: deploy the build of that day (section 7, Go Back to), then
+`pg_restore --clean --if-exists --no-owner --no-acl --single-transaction -d iris <file>`, then the migrations made since.
+
+**If Mode Perawatan is on and the panel cannot be reached:** `sudo -u postgres psql -d iris -c "delete from pengaturan where
+kunci = 'perawatan'"`, and the site is open again within five seconds.
+
+**To switch ZSH off:** delete the `ZSH_*` lines from `/etc/iris-web/env` and restart `iris-web`. `ZSH_AKSES_KUNCI` is for tests
+only, on this computer; never set it here.

@@ -3,12 +3,13 @@
  * and link previews. Contact channels are shown only when filled in.
  */
 import type { Lang } from "./kelas.js";
+import { SITE_HOSTS } from "./hosts.js";
 
 // ---------- Identity ----------
 // ---------- Identity ----------
 // ---------- Identity ----------
 
-export const SITE_URL = "https://irisiotlab.com";
+export const SITE_URL = `https://${SITE_HOSTS[0]}`;
 export const LAB_SHORT = "IRIS Laboratory";
 export const LAB_FULL = "IoT Runtime and Integration System (IRIS) Laboratory";
 
@@ -21,7 +22,7 @@ export const LAB_CONTACT = {
 /** How long practicum records are kept: one semester (src/lib/retensi.ts) */
 export const RETENTION_MONTHS = 6;
 
-/** How long the encrypted nightly backups keep a copy (.github/workflows/backup.yml) */
+/** How long the encrypted nightly backups keep a copy in R2 (the bucket's own rule; apps/web/deploy/backup.sh writes them) */
 export const BACKUP_DAYS = 30;
 
 const PLACE: Record<Lang, { unit: string; room: string }> = {

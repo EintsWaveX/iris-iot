@@ -1,10 +1,8 @@
 /**
  * Tambah CaAs (2026-10-25) through the real dispatcher: only hakPenuh adds a
- * candidate, the account gets the password the Panitia typed (hashed, never
- * in the audit), a self-made account is not overwritten, a correction keeps
- * the password unless a new one comes, the PDFs go under the candidate's NIM,
- * and while the Google Form is the way in nobody signs up or applies
- * themselves. The database is a fake keyed by table; a table may answer a
+ * candidate, IRIS makes their Kode CaAs (never in the audit), a correction keeps
+ * it, the PDFs go under the candidate's NIM, and while the Google Form is the
+ * way in nobody applies themselves. The database is a fake keyed by table; a table may answer a
  * queue of results, one per read.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,9 +16,10 @@ import {
   recDocument,
   recEdition,
   recEvent,
+  recStageResult,
 } from "../../src/lib/schema";
 import { EVENT_SEED } from "../../src/lib/recruitment/seed";
-import { createSessionCookie, verifyPasswordHash } from "../../src/lib/auth";
+import { createSessionCookie } from "../../src/lib/auth";
 import { cekBiodataFormulir } from "../../src/lib/recruitment/validate";
 
 type Rows = Record<string, unknown[] | unknown[][]>;
@@ -34,6 +33,7 @@ const tabelNama = new Map<unknown, string>([
   [recDocument, "document"],
   [recEdition, "edition"],
   [recEvent, "event"],
+  [recStageResult, "result"],
 ]);
 
 let rows: Rows = {};
@@ -50,7 +50,8 @@ function baca(tabel: string): unknown[] {
 function chain(): unknown {
   let tabel = "";
   const p: Record<string, unknown> = {};
-  for (const m of ["where", "orderBy", "limit", "innerJoin", "leftJoin", "groupBy"]) p[m] = () => p;
+  for (const m of ["where", "orderBy", "limit", "innerJoin", "leftJoin", "groupBy", "for"])
+    p[m] = () => p;
   p.from = (t: unknown) => {
     tabel = tabelNama.get(t) ?? "";
     return p;
@@ -61,7 +62,7 @@ function chain(): unknown {
 function tulisan(op: string, t: unknown) {
   const tabel = tabelNama.get(t) ?? "";
   const p: Record<string, unknown> = {};
-  for (const m of ["onConflictDoUpdate"]) p[m] = () => p;
+  for (const m of ["onConflictDoUpdate", "onConflictDoNothing"]) p[m] = () => p;
   // A delete has no values: note it when its where() arrives.
   p.where = () => {
     if (op === "delete") tulis.push({ op, tabel });
@@ -80,6 +81,7 @@ vi.mock("../../src/lib/db", () => {
     update: (t: unknown) => tulisan("update", t),
     delete: (t: unknown) => tulisan("delete", t),
     transaction: async (fn: (tx: unknown) => unknown) => fn(db),
+    execute: async () => undefined,
   };
   return { getDb: () => db };
 });
@@ -131,7 +133,7 @@ const orang = (tier: string, badges: string[] = []) => ({
   status: "aktif",
 });
 const asistenCookie = () =>
-  `iris_session=${createSessionCookie({ role: "asisten", nim: "101022300900", nama: "Uji" })}`;
+  `__Host-iris_session=${createSessionCookie({ role: "asisten", nim: "101022300900", nama: "Uji" })}`;
 
 async function panggil(
   method: "GET" | "POST",
@@ -157,7 +159,7 @@ async function panggil(
     },
     end() {},
   };
-  const headers: Record<string, string> = { "x-vercel-forwarded-for": "10.0.0.1" };
+  const headers: Record<string, string> = {};
   if (o.cookie) headers.cookie = o.cookie;
   await (handler as unknown as (q: never, r: never) => Promise<void>)(
     { method, query: { aksi }, body: o.body ?? {}, headers } as never,
@@ -204,7 +206,7 @@ describe("the form's answers", () => {
 });
 
 describe("candidate-add", () => {
-  const body = { nim: NIM, nama: "Sari Dewi", sandi: "rahasia12", biodata: BIODATA };
+  const body = { nim: NIM, nama: "Sari Dewi", biodata: BIODATA };
 
   it("is for the Ketua and Admin seats and hakPenuh, not other divisions", async () => {
     antrean.asisten = [[orang("asisten")]];
@@ -217,20 +219,21 @@ describe("candidate-add", () => {
     const r = await panggil("POST", "candidate-add", { body });
     expect(r.code).toBe(401);
   });
-  it("makes the account with the typed password and the candidate with the form's answers", async () => {
+  it("makes the candidate with the form's answers and a code of their jurusan, never in the audit", async () => {
     sebagai("asisten", ["pencipta"]);
     rows["candidate:insert"] = [{ id: 7 }];
     const r = await panggil("POST", "candidate-add", { body, cookie: asistenCookie() });
     expect(r.code).toBe(200);
-    expect(r.body.candidate).toEqual({ id: 7, nim: NIM, nama: "Sari Dewi" });
-    const akun = tulis.find((w) => w.tabel === "account")?.nilai as { passHash: string };
-    expect(verifyPasswordHash("rahasia12", akun.passHash)).toBe(true);
+    const { kode, ...lain } = r.body.candidate as { kode: string };
+    expect(kode).toMatch(/^T\d\d$/);
+    expect(lain).toEqual({ id: 7, nim: NIM, nama: "Sari Dewi" });
     expect(tulis.find((w) => w.tabel === "candidate")?.nilai).toMatchObject({
       editionId: 1,
       nim: NIM,
+      kode,
       biodata: { prodi: "tt", kelas: "TT-49-03", praktikumIot: null },
     });
-    expect(JSON.stringify(audit)).not.toContain("rahasia12");
+    expect(JSON.stringify(audit)).not.toContain(kode);
     expect(audit[0]).toMatchObject({ aksi: "rec_kandidat_tambah", isi: { nim: NIM, id: 7 } });
   });
   it("works for the Admin tier too", async () => {
@@ -239,14 +242,6 @@ describe("candidate-add", () => {
     const r = await panggil("POST", "candidate-add", { body, cookie: asistenCookie() });
     expect(r.code).toBe(200);
   });
-  it("needs a password of 8 or more for a new candidate", async () => {
-    sebagai("admin");
-    const r = await panggil("POST", "candidate-add", {
-      body: { ...body, sandi: "pendek" },
-      cookie: asistenCookie(),
-    });
-    expect(r.body).toMatchObject({ kode: "data_salah", field: "sandi" });
-  });
   it("refuses an Asisten's NIM", async () => {
     antrean.asisten = [[orang("admin")], [{ nim: NIM }]];
     rows.committee = [];
@@ -254,47 +249,33 @@ describe("candidate-add", () => {
     expect(r.code).toBe(409);
     expect(r.body.kode).toBe("nim_asisten");
   });
-  it("does not add the same NIM twice, nor take over an account its owner made", async () => {
+  it("does not add the same NIM twice", async () => {
     sebagai("admin");
     rows.candidate = [{ id: 3, nim: NIM, biodata: BIODATA, status: "applied" }];
     const dua = await panggil("POST", "candidate-add", { body, cookie: asistenCookie() });
     expect(dua.body).toMatchObject({ kode: "sudah_daftar", id: 3 });
-    sebagai("admin");
-    rows.candidate = [];
-    rows.account = [{ nim: NIM, nama: "Sari", passHash: "h", versi: 1 }];
-    const milik = await panggil("POST", "candidate-add", { body, cookie: asistenCookie() });
-    expect(milik.body.kode).toBe("akun_ada");
     expect(tulis).toHaveLength(0);
   });
-  it("corrects a candidate and keeps the password when none comes", async () => {
+  it("a correction keeps the code they have, also with another jurusan", async () => {
     sebagai("admin");
     rows.candidate = [
-      { id: 3, nim: NIM, biodata: { ...BIODATA, address: "Jl. A" }, status: "applied" },
+      {
+        id: 3,
+        nim: NIM,
+        kode: "T42",
+        biodata: { ...BIODATA, address: "Jl. A" },
+        status: "applied",
+      },
     ];
-    rows.account = [{ nim: NIM, nama: "Sari", passHash: "h", versi: 1 }];
     const r = await panggil("POST", "candidate-add", {
-      body: { ...body, sandi: "", ubah: true, biodata: { ...BIODATA, lineId: "baru" } },
+      body: { ...body, ubah: true, biodata: { ...BIODATA, prodi: "tb", lineId: "baru" } },
       cookie: asistenCookie(),
     });
-    expect(r.code).toBe(200);
-    const akun = tulis.find((w) => w.tabel === "account")?.nilai as Record<string, unknown>;
-    expect(akun).toEqual({ nama: "Sari Dewi" });
+    expect(r.body.candidate).toMatchObject({ id: 3, kode: "T42" });
     expect(tulis.find((w) => w.tabel === "candidate")?.nilai).toMatchObject({
-      biodata: { lineId: "baru", address: "Jl. A" },
+      kode: "T42",
+      biodata: { prodi: "tb", lineId: "baru", address: "Jl. A" },
     });
-  });
-  it("a new password on a correction signs every device out", async () => {
-    sebagai("admin");
-    rows.candidate = [{ id: 3, nim: NIM, biodata: BIODATA, status: "applied" }];
-    rows.account = [{ nim: NIM, nama: "Sari", passHash: "h", versi: 1 }];
-    await panggil("POST", "candidate-add", {
-      body: { ...body, sandi: "barulagi12", ubah: true },
-      cookie: asistenCookie(),
-    });
-    const akun = tulis.find((w) => w.tabel === "account")?.nilai as Record<string, unknown>;
-    expect(verifyPasswordHash("barulagi12", akun.passHash as string)).toBe(true);
-    expect(akun).toHaveProperty("versi");
-    expect(akun.klaimHash).toBeNull();
   });
 });
 
@@ -467,7 +448,7 @@ describe("candidate-meta (IPK and Potensi Cut)", () => {
 });
 
 describe("candidate-document-delete (take a file off a CaAs)", () => {
-  const BERKAS = { id: 3, nim: NIM, status: "approved", stage: "berkas" };
+  const BERKAS = { id: 3, nim: NIM, status: "approved" };
   it("removes the file and sends an approved CaAs back to waiting when it was required", async () => {
     sebagai("admin");
     rows.candidate = [BERKAS];
@@ -481,9 +462,10 @@ describe("candidate-document-delete (take a file off a CaAs)", () => {
     expect(tulis.find((w) => w.tabel === "candidate")?.nilai).toMatchObject({ status: "applied" });
     expect(audit[0]).toMatchObject({ aksi: "rec_berkas_hapus" });
   });
-  it("leaves a CaAs who is past the document check where they are", async () => {
+  it("leaves a CaAs whose Berkas is locked where they are", async () => {
     sebagai("admin");
-    rows.candidate = [{ ...BERKAS, stage: "tes_tulis" }];
+    rows.candidate = [BERKAS];
+    rows.result = [{ id: 1 }];
     rows.document = [{ id: 9 }];
     const r = await panggil("POST", "candidate-document-delete", {
       body: { id: 3, kind: "cv" },
@@ -540,6 +522,7 @@ describe("candidate-delete and the oprec account", () => {
     sebagai("admin");
     antrean.candidate = [[{ id: 3, nim: NIM, status: "applied" }], []];
     rows.account = [{ masuk: null }];
+    rows["candidate:delete"] = [{ id: 3 }];
     const r = await panggil("POST", "candidate-delete", {
       body: { id: 3 },
       cookie: asistenCookie(),
@@ -548,8 +531,20 @@ describe("candidate-delete and the oprec account", () => {
     expect(tulis.some((w) => w.op === "delete" && w.tabel === "account")).toBe(true);
     expect(audit[0]).toMatchObject({ aksi: "rec_kandidat_hapus", isi: { akun: true } });
   });
+  it("keeps the leader of a Tubes group, whose group would go along", async () => {
+    sebagai("admin");
+    antrean.candidate = [[{ id: 3, nim: NIM, status: "applied" }], []];
+    rows["candidate:delete"] = [];
+    const r = await panggil("POST", "candidate-delete", {
+      body: { id: 3 },
+      cookie: asistenCookie(),
+    });
+    expect([r.code, r.body.kode]).toEqual([409, "pimpin_kelompok"]);
+    expect(tulis.some((w) => w.tabel === "account")).toBe(false);
+  });
   it("keeps an account somebody used, or one the NIM still holds a row for", async () => {
     sebagai("admin");
+    rows["candidate:delete"] = [{ id: 3 }];
     antrean.candidate = [[{ id: 3, nim: NIM, status: "applied" }], []];
     rows.account = [{ masuk: new Date("2026-10-30T10:00:00Z") }];
     await panggil("POST", "candidate-delete", { body: { id: 3 }, cookie: asistenCookie() });
@@ -564,16 +559,6 @@ describe("candidate-delete and the oprec account", () => {
 });
 
 describe("while the Google Form is the way in", () => {
-  it("nobody makes an oprec account themselves", async () => {
-    rows.asisten = [];
-    rows.account = [];
-    const r = await panggil("POST", "account-signup", {
-      body: { nim: NIM, nama: "Sari", sandi: "rahasia12" },
-    });
-    expect(r.code).toBe(409);
-    expect(r.body.kode).toBe("daftar_lewat_formulir");
-    expect(r.body.url).toMatch(/^https:\/\/forms\.gle\//);
-  });
   it("the edition tells hakPenuh, the Ketua and the Admin seat it may add, nobody else", async () => {
     antrean.asisten = [[orang("admin")]];
     rows.committee = [];

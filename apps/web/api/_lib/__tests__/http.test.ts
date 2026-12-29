@@ -37,8 +37,8 @@ describe("parseCookies", () => {
   it("survives a malformed %-escape in someone else's cookie", () => {
     // decodeURIComponent("%E0%A4%A") throws URIError; before the fix that
     // 500'd every API route for any browser carrying such a cookie.
-    const out = parseCookies(req("_ga=%E0%A4%A; iris_session=abc.def"));
-    expect(out.iris_session).toBe("abc.def");
+    const out = parseCookies(req("_ga=%E0%A4%A; __Host-iris_session=abc.def"));
+    expect(out["__Host-iris_session"]).toBe("abc.def");
     expect(out._ga).toBe("%E0%A4%A");
   });
 

@@ -1,14 +1,10 @@
-/** The Account page's SeeLabs robot card (Phase 14, mockup s14-akun): connect
- *  my own SeeLabs account once, so Kirim Nilai also saves to SeeLabs. The
- *  password is sealed in this browser to the robot PC's key (seelabs-segel.ts)
- *  and only that seal leaves the page. The Laboran's default password (NIM
- *  followed by 1715) is the starting choice; an Asisten who changed theirs
- *  types it instead. */
-import { useEffect, useState, type ReactNode } from "react";
+/** Akun's SeeLabs robot card: connect my own SeeLabs account once, so Kirim Nilai also saves to SeeLabs. The password is sealed in this
+ *  browser to the robot PC's key (seelabs-segel.ts) and only that seal leaves the page. The Laboran's default password is the starting
+ *  choice; an Asisten who changed theirs types it instead. */
+import { useCallback, useEffect, useState } from "react";
 import {
   CellSignalSlashIcon,
   CheckCircleIcon,
-  CircleNotchIcon,
   KeyIcon,
   LockKeyIcon,
   ProhibitIcon,
@@ -16,16 +12,16 @@ import {
 } from "@phosphor-icons/react";
 import { getJson, jamMenit, postJson, tanggalPanjang } from "../../../lib/app";
 import { usePoll } from "../../../lib/hooks";
-import Sidik from "./Sidik";
-import { sandiBawaanSeelabs, segelSandi, sidikKunci } from "../../../lib/seelabs-segel";
 import type { Lang } from "../../../lib/kelas";
-import Dialog from "../../ui/Dialog";
-import Confirm from "../../ui/Confirm";
-import Disclose from "../../ui/Disclose";
-import PasswordField from "../../ui/PasswordField";
-import { Checkbox, Switch } from "../../ui/Controls";
-import { RB, type RobotStrings } from "./robotStrings";
-import "./robot.css";
+import { sandiBawaanSeelabs, segelSandi, sidikKunci } from "../../../lib/seelabs-segel";
+import { A } from "../../account/akunStrings";
+import Badge from "../../v2/Badge";
+import Confirm from "../../v2/Confirm";
+import Dialog from "../../v2/Dialog";
+import Field from "../../v2/Field";
+import PasswordField from "../../v2/PasswordField";
+import { RB } from "./robotStrings";
+import Sidik from "./Sidik";
 
 interface TugasRingkas {
   id: number;
@@ -52,52 +48,34 @@ interface Saya {
   tugas: TugasRingkas[];
 }
 
-type Tone = "ok" | "warn" | "danger" | "accent" | undefined;
-
 /** "Selasa, 13 Oktober 2026 · 14:05" for a moment, in Jakarta's calendar. */
 export function kapanRobot(iso: string, lang: Lang): string {
   const hari = new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
   return `${tanggalPanjang(hari, lang)} · ${jamMenit(iso, lang)}`;
 }
 
-function Head({
-  tone,
-  title,
-  desc,
-  aside,
-}: {
-  tone?: Tone;
-  title: string;
-  desc?: string;
-  aside?: ReactNode;
-}) {
+/** What the robot may do with my account, and what it never does. */
+function Boleh({ rows }: { rows: [boolean, string][] }) {
   return (
-    <div className="slr-head" data-tone={tone}>
-      <div className="slr-head__t">
-        <h2 className="panel__title">{title}</h2>
-        {desc && <span className="hint">{desc}</span>}
-      </div>
-      {aside && <div className="slr-head__aside">{aside}</div>}
-    </div>
-  );
-}
-
-export function Rights({ t, rows }: { t: RobotStrings; rows?: [boolean, string][] }) {
-  return (
-    <ul className="slr-rights">
-      {(rows ?? t.rights).map(([ok, x]) => (
-        <li key={x} data-on={ok ? "yes" : "no"}>
-          {ok ? (
-            <CheckCircleIcon size={20} aria-hidden="true" />
-          ) : (
-            <ProhibitIcon size={20} aria-hidden="true" />
-          )}
+    <ul className="akun-boleh">
+      {rows.map(([ya, x]) => (
+        <li key={x} data-ya={ya || undefined}>
+          {ya ? <CheckCircleIcon aria-hidden="true" /> : <ProhibitIcon aria-hidden="true" />}
           <span>{x}</span>
         </li>
       ))}
     </ul>
   );
 }
+
+const Gagal = ({ teks, lang, onLagi }: { teks: string; lang: Lang; onLagi: () => void }) => (
+  <p className="ed__row" role="alert">
+    {teks}
+    <button type="button" className="btn btn--small" onClick={onLagi}>
+      {A[lang].coba}
+    </button>
+  </p>
+);
 
 function ConnectDialog({
   lang,
@@ -129,23 +107,24 @@ function ConnectDialog({
   const [galat, setGalat] = useState<string | null>(null);
 
   // The approved key, and its fingerprint worked out here from the key itself.
-  useEffect(() => {
-    let hidup = true;
-    void getJson<{ ok: boolean; spki?: string; sidik?: string; sufiks?: string }>(
+  const [kunciGagal, setKunciGagal] = useState(false);
+  const muatKunci = useCallback(() => {
+    setKunciGagal(false);
+    getJson<{ ok: boolean; spki?: string; sidik?: string; sufiks?: string }>(
       "/api/session/robot?kunci=1",
-    ).then(async (d) => {
-      if (!hidup || !d.ok || !d.spki || !d.sidik) return;
-      setKunci({
-        spki: d.spki,
-        sidik: d.sidik,
-        lokal: await sidikKunci(d.spki),
-        sufiks: d.sufiks ?? "",
-      });
-    });
-    return () => {
-      hidup = false;
-    };
+    )
+      .then(async (d) => {
+        if (!d.ok || !d.spki || !d.sidik) throw new Error("kunci");
+        setKunci({
+          spki: d.spki,
+          sidik: d.sidik,
+          lokal: await sidikKunci(d.spki),
+          sufiks: d.sufiks ?? "",
+        });
+      })
+      .catch(() => setKunciGagal(true));
   }, []);
+  useEffect(muatKunci, [muatKunci]);
 
   // Waiting on the PC's sign-in test: the job's own row says how it went.
   const poll = usePoll(() => getJson<Saya>("/api/session/robot"), 60_000, tahap === "tunggu", [
@@ -187,6 +166,8 @@ function ConnectDialog({
       setTahap("tunggu");
     } catch (e) {
       setTahap("form");
+      // The key this dialog holds is the old one: without a fresh one every retry fails too.
+      if ((e as Error).message === "kunci_berubah") muatKunci();
       window.Toast?.show(
         (e as Error).message === "kunci_berubah" ? t.keyMismatch : t.failed,
         "danger",
@@ -195,26 +176,36 @@ function ConnectDialog({
   }
 
   const selesai = tahap === "selesai";
+  const usai = selesai || tahap === "gagal";
   return (
     <Dialog
       open
-      onOpenChange={(o) => !o && !sibuk && onClose()}
-      title={again ? t.dlgTitleAgain : t.dlgTitle}
+      size={usai ? "default" : "wide"}
+      onClose={onClose}
+      // While the seal is made and sent; after that the PC Server goes on by itself and the card says how it went.
+      tahan={() => tahap === "kunci"}
+      title={selesai ? t.doneTitle : again ? t.dlgTitleAgain : t.dlgTitle}
       lang={lang}
       actions={
-        selesai || tahap === "gagal" ? (
+        usai ? (
           <button type="button" className="btn btn--primary" onClick={onClose}>
             {selesai ? t.done : t.close}
           </button>
         ) : (
           <>
-            <button type="button" className="btn btn--ghost" onClick={onClose} disabled={sibuk}>
-              {t.cancel}
+            <button
+              type="button"
+              className="btn dlg__left"
+              onClick={onClose}
+              disabled={tahap === "kunci"}
+            >
+              {tahap === "tunggu" ? t.close : t.cancel}
             </button>
             <button
               type="button"
               className="btn btn--primary"
               disabled={sibuk || !agree || !sandi || !kunci || kunciBeda}
+              aria-busy={sibuk || undefined}
               onClick={() => void hubungkan()}
             >
               {t.lockConnect}
@@ -224,36 +215,31 @@ function ConnectDialog({
       }
     >
       {selesai ? (
-        <div className="stack slr-done">
-          <CheckCircleIcon size={48} weight="duotone" color="var(--ok)" aria-hidden="true" />
-          <h3 className="panel__title">{t.doneTitle}</h3>
-          <p className="lede">{t.doneBody}</p>
-        </div>
+        <p>{t.doneBody}</p>
       ) : tahap === "gagal" ? (
-        <div className="banner banner--danger slr-note" role="alert">
-          <LockKeyIcon size={20} aria-hidden="true" />
+        <p className="gbanner gbanner--warn" role="alert">
+          <LockKeyIcon aria-hidden="true" />
           <span>{t.err[galat ?? "bentuk_berubah"] ?? t.failed}</span>
-        </div>
+        </p>
       ) : (
-        <div className="stack">
-          <label className="field">
-            <span className="field__label">{t.dlgAccount}</span>
-            <input className="field__input mono" value={pengguna} readOnly />
-            <span className="hint">{t.dlgAccountHint}</span>
-          </label>
-          <div className="slr-agree">
-            <span className="stack stack--sm">
-              <span>{t.useDefault(sufiks)}</span>
-              <span className="hint">{t.useDefaultHint}</span>
+        <div className="akun-hubung">
+          <Field label={t.dlgAccount} hint={t.dlgAccountHint}>
+            <input className="mono" value={pengguna} readOnly />
+          </Field>
+          <label className="switch">
+            <span>
+              <b>{t.useDefault(sufiks)}</b>
+              <span className="small">{t.useDefaultHint}</span>
             </span>
-            <Switch
-              on={bawaan}
-              onChange={setBawaan}
-              label={t.useDefault(sufiks)}
+            <input
+              type="checkbox"
+              role="switch"
+              checked={bawaan}
               disabled={sibuk}
+              onChange={(e) => setBawaan(e.target.checked)}
             />
-          </div>
-          {!bawaan && (
+          </label>
+          {!bawaan && !sibuk && (
             <PasswordField
               label={t.dlgPw}
               value={pw}
@@ -263,35 +249,41 @@ function ConnectDialog({
               lang={lang}
             />
           )}
-          <div className="banner slr-note slr-seal">
-            <ShieldCheckIcon size={20} aria-hidden="true" />
-            <span className="stack stack--sm">
-              <span>{t.seal}</span>
-              {kunci && (
-                <span className="hint">
-                  {t.sealFp(`#${pc}`)}{" "}
-                  <b>
-                    <Sidik nilai={kunci.lokal} />
-                  </b>
-                </span>
-              )}
-            </span>
-          </div>
-          {kunciBeda && (
-            <div className="banner banner--danger slr-note" role="alert">
-              <KeyIcon size={20} aria-hidden="true" />
+          {kunciGagal ? (
+            <Gagal teks={A[lang].kunciGagal} lang={lang} onLagi={muatKunci} />
+          ) : kunciBeda ? (
+            <p className="gbanner gbanner--warn" role="alert">
+              <KeyIcon aria-hidden="true" />
               <span>{t.keyMismatch}</span>
+            </p>
+          ) : (
+            <div className="gbanner">
+              <ShieldCheckIcon aria-hidden="true" />
+              <span>
+                {t.seal}
+                {kunci && (
+                  <span className="small akun-sidik">
+                    {t.sealFp(`#${pc}`)} <Sidik nilai={kunci.lokal} />
+                  </span>
+                )}
+              </span>
             </div>
           )}
-          <Disclose head={t.rightsHead}>
-            <Rights t={t} />
-          </Disclose>
-          <div className="slr-agree slr-agree--check">
-            <Checkbox checked={agree} onChange={setAgree} label={t.agree} disabled={sibuk} />
-          </div>
+          <details className="teks11">
+            <summary>{t.rightsHead}</summary>
+            <Boleh rows={t.rights} />
+          </details>
+          <label className="akun-setuju">
+            <input
+              type="checkbox"
+              checked={agree}
+              disabled={sibuk}
+              onChange={(e) => setAgree(e.target.checked)}
+            />
+            <span>{t.agree}</span>
+          </label>
           {sibuk && (
-            <p className="hint slr-wait" role="status">
-              <span className="dot dot--ok dot--pulse" />
+            <p className="small" role="status">
               {tahap === "kunci"
                 ? t.locking
                 : galat === "tak_terjangkau"
@@ -305,170 +297,168 @@ function ConnectDialog({
   );
 }
 
+/** How the connection stands, in the order it is judged. */
+function keadaan(d: Saya): "none" | "key" | "denied" | "reach" | "wait" | "ok" {
+  const a = d.akses;
+  if (!a) return "none";
+  if (a.status === "kunci_lain" || (!!d.kunci && !a.kunciSama)) return "key";
+  if (a.status === "ditolak") return "denied";
+  if (a.status === "menunggu_uji")
+    return d.tugas.find((x) => x.jenis === "uji")?.galat === "tak_terjangkau" ? "reach" : "wait";
+  return "ok";
+}
+
 export default function SeelabsRobotCard({ lang, nim }: { lang: Lang; nim: string }) {
   const t = RB[lang];
-  const { data, refresh } = usePoll(() => getJson<Saya>("/api/session/robot"), 60_000, true, [
-    "seelabs",
-  ]);
+  const { data, errors, refresh } = usePoll(
+    () =>
+      getJson<Saya>("/api/session/robot").then((d) =>
+        d.ok ? d : Promise.reject(new Error("robot")),
+      ),
+    60_000,
+    true,
+    ["seelabs", "tim"],
+  );
   const [dlg, setDlg] = useState<null | "baru" | "ulang">(null);
   const [putus, setPutus] = useState(false);
-  if (!data?.ok) return null;
+  const [busy, setBusy] = useState(false);
 
-  const a = data.akses;
-  const uji = data.tugas.find((x) => x.jenis === "uji");
-  // A test queued or running: the button says so until the PC Server answers.
-  const ujiJalan = !!uji && (uji.status === "antre" || uji.status === "diambil");
-  const takJangkau = !!a && a.status === "menunggu_uji" && uji?.galat === "tak_terjangkau";
-  const kunciLain = !!a && (a.status === "kunci_lain" || (!!data.kunci && !a.kunciSama));
-  const v = !a
-    ? "none"
-    : kunciLain
-      ? "key"
-      : a.status === "ditolak"
-        ? "denied"
-        : takJangkau
-          ? "reach"
-          : a.status === "menunggu_uji"
-            ? "wait"
-            : "ok";
-
-  const tombolPutus = (
-    <button type="button" className="btn btn--danger-soft" onClick={() => setPutus(true)}>
-      {v === "wait" ? t.cancelTest : t.disconnect}
-    </button>
-  );
-  const badge = (tone: string, label: string) => (
-    <span className={`pill${tone ? ` pill--${tone}` : ""}`}>{label}</span>
-  );
-
-  let head: ReactNode;
-  let body: ReactNode = null;
-  let acts: ReactNode;
-  let tone: Tone;
-  if (v === "none") {
-    head = <Head title={t.noneTitle} desc={t.noneDesc} aside={badge("", t.st.none)} />;
-    body = (
-      <>
-        <Rights t={t} rows={t.rights.slice(0, 4)} />
-        <span className="hint">{data.kunci ? t.optional : t.noKey}</span>
-      </>
-    );
-    acts = (
-      <button
-        type="button"
-        className="btn btn--primary btn--lg"
-        disabled={!data.kunci || !data.nyala}
-        onClick={() => setDlg("baru")}
-      >
-        {t.connect}
-      </button>
-    );
-  } else if (v === "wait" || v === "reach") {
-    tone = v === "reach" ? "warn" : "accent";
-    head = (
-      <Head
-        tone={tone}
-        title={v === "reach" ? t.reachTitle : t.waitTitle}
-        desc={v === "reach" ? t.reachDesc : t.waitDesc}
-        aside={badge(v === "reach" ? "warn" : "accent", t.st.menunggu_uji)}
-      />
-    );
-    acts = tombolPutus;
-  } else if (v === "denied" || v === "key") {
-    tone = v === "denied" ? "danger" : "warn";
-    head = (
-      <Head
-        tone={tone}
-        title={v === "denied" ? t.deniedTitle : t.keyTitle}
-        desc={v === "denied" ? t.deniedDesc : t.keyDesc}
-        aside={badge(tone, v === "denied" ? t.st.ditolak : t.st.kunci_lain)}
-      />
-    );
-    body = (
-      <div className="banner banner--warn slr-note">
-        <CellSignalSlashIcon size={20} aria-hidden="true" />
-        <span>{t.untilBack}</span>
-      </div>
-    );
-    acts = (
-      <>
-        <button
-          type="button"
-          className="btn btn--primary"
-          onClick={() => setDlg("ulang")}
-          disabled={!data.kunci}
-        >
-          {t.enterAgain}
-        </button>
-        {tombolPutus}
-      </>
-    );
-  } else {
-    tone = "ok";
-    head = <Head tone="ok" title={t.okTitle} desc={t.okDesc} aside={badge("ok", t.st.aktif)} />;
-    body = (
-      <dl className="slr-facts">
-        <div>
-          <dt>{t.fAccount}</dt>
-          <dd className="mono">{data.pengguna}</dd>
-        </div>
-        <div>
-          <dt>{t.fPassword}</dt>
-          <dd>{a!.bawaan ? t.fPwDefault : t.fPwOwn}</dd>
-        </div>
-        <div>
-          <dt>{t.fTested}</dt>
-          <dd>{a!.diujiPada ? kapanRobot(a!.diujiPada, lang) : t.never}</dd>
-        </div>
-        <div>
-          <dt>{t.fLast}</dt>
-          <dd>{a!.berhasilPada ? kapanRobot(a!.berhasilPada, lang) : t.never}</dd>
-        </div>
-      </dl>
-    );
-    acts = (
-      <>
-        <button
-          type="button"
-          className="btn btn--secondary"
-          disabled={ujiJalan}
-          aria-busy={ujiJalan || undefined}
-          onClick={async () => {
-            const r = await postJson<{ ok: boolean }>("/api/session/robot", { aksi: "uji" }).catch(
-              () => ({ ok: false }),
-            );
-            window.Toast?.show(r.ok ? t.queued : t.failed, r.ok ? "ok" : "danger");
-            refresh();
-          }}
-        >
-          {ujiJalan && (
-            <CircleNotchIcon size={16} weight="bold" className="ctl-spin" aria-hidden="true" />
-          )}
-          {ujiJalan ? t.testing : t.testAgain}
-        </button>
-        <button type="button" className="btn btn--secondary" onClick={() => setDlg("ulang")}>
-          {t.changePw}
-        </button>
-        {tombolPutus}
-      </>
-    );
+  /** One write; the card is read again either way. */
+  async function kirim(aksi: "uji" | "putus", berhasil: string) {
+    setBusy(true);
+    const r = await postJson<{ ok: boolean }>("/api/session/robot", { aksi }).catch(() => ({
+      ok: false,
+    }));
+    setBusy(false);
+    window.Toast?.show(r.ok ? berhasil : t.failed, r.ok ? "ok" : "danger");
+    refresh();
+    return r.ok;
   }
 
+  if (!data)
+    return (
+      <section className="card akun-robot" aria-label={t.cardTitle}>
+        <h2 className="h3">{t.cardTitle}</h2>
+        {errors > 0 ? (
+          <Gagal teks={A[lang].robotGagal} lang={lang} onLagi={refresh} />
+        ) : (
+          <div className="org-skel" aria-busy="true" />
+        )}
+      </section>
+    );
+
+  const a = data.akses;
+  const v = keadaan(data);
+  const [judul, isi, tone, badge] = {
+    none: [t.noneTitle, t.noneDesc, "muted", t.st.none],
+    wait: [t.waitTitle, t.waitDesc, "accent", t.st.menunggu_uji],
+    reach: [t.reachTitle, t.reachDesc, "warn", t.st.menunggu_uji],
+    denied: [t.deniedTitle, t.deniedDesc, "danger", t.st.ditolak],
+    key: [t.keyTitle, t.keyDesc, "warn", t.st.kunci_lain],
+    ok: [t.okTitle, t.okDesc, "ok", t.st.aktif],
+  }[v] as [string, string, "muted" | "accent" | "warn" | "danger" | "ok", string];
+  // A test queued or running: the button says so until the PC Server answers.
+  const ujiJalan = data.tugas.some(
+    (x) => x.jenis === "uji" && (x.status === "antre" || x.status === "diambil"),
+  );
+
   return (
-    <section
-      className="panel slr-card"
-      data-tone={tone === "accent" ? undefined : tone}
-      aria-label={t.cardTitle}
-    >
-      {head}
-      {!data.nyala && (
-        <div className="banner banner--warn slr-note">
-          <ProhibitIcon size={20} aria-hidden="true" />
-          <span>{t.robotOff}</span>
+    <section className="card akun-robot" aria-label={t.cardTitle}>
+      <div className="card__head">
+        <div>
+          <h2>{judul}</h2>
+          <p className="small">{isi}</p>
         </div>
+        <Badge tone={tone}>{badge}</Badge>
+      </div>
+      {!data.nyala && (
+        <p className="gbanner gbanner--warn">
+          <ProhibitIcon aria-hidden="true" />
+          <span>{t.robotOff}</span>
+        </p>
       )}
-      {body}
-      <div className="slr-acts">{acts}</div>
+      {v === "none" && (
+        <>
+          <Boleh rows={t.rights.slice(0, 4)} />
+          {data.kunci ? (
+            <p className="small">{t.optional}</p>
+          ) : (
+            <p className="gbanner gbanner--warn">
+              <KeyIcon aria-hidden="true" />
+              <span>{t.noKey}</span>
+            </p>
+          )}
+        </>
+      )}
+      {(v === "denied" || v === "key") && (
+        <p className="gbanner gbanner--warn">
+          <CellSignalSlashIcon aria-hidden="true" />
+          <span>{t.untilBack}</span>
+        </p>
+      )}
+      {v === "ok" && (
+        <dl className="figs akun-fakta">
+          {[
+            [t.fAccount, data.pengguna],
+            [t.fPassword, a!.bawaan ? t.fPwDefault : t.fPwOwn],
+            [t.fTested, a!.diujiPada ? kapanRobot(a!.diujiPada, lang) : t.never],
+            [t.fLast, a!.berhasilPada ? kapanRobot(a!.berhasilPada, lang) : t.never],
+          ].map(([k, x]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{x}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <div className="acts">
+        {v === "none" && (
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={!data.kunci || !data.nyala}
+            onClick={() => setDlg("baru")}
+          >
+            {t.connect}
+          </button>
+        )}
+        {(v === "denied" || v === "key") && (
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={!data.kunci}
+            onClick={() => setDlg("ulang")}
+          >
+            {t.enterAgain}
+          </button>
+        )}
+        {v === "ok" && (
+          <>
+            <button
+              type="button"
+              className="btn"
+              disabled={ujiJalan || busy}
+              aria-busy={ujiJalan || undefined}
+              onClick={() => void kirim("uji", t.queued)}
+            >
+              {ujiJalan ? t.testing : t.testAgain}
+            </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={!data.kunci}
+              onClick={() => setDlg("ulang")}
+            >
+              {t.changePw}
+            </button>
+          </>
+        )}
+        {v !== "none" && (
+          <button type="button" className="btn btn--danger" onClick={() => setPutus(true)}>
+            {v === "wait" || v === "reach" ? t.cancelTest : t.disconnect}
+          </button>
+        )}
+      </div>
       {dlg && (
         <ConnectDialog
           lang={lang}
@@ -482,25 +472,19 @@ export default function SeelabsRobotCard({ lang, nim }: { lang: Lang; nim: strin
           }}
         />
       )}
-      <Confirm
-        open={putus}
-        onOpenChange={setPutus}
-        title={t.cutTitle}
-        body={t.cutBody}
-        confirmLabel={t.disconnect}
-        lang={lang}
-        onConfirm={async () => {
-          const r = await postJson<{ ok: boolean }>("/api/session/robot", { aksi: "putus" }).catch(
-            () => ({ ok: false }),
-          );
-          if (!r.ok) {
-            window.Toast?.show(t.failed, "danger");
-            return false;
-          }
-          window.Toast?.show(t.cutDone, "ok");
-          refresh();
-        }}
-      />
+      {putus && (
+        <Confirm
+          title={t.cutTitle}
+          body={t.cutBody}
+          no={t.cancel}
+          yes={t.disconnect}
+          danger
+          busy={busy}
+          lang={lang}
+          onNo={() => setPutus(false)}
+          onYes={() => void kirim("putus", t.cutDone).then((ok) => ok && setPutus(false))}
+        />
+      )}
     </section>
   );
 }

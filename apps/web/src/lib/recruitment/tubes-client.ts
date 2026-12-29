@@ -5,28 +5,24 @@
  */
 import { usePoll } from "../hooks";
 import { sha256Hex } from "../tp-r2";
-import { isFail, recGet, recPost } from "./client";
+import { isFail, leaf, recGet, recPost } from "./client";
 import { bukaZip, buatZip } from "../zip";
 import { checkFile, zipName, zipPath, type TubesPart } from "./tubes";
 import type {
+  TubesLembarJawab,
   TubesBoard,
   TubesBoardTeam,
   TubesFileLink,
+  TubesGiliranJawab,
   TubesMine,
+  TubesRekapJawab,
   TubesTicket,
 } from "./tubes-api";
-
-async function leaf<T extends { ok: true }>(p: ReturnType<typeof recGet<T>>): Promise<T | null> {
-  const r = await p;
-  if (!isFail(r)) return r;
-  if (r.kode === "offline" || r.status >= 500) throw new Error(String(r.status || 408));
-  return null;
-}
 
 /** A CaAs's Tubes: their team, the invites, the evenings, the topic and the submission. */
 export function useTubes(enabled = true) {
   return usePoll(
-    () => leaf(recGet<TubesMine>("tubes")),
+    () => leaf(recGet<TubesMine>("tubes"), true),
     300_000,
     enabled,
     ["rectubes", "recedition", "reccalendar", "reccutting", "recplotting"],
@@ -37,13 +33,39 @@ export function useTubes(enabled = true) {
 /** The Panitia's board of the stage. */
 export function useTubesBoard(enabled = true) {
   return usePoll(
-    () => leaf(recGet<TubesBoard>("tubes-board")),
+    () => leaf(recGet<TubesBoard>("tubes-board"), true),
     300_000,
     enabled,
     ["rectubes", "reccalendar", "reccandidates", "recplotting", "recedition"],
     500,
   );
 }
+
+/** The evening of the Presentasi for an Asisten: the groups they examine, mentor or watch over; Panitia get all. */
+export function useTubesGiliran(enabled = true) {
+  return usePoll(
+    () => leaf(recGet<TubesGiliranJawab>("tubes-giliran"), true),
+    300_000,
+    enabled,
+    ["rectubes", "reccalendar", "reccandidates", "recedition"],
+    500,
+  );
+}
+
+/** Every group with its scores, for the seats that decide. */
+export function useTubesRekap() {
+  return usePoll(
+    () => leaf(recGet<TubesRekapJawab>("tubes-rekap"), true),
+    300_000,
+    true,
+    ["rectubes", "reccutting", "reccandidates", "recedition"],
+    500,
+  );
+}
+
+/** One examiner's sheet: the reader's own, or another's by NIM. */
+export const bacaLembarTubes = (team: number, oleh: string | null) =>
+  recGet<TubesLembarJawab>("tubes-lembar", { team: String(team), ...(oleh && { oleh }) });
 
 /** A read link for one submitted part (the team, or Panitia); the page opens it. */
 export const bacaFileTubes = (team: number, part: string) =>

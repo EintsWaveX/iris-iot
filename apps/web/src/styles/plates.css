@@ -12,7 +12,7 @@
                             drawer or menu is open, and the page heading. Everything else is a plate too.
 
    This file loads last and decides by selector. The older per-component `backdrop-filter` declarations were
-   deleted (Nov 2026, Phase 2); what is left outside this file is the allowlist itself (AppNav.css, glass.css for
+   deleted (Nov 2026, Phase 2); what is left outside this file is the allowlist itself (glass.css for
    dialogs, drawers and menus, page-header.css) plus the resets that keep those from blurring inside a panel.
    src/lib/__tests__/blur-diet.test.ts parses this file and fails on any other blur, and the perf harness counts
    computed blurs.
@@ -71,7 +71,5 @@ html:root[data-theme="light"][data-motion-tier="0"] {
   backdrop-filter: none !important;
 }
 
-/* Not declared here on purpose: the navbar's blur is written in AppNav.css as the plain property before the
-   -webkit- one, the CSS minifier keeps only the -webkit- line, and Chrome ignores that prefix, so Chrome has never
-   blurred the navbar (Safari does). Making it work on Chrome cost ~15 fps idle at High Detail on the lab laptop
-   (measured 20 Nov 2026), so it stays off there. */
+/* The v1 navbar (AppNav.css) left with the v2 shell (Dec 2026); the v2 header (.hdr) has no blur, and .appnav and
+   .appbar above match nothing until DEBT.md's cleanup takes them out with blur-diet.test.ts. */

@@ -1,31 +1,30 @@
 /**
- * The Asisten's screens: the projector view and its controls. The host drives
- * the game; a spectating Asisten sees the same screens with the controls
- * swapped for "Take Over".
+ * The Asisten's screens: what the projector shows, and the bar that runs the game. Who holds the quiz has the buttons; another Asisten
+ * sees the same screens with Ambil Alih instead.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
-import qrcode from "qrcode-generator";
-import type { LihatHost } from "../../lib/kuis/engine";
-import {
-  BATAS_DETIK,
-  JUMLAH_BANK,
-  JUMLAH_PER_TIPE,
-  TIPE_SOAL,
-  type PengaturanKuis,
-} from "../../lib/kuis/types";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { EyeIcon, PauseIcon, PlayIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import type { IsiBank } from "../../lib/kuis/bank";
+import { diPodium, type LihatHost } from "../../lib/kuis/engine";
+import { TIPE_SOAL, type PengaturanKuis } from "../../lib/kuis/types";
+import { qrSvg } from "../../lib/qr";
+import type { Lang } from "../../lib/kelas";
 import type { MotionLevel } from "../recruitment/reveal/fx";
 import Fade from "../ui/Fade";
-import { rayakan, bunyi } from "./fx";
+import Confirm from "../v2/Confirm";
+import Dialog from "../v2/Dialog";
+import { bunyi, rayakan } from "./fx";
 import type { KuisTeks } from "./kuisStrings";
 import {
   Angka,
   Avatar,
   Cincin,
   DaftarPapan,
+  Hitung,
+  Panggung,
   Pilihan,
-  Selimut,
-  useDaftarKeluar,
   useDetikSisa,
+  useFokusFase,
 } from "./parts";
 import type { Aku, Kuis } from "./useKuis";
 
@@ -35,53 +34,412 @@ interface Props {
   aku: Aku;
   t: KuisTeks;
   m: MotionLevel;
+  lang: Lang;
   kodeSesi?: string;
 }
+type Kirim = (t: string, x?: Record<string, unknown>) => void;
 
-// ------------------------------------------------------------------ QR
+/** A slow double click lands on the next screen's button, which stands in the same place: presses this soon after a change are dropped. */
+const JEDA_TEKAN = 500;
 
-function Qr({ teks, ukuran }: { teks: string; ukuran: number }) {
-  const svg = useMemo(() => {
-    const q = qrcode(0, "M");
-    q.addData(teks);
-    q.make();
-    const n = q.getModuleCount();
-    let d = "";
-    for (let r = 0; r < n; r++)
-      for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + 2} ${r + 2}h1v1h-1z`;
-    return { n, d };
-  }, [teks]);
+/** The places the projector has room for at 1280x720. */
+const BARIS = 8;
+
+const sumberTeks = (t: KuisTeks, s: PengaturanKuis["sumber"]) =>
+  s === "semua" ? t.semuaTipe : t.tipe(s);
+
+// ---------- the lobby
+
+function Lobi({
+  v,
+  t,
+  kodeSesi,
+  bisa,
+  kirim,
+}: Pick<Props, "v" | "t" | "kodeSesi"> & { bisa: boolean; kirim: Kirim }) {
+  const qr = useMemo(() => qrSvg(`${location.origin}/`), []);
+  const grup = [...new Set(v.pemain.map((p) => p.kelompok))].sort(
+    (a, b) => (a ?? Infinity) - (b ?? Infinity),
+  );
+  const keluarkan = (nim: string, nama: string) => {
+    kirim("tendang", { nim });
+    window.Toast?.show(t.sudahKeluar(nama), "info", { undo: () => kirim("kembalikan", { nim }) });
+  };
   return (
-    <svg
-      className="kz__qr"
-      viewBox={`0 0 ${svg.n + 4} ${svg.n + 4}`}
-      width={ukuran}
-      height={ukuran}
-      shapeRendering="crispEdges"
-      role="img"
-      aria-label={teks}
-    >
-      <rect width="100%" height="100%" fill="#ffffff" rx="1.2" />
-      <path d={svg.d} fill="#0b1020" />
-    </svg>
+    <section className="kz-lobi">
+      <div className="kz-join">
+        <div
+          className="kz-qr"
+          role="img"
+          aria-label={location.host}
+          dangerouslySetInnerHTML={{ __html: qr }}
+        />
+        <div className="kz-join__t">
+          <h1>{t.gabung}</h1>
+          <p>
+            {t.buka} <b className="mono">{location.host}</b> {t.diHp}
+          </p>
+        </div>
+        {kodeSesi && (
+          <p className="kz-join__kode mono">
+            <span className="sr">{t.kodeSesi} </span>
+            {kodeSesi}
+          </p>
+        )}
+      </div>
+      <div className="kz-ruang">
+        <div className="kz-pls">
+          <h2>{t.pemainN(v.jumlahPemain)}</h2>
+          <span className="small">
+            {t.ruangIsi(grup.filter((g) => g !== null).length, v.maksPemain)}
+          </span>
+        </div>
+        {v.pemain.length === 0 && <p className="kz-kosong">{t.belumAda}</p>}
+        <ul className="kz-kgs">
+          {grup.map((g) => (
+            <li key={g ?? "tanpa"} className="kz-kg">
+              <h3>{g === null ? t.tanpaKelompok : t.kelompokN(g)}</h3>
+              <ul>
+                {v.pemain
+                  .filter((p) => p.kelompok === g)
+                  .map((p) => (
+                    <li key={p.nim} data-off={!p.online || undefined}>
+                      <Avatar nim={p.nim} nama={p.nama} />
+                      <span title={p.nama}>
+                        {p.nama}
+                        {!p.online && <span className="small"> {t.putusKecil}</span>}
+                      </span>
+                      {bisa && (
+                        <button
+                          type="button"
+                          className="icon-btn icon-btn--sm"
+                          aria-label={t.keluarkan(p.nama)}
+                          onClick={() => keluarkan(p.nim, p.nama)}
+                        >
+                          <XIcon aria-hidden="true" />
+                        </button>
+                      )}
+                    </li>
+                  ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+        {bisa && v.dikeluarkan.length > 0 && (
+          <div className="kz-luar">
+            <h3>{t.daftarKeluar}</h3>
+            <ul>
+              {v.dikeluarkan.map((p) => (
+                <li key={p.nim}>
+                  {p.nama}
+                  <button
+                    type="button"
+                    className="linkbtn"
+                    onClick={() => kirim("kembalikan", { nim: p.nim })}
+                  >
+                    {t.masukkanLagi}
+                    <span className="sr"> {p.nama}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
-// ------------------------------------------------------------- controls
-
-/** A button that needs a second press within 3 s (for ending the game early). */
-function TombolYakin({
+/** One choice of the quiz: the usual ones, and the one in force when it is another. */
+function Pilih<T extends string | number>({
   label,
-  yakin,
-  tip,
-  onJalan,
+  nilai,
+  opsi,
+  onPilih,
 }: {
   label: string;
-  yakin: string;
-  tip: string;
-  onJalan: () => void;
+  nilai: T;
+  opsi: [T, string][];
+  onPilih(v: T): void;
 }) {
+  return (
+    <div className="kz-fld">
+      <span className="lbl">{label}</span>
+      <div className="seg seg--wrap" role="group" aria-label={label}>
+        {opsi.map(([x, l]) => (
+          <button key={x} type="button" aria-pressed={x === nilai} onClick={() => onPilih(x)}>
+            {l}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Atur({
+  p,
+  isi,
+  t,
+  lang,
+  kirim,
+  onClose,
+}: {
+  p: PengaturanKuis;
+  isi: IsiBank;
+  t: KuisTeks;
+  lang: Lang;
+  kirim: Kirim;
+  onClose(): void;
+}) {
+  const maks = isi[p.sumber];
+  const angka = (biasa: number[], kini: number): [number, string][] =>
+    [...new Set([...biasa, kini])].sort((a, b) => a - b).map((n) => [n, String(n)]);
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={t.aturKuis}
+      sub={t.aturSub}
+      lang={lang}
+      actions={
+        <button type="button" className="btn btn--primary" onClick={onClose}>
+          {t.selesai}
+        </button>
+      }
+    >
+      <div className="kz-atur">
+        <Pilih
+          label={t.soalDari}
+          nilai={p.sumber}
+          opsi={[
+            ["semua", t.semuaTipe],
+            ...TIPE_SOAL.filter((x) => isi[x]).map((x): [PengaturanKuis["sumber"], string] => [
+              x,
+              x,
+            ]),
+          ]}
+          onPilih={(sumber) => kirim("atur", { sumber })}
+        />
+        <Pilih
+          label={t.jumlahSoal}
+          nilai={p.jumlah}
+          opsi={angka(
+            [5, 10, 15, maks].filter((n) => n <= maks),
+            p.jumlah,
+          )}
+          onPilih={(jumlah) => kirim("atur", { jumlah })}
+        />
+        <div>
+          <Pilih
+            label={t.waktuSoal}
+            nilai={p.detik}
+            opsi={angka([10, 15, 20, 30, 45, 60], p.detik)}
+            onPilih={(detik) => kirim("atur", { detik })}
+          />
+          <p className="small">{t.detikPerSoal}</p>
+        </div>
+        <label className="switch">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={p.acak}
+            onChange={(e) => kirim("atur", { acak: e.target.checked })}
+          />
+          <span>{t.acak}</span>
+        </label>
+      </div>
+    </Dialog>
+  );
+}
+
+// ---------- question and reveal
+
+function Soal({ v, k, t }: Pick<Props, "v" | "k" | "t">) {
+  const sisa = useDetikSisa(v.akhir, v.sisa, k.sekarang, v.fase === "soal");
+  const soal = v.soal!;
+  const buka = v.buka;
+  // Somebody who answered and then dropped still counts.
+  const total = Math.max(v.jumlahOnline, v.terjawab);
+  const lalu = useRef<number | null>(null);
+  useEffect(() => {
+    if (sisa !== null && sisa <= 5 && sisa > 0 && sisa !== lalu.current && !v.dijeda) bunyi("tik");
+    lalu.current = sisa;
+  }, [sisa, v.dijeda]);
+  return (
+    <section className={buka ? "kz-play kz-play--buka" : "kz-play"}>
+      <div className="kz-qh">
+        <div>
+          <h1>{soal.teks}</h1>
+          <p className="small">
+            {t.soalKe(v.nomor, v.total)} · {t.tipe(soal.tipe)}
+          </p>
+        </div>
+        {!buka && (
+          <Cincin
+            totalMs={v.detik * 1000}
+            sisaMs={sisa === null ? null : sisa * 1000}
+            dijeda={v.dijeda}
+            detik={sisa}
+            kunci={`${v.nomor}-${v.akhir ?? 0}`}
+            label={t.sisaWaktu}
+          />
+        )}
+      </div>
+      <Pilihan soal={soal} t={t} benar={buka?.benar} sebaran={buka?.sebaran} />
+      {buka ? (
+        <div className="kz-why">
+          <h2>{t.penjelasan}</h2>
+          <p>{buka.penjelasan}</p>
+          <p className="small">
+            {t.hasilSoal(
+              v.terjawab,
+              v.terjawab + buka.kosong,
+              buka.sebaran[buka.benar],
+              buka.kosong,
+            )}
+          </p>
+        </div>
+      ) : (
+        <div className="kz-got" aria-live="polite">
+          <div className="tile__bar">
+            <i style={{ "--w": `${total ? (v.terjawab / total) * 100 : 0}%` } as CSSProperties} />
+          </div>
+          <span>
+            {v.dijeda ? (
+              <b className="kz-jeda">{t.dijeda}</b>
+            ) : (
+              <>
+                <b className="mono">{v.terjawab}</b> {t.sudahJawab(total)}
+              </>
+            )}
+          </span>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ---------- scoreboard, podium, TA
+
+function Papan({ v, t, m }: Pick<Props, "v" | "t" | "m">) {
+  const puncak = Math.max(1, ...v.kelompok.map((x) => x.rata));
+  const lain = v.papan.length - BARIS;
+  return (
+    <section className="kz-sc">
+      <div className="card">
+        <div className="card__head">
+          <h1>{t.papan}</h1>
+          <span className="small">{t.setelah(v.nomor, v.total)}</span>
+        </div>
+        <DaftarPapan baris={v.papan.slice(0, BARIS)} m={m} t={t} />
+        {lain > 0 && <p className="small">{t.lainN(lain)}</p>}
+      </div>
+      {v.kelompok.length > 0 && (
+        <div className="card">
+          <div className="card__head">
+            <h2>{t.kelompok}</h2>
+            <span className="small">{t.rata}</span>
+          </div>
+          <ol className="kz-grp">
+            {v.kelompok.slice(0, 10).map((x) => (
+              <li key={x.kelompok}>
+                <span>{t.kelompokN(x.kelompok)}</span>
+                <i
+                  style={{ "--w": `${(x.rata / puncak) * 100}%` } as CSSProperties}
+                  aria-hidden="true"
+                />
+                <b className="mono">
+                  <Angka nilai={x.rata} m={m} t={t} />
+                </b>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Podium({ v, t, m }: Pick<Props, "v" | "t" | "m">) {
+  const papan = diPodium(v.papan, v.dinilai);
+  useEffect(() => {
+    bunyi("juara");
+    void rayakan(m, true);
+  }, [m]);
+  return (
+    <section className="kz-end" data-sisa={papan.length > 3 || undefined}>
+      <h1>{t.juara}</h1>
+      <Panggung papan={papan} m={m} t={t} />
+      {papan.length > 3 && (
+        <div className="kz-end__sisa">
+          <DaftarPapan baris={papan.slice(3, BARIS)} m={m} t={t} />
+          {papan.length > BARIS && <p className="small">{t.lainN(papan.length - BARIS)}</p>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Everyone's final TA score, 0 to 100: right answers first, speed a small bonus (lib/kuis/ta.ts). */
+function NilaiTA({ v, t, m }: Pick<Props, "v" | "t" | "m">) {
+  return (
+    <section className="kz-ta card">
+      <div>
+        <h1>{t.taTitle}</h1>
+        <p className="small">{v.dinilai ? t.taRumus(v.dinilai, v.taCepat) : t.taKosong}</p>
+      </div>
+      <div className="tw11">
+        <table className="tbl t11">
+          <thead>
+            <tr>
+              <th className="num">#</th>
+              <th>{t.pemain}</th>
+              <th className="num">{t.kolomPoin}</th>
+              <th className="num">{t.kolomBenar}</th>
+              <th className="num">{t.nilaiTA}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {v.papan.map((b) => (
+              <tr key={b.nim}>
+                <td className="num kz-ta__n">{b.peringkat}</td>
+                <td className="who">
+                  <span className="kz-who">
+                    <Avatar nim={b.nim} nama={b.nama} />
+                    <span>
+                      <b>{b.nama}</b>
+                      {b.kelompok !== null && (
+                        <span className="small">{t.kelompokN(b.kelompok)}</span>
+                      )}
+                    </span>
+                  </span>
+                </td>
+                <td className="num">{b.skor.toLocaleString(t.lokal)}</td>
+                <td className="num">{t.benarN(b.tepat, v.dinilai)}</td>
+                <td className="num total">
+                  {b.ikut || !v.dinilai ? (
+                    <b>
+                      <Angka nilai={b.ta} m={m} t={t} durasi={1.1} awal={0} />
+                    </b>
+                  ) : (
+                    <span className="small">{t.tidakIkut}</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+// ---------- the bar
+
+/** Ends the game on a second press within 3 seconds. */
+function Akhiri({ t, onYa }: { t: KuisTeks; onYa(): void }) {
   const [siap, setSiap] = useState(false);
+  const sejak = useRef(0);
   useEffect(() => {
     if (!siap) return;
     const id = window.setTimeout(() => setSiap(false), 3000);
@@ -90,581 +448,251 @@ function TombolYakin({
   return (
     <button
       type="button"
-      className="btn btn--ghost"
-      data-tip={tip}
-      data-yakin={siap ? "1" : undefined}
-      onClick={() => (siap ? (setSiap(false), onJalan()) : setSiap(true))}
+      className={siap ? "btn btn--danger" : "btn btn--ghost"}
+      onClick={(e) => {
+        if (!siap) {
+          sejak.current = e.timeStamp;
+          setSiap(true);
+        } else if (e.timeStamp - sejak.current > JEDA_TEKAN) onYa();
+      }}
     >
-      {siap ? yakin : label}
+      {t.akhiri}
+      {siap && "?"}
     </button>
   );
 }
 
-function BilahAksi({
-  v,
-  k,
-  aku,
-  t,
-  ta,
-  setTa,
-}: Pick<Props, "v" | "k" | "aku" | "t"> & { ta: boolean; setTa: (b: boolean) => void }) {
-  if (aku.peran === "penonton") {
-    return (
-      <div className="kz__aksi kz__aksi--info">
-        <p>{t.menonton(aku.hostNama)}</p>
+const ringkas = (t: KuisTeks, { jumlah, detik, sumber, acak }: PengaturanKuis) =>
+  t.ringkas(jumlah, detik, sumberTeks(t, sumber), acak);
+
+function Tonton({ v, aku, t, kirim }: Pick<Props, "v" | "aku" | "t"> & { kirim: Kirim }) {
+  const [a, nama, b] = (aku.hostAda ? t.menonton : t.hostHilang)(aku.hostNama);
+  const Ikon = aku.hostAda ? EyeIcon : WarningIcon;
+  return (
+    <div className="kz-act" data-tip-own data-warn={!aku.hostAda || undefined}>
+      <p className="kz-act__info" role="status">
+        <Ikon aria-hidden="true" />
+        <span>
+          {a}
+          <b>{nama}</b>
+          {b}
+        </span>
+      </p>
+      {v.fase === "lobi" && <span className="kz-act__sum">{ringkas(t, v.pengaturan)}</span>}
+      <div className="kz-act__r">
         <button
           type="button"
-          className="btn btn--primary"
-          data-tip={t.tip.ambilAlih}
-          onClick={() => k.kirim({ t: "ambil-alih" })}
+          className={aku.hostAda ? "btn" : "btn btn--primary"}
+          onClick={() => kirim("ambil-alih")}
         >
           {t.ambilAlih}
         </button>
       </div>
-    );
-  }
+    </div>
+  );
+}
+
+function Bilah({
+  v,
+  aku,
+  t,
+  lang,
+  ta,
+  setTa,
+  kirim,
+}: Pick<Props, "v" | "aku" | "t" | "lang"> & {
+  ta: boolean;
+  setTa(b: boolean): void;
+  kirim: Kirim;
+}) {
+  const [dialog, setDialog] = useState<"atur" | "lagi" | null>(null);
   const f = v.fase;
-  const adaOnline = v.jumlahOnline > 0;
+  const p = v.pengaturan;
+  const jalan = f === "hitung" || f === "soal";
+  const sepi = v.jumlahOnline === 0;
+  const belumTA = !aku.tot && !v.ta && v.dinilai > 0;
+  const lagi = () => {
+    setDialog(null);
+    kirim("main-lagi");
+    window.Toast?.show(t.keLobi, "info");
+  };
+  // The next step, also on Space so the projector needs no mouse. Not on the TA screen: from there the scores would be cleared.
   const utama =
     f === "lobi"
-      ? {
-          label: t.mulaiSoalN(v.pengaturan.jumlah),
-          tip: t.tip.mulai,
-          jalan: () => k.kirim({ t: "mulai" }),
-          mati: !adaOnline,
-        }
+      ? { label: t.mulaiN(p.jumlah), mati: sepi, aksi: () => kirim("mulai") }
       : f === "buka" || f === "papan"
-        ? { label: t.lanjut, tip: t.tip.lanjut, jalan: () => k.kirim({ t: "lanjut" }), mati: false }
+        ? { label: t.lanjut, aksi: () => kirim("lanjut") }
         : f === "podium" && !ta
-          ? { label: t.lihatTA, tip: t.tip.lihatTA, jalan: () => setTa(true), mati: false }
-          : f === "podium"
-            ? {
-                label: t.mainLagi,
-                tip: t.tip.mainLagi,
-                jalan: () => k.kirim({ t: "main-lagi" }),
-                mati: false,
-              }
-            : null;
-  const berjalan = f === "hitung" || f === "soal";
-
-  // Space is the host's "next", so the projector never needs a mouse.
+          ? { label: t.lihatTA, aksi: () => setTa(true) }
+          : null;
   const ref = useRef(utama);
   ref.current = utama;
+  const layar = `${v.posisi}-${ta}-${!!v.ta}`;
+  const ganti = useRef(0);
+  useEffect(() => {
+    ganti.current = performance.now();
+  }, [layar]);
+  const terlaluCepat = () => performance.now() - ganti.current < JEDA_TEKAN;
   useEffect(() => {
     const tekan = (e: KeyboardEvent) => {
-      if (e.code !== "Space" || e.repeat) return;
-      const el = e.target as HTMLElement | null;
-      if (el && (el.tagName === "BUTTON" || el.tagName === "INPUT" || el.isContentEditable)) return;
-      if (ref.current && !ref.current.mati) {
-        e.preventDefault();
-        ref.current.jalan();
-      }
+      if (
+        e.code !== "Space" ||
+        e.repeat ||
+        (e.target as HTMLElement).closest?.("button, input, a, dialog, [role='dialog']")
+      )
+        return;
+      if (!ref.current || ref.current.mati) return;
+      e.preventDefault();
+      if (terlaluCepat()) return;
+      ref.current.aksi();
     };
     window.addEventListener("keydown", tekan);
     return () => window.removeEventListener("keydown", tekan);
   }, []);
-
   return (
-    <div className="kz__aksi">
-      <div className="kz__aksi-kiri">
-        {f === "podium" && ta && (
-          <button
-            type="button"
-            className="btn btn--secondary"
-            data-tip={t.tip.kembaliSkor}
-            onClick={() => setTa(false)}
-          >
-            {t.kembaliSkor}
+    <div
+      className="kz-act"
+      data-tip-own
+      onClickCapture={(e) =>
+        terlaluCepat() && !(e.target as HTMLElement).closest("[data-jeda]") && e.stopPropagation()
+      }
+    >
+      {f === "lobi" && (
+        <div className="kz-act__sum">
+          <span>{ringkas(t, p)}</span>
+          <button type="button" className="btn btn--small" onClick={() => setDialog("atur")}>
+            {t.aturKuis}
           </button>
-        )}
-        {f !== "lobi" && f !== "podium" && (
-          <TombolYakin
-            label={t.selesaikan}
-            yakin={`${t.selesaikan}?`}
-            tip={t.tip.selesaikan}
-            onJalan={() => k.kirim({ t: "akhiri" })}
-          />
-        )}
-      </div>
-      <div className="kz__aksi-kanan">
-        {berjalan && (
+        </div>
+      )}
+      {f !== "lobi" && f !== "podium" && <Akhiri t={t} onYa={() => kirim("akhiri")} />}
+      {f === "podium" && ta && (
+        <button type="button" className="btn" onClick={() => setTa(false)}>
+          {t.kembaliSkor}
+        </button>
+      )}
+      {f === "lobi" && sepi && <p className="small kz-act__ket">{t.perluPemain}</p>}
+      {f === "podium" && ta && (aku.tot || v.ta) && (
+        <p className="small kz-act__ket" role="status">
+          {aku.tot ? t.taTot : t.taMasuk(v.ta!.masuk, v.ta!.sudah)}
+        </p>
+      )}
+      <div className="kz-act__r">
+        {jalan && (
           <>
             <button
               type="button"
-              className="btn btn--secondary"
-              data-tip={v.dijeda ? t.tip.lanjutkan : t.tip.jeda}
-              onClick={() => k.kirim({ t: v.dijeda ? "teruskan" : "jeda" })}
+              className="btn"
+              data-jeda
+              onClick={() => kirim(v.dijeda ? "teruskan" : "jeda")}
             >
+              {v.dijeda ? (
+                <PlayIcon weight="fill" aria-hidden="true" />
+              ) : (
+                <PauseIcon weight="fill" aria-hidden="true" />
+              )}
               {v.dijeda ? t.lanjutkan : t.jeda}
             </button>
             <button
               type="button"
-              className="btn btn--secondary"
-              data-tip={t.tip.lewati}
-              onClick={() => k.kirim({ t: "lanjut" })}
+              className="btn"
               disabled={v.dijeda}
+              onClick={() => kirim("lanjut")}
             >
               {t.lewati}
             </button>
           </>
         )}
+        {f === "podium" && ta && (
+          <button
+            type="button"
+            className={belumTA ? "btn btn--lg" : "btn btn--lg btn--primary"}
+            onClick={() => (belumTA ? setDialog("lagi") : lagi())}
+          >
+            {t.mainLagi}
+          </button>
+        )}
+        {f === "podium" && ta && belumTA && (
+          <button
+            type="button"
+            className="btn btn--lg btn--primary"
+            onClick={() => kirim("isi-ta")}
+          >
+            {t.isiTA}
+          </button>
+        )}
         {utama && (
           <button
             type="button"
-            className="btn btn--primary btn--lg"
-            data-tip={utama.tip}
-            onClick={utama.jalan}
+            className="btn btn--lg btn--primary"
             disabled={utama.mati}
+            onClick={utama.aksi}
           >
             {utama.label}
           </button>
         )}
       </div>
-      {f === "lobi" && !adaOnline && <p className="kz__aksi-petunjuk">{t.perluPemain}</p>}
-    </div>
-  );
-}
-
-// --------------------------------------------------------------- lobby
-
-function Chips<T extends string | number>({
-  nilai,
-  pilihan,
-  onPilih,
-  label,
-  jalan = true,
-}: {
-  nilai: T;
-  pilihan: { v: T; label: string; mati?: boolean }[];
-  onPilih: (v: T) => void;
-  label: string;
-  jalan?: boolean;
-}) {
-  return (
-    <div className="kz__chips" role="group" aria-label={label}>
-      {pilihan.map((p) => (
-        <button
-          key={String(p.v)}
-          type="button"
-          className="kz__chip"
-          aria-pressed={nilai === p.v}
-          disabled={!jalan || p.mati}
-          onClick={() => onPilih(p.v)}
-        >
-          {p.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Lobi({ v, k, aku, t, kodeSesi }: Props) {
-  const atur = (p: Partial<PengaturanKuis>) => k.kirim({ t: "atur", ...p });
-  const bisa = aku.peran === "host";
-  const maks = v.pengaturan.sumber === "semua" ? JUMLAH_BANK : JUMLAH_PER_TIPE;
-  const url = typeof location === "undefined" ? "" : location.origin + "/";
-  const alamat = typeof location === "undefined" ? "" : location.host;
-  const jumlahOpsi = [5, 10, 15, 25].filter((n) => n <= maks);
-  if (!jumlahOpsi.includes(maks)) jumlahOpsi.push(maks);
-  const dinding = useDaftarKeluar(v.pemain, (p) => p.nim);
-
-  return (
-    <div className="kz__lobi">
-      <section className="kz__kartu kz__gabung">
-        <h2 className="kz__judul-besar">{t.gabung}</h2>
-        <div className="kz__gabung-isi">
-          {url && <Qr teks={url} ukuran={190} />}
-          <div className="kz__gabung-info">
-            <span className="kz__label">{t.bukaDi}</span>
-            <b className="kz__alamat">{alamat}</b>
-            {kodeSesi && (
-              <>
-                <span className="kz__label">{t.kodeSesi}</span>
-                <b className="kz__kode">{kodeSesi}</b>
-              </>
-            )}
-          </div>
-        </div>
-      </section>
-
-      <section className="kz__kartu kz__dinding">
-        <header>
-          <h3>{t.pemainN(v.jumlahPemain)}</h3>
-        </header>
-        {v.pemain.length === 0 ? (
-          <p className="kz__kosong">{t.belumAda}</p>
-        ) : (
-          <ul className="kz__dinding-isi">
-            {dinding.map(({ item: p, keluar }) => (
-              <li
-                key={p.nim}
-                data-online={p.online ? "1" : "0"}
-                data-keluar={keluar ? "1" : undefined}
-                className="kz__pemain-chip"
-              >
-                <Avatar nim={p.nim} nama={p.nama} ukuran={34} />
-                <span>{p.nama}</span>
-                {bisa && !keluar && (
-                  <button
-                    type="button"
-                    className="kz__x"
-                    aria-label={`${t.keluarkan} ${p.nama}`}
-                    onClick={() => k.kirim({ t: "tendang", nim: p.nim })}
-                  >
-                    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-                      <path
-                        d="M6 6l12 12M18 6L6 18"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.6"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="kz__kartu kz__atur">
-        <div className="kz__baris">
-          <span className="kz__label">{t.soalDari}</span>
-          <Chips
-            label={t.soalDari}
-            nilai={v.pengaturan.sumber}
-            jalan={bisa}
-            onPilih={(s) =>
-              atur({
-                sumber: s,
-                jumlah: Math.min(
-                  v.pengaturan.jumlah,
-                  s === "semua" ? JUMLAH_BANK : JUMLAH_PER_TIPE,
-                ),
-              })
-            }
-            pilihan={[
-              { v: "semua" as const, label: t.semuaTipe },
-              ...TIPE_SOAL.map((x) => ({ v: x, label: x })),
-            ]}
-          />
-        </div>
-        <div className="kz__baris">
-          <span className="kz__label">{t.jumlahSoal}</span>
-          <Chips
-            label={t.jumlahSoal}
-            nilai={v.pengaturan.jumlah}
-            jalan={bisa}
-            onPilih={(n) => atur({ jumlah: n })}
-            pilihan={jumlahOpsi.map((n) => ({ v: n, label: String(n) }))}
-          />
-        </div>
-        <div className="kz__baris">
-          <span className="kz__label">{t.waktuSoal}</span>
-          <Chips
-            label={t.waktuSoal}
-            nilai={v.pengaturan.detik}
-            jalan={bisa}
-            onPilih={(n) => atur({ detik: n })}
-            pilihan={[10, 15, 20, 30, 45, BATAS_DETIK.max].map((n) => ({ v: n, label: String(n) }))}
-          />
-        </div>
-        <div className="kz__baris">
-          <span className="kz__label" id="kz-acak">
-            {t.acak}
-          </span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={v.pengaturan.acak}
-            aria-labelledby="kz-acak"
-            className="kz__saklar"
-            disabled={!bisa}
-            onClick={() => atur({ acak: !v.pengaturan.acak })}
-          >
-            <i />
-          </button>
-        </div>
-      </section>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------- 3, 2, 1
-
-export function Hitung({ detik, siap }: { detik: number | null; siap: string }) {
-  return (
-    <div className="kz__hitung">
-      <span className="kz__hitung-siap">{siap}</span>
-      <b
-        key={detik ?? "x"}
-        className="kz__hitung-angka"
-        data-go={detik && detik > 0 ? undefined : "1"}
-      >
-        {detik && detik > 0 ? detik : "GO!"}
-      </b>
-    </div>
-  );
-}
-
-// ------------------------------------------------------------ question
-
-function Soal({ v, k, t }: Props) {
-  const sisa = useDetikSisa(
-    v.akhir,
-    v.sisa !== null ? v.sisa : null,
-    k.sekarang,
-    v.fase === "soal",
-  );
-  const soal = v.soal!;
-  const total = v.pengaturan.detik * 1000;
-  const sisaMs = sisa === null ? null : sisa * 1000;
-  const persen = v.jumlahOnline > 0 ? Math.min(1, v.terjawab / v.jumlahOnline) : 0;
-
-  const lalu = useRef<number | null>(null);
-  useEffect(() => {
-    if (sisa !== null && sisa <= 5 && sisa > 0 && sisa !== lalu.current && !v.dijeda) bunyi("tik");
-    lalu.current = sisa;
-  }, [sisa, v.dijeda]);
-
-  return (
-    <div className="kz__soal" data-u="besar">
-      <header className="kz__kartu kz__soal-kepala">
-        <div className="kz__soal-teks">
-          <span className="kz__eyebrow">
-            {t.soalKe(v.nomor, v.total)} · {soal.tipe}
-            {soal.pilihan.length === 2 ? ` · ${t.tipeBenarSalah}` : ""}
-          </span>
-          <h2>{soal.teks}</h2>
-        </div>
-        <Cincin
-          totalMs={total}
-          sisaMs={sisaMs}
-          dijeda={v.dijeda}
-          detik={sisa}
-          kunci={`${v.nomor}-${v.akhir ?? 0}`}
+      {dialog === "atur" && f === "lobi" && (
+        <Atur p={p} isi={v.bank} t={t} lang={lang} kirim={kirim} onClose={() => setDialog(null)} />
+      )}
+      {dialog === "lagi" && (
+        <Confirm
+          title={t.mainLagiTanya}
+          body={t.mainLagiIsi}
+          no={t.batal}
+          yes={t.mainLagi}
+          danger
+          onYes={lagi}
+          onNo={() => setDialog(null)}
+          lang={lang}
         />
-      </header>
-      <Pilihan soal={soal} t={t} ukuran="besar" />
-      <div className="kz__terjawab" aria-live="polite">
-        <div className="kz__terjawab-bar">
-          <i style={{ transform: `scaleX(${persen})` }} />
-        </div>
-        <span>{t.terjawabN(v.terjawab, v.jumlahOnline)}</span>
-      </div>
-      <Selimut tampil={v.dijeda} kelas="kz__jeda" role="status">
-        {t.jeda}
-      </Selimut>
-    </div>
-  );
-}
-
-function Buka({ v, t }: Pick<Props, "v" | "t">) {
-  const soal = v.soal!;
-  const b = v.buka!;
-  const totalJawab = b.sebaran.reduce((a, x) => a + x, 0);
-  return (
-    <div className="kz__soal kz__soal--buka" data-u="besar">
-      <header className="kz__kartu kz__soal-kepala">
-        <div className="kz__soal-teks">
-          <span className="kz__eyebrow">{t.soalKe(v.nomor, v.total)}</span>
-          <h2>{soal.teks}</h2>
-        </div>
-      </header>
-      <Pilihan
-        soal={soal}
-        t={t}
-        ukuran="besar"
-        benar={b.benar}
-        sebaran={b.sebaran}
-        totalJawab={Math.max(1, totalJawab)}
-      />
-      <aside className="kz__kartu kz__penjelasan">
-        <span className="kz__eyebrow">{t.penjelasan}</span>
-        <p>{b.penjelasan}</p>
-        {b.kosong > 0 && (
-          <small>
-            {t.tidakJawab}: {b.kosong}
-          </small>
-        )}
-      </aside>
-    </div>
-  );
-}
-
-// --------------------------------------------------------- leaderboard
-
-function Papan({ v, t, m }: Pick<Props, "v" | "t" | "m">) {
-  const g = v.kelompok.slice(0, 6);
-  const puncak = Math.max(1, ...g.map((x) => x.rata));
-  return (
-    <div className="kz__papan-layar">
-      <section className="kz__kartu kz__papan-kartu">
-        <h2 className="kz__judul-besar">{t.papanTitle}</h2>
-        <DaftarPapan baris={v.papan} m={m} t={t} maks={5} />
-      </section>
-      {g.length > 0 && (
-        <section className="kz__kartu kz__kelompok">
-          <h3>{t.kelompokTitle}</h3>
-          <ul>
-            {g.map((x, i) => (
-              <li key={x.kelompok} style={{ ["--i" as string]: i }}>
-                <span>{t.rataKelompok(x.kelompok)}</span>
-                <i style={{ transform: `scaleX(${x.rata / puncak})` }} />
-                <b>
-                  <Angka nilai={x.rata} m={m} />
-                </b>
-              </li>
-            ))}
-          </ul>
-        </section>
       )}
     </div>
   );
 }
 
-// -------------------------------------------------------------- podium
-
-function Podium({ v, t, m, ta }: Pick<Props, "v" | "t" | "m"> & { ta: boolean }) {
-  useEffect(() => {
-    bunyi("juara");
-    void rayakan(m, true);
-  }, [m]);
-  const top = v.papan.slice(0, 3);
-  const urutan = [top[1], top[0], top[2]];
-  // The next button swaps the podium for each player's final TA score; the swap fades like every other screen.
-  return (
-    <Fade k={ta ? "ta" : "skor"} className="kz__podium-ganti">
-      {ta ? (
-        <NilaiTA v={v} t={t} m={m} />
-      ) : (
-        <PodiumSkor v={v} t={t} m={m} top={top} urutan={urutan} />
-      )}
-    </Fade>
-  );
-}
-
-function PodiumSkor({
-  v,
-  t,
-  m,
-  top,
-  urutan,
-}: Pick<Props, "v" | "t" | "m"> & {
-  top: LihatHost["papan"];
-  urutan: (LihatHost["papan"][number] | undefined)[];
-}) {
-  return (
-    <div className="kz__podium-layar">
-      <h2 className="kz__judul-besar">{t.podiumTitle}</h2>
-      <div className="kz__podium" data-n={top.length}>
-        {urutan.map((b, i) =>
-          b ? (
-            <div key={b.nim} className="kz__podium-kolom" data-rank={b.peringkat}>
-              <div className="kz__podium-orang">
-                {b.peringkat === 1 && (
-                  <svg
-                    className="kz__mahkota"
-                    viewBox="0 0 32 24"
-                    width="44"
-                    height="34"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M2 20 L5 6 L12 13 L16 2 L20 13 L27 6 L30 20 Z"
-                      fill="#f5b544"
-                      stroke="#8a5a00"
-                      strokeWidth="1.5"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                )}
-                <Avatar nim={b.nim} nama={b.nama} ukuran={b.peringkat === 1 ? 64 : 50} />
-                <b>{b.nama}</b>
-                {b.kelompok !== null && <small>{t.rataKelompok(b.kelompok)}</small>}
-              </div>
-              <div className="kz__podium-balok" style={{ ["--urut" as string]: i }}>
-                <span>{b.peringkat}</span>
-                <b>
-                  <Angka nilai={b.skor} m={m} durasi={1.6} awal={0} /> <small>{t.skor}</small>
-                </b>
-              </div>
-            </div>
-          ) : (
-            <div key={`kosong-${i}`} className="kz__podium-kolom kz__podium-kolom--kosong" />
-          ),
-        )}
-      </div>
-      {v.papan.length > 3 && (
-        <div className="kz__podium-sisa">
-          <DaftarPapan baris={v.papan.slice(3)} m={m} t={t} maks={v.papan.length} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Everyone's final TA score, 0 to 100: right answers first, speed a small bonus (see lib/kuis/ta.ts). */
-function NilaiTA({ v, t, m }: Pick<Props, "v" | "t" | "m">) {
-  return (
-    <div className="kz__podium-layar kz__ta">
-      <h2 className="kz__judul-besar">{t.taTitle}</h2>
-      <p className="kz__ta-rumus">{t.taRumus(v.total)}</p>
-      <ol className="kz__ta-daftar">
-        {v.papan.map((b) => (
-          <li key={b.nim} data-top={b.peringkat <= 3 ? b.peringkat : undefined}>
-            <span className="kz__papan-rank">{b.peringkat}</span>
-            <Avatar nim={b.nim} nama={b.nama} />
-            <span className="kz__papan-nama">
-              <b>{b.nama}</b>
-              {b.kelompok !== null && <small>{t.rataKelompok(b.kelompok)}</small>}
-            </span>
-            <span className="kz__ta-poin mono">
-              {b.skor.toLocaleString()} <small>{t.skor}</small>
-            </span>
-            <b className="kz__ta-nilai" aria-label={`${t.taNilai} ${b.ta}`}>
-              <Angka nilai={b.ta} m={m} durasi={1.1} awal={0} />
-            </b>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
-// ------------------------------------------------------------ the host
-
-export default function HostLayar(p: Props) {
-  const { v, k, t, m } = p;
-  const sisaHitung = useDetikSisa(v.akhir, v.sisa, k.sekarang, v.fase === "hitung");
-  const lalu = useRef<number | null>(null);
+export default function HostLayar({ v, k, aku, t, m, lang, kodeSesi }: Props) {
+  const sisa = useDetikSisa(v.akhir, v.sisa, k.sekarang, v.fase === "hitung");
   const [ta, setTa] = useState(false);
   useEffect(() => {
     if (v.fase !== "podium") setTa(false);
   }, [v.fase]);
+  const bisa = aku.peran === "host";
+  const main = useFokusFase(`${v.posisi}-${ta}`);
+  // A press names the screen it was made on (`di`), so one that arrives late does nothing; these mean the same on every screen.
+  const kirim: Kirim = (jenis, x) =>
+    k.kirim({
+      t: jenis,
+      ...(["ambil-alih", "akhiri", "tendang", "kembalikan"].includes(jenis)
+        ? {}
+        : { di: v.posisi }),
+      ...x,
+    });
+  // Took the quiz over: say it once.
+  const lalu = useRef(bisa);
   useEffect(() => {
-    if (v.fase !== "hitung" || sisaHitung === null || sisaHitung === lalu.current) return;
-    lalu.current = sisaHitung;
-    bunyi(sisaHitung > 0 ? "tik" : "go");
-  }, [v.fase, sisaHitung]);
-
-  // Each phase fades out and the next fades in (Fade holds the old one 120 ms); the frame and the bar stay put.
+    if (bisa && !lalu.current) window.Toast?.show(t.kamuHost, "ok");
+    lalu.current = bisa;
+  }, [bisa, t]);
   return (
     <>
-      <main className="kz__tubuh" data-fase={v.fase}>
-        <Fade k={`${v.fase}-${v.nomor}`} className="kz__tahap">
-          {v.fase === "lobi" && <Lobi {...p} />}
-          {v.fase === "hitung" && <Hitung detik={sisaHitung} siap={t.siap} />}
-          {v.fase === "soal" && v.soal && <Soal {...p} />}
-          {v.fase === "buka" && v.soal && v.buka && <Buka v={v} t={t} />}
+      <main className="kz-main" data-fase={v.fase} ref={main} tabIndex={-1}>
+        <Fade k={`${v.posisi}-${ta}`} className="kz-tahap">
+          {v.fase === "lobi" && <Lobi v={v} t={t} kodeSesi={kodeSesi} bisa={bisa} kirim={kirim} />}
+          {v.fase === "hitung" && (
+            <Hitung detik={sisa} judul={t.soalKe(v.nomor, v.total)} t={t} dijeda={v.dijeda} />
+          )}
+          {(v.fase === "soal" || v.fase === "buka") && v.soal && <Soal v={v} k={k} t={t} />}
           {v.fase === "papan" && <Papan v={v} t={t} m={m} />}
-          {v.fase === "podium" && <Podium v={v} t={t} m={m} ta={ta} />}
+          {v.fase === "podium" &&
+            (ta ? <NilaiTA v={v} t={t} m={m} /> : <Podium v={v} t={t} m={m} />)}
         </Fade>
       </main>
-      <Fade k={v.fase} className="kz__aksi-wrap">
-        <BilahAksi v={v} k={k} aku={p.aku} t={t} ta={ta} setTa={setTa} />
-      </Fade>
+      {bisa ? (
+        <Bilah v={v} aku={aku} t={t} lang={lang} ta={ta} setTa={setTa} kirim={kirim} />
+      ) : (
+        <Tonton v={v} aku={aku} t={t} kirim={kirim} />
+      )}
     </>
   );
 }

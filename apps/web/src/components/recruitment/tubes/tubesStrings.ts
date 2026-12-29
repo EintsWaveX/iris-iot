@@ -15,6 +15,7 @@ type Err = Partial<
     | "data_salah"
     | "sudah_ada"
     | "sudah_diurutkan"
+    | "sudah_diganti"
     | "tidak_ditemukan",
     string
   >
@@ -249,6 +250,7 @@ const ID: TubesWords = {
     terlalu_besar: "File terlalu besar.",
     kosong: "File kosong.",
     link_salah: "Link harus diawali https:// dan tanpa spasi.",
+    sudah_diganti: "Temanmu baru saja mengubah file ini. Lihat lagi sebelum menghapusnya.",
     berkas_hilang: "File belum sampai di server. Coba kirim lagi.",
     berkas_beda: "File yang sampai tidak sama. Coba kirim lagi.",
     belum_diatur: "Penyimpanan file belum diatur. Hubungi Panitia.",
@@ -516,6 +518,7 @@ const EN: TubesWords = {
     terlalu_besar: "The file is too big.",
     kosong: "The file is empty.",
     link_salah: "A link must start with https:// and have no spaces.",
+    sudah_diganti: "A teammate just changed this file. Look again before you delete it.",
     berkas_hilang: "The file did not reach the server. Send it again.",
     berkas_beda: "The file that arrived is not the same. Send it again.",
     belum_diatur: "File storage is not set up. Ask Panitia.",
@@ -772,6 +775,7 @@ const ZH: TubesWords = {
     terlalu_besar: "文件太大。",
     kosong: "文件是空的。",
     link_salah: "链接必须以 https:// 开头且不含空格。",
+    sudah_diganti: "队友刚刚更改了这个文件，请看过之后再删除。",
     berkas_hilang: "文件没有到达服务器，请重新发送。",
     berkas_beda: "到达的文件不一致，请重新发送。",
     belum_diatur: "文件存储尚未设置，请联系 Panitia。",

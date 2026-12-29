@@ -6,7 +6,6 @@
  */
 import type { Phase1Part, Rubric, RubricSheet } from "./exam-types.js";
 import { ZERO, add, div, frac, isOne, mul, roundHalfUp, sub, sum, type Frac } from "./frac.js";
-import { BONUS_OVER } from "./bonus.js";
 
 /** One seat in one part: the questions it drew (null: never started) and their credits. */
 export interface SeatPart {
@@ -50,6 +49,8 @@ export function scorePart(
    */
   pts: ReadonlyMap<number, number> = new Map(),
   defaultPts = 1,
+  /** What a bonus question is worth, percent of a normal one (exam settings) */
+  bonusPersen = 50,
 ): { stats: Map<number, QuestionStat>; seats: Map<number, SeatScore> } {
   const counts = new Map<number, { n: number; m: number }>();
   for (const s of seats) {
@@ -82,8 +83,8 @@ export function scorePart(
     const extra = (s.bonus ?? []).filter((q) => !voided.has(q));
     const got = sum([
       ...live.map((q, i) => mul(s.credits[q] ?? ZERO, ws[i])),
-      // a bonus question is worth half of a normal one (bonus.ts)
-      ...extra.map((q) => mul(mul(s.credits[q] ?? ZERO, wOf(q)), frac(1, BONUS_OVER))),
+      // a bonus question is worth a percent of a normal one
+      ...extra.map((q) => mul(mul(s.credits[q] ?? ZERO, wOf(q)), frac(bonusPersen, 100))),
     ]);
     const ratio = div(got, sum(ws));
     out.set(s.seat, { score: roundHalfUp(cap, ratio), ratio });

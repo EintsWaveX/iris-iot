@@ -222,7 +222,6 @@
 }
 
 /* ---- Teaching Schedule (found on the live site, 16 Nov): its heading row, hint line and day/slot grid sat on the bare sky ---- */
-.jpage__head,
 .jhintrow,
 .jgrid-scroll {
   background: var(--glass-frost);
@@ -231,9 +230,6 @@
   box-shadow:
     inset 0 1px 0 var(--glass-hi),
     0 12px 28px var(--glass-sh);
-}
-.jpage__head {
-  padding: var(--space-4) var(--space-5);
 }
 .jhintrow {
   padding: var(--space-2) var(--space-4);

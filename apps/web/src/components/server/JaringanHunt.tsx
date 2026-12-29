@@ -1,8 +1,7 @@
 /**
  * The Module 4 network switch (2026-11-11): IRIS_IOT (the PC's hotspot) or
  * the internet (phone hotspots, hunt.irisiotlab.com). One control, two homes:
- * a card on the Server page's Settings and inline in the Konsol's Mulai
- * Perburuan dialog, so the Asisten sees and can change it right where the
+ * the Server page's Pengaturan and the Konsol's Mulai Perburuan dialog, so the Asisten sees and can change it right where the
  * hunt starts (the guided fallback when the internet side isn't ready).
  * Changing it is refused once the hunt has started (api/_lib/jaringan-api.ts).
  */
@@ -11,7 +10,6 @@ import { getJson, postJson } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
 import type { Lang } from "../../lib/kelas";
 import { jaringanValid, type Jaringan } from "../../lib/jaringan";
-import SegmentedControl from "../ui/SegmentedControl";
 import { J } from "./jaringanStrings";
 
 interface Keadaan {
@@ -21,7 +19,7 @@ interface Keadaan {
   sesiModul4: boolean;
 }
 
-export default function JaringanHunt({ lang, kartu = false }: { lang: Lang; kartu?: boolean }) {
+export default function JaringanHunt({ lang }: { lang: Lang }) {
   const t = J[lang];
   const baca = usePoll(
     () => getJson<Keadaan>("/api/session/jaringan"),
@@ -47,39 +45,38 @@ export default function JaringanHunt({ lang, kartu = false }: { lang: Lang; kart
     baca.refresh();
   }
 
-  const isi = (
-    <div className="stack stack--sm">
-      <SegmentedControl
-        fill
-        value={sekarang ?? ""}
-        onValueChange={(v) => void pilih(v)}
-        aria-label={t.label}
-        options={[
-          { value: "iris_iot", label: t.irisIot },
-          { value: "internet", label: t.internet },
-        ]}
-      />
-      <p className="hint" aria-live="polite">
-        {data?.terkunci
-          ? t.lockedHint
-          : sekarang === "iris_iot"
-            ? t.irisIotHint
-            : sekarang === "internet"
-              ? t.internetHint
-              : ""}
-      </p>
-      {data?.sesiModul4 && !data.terkunci && <p className="hint">{t.redownload}</p>}
-    </div>
-  );
-
-  if (!kartu) return isi;
+  const pilihan: [Jaringan, string][] = [
+    ["iris_iot", t.irisIot],
+    ["internet", t.internet],
+  ];
   return (
-    <section className="panel">
-      <div className="stack stack--sm">
-        <h2 className="panel__title">{t.title}</h2>
-        <span className="hint">{t.sub}</span>
+    <div className="opt10">
+      <span>
+        <b>{t.title}</b>
+        <span className="small" role="status">
+          {data?.terkunci
+            ? t.lockedHint
+            : sekarang === "iris_iot"
+              ? t.irisIotHint
+              : sekarang === "internet"
+                ? t.internetHint
+                : ""}
+        </span>
+        {data?.sesiModul4 && !data.terkunci && <span className="small">{t.redownload}</span>}
+      </span>
+      <div className="seg" role="group" aria-label={t.label}>
+        {pilihan.map(([v, l]) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={sekarang === v}
+            disabled={!data || data.terkunci || sibuk}
+            onClick={() => void pilih(v)}
+          >
+            {l}
+          </button>
+        ))}
       </div>
-      {isi}
-    </section>
+    </div>
   );
 }

@@ -12,8 +12,10 @@
  *                                           a group's last Serial lines, for
  *                                           the Serial excerpt block
  * POST { aksi: "buat", jenis, judul, blok, konteks }
- *      { aksi: "simpan", id, judul, jenis, blok, konteks }   author, draft
- *      { aksi: "kirim", id }                                 author, draft
+ *      { aksi: "simpan", id, judul, jenis, blok, konteks, dasar }   author, draft;
+ *                                                            dasar: the `pada` last seen,
+ *                                                            an older one is "sudah_diubah"
+ *      { aksi: "kirim", id, dasar }                          author, draft
  *      { aksi: "hapus", id }                                 author, draft
  *      { aksi: "status", id, status, balasan }               Admin, request
  *      { aksi: "komentar", id, isi }                         a sent report
@@ -97,7 +99,9 @@ function bacaIsi(body: Record<string, unknown>) {
     !(JENIS_DOKUMEN as readonly string[]).includes(jenis) ||
     !Array.isArray(blok) ||
     blok.length > BLOK_MAKS ||
-    !blok.every(blokValid) ||
+    !blok.every(
+      (b) => blokValid(b) && (b.k !== "foto" || urlBerkasValid((b.v as { url: string }).url)),
+    ) ||
     new Set(blok.map((b) => (b as { id: string }).id)).size !== blok.length ||
     konteks === null ||
     JSON.stringify(blok).length > DOKUMEN_BYTE_MAKS
@@ -179,7 +183,8 @@ export async function handleDokumenGet(req: ApiRequest, res: ApiResponse, sessio
       dibuatPada: laporan.dibuatPada,
       diubahPada: laporan.diubahPada,
       dikirimPada: laporan.dikirimPada,
-      komentar: sql<number>`(select count(*)::int from ${laporanKomentar} k where k.laporan_id = ${laporan.id})`,
+      // `${laporan}.id`: a bare "id" would be the comment's own (persiapan.ts).
+      komentar: sql<number>`(select count(*)::int from ${laporanKomentar} k where k.laporan_id = ${laporan}.id)`,
     })
     .from(laporan)
     .where(
@@ -227,29 +232,46 @@ export async function handleDokumenPost(
   if (!row || (row.status === "draf" && row.penulisNim !== session.nim)) return gagal("tidak_ada");
   const milikku = row.penulisNim === session.nim;
   const draf = row.status === "draf";
+  // Written only over the version read above: two at the same moment, and the second hears it changed. (A row's first
+  // time comes from Postgres, in microseconds; JavaScript read it in milliseconds.)
+  const versiIni = and(
+    eq(laporan.id, id),
+    eq(laporan.status, row.status),
+    sql`date_trunc('milliseconds', ${laporan.diubahPada}) = ${row.diubahPada.toISOString()}::timestamptz`,
+  );
 
   if (body.aksi === "simpan") {
     if (!milikku) return gagal("bukan_milikmu");
     if (!draf) return gagal("sudah_dikirim");
     const isi = bacaIsi(body);
     if (!isi) return gagal("format_salah");
+    // The same draft in another tab was saved since: this copy is older.
+    if (typeof body.dasar === "string" && body.dasar !== row.diubahPada.toISOString())
+      return gagal("sudah_diubah");
     const now = new Date();
-    await db
+    const tersimpan = await db
       .update(laporan)
       .set({ ...isi, diubahPada: now })
-      .where(and(eq(laporan.id, id), eq(laporan.status, "draf")));
+      .where(versiIni)
+      .returning({ id: laporan.id });
+    if (!tersimpan.length) return gagal("sudah_diubah");
     res.status(200).json({ ok: true, pada: now.toISOString() });
     return;
   }
   if (body.aksi === "kirim") {
     if (!milikku) return gagal("bukan_milikmu");
     if (!draf) return gagal("sudah_dikirim");
+    // Another tab saved since: what would go out is not what the sender is looking at.
+    if (typeof body.dasar === "string" && body.dasar !== row.diubahPada.toISOString())
+      return gagal("sudah_diubah");
     if (!row.judul.trim()) return gagal("tanpa_judul");
     const now = new Date();
-    await db
+    const terkirim = await db
       .update(laporan)
       .set({ status: "terkirim", dikirimPada: now, diubahPada: now })
-      .where(eq(laporan.id, id));
+      .where(versiIni)
+      .returning({ id: laporan.id });
+    if (!terkirim.length) return gagal("sudah_diubah");
     await writeAudit(session.nim, "laporan_kirim", {
       id,
       judul: row.judul,
@@ -262,7 +284,8 @@ export async function handleDokumenPost(
   if (body.aksi === "hapus") {
     if (!milikku) return gagal("bukan_milikmu");
     if (!draf) return gagal("sudah_dikirim");
-    await db.delete(laporan).where(eq(laporan.id, id));
+    const terhapus = await db.delete(laporan).where(versiIni).returning({ id: laporan.id });
+    if (!terhapus.length) return gagal("sudah_diubah");
     res.status(200).json({ ok: true });
     return;
   }
@@ -270,6 +293,9 @@ export async function handleDokumenPost(
     const orang = await muatOrang(session.nim);
     if (!orang || !bolehPenuh(orang, "tim")) return gagal("tanpa_hak");
     if (row.jenis !== "permintaan" || draf) return gagal("format_salah");
+    // Another Admin replied since: theirs is read first.
+    if (typeof body.dasar === "string" && body.dasar !== row.diubahPada.toISOString())
+      return gagal("sudah_diubah");
     const status = body.status;
     if (status !== "diproses" && status !== "selesai") return gagal("format_salah");
     const balasan =
@@ -277,10 +303,12 @@ export async function handleDokumenPost(
         ? body.balasan.trim().slice(0, KOMENTAR_MAKS)
         : row.balasan;
     const now = new Date();
-    await db
+    const dibalas = await db
       .update(laporan)
       .set({ status, balasan, diprosesOleh: session.nim, diubahPada: now })
-      .where(eq(laporan.id, id));
+      .where(versiIni)
+      .returning({ id: laporan.id });
+    if (!dibalas.length) return gagal("sudah_diubah");
     await writeAudit(session.nim, "laporan_status", { id, judul: row.judul, status });
     res.status(200).json({ ok: true, pada: now.toISOString() });
     return;

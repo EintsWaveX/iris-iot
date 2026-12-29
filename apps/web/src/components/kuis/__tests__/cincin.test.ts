@@ -21,10 +21,11 @@ const draw = (sisaMs: number | null, extra: { dijeda?: boolean; kunci?: string }
       dijeda: extra.dijeda ?? false,
       detik: sisaMs === null ? null : Math.ceil(sisaMs / 1000),
       kunci: extra.kunci ?? "1",
+      label: "Sisa waktu",
     }),
   );
 const delay = () =>
-  (box!.querySelector(".kz__cincin") as HTMLElement).style.getPropertyValue("--kz-tunda");
+  (box!.querySelector(".kz-ring") as HTMLElement).style.getPropertyValue("--kz-tunda");
 
 async function start() {
   box = document.createElement("div");
@@ -52,9 +53,9 @@ describe("Cincin", () => {
   it("draws the sweep only once the clock is known, so it starts at the right point", async () => {
     await start();
     await act(async () => draw(null));
-    expect(box!.querySelector(".kz__cincin-isi")).toBeNull();
+    expect(box!.querySelector(".kz-ring__v")).toBeNull();
     await act(async () => draw(12_000));
-    expect(box!.querySelector(".kz__cincin-isi")).not.toBeNull();
+    expect(box!.querySelector(".kz-ring__v")).not.toBeNull();
     expect(delay()).toBe("-8000ms");
   });
 

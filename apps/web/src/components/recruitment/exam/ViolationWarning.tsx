@@ -1,69 +1,97 @@
 /**
- * What the candidate sees of their violations (9 Nov 2026): a warning they must acknowledge (their
- * own rising level, or a message a pengawas sent) and a small chip with their points in the part.
- * The numbers come from the server (TestView.violation and .warnings); nothing here counts. The
- * wording says what was recorded and what the rule is, and that the committee decides any cut.
+ * What the candidate sees of their violations: a warning that wants an answer (their own rising level, or a message a
+ * pengawas sent), and their points in the part, which explain themselves when pressed. The numbers come from the server;
+ * nothing here counts. The words say what was recorded and what the rule is, and that the committee decides any cut.
  */
+import { useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
-import Dialog from "../../ui/Dialog";
+import Dialog from "../../v2/Dialog";
 import type { Lang } from "../../../lib/kelas";
+import type { PartKey } from "../../../lib/recruitment/exam-types";
 import type { PendingWarning, SeatViolationView } from "../../../lib/recruitment/seat-types";
 import { TS } from "./testStrings";
 
+function Isi({
+  lang,
+  part,
+  level,
+  points,
+  cut,
+  rule,
+}: {
+  lang: Lang;
+  part: PartKey | null;
+  level: number;
+  points: number;
+  cut: number;
+  rule?: SeatViolationView["rule"];
+}) {
+  const t = TS[lang].viol;
+  return (
+    <>
+      <p>{t.body(level, points, part ? TS[lang].part[part].l : "")}</p>
+      {rule && rule.step > 0 && <p className="small">{t.rule(rule, cut)}</p>}
+    </>
+  );
+}
+
 export function ViolationWarning({
   lang,
-  warning,
+  warning: w,
   rule,
   onAck,
 }: {
   lang: Lang;
   warning: PendingWarning | null;
-  rule: SeatViolationView["rule"] | undefined;
+  rule?: SeatViolationView["rule"];
   onAck: (id: number) => void;
 }) {
   const t = TS[lang].viol;
-  const staff = warning?.source === "staff";
-  const level = Math.min(3, Math.max(1, warning?.level ?? 1));
-  const part = warning?.part ? TS[lang].part[warning.part].l : "";
+  const staff = w?.source === "staff";
   return (
     <Dialog
-      open={!!warning}
-      onOpenChange={() => undefined}
-      required
-      title={staff ? t.staffTitle : t.titles[level - 1]}
-      description={
-        warning
-          ? staff
-            ? warning.text
-            : t.body(level, warning.points, warning.cut, part, rule ?? null)
-          : ""
-      }
-      size="sm"
+      open={!!w}
+      wajib
+      onClose={() => undefined}
+      title={staff ? t.staffTitle : t.title}
+      sub={w && !staff ? t.level(w.level) : undefined}
       lang={lang}
       actions={
-        <button
-          type="button"
-          className="btn btn--primary"
-          onClick={() => warning && onAck(warning.id)}
-        >
+        <button type="button" className="btn btn--primary" onClick={() => w && onAck(w.id)}>
           {t.ok}
         </button>
       }
     >
-      <div className="r3vio__icon" data-level={staff ? 1 : level} aria-hidden="true">
-        <WarningIcon size={30} weight="fill" />
-      </div>
+      {w && (staff ? <p>{w.text}</p> : <Isi lang={lang} rule={rule} {...w} />)}
     </Dialog>
   );
 }
 
-/** Points so far in the part being worked; hidden at zero */
+/** Points so far in the part being worked, for the header; nothing at zero */
 export function ViolationChip({ lang, v }: { lang: Lang; v: SeatViolationView | null }) {
+  const t = TS[lang].viol;
+  const [buka, setBuka] = useState(false);
   if (!v || v.points <= 0) return null;
   return (
-    <span className="r3vio__chip" data-level={v.level} role="status">
-      <WarningIcon size={16} weight="fill" aria-hidden="true" />
-      {TS[lang].viol.chip(v.points)}
-    </span>
+    <>
+      <button
+        type="button"
+        className="tes-langgar"
+        data-level={v.level}
+        onClick={() => setBuka(true)}
+      >
+        <WarningIcon weight="fill" aria-hidden="true" />
+        {t.chip(v.points)}
+      </button>
+      <Dialog
+        open={buka}
+        onClose={() => setBuka(false)}
+        title={t.title}
+        sub={v.level > 0 ? t.level(v.level) : undefined}
+        lang={lang}
+      >
+        <Isi lang={lang} {...v} />
+      </Dialog>
+    </>
   );
 }

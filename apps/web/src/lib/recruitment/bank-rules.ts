@@ -316,7 +316,8 @@ export function judgeSave(old: StoredState | null, next: QuestionState, c: Judge
   if (old.shown) {
     if (old.part !== next.part || old.lang !== next.lang || old.format !== next.format)
       return { ok: false, kode: "struktur_terkunci" };
-    if (structureKey(asQ(old)) !== structureKey(asQ(next)))
+    // The points are read live by every score, so they stay with what was dealt.
+    if (structureKey(asQ(old)) !== structureKey(asQ(next)) || old.body.points !== next.body.points)
       return { ok: false, kode: "struktur_terkunci" };
   }
   const sameBody = canon(old.body) === canon(next.body);

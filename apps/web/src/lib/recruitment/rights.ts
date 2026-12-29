@@ -87,6 +87,36 @@ export const HAK_BAWAAN: HakConfig = {
   peran: Object.fromEntries(RIGHTS_KEYS.map((k) => [k, [...TABEL[k]]])) as HakConfig["peran"],
 };
 
+/**
+ * A right that does nothing alone, and the one it needs: a decision is made from the documents, a CaAs's documents are
+ * opened from the list of CaAs, and what gets locked are the proposals.
+ */
+export const BUTUH: Partial<Record<keyof RecRights, keyof RecRights>> = {
+  approve: "documents",
+  documents: "candidates",
+  cuttingLock: "cuttingPropose",
+};
+
+/** One role gets or loses a right, with the rights that hang on it. */
+export function ubahHak(c: HakConfig, key: keyof RecRights, p: Peran, v: boolean): HakConfig {
+  const peran = { ...c.peran };
+  const isi = (k: keyof RecRights) => {
+    if (peran[k].includes(p) !== v)
+      peran[k] = v ? [...peran[k], p] : peran[k].filter((x) => x !== p);
+    if (v && BUTUH[k]) isi(BUTUH[k]);
+    if (!v) RIGHTS_KEYS.filter((x) => BUTUH[x] === k).forEach(isi);
+  };
+  isi(key);
+  return { ...c, peran };
+}
+
+/** The table with every right that a given one needs. */
+export const lengkapiHak = (c: HakConfig): HakConfig =>
+  RIGHTS_KEYS.filter((k) => BUTUH[k]).reduce(
+    (t, k) => t.peran[k].reduce((u, p) => ubahHak(u, k, p, true), t),
+    c,
+  );
+
 const adaPeran = (v: unknown): v is Peran => (PERAN as readonly unknown[]).includes(v);
 
 /**
@@ -108,7 +138,7 @@ export function bacaHakConfig(v: unknown): HakConfig {
   return { semua: o.semua === true, peran: out };
 }
 
-/** Checks a config someone is saving, strictly: every right, valid roles only. Null when it is not one. */
+/** Checks a config someone is saving, strictly: every right, valid roles only, completed. Null when it is not one. */
 export function cekHakConfig(v: unknown): HakConfig | null {
   if (!v || typeof v !== "object" || Array.isArray(v)) return null;
   const o = v as { semua?: unknown; peran?: unknown };
@@ -121,7 +151,7 @@ export function cekHakConfig(v: unknown): HakConfig | null {
     if (!Array.isArray(daftar) || !daftar.every(adaPeran)) return null;
     out[k] = [...new Set(daftar)];
   }
-  return { semua: o.semua, peran: out };
+  return lengkapiHak({ semua: o.semua, peran: out });
 }
 
 export function hakRekrutmen(p: Pelaku, config: HakConfig = HAK_BAWAAN): RecRights {

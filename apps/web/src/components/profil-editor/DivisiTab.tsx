@@ -1,18 +1,14 @@
 /**
- * Profil Lab › Divisi: per division its photo, one line and description
- * (saved together), and a photo per member (saved at once). The Inti hold
- * no division but get the same entry, saved under "INTI". Members,
- * positions and codes come from Tim.
+ * Profil Lab, Divisi: per division (and the Inti, saved as "INTI") its photo, one line and description, saved together; a photo per member,
+ * saved at once; and the inactive people, each shown or not. Who belongs where comes from Tim.
  */
-import { useEffect, useState, type CSSProperties } from "react";
-import Confirm from "../ui/Confirm";
-import { Switch } from "../ui/Controls";
-import { postJson } from "../../lib/app";
+import { useEffect, useState } from "react";
+import { ImageIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { href, postJson } from "../../lib/app";
+import { DIVISI, isDivisi } from "../../lib/hak";
 import type { Lang } from "../../lib/kelas";
-import { DIVISI, type Divisi } from "../../lib/hak";
 import {
   INFO_DIVISI,
-  INFO_INTI,
   KUNCI_INTI,
   TEKS_MAKS,
   bahasaKosong,
@@ -21,289 +17,270 @@ import {
   type NonaktifProfil,
   type OrangProfil,
   type ProfilData,
-  type TeksTiga,
 } from "../../lib/profil";
 import { P } from "../home/profil/profilStrings";
+import Confirm from "../v2/Confirm";
+import { useForm } from "./draf";
 import { E } from "./editorStrings";
-import { FotoPilih, TriField, toast } from "./fields";
-import { tulis } from "./ProfilEditor";
-
-type Pilihan = Divisi | "inti";
-
-interface Draf {
-  baris: TeksTiga;
-  deskripsi: TeksTiga;
-  /** undefined: unchanged. */
-  foto: Foto | null | undefined;
-}
-
-/** What the form edits: a division, or the Inti as a group. */
-interface Grup extends IntiProfil {
-  kunci: string;
-  judul: string;
-  warna: string;
-  anggota: OrangProfil[];
-}
-
-const darDivisi = (d: IntiProfil): Draf => ({
-  baris: d.baris,
-  deskripsi: d.deskripsi,
-  foto: undefined,
-});
-const sama = (a: TeksTiga, b: TeksTiga) => a.id === b.id && a.en === b.en && a.zh === b.zh;
+import { Daftar, Gambar, PilihFoto, SaveBar, Tri, type TabProps } from "./fields";
+import { tulis } from "./tulis";
 
 function Anggota({
   lang,
   list,
-  warna,
+  inti,
   muat,
 }: {
   lang: Lang;
   list: OrangProfil[];
-  warna: string;
+  inti: boolean;
   muat: () => void;
 }) {
   const t = E[lang];
+  const [hapus, setHapus] = useState<OrangProfil | null>(null);
+  const [busy, setBusy] = useState(false);
   async function ganti(o: OrangProfil, foto: Foto | null) {
-    const r = await tulis(lang, "foto-asisten", { kode: o.kode, foto }, true);
-    if (r.ok) toast(foto ? t.fotoTersimpan(o.nama) : t.fotoTerhapus(o.nama));
-    else toast(t.gagal, "danger");
+    await tulis(
+      lang,
+      "foto-asisten",
+      { kode: o.kode, foto },
+      foto ? t.fotoTersimpan(o.nama) : t.fotoTerhapus(o.nama),
+    );
     muat();
   }
-  if (!list.length) return <p className="hint">{t.belumAnggota}</p>;
+  if (!list.length) return <p className="small">{t.belumAnggota}</p>;
   return (
-    <div className="pl-edpeople" style={{ "--c": warna } as CSSProperties}>
+    <ul className="prof-orang">
       {list.map((o) => (
-        <div className="pl-edpeople__i" key={o.kode}>
-          <FotoPilih
-            lang={lang}
-            foto={o.foto}
-            label={o.kode}
-            nama={`asisten-${o.kode}`}
-            ratio="1"
-            compact
-            onFoto={(f) => ganti(o, f)}
-            onHapus={() => ganti(o, null)}
-          />
-          <b>{o.nama}</b>
-          <span className="hint">
-            {P[lang].peran[o.peran]} · <span className="mono">{o.kode}</span>
+        <li key={o.kode} data-kode={o.kode}>
+          {o.foto ? (
+            <img src={o.foto.kecil} alt="" loading="lazy" decoding="async" />
+          ) : (
+            <span className="prof-orang__k mono">{o.kode}</span>
+          )}
+          <span>
+            <b>{o.nama}</b>
+            <span className="small">
+              {[!(inti && o.peran === "anggota") && P[lang].peran[o.peran], o.kode]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
           </span>
-        </div>
+          <span className="acts">
+            <PilihFoto
+              lang={lang}
+              nama={`asisten-${o.kode}`}
+              label={o.foto ? t.gantiFoto : t.tambahFoto}
+              untuk={o.nama}
+              ikon={o.foto ? undefined : <PlusIcon aria-hidden="true" />}
+              onFoto={(f) => ganti(o, f)}
+            />
+            {o.foto && (
+              <button
+                type="button"
+                className="icon-btn icon-btn--sm"
+                aria-label={`${t.hapusFoto}: ${o.nama}`}
+                title={t.hapusFoto}
+                onClick={() => setHapus(o)}
+              >
+                <TrashIcon aria-hidden="true" />
+              </button>
+            )}
+          </span>
+        </li>
       ))}
-    </div>
+      {hapus && (
+        <Confirm
+          title={t.hapusFotoJ(hapus.nama)}
+          body={t.hapusFotoI}
+          no={t.batal}
+          yes={t.hapusFoto}
+          danger
+          busy={busy}
+          lang={lang}
+          onNo={() => setHapus(null)}
+          onYes={async () => {
+            setBusy(true);
+            await ganti(hapus, null);
+            setBusy(false);
+            setHapus(null);
+          }}
+        />
+      )}
+    </ul>
   );
 }
 
-/** The division's inactive Asisten, each with a switch that shows them on
- *  Home (they then join the members above, photo and all). */
+/** Shown on Beranda by choice; once on, they join the members above. */
 function Nonaktif({ lang, list, muat }: { lang: Lang; list: NonaktifProfil[]; muat: () => void }) {
   const t = E[lang];
-  const [sibuk, setSibuk] = useState<string | null>(null);
-  async function ganti(o: NonaktifProfil, tampil: boolean) {
-    setSibuk(o.kode);
-    const r = await tulis(lang, "tampil-asisten", { kode: o.kode, tampil }, true);
-    setSibuk(null);
-    if (r.ok) toast(tampil ? t.ditampilkan(o.nama) : t.disembunyikan(o.nama));
-    else toast(t.gagal, "danger");
-    muat();
-  }
+  const [sibuk, setSibuk] = useState(false);
   return (
-    <div className="stack stack--sm">
-      <span className="field__label">{t.nonaktifJudul}</span>
-      <span className="hint">{t.nonaktifHint}</span>
-      <div className="pl-ednon">
+    <section>
+      <h3>{t.nonaktifJudul}</h3>
+      <p className="small">{t.nonaktifHint}</p>
+      <ul className="prof-nonaktif">
         {list.map((o) => (
-          <div className="pl-ednon__i" key={o.kode}>
-            <span>
-              <b>{o.nama}</b>
-              <span className="hint mono">{o.kode}</span>
-            </span>
-            <Switch
-              on={o.tampil}
-              onChange={(v) => ganti(o, v)}
-              label={`${t.tampilkan}: ${o.nama}`}
-              busy={sibuk === o.kode}
-              disabled={sibuk !== null}
-            />
-          </div>
+          <li key={o.kode}>
+            <label className="switch">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={o.tampil}
+                disabled={sibuk}
+                aria-label={`${t.tampilkan}: ${o.nama}`}
+                onChange={async (e) => {
+                  const tampil = e.target.checked;
+                  setSibuk(true);
+                  await tulis(
+                    lang,
+                    "tampil-asisten",
+                    { kode: o.kode, tampil },
+                    tampil ? t.ditampilkan(o.nama) : t.disembunyikan(o.nama),
+                  );
+                  setSibuk(false);
+                  muat();
+                }}
+              />
+              <span>
+                <b>{o.nama}</b> <span className="small mono">{o.kode}</span>
+              </span>
+            </label>
+          </li>
         ))}
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 }
 
-export default function DivisiTab({
-  lang,
-  data,
-  muat,
-}: {
-  lang: Lang;
-  data: ProfilData;
-  muat: () => void;
-}) {
-  const t = E[lang];
-  const [sel, setSel] = useState<Pilihan>("ASO");
-  const [tunda, setTunda] = useState<Pilihan | null>(null);
-  const d: Grup = (() => {
-    if (sel === "inti")
-      return {
-        kunci: KUNCI_INTI,
-        judul: t.inti,
-        warna: INFO_INTI.warna,
-        ...data.intiGrup,
-        anggota: data.inti,
-      };
-    const x = data.divisi.find((y) => y.kode === sel)!;
-    return {
-      ...x,
-      kunci: x.kode,
-      judul: `${x.kode} · ${INFO_DIVISI[x.kode].nama}`,
-      warna: INFO_DIVISI[x.kode].warna,
-    };
-  })();
-  const [draf, setDraf] = useState<Draf>(darDivisi(d));
-  const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [nonaktif, setNonaktif] = useState<NonaktifProfil[]>([]);
+type Grup = IntiProfil & { kunci: string; judul: string; anggota: OrangProfil[] };
 
-  // The inactive Asisten, read again with every refresh of the profile.
+function Formulir({
+  lang,
+  d,
+  jaga,
+  muat,
+  nonaktif,
+}: TabProps & { d: Grup; nonaktif: NonaktifProfil[] }) {
+  const t = E[lang];
+  const simpanan = { baris: d.baris, deskripsi: d.deskripsi, foto: d.foto };
+  const f = useForm({
+    lang,
+    jaga,
+    simpanan,
+    awal: simpanan,
+    periksa: (x) => bahasaKosong(x.baris).length + bahasaKosong(x.deskripsi).length > 0,
+    kirim: async ({ foto, ...teks }, dasar) => {
+      const r = await tulis(lang, "divisi-simpan", {
+        divisi: d.kunci,
+        ...teks,
+        ...(foto?.besar !== dasar.foto?.besar ? { foto } : {}),
+      });
+      muat();
+      return r;
+    },
+  });
+  const { isi, set, dicoba } = f;
+  return (
+    <section className="card prof-form" ref={f.ref} aria-labelledby="prof-h">
+      <div className="card__head">
+        <h2 id="prof-h">{d.judul}</h2>
+      </div>
+      <div className="prof-dua">
+        <Gambar lang={lang} foto={isi.foto} alt={t.fotoDivisi}>
+          <PilihFoto
+            lang={lang}
+            nama={`divisi-${d.kunci}`}
+            label={isi.foto ? t.gantiFoto : t.pilihFoto}
+            untuk={t.fotoDivisi}
+            ikon={<ImageIcon aria-hidden="true" />}
+            onFoto={(foto) => set({ foto })}
+            onSibuk={f.setNaik}
+          />
+          {isi.foto && (
+            <button
+              type="button"
+              className="btn btn--small btn--danger"
+              onClick={() => set({ foto: null })}
+            >
+              {t.hapusFoto}
+            </button>
+          )}
+        </Gambar>
+        <div className="prof-teks">
+          <Tri
+            lang={lang}
+            label={t.baris}
+            value={isi.baris}
+            onChange={(baris) => set({ baris })}
+            maks={TEKS_MAKS.baris}
+            dicoba={dicoba}
+          />
+          <Tri
+            lang={lang}
+            label={t.deskripsi}
+            value={isi.deskripsi}
+            onChange={(deskripsi) => set({ deskripsi })}
+            maks={TEKS_MAKS.deskripsi}
+            long
+            dicoba={dicoba}
+          />
+        </div>
+      </div>
+      <section>
+        <h3>{t.anggota}</h3>
+        <p className="small">
+          {t.anggotaHint} <a href={href(lang, "/team")}>{t.bukaTim}</a>
+        </p>
+        <Anggota lang={lang} list={d.anggota} inti={d.kunci === KUNCI_INTI} muat={muat} />
+      </section>
+      {nonaktif.length > 0 && <Nonaktif lang={lang} list={nonaktif} muat={muat} />}
+      <SaveBar lang={lang} form={f} />
+    </section>
+  );
+}
+
+export default function DivisiTab({ data, ...p }: TabProps & { data: ProfilData }) {
+  const { lang } = p;
+  const t = E[lang];
+  const [sel, setSel] = useState<string>("ASO");
+  const [nonaktif, setNonaktif] = useState<NonaktifProfil[]>([]);
+  // Asked again with every refresh of the profile.
   useEffect(() => {
     let hidup = true;
     postJson<{ ok: boolean; nonaktif?: NonaktifProfil[] }>("/api/profil/nonaktif-daftar", {})
-      .then((r) => hidup && setNonaktif(r.nonaktif ?? []))
+      .then((r) => hidup && r.nonaktif && setNonaktif(r.nonaktif))
       .catch(() => null);
     return () => {
       hidup = false;
     };
   }, [data]);
-  const nonaktifDi = nonaktif.filter((o) => o.divisi === sel);
-
-  // A save of this division (here or elsewhere) refreshes what the form
-  // starts from; a member's photo saving leaves the typing alone.
-  const kunci = JSON.stringify([d.baris, d.deskripsi, d.foto]);
-  useEffect(() => {
-    setDraf(darDivisi(d));
-    setTried(false);
-  }, [sel, kunci]);
-
-  const ubah =
-    !sama(draf.baris, d.baris) || !sama(draf.deskripsi, d.deskripsi) || draf.foto !== undefined;
-  const pilih = (p: Pilihan) => (ubah ? setTunda(p) : setSel(p));
-
-  async function simpan() {
-    setTried(true);
-    if (bahasaKosong(draf.baris).length || bahasaKosong(draf.deskripsi).length) return;
-    setBusy(true);
-    const r = await tulis(lang, "divisi-simpan", {
-      divisi: d.kunci,
-      baris: draf.baris,
-      deskripsi: draf.deskripsi,
-      ...(draf.foto !== undefined ? { foto: draf.foto } : {}),
-    });
-    setBusy(false);
-    if (!r.ok) toast(t.gagal, "danger");
-    muat();
-  }
-
-  const fotoTampil = draf.foto === undefined ? d.foto : draf.foto;
-  const daftar: Pilihan[] = ["inti", ...DIVISI];
+  const grup: Grup[] = [
+    { ...data.intiGrup, kunci: KUNCI_INTI, judul: t.inti, anggota: data.inti },
+    ...DIVISI.map((k) => ({
+      ...data.divisi.find((x) => x.kode === k)!,
+      kunci: k,
+      judul: `${k} · ${INFO_DIVISI[k].nama}`,
+    })),
+  ];
+  const d = grup.find((x) => x.kunci === sel)!;
   return (
-    <div className="pl-edgrid">
-      <div className="panel pl-edlist">
-        {daftar.map((x) => {
-          const n =
-            x === "inti" ? data.inti.length : data.divisi.find((y) => y.kode === x)!.anggota.length;
-          return (
-            <button
-              key={x}
-              type="button"
-              className="pl-edlist__i"
-              aria-pressed={x === sel}
-              style={
-                { "--c": x === "inti" ? INFO_INTI.warna : INFO_DIVISI[x].warna } as CSSProperties
-              }
-              onClick={() => pilih(x)}
-            >
-              <span className="mono">{x === "inti" ? t.inti : x}</span>
-              <span className="hint">{t.nAsisten(n)}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="panel stack pl-edcard">
-        <div className="panel__head">
-          <h2 className="panel__title">{d.judul}</h2>
-        </div>
-        <FotoPilih
-          lang={lang}
-          foto={fotoTampil}
-          label={t.fotoDivisi}
-          nama={`divisi-${d.kunci}`}
-          ratio="16 / 9"
-          onFoto={(f) => setDraf({ ...draf, foto: f })}
-          onHapus={() => setDraf({ ...draf, foto: null })}
-        />
-        <TriField
-          lang={lang}
-          label={t.baris}
-          value={draf.baris}
-          onChange={(v) => setDraf({ ...draf, baris: v })}
-          maks={TEKS_MAKS.baris}
-          tried={tried}
-        />
-        <TriField
-          lang={lang}
-          label={t.deskripsi}
-          value={draf.deskripsi}
-          onChange={(v) => setDraf({ ...draf, deskripsi: v })}
-          maks={TEKS_MAKS.deskripsi}
-          long
-          tried={tried}
-        />
-        <div className="stack stack--sm">
-          <span className="field__label">{t.anggota}</span>
-          <span className="hint">{t.anggotaHint}</span>
-          <Anggota lang={lang} list={d.anggota} warna={d.warna} muat={muat} />
-        </div>
-        {nonaktifDi.length > 0 && <Nonaktif lang={lang} list={nonaktifDi} muat={muat} />}
-        <div className="pl-edfoot">
-          <button
-            type="button"
-            className="btn btn--ghost"
-            disabled={!ubah || busy}
-            onClick={() => {
-              setDraf(darDivisi(d));
-              setTried(false);
-            }}
-          >
-            {t.batal}
-          </button>
-          <button
-            type="button"
-            className="btn btn--primary"
-            disabled={!ubah || busy}
-            data-loading={busy ? "yes" : undefined}
-            onClick={simpan}
-          >
-            {t.simpan}
-          </button>
-        </div>
-      </div>
-
-      <Confirm
-        open={tunda !== null}
-        onOpenChange={(o) => !o && setTunda(null)}
-        title={t.buangJudul}
-        body={t.buangIsi}
-        confirmLabel={t.buang}
-        cancelLabel={t.batal}
-        lang={lang}
-        onConfirm={() => {
-          if (tunda) setSel(tunda);
-          setTunda(null);
-        }}
+    <div className="prof-tab">
+      <Daftar
+        label={t.tab.divisi}
+        items={grup.map((x) => ({
+          id: x.kunci,
+          judul: x.kunci === KUNCI_INTI ? t.inti : x.kunci,
+          sub: t.nAsisten(x.anggota.length),
+        }))}
+        sel={sel}
+        onPilih={(x) => x !== sel && p.pergi(() => setSel(x))}
+      />
+      <Formulir
+        key={sel}
+        {...p}
+        d={d}
+        nonaktif={nonaktif.filter((o) => (isDivisi(o.divisi) ? o.divisi : KUNCI_INTI) === sel)}
       />
     </div>
   );

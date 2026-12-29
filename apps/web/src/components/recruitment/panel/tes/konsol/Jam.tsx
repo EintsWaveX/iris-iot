@@ -1,0 +1,196 @@
+/**
+ * The clock of the evening and the Master's buttons. Only what works now is shown, plus the next step; when that one is
+ * blocked, act()'s own reason stands beside it.
+ */
+import { useState, type ReactNode } from "react";
+import type { Lang } from "../../../../../lib/kelas";
+import { budget, roomLeft, roomView } from "../../../../../lib/recruitment/room";
+import type { ConsoleView } from "../../../../../lib/recruitment/room-api";
+import HoldButton from "../../../../v2/HoldButton";
+import { RG } from "../ruang/ruangStrings";
+import Anggaran from "./Anggaran";
+import { BukaUlang, SelesaiAwal, WaktuRuang } from "./Dialogs";
+import { BarisMaster } from "./Master";
+import { MENIT, kirimAksi, lama, pukul, useKontrol } from "./bantu";
+import { KO } from "./konsolStrings";
+
+export default function Jam({
+  lang,
+  v,
+  now,
+  refresh,
+}: {
+  lang: Lang;
+  v: ConsoleView;
+  now: number;
+  refresh(): void;
+}) {
+  const t = RG[lang],
+    c = t.con.ctl,
+    k0 = KO[lang],
+    j = k0.jam,
+    k = useKontrol(v, now);
+  const [dialog, setDialog] = useState<"waktu" | "ulang" | "awal" | null>(null);
+  const { view } = roomView(v.state, now),
+    { cur } = v.state,
+    run = cur ? v.state.runs[cur] : undefined,
+    bagian = cur ? t.part[cur].l : "";
+  const jalan = view === "part-running" || view === "livecode-running",
+    jeda = view === "part-paused",
+    habis = view === "part-ended";
+  const sisa = run && (jalan || jeda || habis) ? roomLeft(run, now) : null;
+  const b = budget(v.state, v.config, now),
+    lewat = Math.round(b.overMs / MENIT),
+    berikut = k.next && t.part[k.next].l;
+
+  const judul = jeda
+    ? c.pausedLabel(bagian)
+    : view === "lobby" || habis
+      ? c.endedAt(bagian)
+      : view === "livecode-spin"
+        ? c.spin
+        : jalan
+          ? c.runningLabel(bagian)
+          : j.belum;
+  const isi =
+    view === "setup"
+      ? j.belumIsi
+      : view === "persiapan"
+        ? j.siapIsi(v.seats.filter((s) => s.checkedIn).length, v.seats.length)
+        : view === "livecode-spin"
+          ? j.undian
+          : habis
+            ? j.habis
+            : [
+                view === "lobby" && berikut && j.berikut(berikut),
+                v.state.startedAt !== null && j.sampai(pukul(v.state.startedAt + b.projectedMs)),
+                lewat > 0 && j.lewat(lewat),
+              ]
+                .filter(Boolean)
+                .join(" · ");
+
+  const aksi = async (
+    act: "open" | "start" | "pause" | "resume" | "skip" | "finish",
+    sukses?: string,
+  ) => {
+    await kirimAksi(lang, v, { act }, sukses);
+    refresh();
+  };
+  const tahan = k0.tahan;
+  // The key holds the action and the part: a button whose meaning changed under the finger is a new button, and the hold is over.
+  const kunci = (x: string) => `${x}-${cur ?? ""}`;
+  const mulai =
+    view === "setup"
+      ? "open"
+      : view === "persiapan" || view === "lobby" || view === "livecode-spin"
+        ? "start"
+        : null;
+  const tamat = view === "lobby" && k.akhir;
+  const awal = !tamat && (view === "lobby" || view === "livecode-spin" || view === "persiapan");
+  const halang = mulai && !tamat ? k.bisa({ act: mulai }) : null;
+  const tombol: ReactNode = v.me.isMaster && (
+    <div className="acts pan-jam__acts">
+      {tamat ? (
+        <HoldButton
+          key={kunci("finish")}
+          label={tahan(j.selesai)}
+          ms={1600}
+          utama
+          onHeld={() => void aksi("finish", t.con.finishDone)}
+        />
+      ) : (
+        mulai && (
+          <HoldButton
+            key={kunci(mulai)}
+            label={tahan(
+              mulai === "open"
+                ? c.open
+                : k.next === "livecode"
+                  ? c.startLc
+                  : c.start(berikut ?? ""),
+            )}
+            ms={800}
+            utama
+            disabled={!!halang}
+            onHeld={() => void aksi(mulai)}
+          />
+        )
+      )}
+      {jeda && (
+        <HoldButton
+          key={kunci("resume")}
+          label={tahan(c.resume)}
+          ms={600}
+          utama
+          onHeld={() => void aksi("resume")}
+        />
+      )}
+      {jalan && (
+        <HoldButton
+          key={kunci("pause")}
+          label={tahan(c.pause)}
+          ms={600}
+          biasa
+          onHeld={() => void aksi("pause")}
+        />
+      )}
+      {(jalan || jeda) && (
+        <button type="button" className="btn" onClick={() => setDialog("waktu")}>
+          {k0.waktu.tombol}
+        </button>
+      )}
+      {!k.bisa({ act: "skip" }) && (
+        <HoldButton
+          key={kunci("skip")}
+          label={tahan(j.lewati)}
+          ms={1000}
+          onHeld={() => void aksi("skip", t.con.skipDone)}
+        />
+      )}
+      {view === "lobby" && (
+        <button type="button" className="btn" onClick={() => setDialog("ulang")}>
+          {c.reopen}
+        </button>
+      )}
+      {awal && (
+        <button type="button" className="btn btn--text-danger" onClick={() => setDialog("awal")}>
+          {c.finishEarly}
+        </button>
+      )}
+    </div>
+  );
+  // A dialog whose moment is over closes for good, so it does not come back over the next part.
+  if (dialog && !{ waktu: jalan || jeda, ulang: view === "lobby", awal }[dialog]) setDialog(null);
+  const d = { lang, v, now, k, refresh, onClose: () => setDialog(null) };
+  return (
+    <section className="card pan-jam" aria-label={c.aria}>
+      <div className="pan-jam__atas">
+        {sisa !== null && (
+          <b
+            className="pan-jam__sisa"
+            role="timer"
+            aria-label={`${c.left} ${lama(sisa, true)}`}
+            data-nada={
+              jeda ? "jeda" : sisa < 30_000 ? "danger" : sisa < 2 * MENIT ? "warn" : undefined
+            }
+          >
+            {lama(sisa, true)}
+          </b>
+        )}
+        <div className="pan-jam__isi">
+          <h4>{judul}</h4>
+          <p className="small">{isi}</p>
+        </div>
+        {tombol}
+      </div>
+      {halang && v.me.isMaster && (
+        <p className="pan-jam__halang">{t.con.guard[halang] ?? t.con.fail}</p>
+      )}
+      <Anggaran lang={lang} v={v} now={now} />
+      <BarisMaster lang={lang} v={v} refresh={refresh} />
+      {dialog === "waktu" && <WaktuRuang {...d} />}
+      {dialog === "ulang" && <BukaUlang {...d} />}
+      {dialog === "awal" && <SelesaiAwal {...d} />}
+    </section>
+  );
+}

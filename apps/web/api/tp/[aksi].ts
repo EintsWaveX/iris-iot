@@ -35,6 +35,7 @@
  * POST /api/tp/kabar { modul|null, jenis, sasaran, judul, isi, mulai?, sampai|null }
  *      or { modul, sasaran: "satu", nim, isi, sampai } a message to one
  *      Praktikan (also for whoever grades their TP)
+ * POST /api/tp/pegang { modul, hari, slot, nomor }  "Pegang Kelompok Ini": a Volunteer seat on a free group
  * POST /api/tp/kabar-hapus { id }  POST /api/tp/kabar-oto { buka, mepet }
  * GET  /api/tp/pengaturan            Penilaian › Pengaturan TP: Peserta TP,
  *      the default window, the IRIS and SeeLabs cross-check
@@ -64,7 +65,12 @@ import type { ApiRequest, ApiResponse } from "../_lib/http.js";
 import { jsonBody, noStore, requireMethod } from "../_lib/http.js";
 import { currentSession, requireRole } from "../_lib/session.js";
 import { muatOrang } from "../_lib/hak.js";
+import { bacaBankKuis } from "../_lib/kuis-soal.js";
+import { simpanBila, waktuBaca } from "../_lib/recruitment-settings.js";
 import { denganSiaran } from "../_lib/siaran.js";
+import { bacaAturan, cekAturan, KUNCI_ATURAN_KUIS } from "../../src/lib/kuis/aturan.js";
+import { cekBank, isiBank, KUNCI_SOAL_KUIS } from "../../src/lib/kuis/bank.js";
+import type { SoalKuis } from "../../src/lib/kuis/types.js";
 import { getDb } from "../../src/lib/db.js";
 import { writeAudit, type SessionPayload } from "../../src/lib/auth.js";
 import { boleh, hakPenuh, type Orang } from "../../src/lib/hak.js";
@@ -82,6 +88,7 @@ import {
   sesiAsisten,
   kelompok,
   jadwal,
+  penugasanSlot,
   rosterSlot,
   tpJejak,
   tpKabar,
@@ -95,6 +102,7 @@ import {
   ISI_MAKS,
   JENIS_KABAR,
   JUDUL_MAKS,
+  jamMepet,
   judulPesan,
   kabarUntuk,
   type JenisKabar,
@@ -128,8 +136,11 @@ import {
   hapusPaket,
   jendelaUntuk,
   kelompokTp,
+  kursiModul,
+  pegangTolak,
   perpanjangTp,
   muatPaket,
+  type PaketTp,
   nimKecuali,
   pemegangTp,
   periksaPetunjuk,
@@ -144,12 +155,15 @@ import {
   type KecualiSet,
   type SetTp,
 } from "../_lib/tp.js";
+import { bacaJumlah } from "../_lib/pasangan-modul.js";
 import { ambilIsiTp, bacaR2, mintaTiket, terimaUnggah } from "../_lib/tp-unggah.js";
 import { bacaTunda } from "../_lib/modul-tunda.js";
 import { acaraKalender } from "../../src/lib/tp-kalender.js";
 import { SLOT_MULAI, hariIniWib } from "../../src/lib/jadwal.js";
 import { daftarLibur } from "../../src/lib/penugasan-minggu.js";
 import { bacaStatusCermin } from "../_lib/tp-cermin.js";
+import { bayarUlangSlot } from "../_lib/penugasan-api.js";
+import { ambilBersama, taruhBersama } from "../_lib/bersama.js";
 import { batasTidurJamLab, jamLabBilaPerlu } from "../_lib/jam-lab.js";
 
 type Db = ReturnType<typeof getDb>;
@@ -490,8 +504,24 @@ async function handleKelompok(req: ApiRequest, res: ApiResponse, s: SessionPaylo
   const db = getDb();
   const set = await bacaSet(db);
   const data = await kelompokTp(db, set, m, s.nim);
-  // Each module's state for the module picker.
-  const modul = [1, 2, 3, 4].map((x) => ({ modul: x, ...ringkasJendela(set, x) }));
+  // Each module's state and counts for the module picker (an unopened module has no counts), as handleHitung reads them.
+  // The other modules' counts are kept 30 s per person: this answer is refetched on every "tp" broadcast (each score
+  // saved), and rebuilding three more modules each time quadrupled the work; the chosen module is always fresh.
+  const modul = await Promise.all(
+    [1, 2, 3, 4].map(async (x) => {
+      const r = ringkasJendela(set, x);
+      const kunci = `tp-hitung:${set.semester}:${x}:${s.nim}`;
+      let hitung: typeof data.hitung | null = x === m ? data.hitung : null;
+      if (x !== m && r.keadaan && r.keadaan !== "belum") {
+        hitung = ambilBersama<typeof data.hitung>(kunci) ?? null;
+        if (!hitung) {
+          hitung = (await kelompokTp(db, set, x, s.nim)).hitung;
+          taruhBersama(kunci, hitung, 30_000); // only a fresh build is stored, so the 30 s never renews itself
+        }
+      }
+      return { modul: x, ...r, hitung };
+    }),
+  );
   const orang = await muatOrang(s.nim);
   res.status(200).json({
     ok: true,
@@ -621,11 +651,8 @@ async function handlePraktikan(req: ApiRequest, res: ApiResponse, s: SessionPayl
  *  (the ASO division's journal code). */
 const bolehSoal = (o: Orang | null) => !!o && (boleh(o, "jadwal") || boleh(o, "kode"));
 
-async function handlePaket(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const m = modulDari(req.query.modul);
-  if (!m) return tolak(res, "format_salah");
-  const db = getDb();
-  const [set, paket, orang] = await Promise.all([bacaSet(db), muatPaket(db, m), muatOrang(s.nim)]);
+/** A bank as the page shows it: its last saver by code and name. */
+async function paketBernama(db: Db, paket: PaketTp) {
   const [oleh] = paket.diubahOleh
     ? await db
         .select({ kode: asisten.kode, nama: asisten.nama })
@@ -633,12 +660,23 @@ async function handlePaket(req: ApiRequest, res: ApiResponse, s: SessionPayload)
         .where(eq(asisten.nim, paket.diubahOleh))
         .limit(1)
     : [];
+  return { ...paket, diubahOleh: oleh ? { kode: oleh.kode.toUpperCase(), nama: oleh.nama } : null };
+}
+
+/** The refusal of a save made from an older bank, with the newer one. */
+const sudahBerubah = async (db: Db, res: ApiResponse, terbaru: PaketTp) =>
+  void res
+    .status(200)
+    .json({ ok: false, kode: "versi_berubah", terbaru: await paketBernama(db, terbaru) });
+
+async function handlePaket(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
+  const m = modulDari(req.query.modul);
+  if (!m) return tolak(res, "format_salah");
+  const db = getDb();
+  const [set, paket, orang] = await Promise.all([bacaSet(db), muatPaket(db, m), muatOrang(s.nim)]);
   res.status(200).json({
     ok: true,
-    paket: {
-      ...paket,
-      diubahOleh: oleh ? { kode: oleh.kode.toUpperCase(), nama: oleh.nama } : null,
-    },
+    paket: await paketBernama(db, paket),
     beda: nomorBeda(paket.varian),
     ...ringkasJendela(set, m),
     semester: set.semester,
@@ -671,7 +709,7 @@ async function handleSimpanPaket(req: ApiRequest, res: ApiResponse, s: SessionPa
   if (!varian || !pilih || !petunjuk || x.versi < 0) return tolak(res, "format_salah");
   const db = getDb();
   const r = await simpanPaket(db, x.m, { varian, pilih, petunjuk }, x.versi, s.nim);
-  if (!r.ok) return res.status(200).json({ ok: false, kode: "versi_berubah", terbaru: r.terbaru });
+  if (!r.ok) return sudahBerubah(db, res, r.terbaru);
   await writeAudit(s.nim, "tp_paket", { modul: x.m, varian: varian.length, versi: r.versi });
   res.status(200).json({ ok: true, versi: r.versi });
 }
@@ -683,8 +721,7 @@ async function handlePilih(req: ApiRequest, res: ApiResponse, s: SessionPayload)
   const paket = await muatPaket(db, x.m);
   const pilih = periksaPilih(x.b.pilih, paket.varian.length);
   if (!pilih || x.versi < 0) return tolak(res, "format_salah");
-  if (x.versi !== paket.versi)
-    return res.status(200).json({ ok: false, kode: "versi_berubah", terbaru: paket });
+  if (x.versi !== paket.versi) return sudahBerubah(db, res, paket);
   const r = await simpanPaket(
     db,
     x.m,
@@ -692,7 +729,7 @@ async function handlePilih(req: ApiRequest, res: ApiResponse, s: SessionPayload)
     x.versi,
     s.nim,
   );
-  if (!r.ok) return res.status(200).json({ ok: false, kode: "versi_berubah", terbaru: r.terbaru });
+  if (!r.ok) return sudahBerubah(db, res, r.terbaru);
   await writeAudit(s.nim, "tp_pilih", { modul: x.m, pilih });
   res.status(200).json({ ok: true, versi: r.versi });
 }
@@ -700,7 +737,9 @@ async function handlePilih(req: ApiRequest, res: ApiResponse, s: SessionPayload)
 async function handleBawaan(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const x = await bolehUbahSoal(req, res, s);
   if (!x) return;
-  await hapusPaket(getDb(), x.m);
+  const db = getDb();
+  // The default only replaces the bank the asker saw: a colleague's newer save is shown first.
+  if (!(await hapusPaket(db, x.m, x.versi))) return sudahBerubah(db, res, await muatPaket(db, x.m));
   await writeAudit(s.nim, "tp_bawaan", { modul: x.m });
   res.status(200).json({ ok: true, versi: 0 });
 }
@@ -709,8 +748,12 @@ async function handleBawaan(req: ApiRequest, res: ApiResponse, s: SessionPayload
 async function handlePraktikum(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const db = getDb();
   const set = await bacaSet(db);
+  // Histori Praktikum's "Semua Sesi Lab": every Asisten may list the lab's sessions; changing a score still checks the holder.
+  const lab = req.query.lingkup === "lab";
   const mine = await db
     .select({
+      asistenNim: sesiAsisten.asistenNim,
+      kode: asisten.kode,
       sesiId: sesi.id,
       tanggal: sesi.tanggal,
       slot: sesi.slot,
@@ -724,9 +767,10 @@ async function handlePraktikum(req: ApiRequest, res: ApiResponse, s: SessionPayl
     .from(sesiAsisten)
     .innerJoin(sesi, eq(sesi.id, sesiAsisten.sesiId))
     .innerJoin(kelompok, eq(kelompok.id, sesiAsisten.kelompokId))
+    .innerJoin(asisten, eq(asisten.nim, sesiAsisten.asistenNim))
     .where(
       and(
-        eq(sesiAsisten.asistenNim, s.nim),
+        lab ? undefined : eq(sesiAsisten.asistenNim, s.nim),
         ne(sesi.jenis, "tot"),
         inArray(sesi.status, ["berjalan", "selesai"]),
       ),
@@ -782,7 +826,7 @@ async function handlePraktikum(req: ApiRequest, res: ApiResponse, s: SessionPayl
           : ms.length && lengkap === ms.length
             ? "ready"
             : "todo";
-        return { nomor: r.nomor, anggota: ms.length, lengkap, status: state };
+        return { nomor: r.nomor, anggota: ms.length, lengkap, status: state, pemegang: r.kode };
       });
     return {
       sesiId: id,
@@ -793,6 +837,7 @@ async function handlePraktikum(req: ApiRequest, res: ApiResponse, s: SessionPayl
       kelas: r0.kelas,
       jenis: r0.jenis,
       berjalan: r0.status === "berjalan",
+      milikku: rows.some((r) => r.sesiId === id && r.asistenNim === s.nim),
       kelompok: grup,
     };
   });
@@ -1365,6 +1410,8 @@ async function handlePengaturan(_req: ApiRequest, res: ApiResponse, s: SessionPa
     perpanjang,
     peserta: {
       terdaftar: terdaftar.length,
+      // An exclusion may outlive its Praktikan on the roster; only registered people are counted.
+      dihitung: terdaftar.filter((p) => !nimKecuali(set).has(p.nim)).length,
       kecuali: set.kecuali.map((k) => ({
         ...k,
         nama: namaOf.get(k.nim) ?? k.nim,
@@ -1373,7 +1420,69 @@ async function handlePengaturan(_req: ApiRequest, res: ApiResponse, s: SessionPa
     },
     pola: set.jendela.pola ?? POLA_BAWAAN,
     silang: { iris: silang.iris, seelabs: silang.seelabs, asisten: silang.asisten },
+    kuis: await aturanKuis(db),
+    kuisIsi: isiBank((await bacaBankKuis(db)).soal),
   });
+}
+
+/** The Module 4 quiz's rules, as saved. */
+async function aturanKuis(db: ReturnType<typeof getDb>) {
+  const [r] = await db
+    .select({ nilai: pengaturan.nilai })
+    .from(pengaturan)
+    .where(eq(pengaturan.kunci, KUNCI_ATURAN_KUIS));
+  return bacaAturan(r?.nilai);
+}
+
+/** Saves only what was changed ({ ubah }). */
+async function handleKuisAturan(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
+  const orang = await muatOrang(s.nim);
+  if (!orang || !boleh(orang, "tp")) return tolak(res, "tidak_berhak", 403);
+  const b = jsonBody(req);
+  const db = getDb();
+  const ubah = cekAturan(b.ubah);
+  if (!ubah) return tolak(res, "format_salah");
+  // The most and the lowest points belong together, also when only one of them is changed.
+  const baru = { ...(await aturanKuis(db)), ...ubah };
+  if (baru.poinMin > baru.poin) return tolak(res, "format_salah");
+  await db
+    .insert(pengaturan)
+    .values({ kunci: KUNCI_ATURAN_KUIS, nilai: ubah, diubahOleh: s.nim })
+    .onConflictDoUpdate({
+      target: pengaturan.kunci,
+      set: {
+        nilai: sql`${pengaturan.nilai} || ${JSON.stringify(ubah)}::jsonb`,
+        diubahOleh: s.nim,
+        diubahPada: new Date(),
+      },
+    });
+  await writeAudit(s.nim, "kuis_aturan", ubah);
+  res.status(200).json({ ok: true, kuis: await aturanKuis(db) });
+}
+
+/** The quiz's questions with their right answers: only for who may edit them. */
+async function handleKuisSoal(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
+  if (!bolehSoal(await muatOrang(s.nim))) return tolak(res, "tidak_berhak", 403);
+  const db = getDb();
+  if (req.method === "GET")
+    return void res.status(200).json({ ok: true, ...(await bacaBankKuis(db)) });
+  const { soal, pada } = jsonBody(req);
+  const bank = cekBank(soal);
+  const at = waktuBaca(pada);
+  if (!bank || at === undefined || at === false) return tolak(res, "format_salah");
+  const lama = await bacaBankKuis(db);
+  if (!(await simpanBila(db, KUNCI_SOAL_KUIS, bank, s.nim, at)))
+    return void res
+      .status(200)
+      .json({ ok: false, kode: "versi_berubah", terbaru: await bacaBankKuis(db) });
+  // Which questions, never their texts: the audit is read by more people than the bank.
+  const beda = (a: readonly SoalKuis[], b: readonly SoalKuis[]) =>
+    a.filter((x) => !b.some((y) => JSON.stringify(x) === JSON.stringify(y)));
+  await writeAudit(s.nim, "kuis_soal", {
+    jumlah: bank.length,
+    berubah: beda(bank, lama.soal).map((x) => `${x.tipe}${x.nomor}`),
+  });
+  res.status(200).json({ ok: true, ...(await bacaBankKuis(db)) });
 }
 
 /** One thing on Pengaturan TP's Perlu Dicek, with what it counts. */
@@ -1398,8 +1507,9 @@ async function perluDicek(
   const out: Cek[] = [];
   // The module after the last one that has a window.
   const ada = [1, 2, 3, 4].filter((m) => jendelaUntuk(set, m));
+  const akhir = Math.min(4, await bacaJumlah(db, set.semester));
   const berikut = (ada.length ? Math.max(...ada) : 0) + 1;
-  if (berikut <= 4) out.push({ k: "jendela", modul: berikut });
+  if (berikut <= akhir) out.push({ k: "jendela", modul: berikut });
   for (const m of ada) {
     const k = keadaanJendela(jendelaUntuk(set, m));
     if (k !== "buka" && k !== "tutup") continue;
@@ -1522,7 +1632,7 @@ async function bacaOto(db: ReturnType<typeof getDb>): Promise<OtoKabar> {
     .where(eq(pengaturan.kunci, KUNCI_OTO))
     .limit(1);
   const v = (r?.nilai ?? {}) as Partial<OtoKabar>;
-  return { buka: v.buka === true, mepet: v.mepet === true };
+  return { buka: v.buka === true, mepet: v.mepet === true, jam: jamMepet(v.jam) };
 }
 
 /** Notices are posted by the TP right or an Admin. */
@@ -1576,6 +1686,90 @@ async function handleKabar(_req: ApiRequest, res: ApiResponse, s: SessionPayload
       };
     }),
   });
+}
+
+/** "Pegang Kelompok Ini" (owner, 2026-12-21): seats the presser as an accepted Volunteer on a free group for the module's
+ *  practicum date, so its TP becomes theirs (pemegangTpKursi); Jadwal shows the seat like any accepted Sukarela. An
+ *  accepted helper with no group only gains the group; any other row of theirs that date refuses (pegangTolak). Answers
+ *  `baru` (a fresh row) for the undo, `lepas: true` with that `baru`: the fresh row goes, a helper's group is taken off.
+ *  shortcut: two presses in the same instant both seat and the later row wins; add a locked re-check if that ever bites. */
+async function handlePegang(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
+  const b = jsonBody(req);
+  const modul = modulDari(b.modul);
+  const [hari, slot, nomor] = [b.hari, b.slot, b.nomor].map((x) =>
+    typeof x === "number" && Number.isInteger(x) && x > 0 ? x : 0,
+  );
+  if (!modul || !hari || !slot || !nomor) return tolak(res, "format_salah");
+  const me = await muatOrang(s.nim);
+  if (!me) return tolak(res, "tanpa_hak", 403);
+  if (me.status !== "aktif") return tolak(res, "orang_tidak_aktif");
+  const db = getDb();
+  const k = (await kursiModul(db, await bacaSet(db), modul)).find(
+    (x) => x.hari === hari && x.slot === slot,
+  );
+  if (!k) return tolak(res, "tidak_ditemukan");
+  const mine = and(
+    eq(penugasanSlot.jadwalId, k.jadwalId),
+    eq(penugasanSlot.tanggal, k.tanggal),
+    eq(penugasanSlot.nim, me.nim),
+  );
+  if (b.lepas === true) {
+    // Undo: only the presser's own seat on this group; a fresh Pegang row (sukarela, asked and confirmed by them) goes.
+    const [row] = await db.select().from(penugasanSlot).where(mine).limit(1);
+    if (!row || row.kelompokNomor !== nomor || row.status !== "diterima")
+      return tolak(res, "tidak_ditemukan");
+    const fresh =
+      b.baru === true &&
+      row.jenis === "sukarela" &&
+      row.dimintaOleh === me.nim &&
+      row.dikonfirmasiOleh === me.nim;
+    if (fresh) await db.delete(penugasanSlot).where(eq(penugasanSlot.id, row.id));
+    else
+      await db
+        .update(penugasanSlot)
+        .set({ kelompokNomor: null })
+        .where(eq(penugasanSlot.id, row.id));
+    await bayarUlangSlot(db, k.jadwalId, k.tanggal);
+    await writeAudit(s.nim, "tp_pegang_lepas", {
+      modul,
+      jadwalId: k.jadwalId,
+      tanggal: k.tanggal,
+      nomor,
+    });
+    return res.status(200).json({ ok: true });
+  }
+  const [row] = await db
+    .select({
+      id: penugasanSlot.id,
+      jenis: penugasanSlot.jenis,
+      status: penugasanSlot.status,
+      kelompokNomor: penugasanSlot.kelompokNomor,
+    })
+    .from(penugasanSlot)
+    .where(mine)
+    .limit(1);
+  const no = pegangTolak(k, nomor, row);
+  if (no) return tolak(res, no);
+  if (row)
+    await db
+      .update(penugasanSlot)
+      .set({ kelompokNomor: nomor })
+      .where(eq(penugasanSlot.id, row.id));
+  else
+    await db.insert(penugasanSlot).values({
+      jadwalId: k.jadwalId,
+      tanggal: k.tanggal,
+      nim: me.nim,
+      kelompokNomor: nomor,
+      jenis: "sukarela",
+      status: "diterima",
+      dimintaOleh: me.nim,
+      dikonfirmasiOleh: me.nim,
+    });
+  // A seat changed on a session that may have ended: Bayar recounts it, as Jadwal's simpanMinggu does.
+  await bayarUlangSlot(db, k.jadwalId, k.tanggal);
+  await writeAudit(s.nim, "tp_pegang", { modul, jadwalId: k.jadwalId, tanggal: k.tanggal, nomor });
+  res.status(200).json({ ok: true, baru: !row });
 }
 
 async function handleSimpanKabar(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
@@ -1688,6 +1882,7 @@ async function handleOtoKabar(req: ApiRequest, res: ApiResponse, s: SessionPaylo
   const oto: OtoKabar = {
     buka: typeof b.buka === "boolean" ? b.buka : lama.buka,
     mepet: typeof b.mepet === "boolean" ? b.mepet : lama.mepet,
+    jam: b.jam === undefined ? lama.jam : jamMepet(b.jam),
   };
   await db
     .insert(pengaturan)
@@ -1773,6 +1968,7 @@ async function handler(req: ApiRequest, res: ApiResponse) {
     if (aksi === "kumpul") return handleKumpul(req, res);
     if (aksi === "jejak") return handleJejak(req, res);
     if (aksi === "pengaturan") return handlePengaturan(req, res, s);
+    if (aksi === "kuis-soal") return handleKuisSoal(req, res, s);
     if (aksi === "kabar") return handleKabar(req, res, s);
     return tolak(res, "aksi_tidak_dikenal", 404);
   }
@@ -1787,7 +1983,10 @@ async function handler(req: ApiRequest, res: ApiResponse) {
   if (aksi === "pilih") return handlePilih(req, res, s);
   if (aksi === "bawaan") return handleBawaan(req, res, s);
   if (aksi === "kecuali") return handleKecuali(req, res, s);
+  if (aksi === "kuis-aturan") return handleKuisAturan(req, res, s);
+  if (aksi === "kuis-soal") return handleKuisSoal(req, res, s);
   if (aksi === "kabar") return handleSimpanKabar(req, res, s);
+  if (aksi === "pegang") return handlePegang(req, res, s);
   if (aksi === "kabar-hapus") return handleHapusKabar(req, res, s);
   if (aksi === "kabar-oto") return handleOtoKabar(req, res, s);
   return tolak(res, "aksi_tidak_dikenal", 404);

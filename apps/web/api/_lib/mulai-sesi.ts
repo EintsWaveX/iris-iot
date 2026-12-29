@@ -71,6 +71,9 @@ class KelompokPenuh extends Error {
   }
 }
 
+/** Thrown inside the start's transaction: a TOT practice never ends a session that runs. */
+class SesiMasihBerjalan extends Error {}
+
 /** The automatic start's reason in the audit log and the session's events. */
 export const ALASAN_OTOMATIS = "Dimulai otomatis";
 
@@ -228,6 +231,7 @@ export async function mulaiSesi(
         })
         .from(sesi)
         .where(eq(sesi.status, "berjalan"));
+      if (tot && berjalan.length) throw new SesiMasihBerjalan();
       const paralel = bolehParalel({ jenis, modul }, berjalan);
       // One lab: at most KELOMPOK_MAKS groups across every running session.
       if (paralel && !cukupNomor(berjalan, jumlahKelompok, KELOMPOK_MAKS))
@@ -366,6 +370,7 @@ export async function mulaiSesi(
   } catch (err) {
     if (err instanceof NimBentrok)
       return { ok: false, kode: "nim_bentrok", extra: { nim: err.nim } };
+    if (err instanceof SesiMasihBerjalan) return { ok: false, kode: "sesi_berjalan" };
     if (err instanceof KelompokPenuh)
       return { ok: false, kode: "kelompok_penuh", extra: { sisa: err.sisa } };
     // Postgres unique_violation on (tanggal, modul, mulai) -- the same

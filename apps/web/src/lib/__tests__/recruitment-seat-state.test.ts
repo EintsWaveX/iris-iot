@@ -104,9 +104,11 @@ describe("hms and tone", () => {
     expect(hms(500)).toBe("00:00:01");
     expect(hms(-5)).toBe("00:00:00");
   });
-  it("turns gold under 2 minutes and red under 30 s", () => {
-    expect(tone(3 * MIN)).toBe("");
-    expect(tone(2 * MIN)).toBe("warn");
-    expect(tone(30_000)).toBe("danger");
+  it("turns gold and red at the seconds that are set", () => {
+    const bawaan = { emasDetik: 120, merahDetik: 30 };
+    expect(tone(3 * MIN, bawaan)).toBe("");
+    expect(tone(2 * MIN, bawaan)).toBe("warn");
+    expect(tone(30_000, bawaan)).toBe("danger");
+    expect(tone(90_000, { emasDetik: 60, merahDetik: 20 })).toBe("");
   });
 });

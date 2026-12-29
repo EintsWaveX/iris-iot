@@ -1,36 +1,73 @@
-/** Bayar's SeeLabs read-back cards for the Admins (2026-10-17): the days and
- *  shifts where Rekap BAP and Bayar disagree, and the SeeLabs scores with no
- *  IRIS session, with Periksa Semua Sekarang. Flags only: pay never changes
- *  from them. */
-import { useState } from "react";
+/** What the robot found when it read SeeLabs back, for the Admins: days where Rekap BAP and Bayar disagree, and SeeLabs scores without an IRIS session. Flags only, pay never changes from them; folded while there are none. */
+import { useState, type ReactNode } from "react";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { postJson, tanggalPanjang } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
 import { PRAKTIKUM_SEELABS } from "../../lib/seelabs-robot";
 import { useSiaran } from "../../lib/siaran";
 import { BC } from "../console/seelabs/bacaStrings";
+import Badge from "../v2/Badge";
 import type { BayarData } from "./data";
 import { B } from "./strings";
 
 const kelasDari = (praktikum: number) =>
   praktikum === PRAKTIKUM_SEELABS.internasional ? "internasional" : "reguler";
 
+function Temuan({
+  judul,
+  hint,
+  kosong,
+  n,
+  kolom,
+  children,
+}: {
+  judul: string;
+  hint: string;
+  kosong: string;
+  n: number;
+  kolom: string[];
+  children: ReactNode;
+}) {
+  return (
+    <details className="teks11" open={n > 0}>
+      <summary>
+        {judul} <Badge tone={n ? "warn" : "ok"}>{n}</Badge>
+      </summary>
+      <p className="small">{n ? hint : `${hint} ${kosong}`}</p>
+      {n > 0 && (
+        <div className="tw11">
+          <table className="tbl t11">
+            <thead>
+              <tr>
+                {kolom.map((k) => (
+                  <th key={k}>{k}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>{children}</tbody>
+          </table>
+        </div>
+      )}
+    </details>
+  );
+}
+
 export default function BacaCards({
   lang,
   data,
   nama,
-  reload,
+  muat,
 }: {
   lang: Lang;
   data: BayarData;
-  nama: (nim: string | null) => string;
-  reload: () => void;
+  nama: (nim: string) => string;
+  muat: () => Promise<void>;
 }) {
   const b = BC[lang];
   const t = B[lang];
   const [busy, setBusy] = useState(false);
   // The robot's reads land as "seelabs"; Bayar's own topics don't carry them.
-  useSiaran(["seelabs"], reload, !!data.bedaBap);
+  useSiaran(["seelabs"], () => void muat(), !!data.bedaBap);
   if (!data.bedaBap || !data.lepas) return null;
   const bap = [...data.bedaBap].sort(
     (x, y) => y.tanggal.localeCompare(x.tanggal) || x.shift - y.shift,
@@ -50,108 +87,66 @@ export default function BacaCards({
     );
   }
 
-  const tombol = (
-    <button
-      type="button"
-      className="btn btn--ghost btn--sm"
-      disabled={busy}
-      onClick={() => void periksaSemua()}
-    >
-      {b.periksaSemua}
-      <ArrowClockwiseIcon size={16} weight="bold" aria-hidden="true" />
-    </button>
-  );
-
   return (
-    <div className="bayar-baca">
-      <section className="panel panel--flush">
-        <div className="panel__head bayar-baca__head">
-          <h2 className="panel__title">{b.bapH}</h2>
-          <span className={`pill ${bap.length ? "pill--warn" : "pill--ok"}`}>{bap.length}</span>
-          {tombol}
-        </div>
-        <p className="hint bayar-baca__hint">{b.bapHint}</p>
-        {bap.length === 0 ? (
-          <p className="hint bayar-baca__hint">{b.bapKosong}</p>
-        ) : (
-          <div className="bayar-scroll">
-            <table className="bayar-table">
-              <thead>
-                <tr>
-                  <th>{b.kolTanggal}</th>
-                  <th className="num">{b.kolShift}</th>
-                  <th>{b.kolAkun}</th>
-                  <th>{b.kolJenis}</th>
-                  <th>{b.kolPenilai}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {bap.map((f) => (
-                  <tr key={f.id}>
-                    <td>
-                      <span className="bayar-baca__tgl">{tanggalPanjang(f.tanggal, lang)}</span>
-                      <span className="hint bayar-baca__kelas">{t[kelasDari(f.praktikum)]}</span>
-                    </td>
-                    <td className="num">{f.shift}</td>
-                    <td>{nama(f.akunNim)}</td>
-                    <td>
-                      <span className="pill pill--warn">
-                        {f.jenis === "hanya_iris" ? b.hanyaIris : b.hanyaSeelabs}
-                      </span>
-                    </td>
-                    <td>{f.penilai.length ? f.penilai.map((n) => nama(n)).join(", ") : ""}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <section className="panel panel--flush">
-        <div className="panel__head bayar-baca__head">
-          <h2 className="panel__title">{b.lepasH}</h2>
-          <span className={`pill ${lepas.length ? "pill--warn" : "pill--ok"}`}>{lepas.length}</span>
-        </div>
-        <p className="hint bayar-baca__hint">{b.lepasHint}</p>
-        {lepas.length === 0 ? (
-          <p className="hint bayar-baca__hint">{b.lepasKosong}</p>
-        ) : (
-          <div className="bayar-scroll">
-            <table className="bayar-table">
-              <thead>
-                <tr>
-                  <th>{b.kolNim}</th>
-                  <th className="num">{b.kolModul}</th>
-                  <th className="num">{b.kolKlp}</th>
-                  <th>{b.kolAkun}</th>
-                  <th className="num">TP</th>
-                  <th className="num">TA</th>
-                  <th className="num">{b.praktikum}</th>
-                  <th className="num">{b.jurnal}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lepas.map((l) => (
-                  <tr key={l.id}>
-                    <td className="mono">
-                      {l.nim}
-                      <span className="hint"> · {t[kelasDari(l.praktikum)]}</span>
-                    </td>
-                    <td className="num">{l.modul}</td>
-                    <td className="num">{l.klp}</td>
-                    <td>{nama(l.akunNim)}</td>
-                    <td className="num">{l.nilai.tp}</td>
-                    <td className="num">{l.nilai.ta}</td>
-                    <td className="num">{l.nilai.praktikum}</td>
-                    <td className="num">{l.nilai.jurnal}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-    </div>
+    <section className="card byr-cek" aria-labelledby="byr-ck-h">
+      <div className="card__head">
+        <h2 id="byr-ck-h">{t.checks}</h2>
+        <button
+          type="button"
+          className="btn btn--small"
+          disabled={busy}
+          aria-busy={busy || undefined}
+          onClick={() => void periksaSemua()}
+        >
+          <ArrowClockwiseIcon aria-hidden="true" />
+          {b.periksaSemua}
+        </button>
+      </div>
+      <Temuan
+        judul={b.bapH}
+        hint={b.bapHint}
+        kosong={b.bapKosong}
+        n={bap.length}
+        kolom={[b.kolTanggal, b.kolShift, b.kolAkun, b.kolJenis, b.kolPenilai]}
+      >
+        {bap.map((f) => (
+          <tr key={f.id}>
+            <td className="who">
+              <b>{tanggalPanjang(f.tanggal, lang)}</b>
+              <span className="small">{t[kelasDari(f.praktikum)]}</span>
+            </td>
+            <td className="mono">{f.shift}</td>
+            <td>{nama(f.akunNim)}</td>
+            <td className="status">
+              <Badge tone="warn">{f.jenis === "hanya_iris" ? b.hanyaIris : b.hanyaSeelabs}</Badge>
+            </td>
+            <td>{f.penilai.map(nama).join(", ")}</td>
+          </tr>
+        ))}
+      </Temuan>
+      <Temuan
+        judul={b.lepasH}
+        hint={b.lepasHint}
+        kosong={b.lepasKosong}
+        n={lepas.length}
+        kolom={[b.kolNim, b.kolModul, b.kolKlp, b.kolAkun, "TP", "TA", b.praktikum, b.jurnal]}
+      >
+        {lepas.map((l) => (
+          <tr key={l.id}>
+            <td className="who">
+              <b className="mono">{l.nim}</b>
+              <span className="small">{t[kelasDari(l.praktikum)]}</span>
+            </td>
+            <td className="mono">{l.modul}</td>
+            <td className="mono">{l.klp}</td>
+            <td>{nama(l.akunNim)}</td>
+            <td className="mono">{l.nilai.tp}</td>
+            <td className="mono">{l.nilai.ta}</td>
+            <td className="mono">{l.nilai.praktikum}</td>
+            <td className="mono">{l.nilai.jurnal}</td>
+          </tr>
+        ))}
+      </Temuan>
+    </section>
   );
 }

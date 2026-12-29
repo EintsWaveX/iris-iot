@@ -79,15 +79,16 @@ export function idHuntSusulan(mulai: string, dipakai: ReadonlySet<number>): numb
  * the wrong day for several hours around each UTC midnight (07:00-06:59
  * WIB). `Intl.DateTimeFormat` rather than manual +7 arithmetic because
  * Indonesia has no DST to get wrong either way, but the intent reads clearly
- * as "Jakarta's calendar day" rather than a magic offset.
+ * as "Jakarta's calendar day" rather than a magic offset. In the browser pass
+ * jamServer(): a device's own date can be wrong.
  */
-export function hariIniWib(): string {
+export function hariIniWib(pada: number = Date.now()): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).formatToParts(new Date());
+  }).formatToParts(new Date(pada));
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
 }

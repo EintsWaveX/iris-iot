@@ -1,16 +1,23 @@
 import { describe, expect, it } from "vitest";
+import { S2 } from "../../components/recruitment/s2Strings";
+import { setBebasHook } from "../recruitment/bebas";
 import {
   autoFill,
+  bisaDipilih,
   canChange,
   changeCutoff,
+  checkPlotting,
   judgeChange,
   judgeDecision,
   judgePick,
   pickEvent,
   pickOpen,
   pickWindow,
+  PLOTTING_DEFAULT,
   seatsLeft,
+  slotAcara,
   slotDate,
+  slotSusulan,
   tutupTampil,
   type SlotInfo,
 } from "../recruitment/slots";
@@ -184,6 +191,17 @@ describe("a change request", () => {
     expect(judgeChange({ ...base, to: null })).toBe("slot_salah");
     expect(judgeChange({ ...base, to: slot(3, { stage: "wawancara" }) })).toBe("slot_salah");
   });
+  it("is refused for a slot that has started", () => {
+    const lalu = slot(4, {
+      startsAt: "2026-11-14T09:00:00+07:00",
+      endsAt: "2026-11-14T11:30:00+07:00",
+    });
+    expect(judgeChange({ ...base, to: lalu })).toBe("slot_salah");
+  });
+  it("offers one-tap reasons the server accepts, in every language", () => {
+    for (const l of ["id", "en", "zh"] as const)
+      for (const r of S2[l].pick.reasons) expect(r.length, `${l}: ${r}`).toBeGreaterThanOrEqual(10);
+  });
 });
 
 describe("deciding a request", () => {
@@ -239,5 +257,79 @@ describe("Auto Isi", () => {
 
   it("places no one when there are no slots", () => {
     expect(autoFill(cands("1"), [])).toEqual({ placed: [], left: [1] });
+  });
+});
+
+describe("which evening a room belongs to", () => {
+  const acara = (id: number, kind: RecEvent["kind"], hari: string, x: Partial<RecEvent> = {}) => ({
+    ...PICK,
+    id,
+    kind,
+    startsOn: hari,
+    endsOn: hari,
+    ...x,
+  });
+  const TES = acara(7, "test", "2026-11-17", { endsOn: "2026-11-19" });
+  const TES2 = acara(9, "test", "2026-11-24");
+  const SUSUL = acara(8, "makeup", "2026-11-20");
+  const semua = [PICK, TES, SUSUL, TES2];
+  const di = (hari: string) => slot(1, { startsAt: `${hari}T18:30:00+07:00` });
+
+  it("knows a room on the stage's Susulan day, and only that stage's", () => {
+    expect(slotSusulan(di("2026-11-20"), semua)).toBe(true);
+    expect(slotSusulan(di("2026-11-19"), semua)).toBe(false);
+    expect(slotSusulan({ ...di("2026-11-20"), stage: "wawancara" }, semua)).toBe(false);
+  });
+  it("finds the event of its day, the first one when no event has that day", () => {
+    const ke = (hari: string) => slotAcara("tes_tulis", wib(`${hari}T18:30:00`), semua);
+    expect(["2026-11-18", "2026-11-24", "2026-11-20", "2026-11-30"].map(ke)).toEqual([7, 9, 8, 7]);
+    expect(slotAcara("mengajar", wib("2026-11-18T18:30:00"), semua)).toBeNull();
+  });
+  it("offers neither a Susulan room nor an evening that began; free mode offers all", () => {
+    const now = wib("2026-11-17T18:30:00");
+    const bisa = (hari: string) => bisaDipilih(di(hari), semua, now);
+    expect(["2026-11-17", "2026-11-18", "2026-11-20"].map(bisa)).toEqual([false, true, false]);
+    setBebasHook(() => true);
+    try {
+      expect(["2026-11-17", "2026-11-20"].map(bisa)).toEqual([true, true]);
+    } finally {
+      setBebasHook(() => false);
+    }
+  });
+});
+
+describe("the Plotting rules the committee sets", () => {
+  it("moves the change cutoff", () => {
+    const s = slot(1);
+    expect(changeCutoff(s, 3)).toEqual(wib("2026-11-15T00:00:00"));
+    expect(canChange(s, wib("2026-11-15T00:00:00"), 3)).toBe(false);
+    expect(canChange(s, wib("2026-11-15T00:00:00"))).toBe(true);
+    const minta = {
+      now: wib("2026-11-15T09:00:00"),
+      from: s,
+      to: slot(2),
+      hasOpen: false,
+      takenTo: 0,
+    };
+    expect(judgeChange(minta)).toBe("ok");
+    expect(judgeChange({ ...minta, ubahHari: 3 })).toBe("lewat_batas");
+  });
+  it("fills what an older saved value lacks and refuses what cannot be", () => {
+    expect(checkPlotting({})).toEqual(PLOTTING_DEFAULT);
+    expect(checkPlotting({ kursi: 20 })).toEqual({ ...PLOTTING_DEFAULT, kursi: 20 });
+    for (const x of [
+      null,
+      { mulai: "21:00", selesai: "18:30" },
+      { mulai: "7:00" },
+      { mulai: "25:00", selesai: "26:00" },
+      { kursi: 0 },
+      { kursiSusulan: 201 },
+      { ubahHari: 0 },
+      { alasanMin: 101 },
+      { susulanHari: -1 },
+      { susulanJam: 24 },
+      { kursi: 1.5 },
+    ])
+      expect(checkPlotting(x), JSON.stringify(x)).toBeNull();
   });
 });

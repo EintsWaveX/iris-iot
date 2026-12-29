@@ -7,6 +7,7 @@ import { and, asc, desc, eq, inArray, isNotNull, notInArray, sql } from "drizzle
 import { getDb } from "../../src/lib/db.js";
 import type { ApiResponse } from "./http.js";
 import {
+  recAcceptance,
   asisten,
   recCandidate,
   recCommittee,
@@ -22,6 +23,7 @@ import {
 } from "../../src/lib/schema.js";
 import type {
   CandidateSelf,
+  CandidateStatus,
   CommitteeDivision,
   EditionInfo,
   BerkasFile,
@@ -30,10 +32,17 @@ import type {
   RecDocument,
   RecEvent,
   SeatRow,
+  StageKey,
 } from "../../src/lib/recruitment/types.js";
 import { CUT_STAGES, STAGES } from "../../src/lib/recruitment/types.js";
 import { envelopeVisible } from "../../src/lib/recruitment/cutting.js";
-import { standing, type ResultLite, type Standing } from "../../src/lib/recruitment/standing.js";
+import {
+  reached,
+  standing,
+  type ResultLite,
+  type Standing,
+} from "../../src/lib/recruitment/standing.js";
+import type { TiketRek } from "./recruitment-unggah.js";
 import { konteksLatihan } from "./recruitment-latihan-ctx.js";
 
 export type Db = ReturnType<typeof getDb>;
@@ -98,6 +107,7 @@ export function eventDariRow(r: RecEventRow): RecEvent {
     stage: r.stage,
     color: r.color,
     sort: r.sort,
+    versi: r.updatedAt?.toISOString(),
   };
 }
 
@@ -164,34 +174,6 @@ export async function muatKolam(db: Db): Promise<{ nim: string; nama: string; ko
     .orderBy(asc(asisten.kode));
 }
 
-/** Holds everyone else who wants the same thing until this transaction ends. */
-export const antre = (tx: Pick<Db, "execute">, apa: string) =>
-  tx.execute(sql`select pg_advisory_xact_lock(hashtext(${apa}))`);
-
-/** Somebody else changed what this write was based on. */
-export class Keduluan extends Error {}
-
-/** Runs the writes in one transaction; false, with nothing written, when one threw `Keduluan`. */
-export const semuaAtauBatal = (
-  db: Db,
-  tulis: (tx: Parameters<Parameters<Db["transaction"]>[0]>[0]) => Promise<void>,
-): Promise<boolean> =>
-  db.transaction(tulis).then(
-    () => true,
-    (e) => {
-      if (e instanceof Keduluan) return false;
-      throw e;
-    },
-  );
-
-/** Making Asisten and undoing it go one at a time. */
-export const antrePenerimaan = (tx: Pick<Db, "execute">, edisiId: number) =>
-  antre(tx, `rec-penerimaan|${edisiId}`);
-
-/** What decides on one stage goes one at a time (proposing, locking, emptying), so each sees what the last one did. */
-export const antreCutting = (tx: Pick<Db, "execute">, edisiId: number, stage: string) =>
-  antre(tx, `rec-cutting|${edisiId}|${stage}`);
-
 /** A candidate's row for one NIM. The caller names the NIM; nothing here widens it. */
 export async function muatKandidat(
   db: Db,
@@ -237,6 +219,9 @@ export async function muatDokumen(
   return rows.map((d) => ({ ...d, uploadedAt: d.uploadedAt.toISOString() }));
 }
 
+/** Accepted, and said no after the announcement: the only reason somebody comes off the locked list. */
+const MENOLAK = sql<boolean>`${recStageResult.stage} = 'penerimaan' and coalesce(${recAcceptance.decision} = 'tolak', false)`;
+
 /** Every stage result of one candidate, as the standing and the envelope read it. */
 export async function muatHasil(
   db: Db,
@@ -250,8 +235,10 @@ export async function muatHasil(
       locked: recStageResult.locked,
       revealAt: recStageResult.revealAt,
       openedAt: recStageResult.openedAt,
+      declined: MENOLAK,
     })
     .from(recStageResult)
+    .leftJoin(recAcceptance, eq(recAcceptance.candidateId, recStageResult.candidateId))
     .where(eq(recStageResult.candidateId, kandidatId));
 }
 
@@ -271,8 +258,10 @@ export async function muatHasilBanyak(
       locked: recStageResult.locked,
       revealAt: recStageResult.revealAt,
       openedAt: recStageResult.openedAt,
+      declined: MENOLAK,
     })
     .from(recStageResult)
+    .leftJoin(recAcceptance, eq(recAcceptance.candidateId, recStageResult.candidateId))
     .where(inArray(recStageResult.candidateId, ids));
   for (const { candidateId, ...r } of rows) {
     const ada = peta.get(candidateId);
@@ -295,6 +284,17 @@ export async function muatStanding(
   seen = false,
 ): Promise<Standing> {
   return standing(k, await muatHasil(db, k.id), events, now, { seen });
+}
+
+/** Do they know they reached this stage? Until its envelope is opened, no answer may tell (tubes, Susulan). */
+export async function tahuSampai(
+  db: Db,
+  events: readonly RecEvent[],
+  k: Pick<RecCandidateRow, "id" | "status" | "currentStage">,
+  stage: StageKey,
+  now: Date,
+): Promise<boolean> {
+  return reached(await muatStanding(db, events, k, now, true), stage);
 }
 
 const CUT: readonly string[] = CUT_STAGES;
@@ -326,6 +326,7 @@ export async function muatAmplop(
       // A sealed envelope carries nothing about the result.
       result: buka && r.proposal !== "tahan" ? r.proposal : null,
       revealAt: r.revealAt!.toISOString(),
+      openedAt: r.openedAt?.toISOString() ?? null,
       through: STAGES.slice(0, STAGES.indexOf(stage)),
     });
   }
@@ -352,17 +353,25 @@ export async function muatWaktuGagal(db: Db, kandidatId: number, now: Date): Pro
 /**
  * The events a candidate sits in (their slots), and the Susulan of a stage they
  * were offered and did not decline: the calendar shows these to them (audience
- * own, offered).
+ * own, offered). Only up to the stage they know they reached (`lihat`, a `seen`
+ * standing): a seat in the next one would tell what the closed envelope holds.
  */
-export async function muatEventSendiri(db: Db, kandidatId: number): Promise<number[]> {
+export async function muatEventSendiri(
+  db: Db,
+  kandidatId: number,
+  lihat: Standing,
+): Promise<number[]> {
   const rows = await db
-    .select({ eventId: recSlot.eventId })
+    .select({ eventId: recSlot.eventId, stage: recSlot.stage })
     .from(recSlotAssignment)
     .innerJoin(recSlot, eq(recSlot.id, recSlotAssignment.slotId))
     .where(eq(recSlotAssignment.candidateId, kandidatId));
-  const ids = rows.map((r) => r.eventId).filter((v): v is number => v !== null);
+  const ids = rows
+    .filter((r) => reached(lihat, r.stage))
+    .map((r) => r.eventId)
+    .filter((v): v is number => v !== null);
   const tawaran = await db
-    .select({ id: recEvent.id })
+    .select({ id: recEvent.id, stage: recEvent.stage })
     .from(recMakeup)
     .innerJoin(recCandidate, eq(recCandidate.id, recMakeup.candidateId))
     .innerJoin(
@@ -374,7 +383,94 @@ export async function muatEventSendiri(db: Db, kandidatId: number): Promise<numb
       ),
     )
     .where(and(eq(recMakeup.candidateId, kandidatId), inArray(recMakeup.status, ["tawar", "ya"])));
-  return [...new Set([...ids, ...tawaran.map((r) => r.id)])];
+  return [
+    ...new Set([
+      ...ids,
+      ...tawaran.filter((r) => r.stage && reached(lihat, r.stage)).map((r) => r.id),
+    ]),
+  ];
+}
+
+/**
+ * What a new file does to the candidate's status. A changed file needs a fresh
+ * look from Admin, so it goes back to `applied`; a revision only once every
+ * file marked for a fix was replaced and no required one is missing (a file never
+ * sent has no row to mark), since the upload is open to them just for as long as
+ * the revision is.
+ */
+export async function setelahBerkas(
+  db: Db,
+  k: Pick<RecCandidateRow, "id" | "status">,
+  /** What Atur Berkas asks for now (aturanDokumen) */
+  { semua, required: wajib }: { semua: readonly string[]; required: readonly string[] },
+): Promise<CandidateStatus> {
+  if (k.status !== "revision" && k.status !== "approved") return k.status;
+  if (k.status === "approved" && (await berkasDikunci(db, k.id))) return k.status;
+  if (k.status === "revision") {
+    const [sisa] = await db
+      .select({ id: recDocument.id })
+      .from(recDocument)
+      .where(
+        and(
+          eq(recDocument.candidateId, k.id),
+          eq(recDocument.verdict, "fix"),
+          // A mark on a document no longer asked for cannot be answered.
+          inArray(recDocument.kind, [...semua] as never),
+        ),
+      )
+      .limit(1);
+    if (sisa) return k.status;
+    if (((await hitungDokumen(db, [k.id], wajib)).get(k.id) ?? 0) < wajib.length) return k.status;
+  }
+  await db.update(recCandidate).set({ status: "applied" }).where(eq(recCandidate.id, k.id));
+  return "applied";
+}
+
+/** The Cutting of Berkas holds this CaAs's result: from then on a file decides nothing about them. */
+export async function berkasDikunci(db: Db, kandidatId: number): Promise<boolean> {
+  const [r] = await db
+    .select({ id: recStageResult.id })
+    .from(recStageResult)
+    .where(
+      and(
+        eq(recStageResult.candidateId, kandidatId),
+        eq(recStageResult.stage, "berkas"),
+        eq(recStageResult.locked, true),
+      ),
+    )
+    .limit(1);
+  return !!r;
+}
+
+/**
+ * An uploaded PDF becomes the candidate's document of that kind, unchecked. The file it
+ * replaces stays reachable for Admin as V1; the same bytes sent again are no new version.
+ */
+export async function simpanDokumen(db: Db, kandidatId: number, t: TiketRek) {
+  const [lama] = await db
+    .select()
+    .from(recDocument)
+    .where(and(eq(recDocument.candidateId, kandidatId), eq(recDocument.kind, t.kind)))
+    .limit(1);
+  const nilai = { r2Key: t.k, size: t.n, sha256: t.s, uploadedAt: new Date(), verdict: null };
+  const gantian =
+    lama && lama.sha256 !== t.s
+      ? {
+          prevR2Key: lama.r2Key,
+          prevSize: lama.size,
+          prevSha256: lama.sha256,
+          prevUploadedAt: lama.uploadedAt,
+        }
+      : {};
+  const [d] = await db
+    .insert(recDocument)
+    .values({ candidateId: kandidatId, kind: t.kind, ...nilai })
+    .onConflictDoUpdate({
+      target: [recDocument.candidateId, recDocument.kind],
+      set: { ...nilai, ...gantian },
+    })
+    .returning();
+  return d;
 }
 
 /** The files as Admin checks them: with the verdict and whether a re-upload replaced an earlier one. */

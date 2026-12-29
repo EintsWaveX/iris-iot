@@ -73,8 +73,8 @@ class Klien {
     const ms = performance.now() - t0;
     const sc = r.headers.getSetCookie?.() ?? [];
     for (const c of sc) {
-      const m = /^iris_session=([^;]*)/.exec(c);
-      if (m) this.cookie = m[1] ? `iris_session=${m[1]}` : "";
+      const m = /^__Host-iris_session=([^;]*)/.exec(c);
+      if (m) this.cookie = m[1] ? `__Host-iris_session=${m[1]}` : "";
     }
     let json = null;
     const ct = r.headers.get("content-type") ?? "";

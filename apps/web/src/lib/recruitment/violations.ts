@@ -47,6 +47,13 @@ export function countedPoints(
   return n;
 }
 
+/**
+ * Whether a suggested cut still waits for the committee: nobody decided it, or it has grown past the
+ * one they decided. `saran` is that suggestion; null on decisions made before it was stored.
+ */
+export const perluKeputusan = (cut: number, d: { saran: number | null } | undefined): boolean =>
+  cut > 0 && (!d || (d.saran !== null && cut > d.saran));
+
 /** The score cut, in percent, that `points` suggests. */
 export const suggestedCut = (points: number, rules: ViolationRules): number =>
   Math.max(0, Math.min(rules.max, rules.step * Math.max(0, points - rules.free)));

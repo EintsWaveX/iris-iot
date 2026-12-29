@@ -59,7 +59,7 @@ export interface AuditRow {
 }
 
 export interface AuditKonteks {
-  sesi: { id: number; tanggal: string; slot: number | null; modul: number }[];
+  sesi: { id: number; tanggal: string; slot: number | null; modul: number; kelompokDari: number }[];
   kelompok: { id: number; nomor: number }[];
   jadwal: { id: number; hari: number; slot: number }[];
   server: { id: number; nama: string; kode: string }[];
@@ -107,6 +107,8 @@ const W = {
       on
         ? `menerima TP Modul ${m} ${n} yang terlambat`
         : `menolak TP Modul ${m} ${n} yang terlambat`,
+    tpPegang: (g: string, m: unknown, s: string) =>
+      `memegang ${g} untuk TP Modul ${m} sebagai Sukarela di ${s}`,
     tpJendela: (m: unknown) => `mengubah jendela TP Modul ${m}`,
     tpPaket: (m: unknown) => `menyimpan soal TP Modul ${m}`,
     tpKabar: (j: unknown) => `mengumumkan "${j}" ke Praktikan`,
@@ -299,6 +301,8 @@ const W = {
     tpTelat: (n: unknown, m: unknown, on: boolean) =>
       on ? `accepted ${n}'s late TP Module ${m}` : `refused ${n}'s late TP Module ${m}`,
     tpJendela: (m: unknown) => `changed the TP Module ${m} window`,
+    tpPegang: (g: string, m: unknown, s: string) =>
+      `took ${g} for TP Module ${m} as a volunteer on ${s}`,
     tpPaket: (m: unknown) => `saved the TP Module ${m} questions`,
     tpKabar: (j: unknown) => `posted "${j}" to Praktikan`,
     tpKabarHapus: (j: unknown) => `removed the notice "${j}"`,
@@ -485,6 +489,8 @@ const W = {
     tpTelat: (n: unknown, m: unknown, on: boolean) =>
       on ? `接受 ${n} 迟交的模块 ${m} 预习作业` : `拒绝 ${n} 迟交的模块 ${m} 预习作业`,
     tpJendela: (m: unknown) => `修改了模块 ${m} 预习作业的提交时段`,
+    tpPegang: (g: string, m: unknown, s: string) =>
+      `在 ${s} 以志愿者身份接手 ${g} 的模块 ${m} 预习作业`,
     tpPaket: (m: unknown) => `保存了模块 ${m} 预习作业的题目`,
     tpKabar: (j: unknown) => `向学生发布了“${j}”`,
     tpKabarHapus: (j: unknown) => `删除了公告“${j}”`,
@@ -696,7 +702,7 @@ export function bantuAudit(
         : (kelOf.get(Number(d.kelompokId)) ??
           (Number.isInteger(d.kelompokNomor) ? (d.kelompokNomor as number) : null));
       return n
-        ? kelompokLabel(n, lang)
+        ? kelompokLabel(n, lang, sesiOf.get(Number(d.sesiId))?.kelompokDari ?? 0)
         : lang === "en"
           ? "a group"
           : lang === "zh"
@@ -818,6 +824,8 @@ export function kalimatAudit(row: AuditRow, b: Bantu): Kalimat {
       return k(PencilSimpleIcon, w.tpTanda(b.who(d.nim), d.modul, d.kosong === true));
     case "tp_telat":
       return k(PencilSimpleIcon, w.tpTelat(b.who(d.nim), d.modul, d.terima === true));
+    case "tp_pegang":
+      return k(HandHeartIcon, w.tpPegang(b.grup(d), d.modul, b.slot(d.jadwalId, d.tanggal)));
     case "tp_jendela":
       return k(PencilSimpleIcon, w.tpJendela(d.modul ?? "-"));
     case "tp_paket":

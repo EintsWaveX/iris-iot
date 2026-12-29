@@ -37,7 +37,6 @@
       "jumlah": "按需"
     }
   ],
-  "skema": "/schematics/Module 3.png",
   "pin": {
     "judul": "Publisher 上的电位器",
     "kolom": ["元件", "引脚"],

@@ -3,28 +3,26 @@
  * scoreboard is at hunt.irisiotlab.com and phones use their own mobile data;
  * one phone of the group turns on the hotspot (name and password shown here)
  * for the Beacon and Hunter. The group's one laptop hands the scoreboard to
- * every phone with a QR code (each member types their own NIM there). Locked
- * until the hunt session runs on the PC; shows who in the group has joined
- * while it runs, then the result.
+ * every phone with a QR code (each member types their own NIM there). It waits
+ * until the hunt session runs on the PC, shows who has joined and how hot the
+ * group is while it runs, then the result. The strip over the steps (Hari4)
+ * says where the quiz and the hunt stand.
  */
-import { useMemo, useState } from "react";
-import { useWifiDiketik } from "../live/useUploadSettings";
+import { useMemo, useState, type ReactNode } from "react";
 import qrcode from "qrcode-generator";
-import { CopyIcon, FlagCheckeredIcon, WarningIcon } from "@phosphor-icons/react";
+import { CopyIcon, ExamIcon, FlagCheckeredIcon, WarningIcon } from "@phosphor-icons/react";
 import { getJson, KELOMPOK_NAMA } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
 import { usePoll } from "../../lib/hooks";
+import type { Lang } from "../../lib/kelas";
 import { kelompokLabel } from "../../lib/labels";
-import type { KeadaanHunt, Penghargaan, PeristiwaRingkas } from "../../lib/perburuan";
-import { salinTeks } from "../console/seelabs/data";
-import { StateView } from "../ui/Display";
-import IconButton from "../ui/IconButton";
-import Pill from "../ui/Pill";
-import SegmentedControl from "../ui/SegmentedControl";
-import { H } from "./huntStrings";
-import "./hunt.css";
-import Nil from "../ui/Nil";
 import { tampil } from "../../lib/nomor-tampil";
+import type { KeadaanHunt, Penghargaan, PeristiwaRingkas } from "../../lib/perburuan";
+import { bukaKuis, tautanKuis } from "../../lib/kuis";
+import { salinTeks } from "../console/seelabs/data";
+import { useWifiDiketik } from "../live/useUploadSettings";
+import Badge from "../v2/Badge";
+import StateView from "../v2/StateView";
+import { H } from "./huntStrings";
 
 export interface PerburuanData {
   ok: boolean;
@@ -71,7 +69,7 @@ export function usePerburuan(enabled: boolean, wakilNomor?: number) {
   return usePoll(() => getJson<PerburuanData>(url), 60_000, enabled, ["sesi", "buru"], 0, url);
 }
 
-function Qr({ text, label, size = 220 }: { text: string; label: string; size?: number }) {
+function Qr({ text, label }: { text: string; label: string }) {
   const svg = useMemo(() => {
     const q = qrcode(0, "M");
     q.addData(text);
@@ -83,173 +81,321 @@ function Qr({ text, label, size = 220 }: { text: string; label: string; size?: n
     return { n, d };
   }, [text]);
   return (
-    <div className="qrbox" role="img" aria-label={label}>
-      <svg
-        viewBox={`0 0 ${svg.n + 4} ${svg.n + 4}`}
-        width={size}
-        height={size}
-        shapeRendering="crispEdges"
-        aria-hidden="true"
-      >
-        <rect width="100%" height="100%" fill="#fff" />
-        <path d={svg.d} fill="#0b0e17" />
-      </svg>
-    </div>
+    <svg
+      className="buru-qr"
+      role="img"
+      aria-label={label}
+      viewBox={`0 0 ${svg.n + 4} ${svg.n + 4}`}
+      shapeRendering="crispEdges"
+    >
+      <rect width="100%" height="100%" fill="#fff" />
+      <path d={svg.d} fill="#0b0e17" />
+    </svg>
   );
 }
 
 const menitDetik = (s: number) =>
   `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const PANAS = ["dingin", "sejuk", "hangat", "panas", "membara"];
+
+/** Over Module 4's steps: the quiz, and where the hunt stands with the way to it. The projector only hears of an open hunt. */
+export function Hari4({
+  lang,
+  keadaan,
+  proyektor,
+  diSana,
+  onBuka,
+}: {
+  lang: Lang;
+  keadaan: KeadaanHunt;
+  proyektor: boolean;
+  /** On the step already */ diSana: boolean;
+  onBuka: () => void;
+}) {
+  const t = H[lang];
+  if (proyektor && (keadaan === "belum" || keadaan === "tunggu")) return null;
+  return (
+    <section className="card hari4">
+      {!proyektor && (
+        <div>
+          <ExamIcon aria-hidden="true" />
+          <p>
+            <b>{t.kuisH}</b> <span className="small">{t.kuisP}</span>
+          </p>
+          <a
+            className="btn btn--small"
+            href={tautanKuis()}
+            target="_blank"
+            rel="noopener"
+            onClick={(e) => {
+              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+              e.preventDefault();
+              void bukaKuis();
+            }}
+          >
+            {t.kuisBuka}
+          </a>
+        </div>
+      )}
+      <div role="status">
+        <FlagCheckeredIcon aria-hidden="true" />
+        <p>
+          <b>{t.step}</b> <span className="small">{t.strip[keadaan]}</span>
+        </p>
+        {!diSana && (
+          <button
+            type="button"
+            className={`btn btn--small${keadaan === "buka" || keadaan === "main" ? " btn--primary" : ""}`}
+            onClick={onBuka}
+          >
+            {t.toHunt}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
 
 export default function HuntStep({
   lang,
   data,
+  gagal,
+  onCoba,
   asisten,
 }: {
   lang: Lang;
   data: PerburuanData | null;
+  /** Nothing came yet and the asking failed */ gagal: boolean;
+  onCoba: () => void;
   asisten: boolean;
 }) {
   const t = H[lang];
-  if (!data?.aktif || !data.kelompok) return null;
+  if (!data)
+    return gagal ? (
+      <StateView
+        kind="error"
+        title={t.gagalH}
+        action={
+          <button type="button" className="btn btn--primary" onClick={onCoba}>
+            {t.coba}
+          </button>
+        }
+      />
+    ) : (
+      <span className="das-skel mtp-tunggu" aria-busy="true" />
+    );
   const k = data.kelompok;
-  const keadaan = data.keadaan ?? "tunggu";
-
+  const keadaan = data.aktif ? (data.keadaan ?? "tunggu") : "tunggu";
   // "belum": the Asisten hasn't pressed Mulai Perburuan yet (2026-10-08)
-  if (keadaan === "tunggu" || keadaan === "belum") {
+  if (!k || keadaan === "tunggu" || keadaan === "belum")
+    return <Menunggu lang={lang} diam={keadaan === "tunggu" && !data.pcTerhubung} />;
+  if (keadaan === "selesai") return <Hasil lang={lang} data={data} k={k} />;
+  if (keadaan === "buka")
     return (
-      <div className="modlock">
-        <StateView
-          icon={<FlagCheckeredIcon size={28} />}
-          title={t.waitTitle}
-          body={
-            keadaan === "belum"
-              ? t.waitAsisten
-              : data.pcTerhubung
-                ? t.waitBody
-                : `${t.waitBody} ${t.waitNoPc}`
-          }
-          actions={
-            <button
-              type="button"
-              className="btn"
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent("iris:go-step", { detail: "live" }))
-              }
-            >
-              {t.toLive}
-            </button>
-          }
-        />
+      <div className="buru">
+        <Masuk lang={lang} data={data} asisten={asisten} />
+        <Kru lang={lang} k={k} />
       </div>
     );
-  }
-
-  if (keadaan === "selesai") {
-    const found = k.status === "menang";
-    return (
-      <div className="stack hunt-done">
-        <div className="hunt-stats">
-          <div className="stat">
-            <span className="stat__value">
-              {k.durasi != null ? menitDetik(k.durasi) : <Nil lang={lang} />}
-            </span>
-            <span className="stat__label">{t.statTime}</span>
-          </div>
-          <div className="stat">
-            <span className="stat__value">
-              {found && k.rank ? (
-                <>
-                  {k.rank}
-                  {Boolean(data.jumlahKelompok) && (
-                    <span className="faint"> / {data.jumlahKelompok}</span>
-                  )}
-                </>
-              ) : (
-                <Nil lang={lang} />
-              )}
-            </span>
-            <span className="stat__label">{t.statRank}</span>
-          </div>
-          <div className="stat">
-            <span className="stat__value">{k.klaimKe ?? 0}</span>
-            <span className="stat__label">{t.statClaims}</span>
-          </div>
-          <div className="stat">
-            <span className="stat__value">{found ? t.found : t.notFound}</span>
-            <span className="stat__label">{t.statResult}</span>
-          </div>
-        </div>
-        <History lang={lang} peristiwa={data.peristiwa ?? []} />
-        <section className="panel">
-          <h2 className="panel__title">{t.awardsTitle}</h2>
-          {data.penghargaan?.length ? (
-            <div className="row hunt-awards">
-              {data.penghargaan.map((a) => (
-                <Pill
-                  key={a.kunci + (a.posisi ?? "")}
-                  tone={a.kunci === "podium" ? "warn" : undefined}
-                  lg
-                >
-                  {a.kunci === "podium" ? t.award.podium(a.posisi ?? 1) : t.award[a.kunci]}
-                </Pill>
-              ))}
-            </div>
-          ) : (
-            <p className="hint">{t.noAwards}</p>
-          )}
-        </section>
-      </div>
-    );
-  }
-
-  const masuk = k.anggota.filter((a) => a.hadir).length;
   return (
-    <div className="huntjoin">
-      <JoinCard lang={lang} data={data} asisten={asisten} />
-      <section className="panel">
-        <div className="panel__head">
-          <h2 className="panel__title">{t.teamTitle}</h2>
-          <Pill tone={masuk === k.anggota.length && masuk > 0 ? "ok" : "warn"}>
-            {t.inCount(masuk, k.anggota.length)}
-          </Pill>
+    <div className="buru">
+      <div className="buru-dua">
+        <section className="card">
+          <div className="card__head">
+            <div>
+              <h2>{t.jalanH}</h2>
+              <p className="eyebrow">
+                {kelompokLabel(k.nomor, lang)} · {KELOMPOK_NAMA[tampil(k.nomor)] ?? ""}
+              </p>
+            </div>
+            {k.heat && t.heat[k.heat] && <Badge tone="warn">{t.heat[k.heat]}</Badge>}
+          </div>
+          <ol className="buru-panas" aria-label={t.tangga}>
+            {PANAS.map((x) => (
+              <li key={x} data-p={x} aria-current={k.heat === x ? "step" : undefined}>
+                {t.heat[x]}
+              </li>
+            ))}
+          </ol>
+          <Angka
+            lang={lang}
+            detik={data.berjalan ?? 0}
+            rank={k.rank}
+            dari={data.jumlahKelompok}
+            klaim={k.klaimKe}
+          />
+          <div className="endrow">
+            <p className="small">{t.jalanP}</p>
+            {data.url && (
+              <a className="btn" href={data.url} target="_blank" rel="noopener">
+                {t.halaman}
+              </a>
+            )}
+          </div>
+        </section>
+        <Kru lang={lang} k={k} />
+      </div>
+      <details className="buru-masuk" open={data.kunciLama || !data.terdaftar || undefined}>
+        <summary>{t.masukLagi}</summary>
+        <Masuk lang={lang} data={data} asisten={asisten} />
+      </details>
+    </div>
+  );
+}
+
+function Angka({
+  lang,
+  detik,
+  rank,
+  dari,
+  klaim,
+  selesai,
+}: {
+  lang: Lang;
+  detik: number | null;
+  rank: number | null;
+  dari?: number;
+  klaim: number | null;
+  selesai?: boolean;
+}) {
+  const t = H[lang];
+  return (
+    <dl className="figs buru-angka">
+      <div>
+        <dt>{t.lamaMain}</dt>
+        <dd className="mono">{detik === null ? "-" : menitDetik(detik)}</dd>
+      </div>
+      <div>
+        <dt>{selesai ? t.urutanAkhir : t.urutanKini}</dt>
+        <dd className="mono">
+          {rank ?? "-"}
+          {rank && dari ? <small> / {dari}</small> : null}
+        </dd>
+      </div>
+      <div>
+        <dt>{t.klaim}</dt>
+        <dd className="mono">{klaim ?? 0}</dd>
+      </div>
+    </dl>
+  );
+}
+
+function Menunggu({
+  lang,
+  diam,
+}: {
+  lang: Lang;
+  /** The hunt server on the PC has not reported */ diam: boolean;
+}) {
+  const t = H[lang];
+  return (
+    <div className="pr2">
+      <section className="card">
+        <div className="card__head">
+          <div>
+            <h2>{t.belumH}</h2>
+            <p className="small">{t.belumP}</p>
+          </div>
+          <Badge tone="muted">{t.belumBadge}</Badge>
         </div>
-        <div className="row hunt-team__tags">
-          <Pill group={k.nomor}>
-            {kelompokLabel(k.nomor, lang)} · {KELOMPOK_NAMA[tampil(k.nomor)] ?? ""}
-          </Pill>
-          {keadaan === "main" && k.heat && t.heat[k.heat] && (
-            <Pill tone="warn">{t.heat[k.heat]}</Pill>
-          )}
-        </div>
-        <ul className="hunt-team">
-          {k.anggota.map((a) => (
-            <li key={a.nama} className="hunt-team__row">
-              <span className={`hunt-team__dot${a.hadir ? " is-on" : ""}`} aria-hidden="true" />
-              <span className="grow">
-                {a.nama}
-                {a.aku && <span className="hint"> ({t.you})</span>}
-              </span>
-              <span className="hint">
-                {a.hadir || a.peran
-                  ? a.peran
-                    ? t.peran[a.peran as keyof typeof t.peran]
-                    : ""
-                  : t.notIn}
-              </span>
+        {diam && (
+          <div className="gbanner gbanner--warn">
+            <WarningIcon aria-hidden="true" />
+            <p>{t.waitNoPc}</p>
+          </div>
+        )}
+        <ul className="buru-siap">
+          {t.siapkan.map(([a, b]) => (
+            <li key={a}>
+              <b>{a}</b> <span className="small">{b}</span>
             </li>
           ))}
         </ul>
-        <span className="hint">
-          {keadaan === "main" ? t.playing(menitDetik(data.berjalan ?? 0)) : t.phoneDead}
-        </span>
+        <div className="endrow">
+          <span />
+          <button
+            type="button"
+            className="btn"
+            onClick={() =>
+              window.dispatchEvent(new CustomEvent("iris:go-step", { detail: "live" }))
+            }
+          >
+            {t.toLive}
+          </button>
+        </div>
+      </section>
+      <section className="card">
+        <div className="card__head">
+          <h2>{t.hotspotH}</h2>
+        </div>
+        <TipsHp lang={lang} />
       </section>
     </div>
   );
 }
 
-/** The hand-off card: one step, one QR on screen at a time. */
-function JoinCard({ lang, data, asisten }: { lang: Lang; data: PerburuanData; asisten: boolean }) {
+/** What a phone's hotspot needs, per kind of phone. */
+function TipsHp({ lang }: { lang: Lang }) {
+  const t = H[lang];
+  const [hp, setHp] = useState<"android" | "iphone">("android");
+  return (
+    <div className="buru-hp">
+      <div className="seg" role="group" aria-label={t.jenisHp}>
+        <button type="button" aria-pressed={hp === "android"} onClick={() => setHp("android")}>
+          Android
+        </button>
+        <button type="button" aria-pressed={hp === "iphone"} onClick={() => setHp("iphone")}>
+          iPhone
+        </button>
+      </div>
+      <ul className="buru-tips">
+        {t[hp].map((x) => (
+          <li key={x}>{x}</li>
+        ))}
+      </ul>
+      <p className="small">
+        {t.hotspotData} {t.hotspotOthers}
+      </p>
+    </div>
+  );
+}
+
+function Salin({
+  lang,
+  l,
+  isi,
+  label,
+  tersalin,
+}: {
+  lang: Lang;
+  l: string;
+  isi: string;
+  /** The button's name */ label: string;
+  tersalin?: string;
+}) {
+  const t = H[lang];
+  const salin = async () => {
+    const ok = await salinTeks(tersalin ?? isi);
+    window.Toast?.show(ok ? t.copied(l) : t.copyFail, ok ? "ok" : "warn");
+  };
+  return (
+    <p className="buru-salin">
+      <span className="small">{l}</span> <b className="mono">{isi}</b>
+      <button
+        type="button"
+        className="icon-btn icon-btn--sm"
+        aria-label={label}
+        title={label}
+        onClick={() => void salin()}
+      >
+        <CopyIcon aria-hidden="true" />
+      </button>
+    </p>
+  );
+}
+
+/** The way in: the network the boards use, then the scoreboard on everyone's phone. */
+function Masuk({ lang, data, asisten }: { lang: Lang; data: PerburuanData; asisten: boolean }) {
   const t = H[lang];
   const url = data.url ?? "";
   // The hotspot the boards join: what was typed in Live when there is something, else the group's default
@@ -262,152 +408,138 @@ function JoinCard({ lang, data, asisten }: { lang: Lang; data: PerburuanData; as
     : null;
   // IRIS_IOT: the PC makes the Wi-Fi, so step 1 is a QR that joins the phone to it
   const wifi = data.wifi ?? null;
-  const [step, setStep] = useState<"1" | "2">(hotspot || wifi ? "1" : "2");
-  const salin = async (teks: string) => {
-    const ok = await salinTeks(teks);
-    window.Toast?.show(ok ? t.copied : t.copyFail, ok ? "ok" : "warn");
-  };
-  // The group's board key (HUNT_KEY): already in the sketch the Code step gives,
-  // shown here for a copy made before the hunt opened.
-  const kunciBlok = data.kunciPapan ? (
-    <>
-      <div className="huntjoin__url">
-        <span className="hint">{t.boardKey}</span>
-        <span className="mono">{data.kunciPapan}</span>
-        <IconButton
-          icon={CopyIcon}
-          label={t.copyKey}
-          sm
-          onClick={() => salin(data.kunciPapan ?? "")}
-        />
-      </div>
-      <span className="hint">
-        {t.keyRound(data.kunciEpoch ?? 0, data.kunciDiputar ?? null)} {t.boardKeyHint}
-      </span>
-      {data.kunciLama && (
-        <div className="banner banner--warn">
-          <WarningIcon aria-hidden="true" />
-          <span>{t.keyOld}</span>
-        </div>
-      )}
-    </>
-  ) : null;
+  const jaringan = hotspot ?? wifi;
+  // The group's board key (HUNT_KEY): already in the sketch the Code step gives, shown for a copy made before the hunt opened.
+  const peringatan = (isi: ReactNode) => (
+    <div className="gbanner gbanner--warn">
+      <WarningIcon aria-hidden="true" />
+      <p>{isi}</p>
+    </div>
+  );
   return (
-    <section className="panel">
-      <div className="panel__head">
-        <h2 className="panel__title">{t.joinTitle}</h2>
-        <Pill tone="ok">{t.open}</Pill>
-      </div>
-      <p className="panel__sub">{wifi ? t.joinLedeLokal : t.joinLede}</p>
-      {!data.terdaftar && (
-        <div className="banner banner--warn">
-          <WarningIcon aria-hidden="true" />
-          <span>{t.notListed}</span>
-        </div>
-      )}
-      <SegmentedControl
-        fill
-        value={step}
-        onValueChange={(v) => setStep(v as "1" | "2")}
-        aria-label={t.joinTitle}
-        options={[
-          { value: "1", label: wifi ? t.stepWifiLokal : t.stepWifi },
-          { value: "2", label: t.stepHunt },
-        ]}
-      />
-      {step === "1" ? (
-        <div className="huntjoin__one">
-          {hotspot && (
-            <div className="stack stack--sm huntjoin__text">
-              <b>{t.hotspotTitle}</b>
-              <div className="huntjoin__url">
-                <span className="hint">{t.hotspotName}</span>
-                <span className="mono">{hotspot.ssid}</span>
-                <IconButton
-                  icon={CopyIcon}
-                  label={t.copyName}
-                  sm
-                  onClick={() => salin(hotspot.ssid)}
-                />
+    <div className="buru">
+      {!data.terdaftar && peringatan(t.notListed)}
+      {data.kunciLama && peringatan(t.keyOld)}
+      <div className="pr2">
+        {jaringan && (
+          <section className="card">
+            <div className="card__head">
+              <div>
+                <h2>{wifi && !hotspot ? t.wifiTitle(wifi.ssid) : t.satuH}</h2>
+                <p className="eyebrow">{t.langkahKe(1)}</p>
               </div>
-              <div className="huntjoin__url">
-                <span className="hint">{t.hotspotPass}</span>
-                <span className="mono">{hotspot.sandi}</span>
-                <IconButton
-                  icon={CopyIcon}
-                  label={t.copyPass}
-                  sm
-                  onClick={() => salin(hotspot.sandi)}
-                />
-              </div>
-              {kunciBlok}
-              <span className="hint">{t.hotspotHint}</span>
-              <details className="huntjoin__tips" open>
-                <summary>{t.hotspotSetupTitle}</summary>
-                <div className="stack stack--sm">
-                  <span className="hint">{t.hotspotIphone}</span>
-                  <span className="hint">{t.hotspotAndroid}</span>
-                  <span className="hint">{t.hotspotData}</span>
-                  <span className="hint">{t.hotspotSerial}</span>
-                </div>
-              </details>
-              <span className="hint">{t.hotspotOthers}</span>
             </div>
-          )}
-          {wifi && (
-            <>
-              <Qr text={wifi.qr} label={t.wifiQr(wifi.ssid)} />
-              <div className="stack stack--sm huntjoin__text">
-                <b>{t.wifiTitle(wifi.ssid)}</b>
-                <span className="hint">{t.wifiHint}</span>
-                <div className="huntjoin__url">
-                  <span className="hint">{t.hotspotName}</span>
-                  <span className="mono">{wifi.ssid}</span>
-                  <IconButton
-                    icon={CopyIcon}
-                    label={t.copyName}
-                    sm
-                    onClick={() => salin(wifi.ssid)}
-                  />
-                </div>
-                <div className="huntjoin__url">
-                  <span className="hint">{t.hotspotPass}</span>
-                  <span className="mono">{wifi.sandi}</span>
-                  <IconButton
-                    icon={CopyIcon}
-                    label={t.copyPass}
-                    sm
-                    onClick={() => salin(wifi.sandi)}
-                  />
-                </div>
-                {kunciBlok}
-                <span className="hint">{t.wifiNoNet}</span>
+            {wifi && !hotspot && (
+              <div className="buru-kode">
+                <Qr text={wifi.qr} label={t.wifiQr(wifi.ssid)} />
+                <p className="small">
+                  {t.wifiHint} {t.wifiNoNet}
+                </p>
               </div>
-            </>
-          )}
-          <button type="button" className="btn btn--primary" onClick={() => setStep("2")}>
-            {t.next}
-          </button>
-        </div>
-      ) : (
-        <div className="huntjoin__one">
-          <Qr text={url} label={t.huntQr} />
-          <div className="stack stack--sm huntjoin__text">
-            <b>{t.huntTitle}</b>
-            <span className="hint">{asisten ? t.huntHintAsisten : t.huntHint}</span>
+            )}
+            <div>
+              <Salin lang={lang} l={t.hotspotName} isi={jaringan.ssid} label={t.copyName} />
+              <Salin lang={lang} l={t.hotspotPass} isi={jaringan.sandi} label={t.copyPass} />
+              {data.kunciPapan && (
+                <Salin lang={lang} l={t.boardKey} isi={data.kunciPapan} label={t.copyKey} />
+              )}
+            </div>
+            {data.kunciPapan && (
+              <p className="small">
+                {t.keyRound(data.kunciEpoch ?? 0, data.kunciDiputar ?? null)} {t.boardKeyHint}
+              </p>
+            )}
+            {hotspot && (
+              <>
+                <details>
+                  <summary>{t.beaconH}</summary>
+                  <p className="small">{t.hotspotHint}</p>
+                  <p className="small">{t.hotspotSerial}</p>
+                </details>
+                <details>
+                  <summary>{t.seringLewat}</summary>
+                  <TipsHp lang={lang} />
+                </details>
+              </>
+            )}
+          </section>
+        )}
+        <section className="card">
+          <div className="card__head">
+            <div>
+              <h2>{t.duaH}</h2>
+              <p className="eyebrow">{t.langkahKe(2)}</p>
+            </div>
+            <Badge tone="ok">{t.open}</Badge>
           </div>
-          <div className="huntjoin__url">
-            <span className="mono">{url}</span>
-            <IconButton icon={CopyIcon} label={t.copy} sm onClick={() => salin(url)} />
+          <div className="buru-kode">
+            <Qr text={url} label={t.huntQr} />
+            <p>{asisten ? t.huntHintAsisten : t.huntHint}</p>
           </div>
-        </div>
-      )}
+          <Salin
+            lang={lang}
+            l={t.tautan}
+            isi={url.replace(/^https?:\/\//, "")}
+            tersalin={url}
+            label={t.copy}
+          />
+          <div className="endrow">
+            <span />
+            <a className="btn" href={url} target="_blank" rel="noopener">
+              {t.halaman}
+            </a>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Kru({ lang, k }: { lang: Lang; k: NonNullable<PerburuanData["kelompok"]> }) {
+  const t = H[lang];
+  const masuk = k.anggota.filter((a) => a.hadir).length;
+  return (
+    <section className="card buru-kru">
+      <div className="card__head">
+        <h2>{t.kruH}</h2>
+        <Badge tone={masuk > 0 && masuk === k.anggota.length ? "ok" : "warn"}>
+          {t.dariMasuk(masuk, k.anggota.length)}
+        </Badge>
+      </div>
+      <ul>
+        {k.anggota.map((a) => (
+          <li key={a.nama} data-hadir={a.hadir}>
+            <span>
+              <b>{a.nama}</b>
+              {a.aku && ` (${t.you})`}
+            </span>{" "}
+            <span className="small">
+              {[
+                a.peran && t.peran[a.peran as keyof typeof t.peran],
+                a.hadir ? !a.peran && t.isIn : t.notIn,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="small">{t.phoneDead}</p>
     </section>
   );
 }
 
-function History({ lang, peristiwa }: { lang: Lang; peristiwa: PeristiwaRingkas[] }) {
+function Hasil({
+  lang,
+  data,
+  k,
+}: {
+  lang: Lang;
+  data: PerburuanData;
+  k: NonNullable<PerburuanData["kelompok"]>;
+}) {
   const t = H[lang];
+  const ketemu = k.status === "menang";
   const teks = (e: PeristiwaRingkas) =>
     e.kind === "zona"
       ? t.ev.zona(t.heat[e.heat ?? ""] ?? e.heat ?? "")
@@ -415,20 +547,56 @@ function History({ lang, peristiwa }: { lang: Lang; peristiwa: PeristiwaRingkas[
         ? t.ev.tolak(e.alasan ?? "")
         : (t.ev[e.kind as "klaim"] ?? e.kind);
   return (
-    <section className="panel">
-      <h2 className="panel__title">{t.historyTitle}</h2>
-      {peristiwa.length ? (
-        <ul className="hunt-history">
-          {peristiwa.map((e) => (
-            <li key={`${e.at}-${e.kind}`} className="hunt-history__row">
-              <span className="mono hint">{e.at.slice(0, 8)}</span>
-              <span>{teks(e)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="hint">{t.noHistory}</p>
-      )}
-    </section>
+    <div className="pr2">
+      <section className="card">
+        <div className="card__head">
+          <div>
+            <h2>{ketemu ? t.ditemukanH : t.belumKetemuH}</h2>
+            <p className="eyebrow">
+              {kelompokLabel(k.nomor, lang)} · {KELOMPOK_NAMA[tampil(k.nomor)] ?? ""}
+            </p>
+          </div>
+        </div>
+        <Angka
+          lang={lang}
+          selesai
+          detik={k.durasi}
+          rank={ketemu ? k.rank : null}
+          dari={data.jumlahKelompok}
+          klaim={k.klaimKe}
+        />
+        <div className="buru-hadiah">
+          <span className="lbl">{t.awardsTitle}</span>
+          {data.penghargaan?.length ? (
+            <p>
+              {data.penghargaan.map((a) => (
+                <Badge key={a.kunci + (a.posisi ?? "")} tone="ok">
+                  {a.kunci === "podium" ? t.award.podium(a.posisi ?? 1) : t.award[a.kunci]}
+                </Badge>
+              ))}
+            </p>
+          ) : (
+            <p className="small">{t.noAwards}</p>
+          )}
+        </div>
+      </section>
+      <section className="card">
+        <div className="card__head">
+          <h2>{t.historyTitle}</h2>
+          <span className="small">{t.sejakMulai}</span>
+        </div>
+        {data.peristiwa?.length ? (
+          <ol className="buru-riwayat">
+            {data.peristiwa.map((e) => (
+              <li key={`${e.at}-${e.kind}`}>
+                <span className="mono small">{menitDetik(e.t)}</span> <span>{teks(e)}</span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="small">{t.noHistory}</p>
+        )}
+      </section>
+    </div>
   );
 }

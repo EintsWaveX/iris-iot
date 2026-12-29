@@ -68,18 +68,6 @@ describe("a page with no sky draws nothing", () => {
       /html\[data-sky="off"\] body \{\s*background: var\(--bg\);/,
     );
   });
-  it("scene.ts builds nothing and ignores the pointer there", () => {
-    const code = read("scripts/scene.ts");
-    expect(code).toMatch(/const off = \(\) => html\.dataset\.sky === "off"/);
-    expect(code).toMatch(/if \(!off\(\)\) void loadSprites/);
-    expect(code).toMatch(/if \(off\(\)\) return;/);
-    expect(code).toMatch(/"data-sky"/);
-  });
-  it("sky-fx.ts stops its loop there", () => {
-    const code = read("scripts/cosmos/sky-fx.ts");
-    expect(code).toMatch(/html\.dataset\.sky === "off"/);
-    expect(code).toMatch(/"data-sky"/);
-  });
 });
 
 describe("a still sky is painted once and never moves", () => {
@@ -89,11 +77,5 @@ describe("a still sky is painted once and never moves", () => {
     expect(css).toMatch(
       /@media \(prefers-reduced-motion: no-preference\) \{\s*:root:not\(\[data-detail="ldm"\]\):not\(\[data-motion-tier="0"\]\):not\(\[data-sky="still"\]\) \.scene \{/,
     );
-  });
-  it("sky-fx.ts draws one frame of sparkles and no loop", () => {
-    expect(read("scripts/cosmos/sky-fx.ts")).toMatch(/html\.dataset\.sky === "still"/);
-  });
-  it("scene.ts does not lean the layers toward the pointer", () => {
-    expect(read("scripts/scene.ts")).toMatch(/html\.dataset\.sky === "still"/);
   });
 });

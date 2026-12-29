@@ -12,9 +12,9 @@
  * tab is in the background and the browser allows it, a system
  * notification goes out too; the banner offers to turn those on.
  */
+import RailRow from "../v2/shell/RailRow";
 import { useEffect, useRef, useState } from "react";
 import {
-  CaretRightIcon,
   ChatCircleTextIcon,
   PersonSimpleRunIcon,
   PlugsIcon,
@@ -226,7 +226,7 @@ export default function LabAlert({
     izin === "default" ? (
       <button
         type="button"
-        className="btn btn--ghost btn--sm"
+        className="btn btn--small"
         onClick={() =>
           void Notification.requestPermission()
             .then(setIzin)
@@ -243,48 +243,53 @@ export default function LabAlert({
   return (
     <>
       {call && (
-        <div className="offline banner banner--warn" role="alert">
-          <ChatCircleTextIcon size={20} aria-hidden="true" />
-          <b>{t.callH(siapa(call.oleh), call.sesi ? modulLabel(call.sesi.modul, lang) : "")}</b>
-          <span className="hint truncate">
-            {call.catatan}
-            {panggil.length > 1
-              ? `${call.catatan ? " · " : ""}${t.callMore(panggil.length - 1)}`
-              : ""}
-          </span>
+        <RailRow
+          role="alert"
+          icon={<ChatCircleTextIcon size={20} aria-hidden="true" />}
+          title={t.callH(siapa(call.oleh), call.sesi ? modulLabel(call.sesi.modul, lang) : "")}
+          text={`${call.catatan ?? ""}${panggil.length > 1 ? `${call.catatan ? " · " : ""}${t.callMore(panggil.length - 1)}` : ""}`}
+        >
           {tombolIzin}
-          <a className="btn btn--ghost btn--sm" href={href(lang, "/session")}>
+          <a className="btn btn--small" href={href(lang, "/session")}>
             {t.callOpen}
-            <CaretRightIcon size={16} weight="bold" className="btn__go" aria-hidden="true" />
           </a>
-          <button type="button" className="btn btn--sm" onClick={() => void jawab(call.id)}>
-            {t.callGo}
-          </button>
-        </div>
-      )}
-      {datang?.datang && (
-        <div className="offline banner banner--ok" role="status">
-          <PersonSimpleRunIcon size={20} aria-hidden="true" />
-          <b>{t.comingH(siapa(datang.datang))}</b>
-          <span className="hint">{t.comingP}</span>
           <button
             type="button"
-            className="iconbtn"
+            className="btn btn--small btn--primary"
+            onClick={() => void jawab(call.id)}
+          >
+            {t.callGo}
+          </button>
+        </RailRow>
+      )}
+      {datang?.datang && (
+        <RailRow
+          tone="ok"
+          icon={<PersonSimpleRunIcon size={20} aria-hidden="true" />}
+          title={t.comingH(siapa(datang.datang))}
+          text={t.comingP}
+        >
+          <button
+            type="button"
+            className="icon-btn icon-btn--sm"
             aria-label={t.hide}
             onClick={() => setTutupDatang(datang.id)}
           >
             <XIcon size={16} aria-hidden="true" />
           </button>
-        </div>
+        </RailRow>
       )}
       {pcLuring && (
-        <div className="offline banner banner--danger" role="alert">
-          <PlugsIcon size={20} aria-hidden="true" />
-          <b>{t.pcH}</b>
-          <span className="hint">{t.pcP(umur == null ? t.pcNever : laluLabel(umur, lang))}</span>
+        <RailRow
+          tone="danger"
+          role="alert"
+          icon={<PlugsIcon size={20} aria-hidden="true" />}
+          title={t.pcH}
+          text={t.pcP(umur == null ? t.pcNever : laluLabel(umur, lang))}
+        >
           {!call && tombolIzin}
           <a
-            className="btn btn--ghost btn--sm"
+            className="btn btn--small"
             href={
               w?.pc?.serverId
                 ? `${href(lang, "/servers")}?id=${w.pc.serverId}#siap`
@@ -292,28 +297,24 @@ export default function LabAlert({
             }
           >
             {t.pcGo}
-            <CaretRightIcon size={16} weight="bold" className="btn__go" aria-hidden="true" />
           </a>
-        </div>
+        </RailRow>
       )}
       {lonjakan && g && (
-        <div className="offline banner banner--warn" role="status">
-          <WarningIcon size={20} aria-hidden="true" />
-          <b>{t.errH(g.jumlah, g.menit)}</b>
-          <span className="hint truncate">{g.terakhir?.pesan}</span>
+        <RailRow
+          icon={<WarningIcon size={20} aria-hidden="true" />}
+          title={t.errH(g.jumlah, g.menit)}
+          text={g.terakhir?.pesan}
+        >
           {!pcLuring && !call && tombolIzin}
           {me.hak?.audit === true && (
-            <a
-              className="btn btn--ghost btn--sm"
-              href={`${href(lang, "/reports")}?audit=galat#audit`}
-            >
+            <a className="btn btn--small" href={`${href(lang, "/reports")}?audit=galat#audit`}>
               {t.errGo}
-              <CaretRightIcon size={16} weight="bold" className="btn__go" aria-hidden="true" />
             </a>
           )}
           <button
             type="button"
-            className="iconbtn"
+            className="icon-btn icon-btn--sm"
             aria-label={t.hide}
             onClick={() => {
               const id = g.terakhir?.id ?? 0;
@@ -327,7 +328,7 @@ export default function LabAlert({
           >
             <XIcon size={16} aria-hidden="true" />
           </button>
-        </div>
+        </RailRow>
       )}
     </>
   );

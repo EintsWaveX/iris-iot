@@ -16,9 +16,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAliran, useCadangan, useLihat } from "../../lib/aliran-ruang";
 import { fetchLiveReadings } from "../../lib/telemetry-live";
+import { urutTiba } from "../../lib/serial-ws";
 import { nextReading, type Reading } from "../../lib/telemetry-sim";
 
 const HISTORY_MAX = 80;
+/** A copy fetched within this time of the one before holds only what just arrived. */
+const SEGAR_MS = 10_000;
 
 /** What a (module, group) stream had when the view moved to another group */
 interface Kept {
@@ -31,6 +34,8 @@ interface Kept {
 // Per page: switching groups and back picks up where the stream left off,
 // and the next fetch brings only what arrived in between.
 const KEPT = new Map<string, Kept>();
+/** The session KEPT belongs to: the next one, same module and group, must not start on its rows. */
+let keptSesi: number | null = null;
 const EMPTY: Telemetry = { history: [], live: false, updatedAt: null };
 
 export interface Telemetry {
@@ -57,6 +62,7 @@ export function useTelemetry(
   const seen = useRef(new Set<string>());
   const cursor = useRef(-1);
   const real = useRef(false);
+  const diambil = useRef(0);
   const grupRef = useRef(`${modul}:${group}`);
   grupRef.current = `${modul}:${group}`;
   const stateRef = useRef(state);
@@ -65,14 +71,22 @@ export function useTelemetry(
   // Restore this group's stream, and keep it when the view moves on.
   useEffect(() => {
     const key = `${modul}:${group}`;
+    if (sesiId !== null && sesiId !== keptSesi) {
+      KEPT.clear();
+      keptSesi = sesiId;
+    }
     const kept = KEPT.get(key);
     setState(kept?.state ?? EMPTY);
     seen.current = kept?.seen ?? new Set();
     cursor.current = kept?.cursor ?? -1;
     real.current = kept?.real ?? false;
+    diambil.current = 0;
     return () => {
       KEPT.set(key, {
-        state: stateRef.current,
+        state: {
+          ...stateRef.current,
+          history: stateRef.current.history.map((r) => ({ ...r, lama: true })),
+        },
         seen: seen.current,
         cursor: cursor.current,
         real: real.current,
@@ -84,7 +98,7 @@ export function useTelemetry(
 
   /** Adds readings not seen before; the first real batch replaces the simulated history */
   const push = useCallback(
-    (rows: Reading[], isLive: boolean) => {
+    (rows: Reading[], isLive: boolean, lama = false) => {
       const baru = isLive
         ? rows.filter((r) => {
             const k = kunciBacaan(modul, r);
@@ -98,7 +112,10 @@ export function useTelemetry(
       if (!baru.length) return;
       if (isLive) real.current = true;
       setState((prev) => ({
-        history: [...(isLive && !prev.live ? [] : prev.history), ...baru].slice(-HISTORY_MAX),
+        history: [
+          ...(isLive && !prev.live ? [] : prev.history),
+          ...baru.map((r) => ({ ...r, n: urutTiba(), ...(lama ? { lama } : {}) })),
+        ].slice(-HISTORY_MAX),
         live: prev.live || isLive,
         updatedAt: Date.now(),
       }));
@@ -113,7 +130,9 @@ export function useTelemetry(
     // A fetch from before a switch of group or module lands nowhere.
     if (g !== grupRef.current) return;
     cursor.current = batch.lastId;
-    push(batch.readings, true);
+    const lama = Date.now() - diambil.current > SEGAR_MS;
+    diambil.current = Date.now();
+    push(batch.readings, true, lama);
   }, [modul, group, push]);
 
   const opsi = { ruang: "sesi" as const, sesiId, aktif: aktif && fetchReal && sesiId !== null };

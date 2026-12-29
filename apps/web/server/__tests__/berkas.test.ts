@@ -74,9 +74,11 @@ describe("GET /f/<id>/<name>", () => {
     expect(Buffer.from(await r.arrayBuffer()).equals(PDF)).toBe(true);
   });
 
-  it("may be framed by our own pages, unlike the rest of the site", async () => {
+  it("may be framed by our own pages, unlike the rest of the site, and runs nothing", async () => {
     const f = await ambil(`/f/${ID}/x.pdf`);
-    expect(f.headers.get("content-security-policy")).toBe("frame-ancestors 'self'");
+    expect(f.headers.get("content-security-policy")).toBe(
+      "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'",
+    );
     const home = await ambil("/");
     expect(home.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
   });

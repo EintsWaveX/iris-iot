@@ -15,7 +15,7 @@
  */
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
-import { catatQuery } from "./lingkup-query.js";
+import { catatQuery, lingkupKini } from "./lingkup-query.js";
 import * as schema from "./schema.js";
 
 /** The shape every caller sees. */
@@ -37,13 +37,25 @@ export function statusKolam(): { total: number; menganggur: number; antre: numbe
     : null;
 }
 
+const teksQuery = (q: unknown) =>
+  typeof q === "string" ? q : String((q as { text?: unknown } | null)?.text ?? "");
+/** One statement that only reads. Used for Lihat Sebagai: anything else is answered as "no row", never sent. */
+export function bacaSaja(sql: string): boolean {
+  const s = sql.replace(/\/\*[\s\S]*?\*\//g, " ").trim();
+  if (/;\s*\S/.test(s)) return false;
+  if (/^with\b/i.test(s)) return !/\b(insert|update|delete|merge)\b/i.test(s);
+  return /^(select|begin|commit|rollback|savepoint|release|set|show)\b/i.test(s);
+}
+
 /**
  * Times every promise-style query on `sasaran` (the pool, or a client of it) for the request metrics.
  * A call with a callback or a stream object is passed through untouched.
  */
-function ukurQuery(sasaran: { query: (...a: never[]) => unknown }): void {
+export function ukurQuery(sasaran: { query: (...a: never[]) => unknown }): void {
   const asli = sasaran.query.bind(sasaran) as (...a: unknown[]) => unknown;
   (sasaran as { query: unknown }).query = (...args: unknown[]) => {
+    if (lingkupKini()?.hanyaBaca && !bacaSaja(teksQuery(args[0])))
+      return Promise.resolve({ rows: [], rowCount: 0, fields: [], command: "", oid: 0 });
     if (args.some((a) => typeof a === "function")) return asli(...args);
     const t0 = performance.now();
     const hasil = asli(...args);

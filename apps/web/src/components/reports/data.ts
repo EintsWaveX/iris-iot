@@ -14,7 +14,7 @@ import { useSiaran } from "../../lib/siaran";
 /** `tot`: Mode TOT's practice sessions instead of the real ones; the API
  *  never mixes the two. */
 export function useRiwayat(enabled = true, tot = false) {
-  const [rows, setRows] = useState<SesiLaporan[] | null>(null);
+  const [data, setData] = useState<{ tot: boolean; rows: SesiLaporan[] } | null>(null);
   const [fail, setFail] = useState(false);
   const load = useCallback(async () => {
     try {
@@ -22,7 +22,7 @@ export function useRiwayat(enabled = true, tot = false) {
         tot ? "/api/session/riwayat?tot=1" : "/api/session/riwayat",
       );
       if (!d.ok) throw new Error("riwayat");
-      setRows(d.sesi ?? []);
+      setData({ tot, rows: d.sesi ?? [] });
       setFail(false);
     } catch {
       setFail(true);
@@ -31,9 +31,12 @@ export function useRiwayat(enabled = true, tot = false) {
   useEffect(() => {
     if (enabled) void load();
   }, [enabled, load]);
-  useSiaran(["sesi", "nilai", "laporan", "umpan", "bayar"], () => void load(), enabled);
-  return { rows, fail, load };
+  // Not "laporan": no row holds a note or a report, and every pause in writing one announces it.
+  useSiaran(["sesi", "nilai", "umpan"], () => void load(), enabled, 3_000);
+  return { rows: data?.tot === tot ? data.rows : null, fail, load };
 }
+
+export type Riwayat = ReturnType<typeof useRiwayat>;
 
 export function kirim<T = { ok: boolean; kode?: string }>(url: string, body: unknown) {
   return postJson<T & { ok: boolean; kode?: string }>(url, body).catch(
@@ -193,16 +196,17 @@ const KJ = {
   },
 };
 
-/** One incident line as its tag and sentence. */
+/** One incident line as its tag and sentence. `kelompokDari`: its own session's. */
 export function kalimatKejadian(
   k: Kejadian,
   lang: Lang,
   who: (nim: string | null | undefined) => string,
+  kelompokDari: number,
 ): { tag: TagKejadian; teks: string } {
   const w = KJ[lang];
   const d = k.detail as Record<string, unknown>;
   const g = Number.isInteger(d.nomor)
-    ? kelompokLabel(d.nomor as number, lang)
+    ? kelompokLabel(d.nomor as number, lang, kelompokDari)
     : lang === "en"
       ? "A group"
       : lang === "zh"
@@ -262,8 +266,8 @@ export function kalimatKejadian(
         teks: w.pindah(
           by,
           String(d.nim ?? ""),
-          kelompokLabel(Number(d.dari), lang),
-          kelompokLabel(Number(d.ke), lang),
+          kelompokLabel(Number(d.dari), lang, kelompokDari),
+          kelompokLabel(Number(d.ke), lang, kelompokDari),
           typeof d.alasan === "string" ? d.alasan : "",
         ),
       };
@@ -288,7 +292,7 @@ export function kalimatKejadian(
       return { tag: "tangan", teks: w.tangan(g) };
     case "kode_sesi_lain": {
       const siapa = `${String(d.nama ?? d.nim ?? "?")} (${String(d.nim ?? "?")}, ${
-        Number.isInteger(d.kelompok) ? kelompokLabel(d.kelompok as number, lang) : g
+        Number.isInteger(d.kelompok) ? kelompokLabel(d.kelompok as number, lang, kelompokDari) : g
       })`;
       const sendiri =
         typeof d.tanggal === "string"

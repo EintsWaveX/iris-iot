@@ -10,11 +10,14 @@ import {
   praktikan,
   recAccount,
   recCandidate,
+  recSlot,
+  recSlotExaminer,
   recTeam,
   recTeamMember,
   type RecTeamRow,
 } from "../../src/lib/schema.js";
 import { pickEligible, standing } from "../../src/lib/recruitment/standing.js";
+import type { Hadir } from "../../src/lib/recruitment/tubes-nilai.js";
 import type { RecEvent } from "../../src/lib/recruitment/types.js";
 import { muatHasilBanyak } from "./recruitment-data.js";
 
@@ -31,6 +34,7 @@ export interface Anggota extends Peserta {
   status: "invited" | "joined";
   by: string;
   at: Date;
+  hadir: Hadir | null;
 }
 
 export interface Tim {
@@ -146,7 +150,8 @@ export async function muatTim(db: Db, edisiId: number): Promise<Tim[]> {
       .filter((r) => r.teamId === team.id)
       .flatMap((r) => {
         const p = peserta.get(r.candidateId);
-        return p
+        // Who withdrew counts nowhere: not for the size, the sheets or the scores.
+        return p && p.status !== "withdrawn"
           ? [
               {
                 id: p.id,
@@ -156,6 +161,7 @@ export async function muatTim(db: Db, edisiId: number): Promise<Tim[]> {
                 status: r.status,
                 by: r.by,
                 at: r.at,
+                hadir: r.hadir,
               },
             ]
           : [];
@@ -180,46 +186,6 @@ export function namaTim(t: Tim): string {
   return `Tim ${l ? depan(l.nama) : t.team.id}`;
 }
 
-/** "Tim Budi · Budi, Citra, Dewi": the label the examiners and the Cutting show. */
-export function labelTim(t: Tim): string {
-  return `${namaTim(t)} · ${joined(t)
-    .map((m) => depan(m.nama))
-    .join(", ")}`;
-}
-
-/** Leader candidate id → the team's joined member ids (the leader included). */
-export async function anggotaPerPemimpin(
-  db: Db,
-  edisiId: number,
-  pemimpin: number[],
-): Promise<Map<number, number[]>> {
-  const out = new Map<number, number[]>();
-  if (!pemimpin.length) return out;
-  const teams = await db
-    .select({ id: recTeam.id, leaderId: recTeam.leaderId })
-    .from(recTeam)
-    .where(and(eq(recTeam.editionId, edisiId), inArray(recTeam.leaderId, pemimpin)));
-  if (!teams.length) return out;
-  const rows = await db
-    .select({ teamId: recTeamMember.teamId, candidateId: recTeamMember.candidateId })
-    .from(recTeamMember)
-    .where(
-      and(
-        inArray(
-          recTeamMember.teamId,
-          teams.map((t) => t.id),
-        ),
-        eq(recTeamMember.status, "joined"),
-      ),
-    );
-  for (const t of teams)
-    out.set(
-      t.leaderId,
-      rows.filter((r) => r.teamId === t.id).map((r) => r.candidateId),
-    );
-  return out;
-}
-
 /** The leader of the team a candidate belongs to (themselves when they lead), or null when they have no team. */
 export async function pemimpinDari(
   db: Db,
@@ -240,3 +206,28 @@ export async function pemimpinDari(
     .limit(1);
   return r?.leaderId ?? null;
 }
+
+/** The PJ of the evening, in order. They hang on the first table: it is the one that is never removed. */
+export async function muatPj(db: Db, edisiId: number): Promise<string[]> {
+  const rows = await db
+    .select({ nim: recSlotExaminer.asistenNim })
+    .from(recSlotExaminer)
+    .innerJoin(recSlot, eq(recSlot.id, recSlotExaminer.slotId))
+    .where(
+      and(
+        eq(recSlot.editionId, edisiId),
+        eq(recSlot.stage, "tubes"),
+        eq(recSlotExaminer.role, "pj_dalam"),
+      ),
+    )
+    .orderBy(asc(recSlot.id), asc(recSlotExaminer.pos));
+  return [...new Set(rows.map((r) => r.nim))];
+}
+
+/** The mentor is free text ("CAD", "CAD dan BAR", a name): whoever is called that way in it. */
+export const mentori = (t: Tim, a: { kode: string; nama: string } | undefined) =>
+  !!a &&
+  t.team.mentor
+    .toLowerCase()
+    .split(/\s*(?:,|\/|&|\bdan\b|\band\b)\s*/)
+    .some((x) => x === a.kode.toLowerCase() || x === a.nama.toLowerCase());

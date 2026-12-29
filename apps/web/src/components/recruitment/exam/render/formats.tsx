@@ -83,9 +83,9 @@ export function Choice({ view, value, onChange, disabled, lang }: FormatProps<"s
   const stop =
     picks[0] && view.options.some((o) => o.id === picks[0]) ? picks[0] : view.options[0]?.id;
   return (
-    <div className="stack stack--sm">
-      {multi && <span className="hint">{t.multiHint}</span>}
-      <div className="r3opts" role={multi ? "group" : "radiogroup"}>
+    <div className="soal-isi">
+      {multi && <span className="small">{t.multiHint}</span>}
+      <div className="soal-opsi" role={multi ? "group" : "radiogroup"}>
         {view.options.map((o, i) => (
           <button
             key={o.id}
@@ -93,8 +93,6 @@ export function Choice({ view, value, onChange, disabled, lang }: FormatProps<"s
               btns.current[i] = el;
             }}
             type="button"
-            className="r3opt"
-            data-multi={multi ? "yes" : "no"}
             role={multi ? "checkbox" : "radio"}
             aria-checked={picks.includes(o.id)}
             tabIndex={multi || o.id === stop ? 0 : -1}
@@ -102,10 +100,10 @@ export function Choice({ view, value, onChange, disabled, lang }: FormatProps<"s
             onClick={() => tap(o.id)}
             onKeyDown={(e) => arrow(e, i)}
           >
-            <span className="r3opt__k" aria-hidden="true">
+            <span className="soal-huruf" data-multi={multi || undefined} aria-hidden="true">
               {multi ? <CheckIcon weight="bold" /> : letter(i)}
             </span>
-            <span className="r3opt__t">
+            <span>
               <Inl text={o.text} />
             </span>
           </button>
@@ -127,18 +125,18 @@ export function Lines({ view, value, onChange, disabled, lang }: FormatProps<"li
       picks: picks.includes(n) ? picks.filter((x) => x !== n) : [...picks, n].sort((a, b) => a - b),
     });
   return (
-    <div className="stack stack--sm">
-      <div className="row row--between">
-        <span className="hint">{t.linesHint}</span>
-        <span className="hint num">{t.linesPicked(picks.length)}</span>
+    <div className="soal-isi">
+      <div className="soal-petunjuk">
+        <span className="small">{t.linesHint}</span>
+        <span className="small">{t.linesPicked(picks.length)}</span>
       </div>
-      <div className="r3code r3lines" data-lang={view.code.lang}>
+      <div className="soal-kode" data-lang={view.code.lang}>
         {toks.map((line, i) => {
           const n = i + 1;
           const blank = line.every((x) => !x.text.trim());
           if (blank)
             return (
-              <span key={n} className="r3code__l r3lines__blank">
+              <span key={n} className="soal-kode__b">
                 <span className="ln">{n}</span>
                 {"​"}
               </span>
@@ -147,18 +145,16 @@ export function Lines({ view, value, onChange, disabled, lang }: FormatProps<"li
             <button
               key={n}
               type="button"
-              className="r3code__l r3lines__l"
+              className="soal-kode__b soal-baris"
               aria-pressed={picks.includes(n)}
               disabled={disabled}
               onClick={() => flip(n)}
             >
               <span className="ln">{n}</span>
-              <span className="r3hl">
+              <span className="soal-hl">
                 <Tokens tokens={line} />
               </span>
-              <span className="r3lines__mark" aria-hidden="true">
-                <FlagIcon weight="fill" />
-              </span>
+              <FlagIcon weight="fill" aria-hidden="true" />
             </button>
           );
         })}
@@ -168,6 +164,15 @@ export function Lines({ view, value, onChange, disabled, lang }: FormatProps<"li
 }
 
 /* ----------------------------------------------------------- pick the fix */
+
+/** A line of code in the list, which opens outside the page's own v2 sheet */
+const Baris = ({ text, lang, asli }: { text: string; lang: CodeLang; asli?: boolean }) => (
+  <span className="v2">
+    <span className="soal-pilihan" data-asli={asli}>
+      <HlLine text={text} lang={lang} />
+    </span>
+  </span>
+);
 
 export function Fix({ view, value, onChange, disabled, lang }: FormatProps<"fix">) {
   const t = RX[lang];
@@ -180,18 +185,18 @@ export function Fix({ view, value, onChange, disabled, lang }: FormatProps<"fix"
   const toks = useCodeLines(view.code.src, view.code.lang);
   const src = view.code.src.split("\n");
   return (
-    <div className="stack stack--sm">
-      <span className="hint">{t.fixHint}</span>
-      <div className="r3code r3fix" data-lang={view.code.lang}>
+    <div className="soal-isi">
+      <span className="small">{t.fixHint}</span>
+      <div className="soal-kode" data-lang={view.code.lang}>
         {toks.map((line, i) => {
           const n = i + 1;
           const slot = view.slots.find((s) => s.line === n);
           const text = src[i] ?? "";
           if (!slot)
             return (
-              <span key={n} className="r3code__l">
+              <span key={n} className="soal-kode__b">
                 <span className="ln">{n}</span>
-                <span className="r3hl">{line.length ? <Tokens tokens={line} /> : "​"}</span>
+                <span className="soal-hl">{line.length ? <Tokens tokens={line} /> : "​"}</span>
               </span>
             );
           const cur = picks[n] ?? "";
@@ -199,23 +204,19 @@ export function Fix({ view, value, onChange, disabled, lang }: FormatProps<"fix"
             {
               value: "",
               label: text,
-              node: (
-                <span className="r3fix__orig">
-                  <HlLine text={text} lang={view.code.lang} />
-                </span>
-              ),
+              node: <Baris text={text} lang={view.code.lang} asli />,
               chip: t.fixPick,
             },
             ...slot.options.map((o) => ({
               value: o.id,
               label: o.text,
-              node: <HlLine text={o.text} lang={view.code.lang} />,
+              node: <Baris text={o.text} lang={view.code.lang} />,
             })),
           ];
           return (
-            <span key={n} className="r3code__l r3fix__slot" data-set={cur ? "yes" : "no"}>
+            <span key={n} className="soal-kode__b soal-celah" data-isi={cur ? true : undefined}>
               <span className="ln">{n}</span>
-              <span className="r3fix__dd">
+              <span className="soal-celah__pilih">
                 {disabled ? (
                   <HlLine text={text} lang={view.code.lang} />
                 ) : (
@@ -262,17 +263,14 @@ function OrderRow({
   return (
     <li
       ref={setNodeRef}
-      className="r3order__l"
-      data-drag={isDragging ? "yes" : "no"}
+      data-angkat={isDragging || undefined}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       {...attributes}
       {...listeners}
     >
-      <span className="r3order__grip" aria-hidden="true">
-        <DotsSixVerticalIcon />
-      </span>
-      <span className="r3order__n num">{n}</span>
-      <code className="r3order__t">
+      <DotsSixVerticalIcon aria-hidden="true" />
+      <span className="mono">{n}</span>
+      <code>
         <HlLine text={text} lang={lang} />
       </code>
     </li>
@@ -304,10 +302,10 @@ export function Order({ view, value, onChange, disabled, lang }: FormatProps<"or
     onChange({ order: arrayMove(order, from, to) });
   }
   return (
-    <div className="stack stack--sm">
-      <div className="row row--between">
-        <span className="hint">{t.orderHint}</span>
-        <span className="r3badge" data-tone={saved ? "ok" : ""}>
+    <div className="soal-isi">
+      <div className="soal-petunjuk">
+        <span className="small">{t.orderHint}</span>
+        <span className={saved ? "badge badge--ok" : "badge badge--muted"}>
           {saved ? t.orderSaved : t.orderTodo}
         </span>
       </div>
@@ -327,7 +325,7 @@ export function Order({ view, value, onChange, disabled, lang }: FormatProps<"or
         }}
       >
         <SortableContext items={order} strategy={verticalListSortingStrategy}>
-          <ol className="r3order" data-lang={view.lang} aria-label={t.orderLabel}>
+          <ol className="soal-urut" data-lang={view.lang} aria-label={t.orderLabel}>
             {order.map((id, i) => (
               <OrderRow
                 key={id}
@@ -341,7 +339,7 @@ export function Order({ view, value, onChange, disabled, lang }: FormatProps<"or
           </ol>
         </SortableContext>
       </DndContext>
-      <span className="hint r3keys">{t.orderKeys}</span>
+      <span className="small">{t.orderKeys}</span>
     </div>
   );
 }
@@ -371,9 +369,9 @@ export function Match({ view, value, onChange, disabled, lang }: FormatProps<"ma
   };
   const rowOf = (lid: string) => view.left.findIndex((x) => x.id === lid) + 1;
   return (
-    <div className="stack stack--sm">
-      <span className="hint">{t.matchHint}</span>
-      <div className="r3match">
+    <div className="soal-isi">
+      <span className="small">{t.matchHint}</span>
+      <div className="soal-pasang">
         {view.left.map((l, i) => {
           const options: DropdownOption[] = [
             { value: "", label: t.matchNone },
@@ -389,15 +387,19 @@ export function Match({ view, value, onChange, disabled, lang }: FormatProps<"ma
           ];
           const cur = pairs[l.id] ?? "";
           return (
-            <div key={l.id} className="r3match__row" data-moved={moved === l.id ? "yes" : "no"}>
-              <span className="r3match__l">
-                <span className="r3match__n num">{i + 1}</span>
+            <div
+              key={l.id}
+              className="soal-pasang__baris"
+              data-pindah={moved === l.id || undefined}
+            >
+              <span className="soal-pasang__kiri">
+                <span className="mono">{i + 1}</span>
                 <span>
                   <Inl text={l.text} />
                 </span>
               </span>
               {disabled ? (
-                <span className="r3match__ro">
+                <span>
                   {cur ? (
                     <Inl text={view.right.find((r) => r.id === cur)?.text ?? ""} />
                   ) : (
@@ -414,7 +416,7 @@ export function Match({ view, value, onChange, disabled, lang }: FormatProps<"ma
                   onChange={(rid) => pick(l.id, rid)}
                 />
               )}
-              {moved === l.id && <span className="r3match__note hint">{t.matchMoved}</span>}
+              {moved === l.id && <span className="soal-pasang__pindah small">{t.matchMoved}</span>}
             </div>
           );
         })}
@@ -447,9 +449,8 @@ function Blank({
   const t = RX[lang];
   const w = Math.max(width, val.length + 1);
   return (
-    <span className="r3blank" data-filled={val ? "yes" : "no"}>
+    <span className="soal-isian" data-isi={val ? true : undefined}>
       <input
-        className="r3blank__in"
         style={{ width: `${w}ch` }}
         value={val}
         disabled={disabled}
@@ -458,10 +459,9 @@ function Blank({
         autoComplete="off"
         autoCapitalize="off"
         aria-label={t.blank(n) + (hint ? `, ${hint}` : "")}
-        placeholder={"_".repeat(Math.min(width, 12))}
         onChange={(e) => onInput(e.target.value)}
       />
-      <sup className="r3blank__n num">({n})</sup>
+      <sup className="mono">({n})</sup>
     </span>
   );
 }
@@ -497,17 +497,17 @@ export function Fitb({ view, value, onChange, disabled, lang }: FormatProps<"fit
     );
   };
   return (
-    <div className="stack stack--sm">
-      <div className="row row--between">
-        <span className="hint">{t.fitbHint}</span>
-        <span className="hint num">{t.fitbFilled(filled, view.blanks.length)}</span>
+    <div className="soal-isi">
+      <div className="soal-petunjuk">
+        <span className="small">{t.fitbHint}</span>
+        <span className="small">{t.fitbFilled(filled, view.blanks.length)}</span>
       </div>
       {view.code && (
-        <div className="r3code r3fitb" data-lang={view.code.lang}>
+        <div className="soal-kode" data-lang={view.code.lang}>
           {lines.map((items, i) => (
-            <span key={i} className="r3code__l">
+            <span key={i} className="soal-kode__b">
               <span className="ln">{i + 1}</span>
-              <span className="r3hl">
+              <span className="soal-hl">
                 {items.length
                   ? items.map((it, j) =>
                       "blank" in it ? (
@@ -523,11 +523,11 @@ export function Fitb({ view, value, onChange, disabled, lang }: FormatProps<"fit
         </div>
       )}
       {view.blanks.some((b) => b.hint) && (
-        <div className="row r3hints">
+        <div className="soal-petunjuk">
           {view.blanks
             .filter((b) => b.hint)
             .map((b) => (
-              <span key={b.n} className="hint">
+              <span key={b.n} className="small">
                 ({b.n}) {b.hint}
               </span>
             ))}

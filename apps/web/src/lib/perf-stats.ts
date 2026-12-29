@@ -95,11 +95,10 @@ export interface FxSwitch {
 const ALL = "*,*::before,*::after";
 
 export const NO_BACKDROP = `${ALL}{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}`;
-export const NO_SKY = ".sky{display:none!important}";
+/** The v2 backdrop (body::before, body::after) and the foreground smoke */
+export const NO_BACKGROUND = "body::before,body::after,.smoke{display:none!important}";
 export const NO_SCENE_BLUR = ".scene{filter:none!important;scale:none!important}";
 export const NO_SCENE_ANIM = ".scene,.scene *{animation:none!important}";
-export const NO_FOG =
-  '.n7-mist,.rkal__d[data-fog="yes"]::after{display:none!important;animation:none!important}';
 /** The infinite background-position sweeps (controls.css notes they run at every detail level) */
 export const NO_SWEEPS =
   ".btn::after,.btn--primary::before,.btn--nilai::before,.panel--key::before,.tabs__tab::after,.rec-bn,.pl-sweep,.pbadge--pencipta{animation:none!important}";
@@ -123,11 +122,11 @@ export const SWITCHES: readonly FxSwitch[] = [
     anchors: [{ file: "styles/glass.css", text: "backdrop-filter" }],
   },
   {
-    id: "no-sky",
-    label: "No sky",
-    off: "the whole painted sky (canvas and layers)",
-    css: NO_SKY,
-    anchors: [{ file: "components/Cosmos.astro", text: 'class="sky"' }],
+    id: "no-background",
+    label: "No background",
+    off: "the whole v2 backdrop and the smoke",
+    css: NO_BACKGROUND,
+    anchors: [{ file: "styles/v2/backdrop.css", text: "body::before" }],
   },
   {
     id: "no-scene-blur",
@@ -142,16 +141,6 @@ export const SWITCHES: readonly FxSwitch[] = [
     off: "every animation inside the sky",
     css: NO_SCENE_ANIM,
     anchors: [{ file: "styles/scene.css", text: ".scene" }],
-  },
-  {
-    id: "no-fog",
-    label: "No fog",
-    off: "the Oprec fog (journey and calendar)",
-    css: NO_FOG,
-    anchors: [
-      { file: "components/recruitment/recruitment.css", text: ".n7-mist" },
-      { file: "components/recruitment/recruitment-calendar.css", text: 'data-fog="yes"' },
-    ],
   },
   {
     id: "no-sweeps",
@@ -188,7 +177,7 @@ export const SWITCHES: readonly FxSwitch[] = [
     id: "bare",
     label: "Everything off",
     off: "all of the above together: the ceiling for what CSS effects can give back",
-    css: [NO_BACKDROP, NO_SKY, NO_FOG, NO_SHADOWS, NO_FILTERS, NO_MOTION].join("\n"),
+    css: [NO_BACKDROP, NO_BACKGROUND, NO_SHADOWS, NO_FILTERS, NO_MOTION].join("\n"),
     anchors: [],
   },
   {
