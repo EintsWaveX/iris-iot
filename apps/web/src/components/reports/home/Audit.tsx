@@ -1,4 +1,4 @@
-/** Laporan, tab Audit, for the audit right: who did what, newest first, 100 at a time. */
+/** Laporan, tab Audit, for the audit right: who did what, newest first; the server hands over 100 at a time, as the pages reach them. */
 import { useEffect, useRef, useState } from "react";
 import { getJson, tanggalPanjang } from "../../../lib/app";
 import { isJenisAudit, JENIS_AUDIT, type JenisAudit } from "../../../lib/audit-jenis";
@@ -6,6 +6,7 @@ import { SLOT_MULAI } from "../../../lib/jadwal";
 import type { FilterLaporan } from "../../../lib/laporan";
 import { useSegar } from "../../../lib/siaran";
 import Dialog from "../../v2/Dialog";
+import Pager, { useMuatHabis, usePager } from "../../ui/Pager";
 import StateView from "../../v2/StateView";
 import { bantuAudit, kalimatAudit, type AuditKonteks, type AuditRow } from "../audit";
 import { jamWib, tanggalWib } from "../data";
@@ -27,7 +28,6 @@ export default function Audit({ f, c }: { f: FilterLaporan; c: Ctx }) {
   });
   const [h, setH] = useState<Halaman | null>(null);
   const [fail, setFail] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [rekam, setRekam] = useState<string | null>(null);
   const [ulang, setUlang] = useState(0);
   const segar = useSegar([
@@ -63,7 +63,7 @@ export default function Audit({ f, c }: { f: FilterLaporan; c: Ctx }) {
   };
   useEffect(() => {
     const baru = kini.current.saring !== saring;
-    // New lines come in on top while only the first page is open; after "Muat Lagi" the list stays, so the reader keeps their place.
+    // New lines come in on top while only the first page is open; once older ones are read the list stays, so the reader keeps their place.
     if (!baru && kini.current.lanjut) return;
     if (baru) setH(null);
     kini.current = { saring, lanjut: false };
@@ -79,7 +79,6 @@ export default function Audit({ f, c }: { f: FilterLaporan; c: Ctx }) {
 
   const lagi = async () => {
     if (!h) return;
-    setBusy(true);
     try {
       const d = await ambil(h.audit.at(-1)!.id);
       if (kini.current.saring === saring) {
@@ -100,8 +99,9 @@ export default function Audit({ f, c }: { f: FilterLaporan; c: Ctx }) {
     } catch {
       window.Toast?.show(l.failed, "danger");
     }
-    setBusy(false);
   };
+  const pg = usePager(h?.audit ?? [], { id: "laporan-audit", size: 20, reset: [saring] });
+  useMuatHabis(pg, !!h?.lagi, () => void lagi());
   const b =
     h &&
     bantuAudit(
@@ -141,7 +141,7 @@ export default function Audit({ f, c }: { f: FilterLaporan; c: Ctx }) {
       ) : (
         <section className="card" aria-label={l.tabs.audit}>
           <ol className="aud11">
-            {h.audit.map((r) => {
+            {pg.rows.map((r) => {
               const k = kalimatAudit(r, b);
               const Ikon = k.icon;
               return (
@@ -166,17 +166,7 @@ export default function Audit({ f, c }: { f: FilterLaporan; c: Ctx }) {
               );
             })}
           </ol>
-          {h.lagi && (
-            <button
-              type="button"
-              className="btn"
-              disabled={busy}
-              aria-busy={busy || undefined}
-              onClick={() => void lagi()}
-            >
-              {t.more}
-            </button>
-          )}
+          <Pager pg={pg} lagi={h.lagi} lang={lang} />
         </section>
       )}
       {rekam !== null && (

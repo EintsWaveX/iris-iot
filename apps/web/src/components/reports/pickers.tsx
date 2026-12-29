@@ -48,6 +48,7 @@ import { jamKejadian, jamSlot, kalimatKejadian, kirim, labelSesi, type Riwayat }
 import { DS } from "./dokumen/strings";
 import type { Ctx } from "./home/umum";
 import type { Rekap } from "./SessionPage";
+import { Paged } from "../ui/Pager";
 
 const IKON: Record<JenisBlok, ComponentType<IconProps>> = {
   p: ParagraphIcon,
@@ -376,20 +377,24 @@ function DariSesi({
       <>
         {pilih}
         {kini.kejadian.length === 0 && <p className="small">{t.noKejadian}</p>}
-        <ul className="pilih11">
-          {kini.kejadian.map((k) => {
-            const { tag, teks } = kalimatKejadian(k, lang, (n) => dir.nama(n), r.kelompokDari);
-            const jam = jamKejadian(k, lang);
-            return (
-              <Pilihan
-                key={k.id}
-                judul={teks}
-                sub={`${jam} · ${t.tag[tag]}`}
-                onClick={() => onInsert({ sesi, jam, tag: t.tag[tag], teks })}
-              />
-            );
-          })}
-        </ul>
+        <Paged items={kini.kejadian} id="pilih-kejadian" size={10} lang={lang}>
+          {(hal) => (
+            <ul className="pilih11">
+              {hal.map((k) => {
+                const { tag, teks } = kalimatKejadian(k, lang, (n) => dir.nama(n), r.kelompokDari);
+                const jam = jamKejadian(k, lang);
+                return (
+                  <Pilihan
+                    key={k.id}
+                    judul={teks}
+                    sub={`${jam} · ${t.tag[tag]}`}
+                    onClick={() => onInsert({ sesi, jam, tag: t.tag[tag], teks })}
+                  />
+                );
+              })}
+            </ul>
+          )}
+        </Paged>
       </>
     );
 
@@ -743,10 +748,19 @@ function PilihBayar({ c, rows, onInsert }: Isian) {
     });
   if (!transfer.length && !unit.length) return <p className="small">{t.noBayar}</p>;
   return (
-    <ul className="pilih11">
-      {[...transfer, ...unit].map(({ key, ...v }) => (
-        <Pilihan key={key} judul={v.teks} kanan={rupiah(v.jumlah)} onClick={() => onInsert(v)} />
-      ))}
-    </ul>
+    <Paged items={[...transfer, ...unit]} id="pilih-bayar" size={10} lang={lang}>
+      {(hal) => (
+        <ul className="pilih11">
+          {hal.map(({ key, ...v }) => (
+            <Pilihan
+              key={key}
+              judul={v.teks}
+              kanan={rupiah(v.jumlah)}
+              onClick={() => onInsert(v)}
+            />
+          ))}
+        </ul>
+      )}
+    </Paged>
   );
 }

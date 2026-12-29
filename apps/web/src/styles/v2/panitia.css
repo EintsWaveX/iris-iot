@@ -980,7 +980,7 @@
     @apply desktop:col-span-2;
   }
   .pan-malams {
-    @apply grid gap-4 items-start grid-cols-[repeat(auto-fill,minmax(min(21rem,100%),1fr))];
+    @apply grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(21rem,100%),1fr))];
   }
   .pan-malam {
     @apply justify-items-start;

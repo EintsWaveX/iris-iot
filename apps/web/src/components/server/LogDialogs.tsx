@@ -19,6 +19,7 @@ import { AKSI_FULL } from "../../lib/server-shared";
 import { BERJALAN, type Bisa, kejadianDari, unduhTeks, waktuPendek, type Riwayat } from "./data";
 import { labelPerintah, statusTampil, StatusBadge } from "./ops";
 import { S, pesan, type SStrings } from "./strings";
+import Pager, { Paged, useMuatHabis, usePager } from "../ui/Pager";
 
 type Filter = "all" | "selesai" | "gagal" | "kedaluwarsa" | "menunggu";
 
@@ -149,7 +150,6 @@ export function CommandsDialog({
   const [f, setF] = useState<Filter>("all");
   const [older, setOlder] = useState<Perintah[]>([]);
   const [lagi, setLagi] = useState(awal.length >= 20);
-  const [busy, setBusy] = useState(false);
   const [kosong, setKosong] = useState(false);
 
   const rows = useMemo(() => {
@@ -165,7 +165,6 @@ export function CommandsDialog({
 
   async function more() {
     if (!rows.length) return;
-    setBusy(true);
     try {
       const sebelum = Math.min(...rows.map((p) => p.id));
       const r = await getJson<{ ok: boolean; perintah: Perintah[]; lagi: boolean }>(
@@ -177,10 +176,11 @@ export function CommandsDialog({
       }
     } catch {
       window.Toast?.show(t.fail, "danger");
-    } finally {
-      setBusy(false);
     }
   }
+
+  const pg = usePager(shown, { id: "server-log", size: 20, reset: [f] });
+  useMuatHabis(pg, lagi && !kosong, () => void more());
 
   const csv = () => {
     unduhCsv(
@@ -243,50 +243,42 @@ export function CommandsDialog({
       {shown.length === 0 ? (
         <p className="note">{t.logEmpty}</p>
       ) : (
-        <table className="tab10">
-          <thead>
-            <tr>
-              <th>{t.cWhen}</th>
-              <th>{t.cCmd}</th>
-              <th>{t.cBy}</th>
-              <th>{t.cStatus}</th>
-              {bisa.server && <th aria-label={t.retryCmd} />}
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((p) => (
-              <tr key={p.id}>
-                <td className="small">{waktuPendek(p.selesaiPada ?? p.dimintaPada, lang)}</td>
-                <td>
-                  <b>{labelPerintah(t, p)}</b>
-                  {p.status === "gagal" && p.keluaran && (
-                    <span className="small mono">{p.keluaran.split("\n")[0]}</span>
-                  )}
-                </td>
-                <td>{siapa(p.dimintaOleh) || "·"}</td>
-                <td>
-                  <StatusBadge t={t} p={p} />
-                </td>
-                {bisa.server && (
-                  <td>
-                    <TombolPerintah t={t} p={p} bisa={bisa} refresh={refresh} />
-                  </td>
-                )}
+        <>
+          <table className="tab10">
+            <thead>
+              <tr>
+                <th>{t.cWhen}</th>
+                <th>{t.cCmd}</th>
+                <th>{t.cBy}</th>
+                <th>{t.cStatus}</th>
+                {bisa.server && <th aria-label={t.retryCmd} />}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {lagi && !kosong && (
-        <button
-          type="button"
-          className="btn btn--small dlg10__lagi"
-          disabled={busy}
-          aria-busy={busy || undefined}
-          onClick={() => void more()}
-        >
-          {t.more}
-        </button>
+            </thead>
+            <tbody>
+              {pg.rows.map((p) => (
+                <tr key={p.id}>
+                  <td className="small">{waktuPendek(p.selesaiPada ?? p.dimintaPada, lang)}</td>
+                  <td>
+                    <b>{labelPerintah(t, p)}</b>
+                    {p.status === "gagal" && p.keluaran && (
+                      <span className="small mono">{p.keluaran.split("\n")[0]}</span>
+                    )}
+                  </td>
+                  <td>{siapa(p.dimintaOleh) || "·"}</td>
+                  <td>
+                    <StatusBadge t={t} p={p} />
+                  </td>
+                  {bisa.server && (
+                    <td>
+                      <TombolPerintah t={t} p={p} bisa={bisa} refresh={refresh} />
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <Pager pg={pg} lagi={lagi && !kosong} lang={lang} />
+        </>
       )}
     </Dialog>
   );
@@ -365,24 +357,28 @@ export function HistoryDialog({
       ) : rows.length === 0 ? (
         <p className="note">{t.logEmpty}</p>
       ) : (
-        <table className="tab10">
-          <thead>
-            <tr>
-              <th>{t.cWhen}</th>
-              <th>{t.cEvent}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={i}>
-                <td className="small">{waktuPendek(r.pada, lang)}</td>
-                <td>
-                  <Badge tone={r.tone}>{r.teks}</Badge>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Paged items={rows} id="server-perintah" size={20} lang={lang}>
+          {(hal) => (
+            <table className="tab10">
+              <thead>
+                <tr>
+                  <th>{t.cWhen}</th>
+                  <th>{t.cEvent}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {hal.map((r, i) => (
+                  <tr key={i}>
+                    <td className="small">{waktuPendek(r.pada, lang)}</td>
+                    <td>
+                      <Badge tone={r.tone}>{r.teks}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Paged>
       )}
     </Dialog>
   );

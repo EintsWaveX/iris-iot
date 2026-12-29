@@ -25,6 +25,7 @@ import { ML } from "./malamKata";
 import { RT } from "./rekapKata";
 import SepakatDialog from "./SepakatDialog";
 import { TB } from "./tubesKata";
+import { Paged } from "../../../ui/Pager";
 
 const T = "tubes";
 /** More than this many names fold into a number */
@@ -195,18 +196,22 @@ export default function Rekap({ lang, d, refresh, buka }: Hal) {
         {LT[lang].rumus(d.bobot.p, d.bobot.k, d.bobot.s, d.bobot.b)}
       </p>
       {list.length ? (
-        <div className="pan-tbgrups">
-          {list.map((g) => (
-            <Grup
-              key={g.id}
-              lang={lang}
-              d={d}
-              g={g}
-              buka={buka}
-              sepakati={(kunci, nama) => setSepakat({ g, kunci, nama })}
-            />
-          ))}
-        </div>
+        <Paged items={list} id="tubes-rekap" size={10} lang={lang}>
+          {(hal) => (
+            <div className="pan-tbgrups">
+              {hal.map((g) => (
+                <Grup
+                  key={g.id}
+                  lang={lang}
+                  d={d}
+                  g={g}
+                  buka={buka}
+                  sepakati={(kunci, nama) => setSepakat({ g, kunci, nama })}
+                />
+              ))}
+            </div>
+          )}
+        </Paged>
       ) : (
         <div className="pan-kosong">
           <StateView kind="empty" title={TB[lang].takCocok} body={TB[lang].takCocokIsi} />

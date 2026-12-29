@@ -24,6 +24,7 @@ import { TPS } from "../tp/tpStrings";
 import { countdown, moduleLine, overviewOf } from "./derive";
 import { PEN } from "./penilaianStrings";
 import type { DataJejak, DataKelompok } from "./types";
+import { Paged } from "../ui/Pager";
 
 export function ModulePicker(props: {
   lang: Lang;
@@ -272,21 +273,25 @@ function Feed({ lang, modul }: { lang: Lang; modul: number }) {
         )}
       </p>
       {rows.length > 0 && (
-        <ul>
-          {rows.map((y) => (
-            <li key={y.id}>
-              <b>{y.nama}</b>
-              <span className="small">
-                {[y.kursus, y.jenis === "ganti" ? PEN[lang].replaced : ""]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-              <span className="small">
-                <Lalu iso={y.dicatatPada} lang={lang} />
-              </span>
-            </li>
-          ))}
-        </ul>
+        <Paged items={rows} id="tp-siapa" size={10} lang={lang}>
+          {(hal) => (
+            <ul>
+              {hal.map((y) => (
+                <li key={y.id}>
+                  <b>{y.nama}</b>
+                  <span className="small">
+                    {[y.kursus, y.jenis === "ganti" ? PEN[lang].replaced : ""]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                  <span className="small">
+                    <Lalu iso={y.dicatatPada} lang={lang} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Paged>
       )}
     </div>
   );

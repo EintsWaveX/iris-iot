@@ -28,6 +28,7 @@ import {
   type Serah,
 } from "./data";
 import OrangSheet from "./OrangSheet";
+import { Paged } from "../ui/Pager";
 
 function SerahTerima({ s, c }: { s: Serah; c: Ctx }) {
   const { t, lang, w, data } = c;
@@ -274,69 +275,75 @@ export default function Orang({ c, bayar }: { c: Ctx; bayar: BayarData | null })
           )}
         </div>
         {baris.length ? (
-          <div className="tw11">
-            <table className="tbl t11">
-              <thead>
-                <tr>
-                  <th>{t.colAsisten}</th>
-                  <th>{t.colRole}</th>
-                  <th>{t.colBadges}</th>
-                  <th>{t.colStatus}</th>
-                  <th>{t.colSlots}</th>
-                  {kotor && <th>{t.colEarned}</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {baris.map((o) => (
-                  <tr
-                    key={o.nim}
-                    className="klik11"
-                    data-kode={o.kode}
-                    onClick={() => setBuka(o.nim)}
-                  >
-                    <td className="who">
-                      {/* The press reaches the row. */}
-                      <button
-                        type="button"
-                        className="org-row"
-                        aria-label={t.openWho(w.who(o.nim))}
+          <Paged items={baris} id="tim-orang" reset={[f]} size={20} lang={lang}>
+            {(hal) => (
+              <div className="tw11">
+                <table className="tbl t11">
+                  <thead>
+                    <tr>
+                      <th>{t.colAsisten}</th>
+                      <th>{t.colRole}</th>
+                      <th>{t.colBadges}</th>
+                      <th>{t.colStatus}</th>
+                      <th>{t.colSlots}</th>
+                      {kotor && <th>{t.colEarned}</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {hal.map((o) => (
+                      <tr
+                        key={o.nim}
+                        className="klik11"
+                        data-kode={o.kode}
+                        onClick={() => setBuka(o.nim)}
                       >
-                        <KodeOnline
-                          kode={o.kode}
-                          saya={o.nim === saya}
-                          terakhirAktif={o.terakhirAktif}
-                          lang={lang}
-                        />
-                        <span>
-                          <b>{o.nama}</b>
-                          <span className="small">
-                            {jabatanLabel(kategoriOf(data, o.nim), o.divisi, lang)}
+                        <td className="who">
+                          {/* The press reaches the row. */}
+                          <button
+                            type="button"
+                            className="org-row"
+                            aria-label={t.openWho(w.who(o.nim))}
+                          >
+                            <KodeOnline
+                              kode={o.kode}
+                              saya={o.nim === saya}
+                              terakhirAktif={o.terakhirAktif}
+                              lang={lang}
+                            />
+                            <span>
+                              <b>{o.nama}</b>
+                              <span className="small">
+                                {jabatanLabel(kategoriOf(data, o.nim), o.divisi, lang)}
+                              </span>
+                            </span>
+                          </button>
+                        </td>
+                        <td>
+                          <PeranBadge tier={o.tier} lang={lang} />
+                        </td>
+                        <td>
+                          <span className="chips11">
+                            {o.badges.length ? (
+                              <LencanaOrang badges={o.badges} lang={lang} />
+                            ) : (
+                              <span className="muted">-</span>
+                            )}
                           </span>
-                        </span>
-                      </button>
-                    </td>
-                    <td>
-                      <PeranBadge tier={o.tier} lang={lang} />
-                    </td>
-                    <td>
-                      <span className="chips11">
-                        {o.badges.length ? (
-                          <LencanaOrang badges={o.badges} lang={lang} />
-                        ) : (
-                          <span className="muted">-</span>
-                        )}
-                      </span>
-                    </td>
-                    <td className="status">
-                      <StatusBadge status={o.status} lang={lang} />
-                    </td>
-                    <td className="mono">{data.slotMinggu[(o.kode ?? "").toUpperCase()] ?? 0}</td>
-                    {kotor && <td className="mono total">{rupiah(kotor.get(o.nim) ?? 0)}</td>}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                        </td>
+                        <td className="status">
+                          <StatusBadge status={o.status} lang={lang} />
+                        </td>
+                        <td className="mono">
+                          {data.slotMinggu[(o.kode ?? "").toUpperCase()] ?? 0}
+                        </td>
+                        {kotor && <td className="mono total">{rupiah(kotor.get(o.nim) ?? 0)}</td>}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Paged>
         ) : (
           <div className="tw11">
             <StateView

@@ -130,11 +130,20 @@ const T = dict({
 
 const KUNCI_SEMBUNYI = "iris-galat-disembunyikan";
 
-function bacaSembunyi(): number {
+const KUNCI_PC = "iris-pc-disembunyikan";
+
+function simpanan(kunci: string): string | null {
   try {
-    return Number(localStorage.getItem(KUNCI_SEMBUNYI) ?? 0) || 0;
+    return localStorage.getItem(kunci);
   } catch {
-    return 0;
+    return null;
+  }
+}
+function simpan(kunci: string, isi: string) {
+  try {
+    localStorage.setItem(kunci, isi);
+  } catch {
+    /* hidden for this page only */
   }
 }
 
@@ -172,13 +181,21 @@ export default function LabAlert({
   const [sembunyi, setSembunyi] = useState(0);
   const [izin, setIzin] = useState<NotificationPermission | "none">("none");
   useEffect(() => {
-    setSembunyi(bacaSembunyi());
+    setSembunyi(Number(simpanan(KUNCI_SEMBUNYI)) || 0);
     setIzin(typeof Notification === "undefined" ? "none" : Notification.permission);
   }, []);
 
   // The Server pages show the PC's state themselves; the banner would repeat it.
   const diServer = typeof location !== "undefined" && /\/servers\/?$/.test(location.pathname);
-  const pcLuring = !!w?.ok && !!w.pc?.luring && !diServer;
+  const pcDiam = !!w?.ok && !!w.pc?.luring;
+  // Hidden until the PC beats again; the next silence shows.
+  const [pcTutup, setPcTutup] = useState(false);
+  useEffect(() => {
+    if (!w?.ok) return;
+    if (pcDiam) setPcTutup(simpanan(KUNCI_PC) === "1");
+    else simpan(KUNCI_PC, "0");
+  }, [w?.ok, pcDiam]);
+  const pcLuring = pcDiam && !pcTutup && !diServer;
   const g = w?.ok ? w.galat : null;
   const lonjakan =
     bisaServer && !!g && g.jumlah >= g.ambang && !!g.terakhir && g.terakhir.id > sembunyi;
@@ -298,6 +315,14 @@ export default function LabAlert({
           >
             {t.pcGo}
           </a>
+          <button
+            type="button"
+            className="icon-btn icon-btn--sm"
+            aria-label={t.hide}
+            onClick={() => (setPcTutup(true), simpan(KUNCI_PC, "1"))}
+          >
+            <XIcon size={16} aria-hidden="true" />
+          </button>
         </RailRow>
       )}
       {lonjakan && g && (
@@ -319,11 +344,7 @@ export default function LabAlert({
             onClick={() => {
               const id = g.terakhir?.id ?? 0;
               setSembunyi(id);
-              try {
-                localStorage.setItem(KUNCI_SEMBUNYI, String(id));
-              } catch {
-                /* hidden for this page only */
-              }
+              simpan(KUNCI_SEMBUNYI, String(id));
             }}
           >
             <XIcon size={16} aria-hidden="true" />

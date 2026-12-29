@@ -8,6 +8,7 @@ import Dialog from "../../v2/Dialog";
 import { J, pesanJ } from "../strings";
 import type { OrangJadwal } from "../types";
 import { namaGrup } from "./Kode";
+import { Paged } from "../../ui/Pager";
 
 export default function CariPengganti({
   lang,
@@ -83,31 +84,35 @@ export default function CariPengganti({
       }
     >
       {bebas.length ? (
-        <ul className="cari">
-          {bebas.map((o) => (
-            <li key={o.nim}>
-              <b className="chip-a">{o.kode.toUpperCase()}</b>
-              <span>{o.nama}</span>
-              {diminta.has(o.nim) ? (
-                <span className="badge badge--ok">{t.asked}</span>
-              ) : (
-                <button
-                  type="button"
-                  className="btn btn--small"
-                  disabled={busy}
-                  onClick={() =>
-                    void kirim(
-                      { aksi: "minta", kelompok: nomor, nim: o.nim },
-                      t.askedToast(`${o.nama} (${o.kode.toUpperCase()})`),
-                    )
-                  }
-                >
-                  {t.ask}
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+        <Paged items={bebas} id="jadwal-pengganti" size={10} lang={lang}>
+          {(hal) => (
+            <ul className="cari">
+              {hal.map((o) => (
+                <li key={o.nim}>
+                  <b className="chip-a">{o.kode.toUpperCase()}</b>
+                  <span>{o.nama}</span>
+                  {diminta.has(o.nim) ? (
+                    <span className="badge badge--ok">{t.asked}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn--small"
+                      disabled={busy}
+                      onClick={() =>
+                        void kirim(
+                          { aksi: "minta", kelompok: nomor, nim: o.nim },
+                          t.askedToast(`${o.nama} (${o.kode.toUpperCase()})`),
+                        )
+                      }
+                    >
+                      {t.ask}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Paged>
       ) : (
         <p className="small">{t.coverNone}</p>
       )}

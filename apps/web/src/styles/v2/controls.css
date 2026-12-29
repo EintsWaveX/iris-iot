@@ -35,7 +35,7 @@
     @apply inline-flex items-center gap-2;
   }
   .stepper b {
-    @apply min-w-14 text-center;
+    @apply min-w-14 text-center whitespace-nowrap;
   }
   .stepper button:is(:disabled, [aria-disabled="true"]) {
     @apply opacity-40 cursor-not-allowed;
@@ -91,12 +91,19 @@
     @apply text-[0.85rem] text-muted;
   }
   .icon-btn--sm {
-    @apply size-10;
+    @apply size-9;
+  }
+  /* Neighbours share one height: a small control beside a full one (a .btn, a .seg) grows to its 44px. */
+  :has(> :is(.btn:not(.btn--small), .seg)) > .icon-btn--sm {
+    @apply size-11;
+  }
+  :has(> .seg) > .btn--small {
+    @apply h-11;
   }
 
   /* Field (.fld, the mockups' form field): label over the control, then a hint or an error. */
   .fld {
-    @apply grid gap-1.5 font-semibold;
+    @apply grid content-start gap-1.5 font-semibold;
   }
   .fld > .small {
     @apply m-0 font-normal;
@@ -108,6 +115,13 @@
   }
   .fld input {
     @apply h-11 py-0;
+  }
+  /* a .field inside it (a search, a password with its eye) already draws the box */
+  .fld .field {
+    @apply h-11;
+  }
+  .fld .field input {
+    @apply h-full border-0 p-0 bg-transparent outline-none;
   }
   .fld__error {
     @apply m-0 text-danger font-normal text-[0.9rem];

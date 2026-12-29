@@ -13,6 +13,7 @@ import AturSeret from "./AturSeret";
 import type { Jaga } from "./fokus";
 import { JS } from "./jadwalStrings";
 import type { Slot } from "./Minggu";
+import { Paged } from "../../ui/Pager";
 
 interface Pratinjau {
   pratinjau: HasilJadwal;
@@ -243,11 +244,15 @@ function Tempel({
             {slot.length > 0 && (
               <>
                 {!takDikenal.length && <p className="small">{t.imp.allKnown}</p>}
-                <ul className="imp__akibat">
-                  {akibat.map((x) => (
-                    <li key={x}>{x}</li>
-                  ))}
-                </ul>
+                <Paged items={akibat} id="jadwal-akibat" size={5} lang={lang}>
+                  {(hal) => (
+                    <ul className="imp__akibat">
+                      {hal.map((x) => (
+                        <li key={x}>{x}</li>
+                      ))}
+                    </ul>
+                  )}
+                </Paged>
                 <div className="endrow">
                   <p className="small">{t.imp.replaceHint}</p>
                   <button

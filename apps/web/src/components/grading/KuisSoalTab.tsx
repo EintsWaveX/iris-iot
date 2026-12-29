@@ -18,6 +18,7 @@ import StateView from "../v2/StateView";
 import Bentrok from "./Bentrok";
 import { KT } from "./kelolaStrings";
 import Memuat from "./Memuat";
+import { Paged } from "../ui/Pager";
 
 interface Bank {
   soal: SoalKuis[];
@@ -160,21 +161,25 @@ export default function KuisSoalTab({
         </div>
         <div className="ktp18">
           <div className="ktp18__kiri">
-            <ol className="ktp18__list" aria-label={k.kuis.tipe(tipe)}>
-              {daftar.map((s, i) => (
-                <li key={s.id}>
-                  <button type="button" aria-pressed={s === kini} onClick={() => setBuka(s.id)}>
-                    <b className="mono">{i + 1}</b>
-                    <span className="small ktp18__potong">{s.teks[bahasa]}</span>
-                    {!cekSoal(s) && (
-                      <span className="small" data-tone="warn">
-                        {k.kuis.belumLengkap}
-                      </span>
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ol>
+            <Paged items={daftar} id="kuis-soal" reset={[tipe]} size={10} lang={lang}>
+              {(hal, awal) => (
+                <ol className="ktp18__list" aria-label={k.kuis.tipe(tipe)}>
+                  {hal.map((s, i) => (
+                    <li key={s.id}>
+                      <button type="button" aria-pressed={s === kini} onClick={() => setBuka(s.id)}>
+                        <b className="mono">{awal + i + 1}</b>
+                        <span className="small ktp18__potong">{s.teks[bahasa]}</span>
+                        {!cekSoal(s) && (
+                          <span className="small" data-tone="warn">
+                            {k.kuis.belumLengkap}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </Paged>
             <button
               type="button"
               className="btn btn--small"

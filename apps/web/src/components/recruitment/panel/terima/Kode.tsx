@@ -14,6 +14,7 @@ import {
   type HalPn,
 } from "./bantu";
 import { TK } from "./terimaKata";
+import { Paged } from "../../../ui/Pager";
 
 /** What is wrong with a code, naming who has it. */
 function sebab(lang: Lang, d: PnListResponse, cek: Map<number, KodeCek>, id: number): string {
@@ -97,124 +98,132 @@ export default function Kode({ lang, d, boleh, draf, setDraf, refresh }: HalPn) 
             <h3 id="pn-usul">{t.usul}</h3>
           </div>
           <p className="small">{t.usulIsi}</p>
-          <ul className="pan-baris">
-            {usul.map((r) => {
-              const u = r.usul!.kode,
-                lama = bekas(lang, d, u),
-                punya =
-                  d.taken.find((x) => !x.pergi && x.kode === u)?.nama ??
-                  rows.find((x) => x !== r && x.code === u)?.nama;
-              return (
-                <li key={r.id}>
-                  <span>
-                    <b>{r.nama}</b>
-                    <small>{t.minta(r.code!, u)}</small>
-                    {punya ? (
-                      <small data-buruk>{t.salah.dipakai(punya)}</small>
-                    ) : (
-                      lama && <small>{lama}</small>
-                    )}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn--small"
-                    disabled={sibuk}
-                    onClick={() => jawab(r, false)}
-                  >
-                    {t.tetap(r.code!)}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn--small btn--primary"
-                    disabled={sibuk || !!punya}
-                    onClick={() => jawab(r, true)}
-                  >
-                    {t.pakai(u)}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <Paged items={usul} id="kode-usul" size={10} lang={lang}>
+            {(hal) => (
+              <ul className="pan-baris">
+                {hal.map((r) => {
+                  const u = r.usul!.kode,
+                    lama = bekas(lang, d, u),
+                    punya =
+                      d.taken.find((x) => !x.pergi && x.kode === u)?.nama ??
+                      rows.find((x) => x !== r && x.code === u)?.nama;
+                  return (
+                    <li key={r.id}>
+                      <span>
+                        <b>{r.nama}</b>
+                        <small>{t.minta(r.code!, u)}</small>
+                        {punya ? (
+                          <small data-buruk>{t.salah.dipakai(punya)}</small>
+                        ) : (
+                          lama && <small>{lama}</small>
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn--small"
+                        disabled={sibuk}
+                        onClick={() => jawab(r, false)}
+                      >
+                        {t.tetap(r.code!)}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--small btn--primary"
+                        disabled={sibuk || !!punya}
+                        onClick={() => jawab(r, true)}
+                      >
+                        {t.pakai(u)}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Paged>
         </section>
       )}
       <section className="card">
         <p className="small">{t.jelas}</p>
-        <ul className="pan-pnkodes">
-          {rows.map((r) => {
-            const kode = kodeKini(r, draf),
-              galat = sebab(lang, d, cek, r.id);
-            return (
-              <li key={r.id}>
-                <span className="pan-pnsiapa">
-                  <b>{r.nama}</b>
-                  <span className="small">
-                    {r.promotedNim
-                      ? t.akun
-                      : r.punya
-                        ? (r.punya.status === "aktif" ? t.punya : t.kembali)(
-                            t.status[r.punya.status] ?? r.punya.status,
-                          )
-                        : r.saved || draf[r.id]
-                          ? r.nim
-                          : t.dariNama}
-                  </span>
-                </span>
-                {boleh && bisaKode(r) ? (
-                  <>
-                    <Field
-                      label={t.kolom(r.nama)}
-                      error={galat}
-                      hint={galat ? undefined : bekas(lang, d, kode)}
-                    >
-                      <input
-                        maxLength={3}
-                        autoComplete="off"
-                        autoCapitalize="characters"
-                        spellCheck={false}
-                        value={kode}
-                        onChange={(e) => tulis(r, e.target.value.toUpperCase())}
-                      />
-                    </Field>
-                    <button
-                      type="button"
-                      className="btn btn--small"
-                      aria-label={t.usulkanUntuk(r.nama)}
-                      onClick={() => usulkan(r)}
-                    >
-                      {t.usulkan}
-                    </button>
-                    {basi(r) && (
-                      <div className="pan-pnbasi" role="status">
-                        <span className="small">{t.basi(ada(r) ?? r.code ?? "")}</span>
+        <Paged items={rows} id="kode" size={10} lang={lang}>
+          {(hal) => (
+            <ul className="pan-pnkodes">
+              {hal.map((r) => {
+                const kode = kodeKini(r, draf),
+                  galat = sebab(lang, d, cek, r.id);
+                return (
+                  <li key={r.id}>
+                    <span className="pan-pnsiapa">
+                      <b>{r.nama}</b>
+                      <span className="small">
+                        {r.promotedNim
+                          ? t.akun
+                          : r.punya
+                            ? (r.punya.status === "aktif" ? t.punya : t.kembali)(
+                                t.status[r.punya.status] ?? r.punya.status,
+                              )
+                            : r.saved || draf[r.id]
+                              ? r.nim
+                              : t.dariNama}
+                      </span>
+                    </span>
+                    {boleh && bisaKode(r) ? (
+                      <>
+                        <Field
+                          label={t.kolom(r.nama)}
+                          error={galat}
+                          hint={galat ? undefined : bekas(lang, d, kode)}
+                        >
+                          <input
+                            maxLength={3}
+                            autoComplete="off"
+                            autoCapitalize="characters"
+                            spellCheck={false}
+                            value={kode}
+                            onChange={(e) => tulis(r, e.target.value.toUpperCase())}
+                          />
+                        </Field>
                         <button
                           type="button"
                           className="btn btn--small"
-                          onClick={() => lepas([r.id])}
+                          aria-label={t.usulkanUntuk(r.nama)}
+                          onClick={() => usulkan(r)}
                         >
-                          {t.pakai(ada(r) ?? r.code ?? "")}
+                          {t.usulkan}
                         </button>
-                        <button
-                          type="button"
-                          className="btn btn--small"
-                          onClick={() =>
-                            setDraf((x) => ({ ...x, [r.id]: { ...x[r.id], dari: ada(r) } }))
-                          }
-                        >
-                          {t.tetap(kode)}
-                        </button>
-                      </div>
+                        {basi(r) && (
+                          <div className="pan-pnbasi" role="status">
+                            <span className="small">{t.basi(ada(r) ?? r.code ?? "")}</span>
+                            <button
+                              type="button"
+                              className="btn btn--small"
+                              onClick={() => lepas([r.id])}
+                            >
+                              {t.pakai(ada(r) ?? r.code ?? "")}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn--small"
+                              onClick={() =>
+                                setDraf((x) => ({ ...x, [r.id]: { ...x[r.id], dari: ada(r) } }))
+                              }
+                            >
+                              {t.tetap(kode)}
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {galat && <p className="fld__error">{galat}</p>}
+                        <b className="mono">{kode}</b>
+                      </>
                     )}
-                  </>
-                ) : (
-                  <>
-                    {galat && <p className="fld__error">{galat}</p>}
-                    <b className="mono">{kode}</b>
-                  </>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Paged>
       </section>
       {boleh && kotor.length > 0 && (
         <div className="savebar">

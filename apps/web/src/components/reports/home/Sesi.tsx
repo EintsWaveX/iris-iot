@@ -13,6 +13,7 @@ import {
   type SesiLaporan,
 } from "../../../lib/laporan";
 import Badge from "../../v2/Badge";
+import Pager, { usePager } from "../../ui/Pager";
 import StateView from "../../v2/StateView";
 import { jamSlot } from "../data";
 import Menu, { Baris } from "./Menu";
@@ -71,6 +72,9 @@ export default function Sesi({
     () => kelompokkan(urutkan(rows, urut.k, urut.arah), grup),
     [rows, urut, grup],
   );
+  const semua = isi.flatMap(([, r]) => r);
+  const pg = usePager(semua, { id: "laporan-sesi", size: 20, reset: [rows.length, urut, grup] });
+  const diHalaman = new Set(pg.rows);
   const kode = (s: SesiLaporan) => [...new Set(s.pasangan.map((p) => p.nim))];
   const setKolom = (k: Kolom) => {
     const next = { ...show, [k]: !show[k] };
@@ -107,7 +111,7 @@ export default function Sesi({
         kepala: cols.flatMap((k) =>
           k === "tanggal" ? [t.col.tanggal, t.slot, t.jam] : [t.col[k]],
         ),
-        baris: isi.flatMap(([, r]) => r).map((s) => cols.flatMap((k) => nilai[k](s))),
+        baris: semua.map((s) => cols.flatMap((k) => nilai[k](s))),
       };
     };
   });
@@ -254,7 +258,7 @@ export default function Sesi({
           </thead>
           <tbody>
             {isi.map(([g, list]) => [
-              g !== null && (
+              g !== null && list.some((x) => diHalaman.has(x)) && (
                 <tr key={`g-${g}`} className="grp11h">
                   <td colSpan={cols.length} className="who">
                     {grup === "modul" ? modulLabel(Number(g), lang) : kelasLabel(g as Kelas, lang)}{" "}
@@ -262,19 +266,22 @@ export default function Sesi({
                   </td>
                 </tr>
               ),
-              ...list.map((s) => (
-                <tr key={s.id} className="klik11" onClick={(e) => buka(e, s.id)}>
-                  {cols.map((k) => (
-                    <td key={k} className={HP[k]} data-k={k}>
-                      {sel(s, k)}
-                    </td>
-                  ))}
-                </tr>
-              )),
+              ...list
+                .filter((x) => diHalaman.has(x))
+                .map((s) => (
+                  <tr key={s.id} className="klik11" onClick={(e) => buka(e, s.id)}>
+                    {cols.map((k) => (
+                      <td key={k} className={HP[k]} data-k={k}>
+                        {sel(s, k)}
+                      </td>
+                    ))}
+                  </tr>
+                )),
             ])}
           </tbody>
         </table>
       </div>
+      <Pager pg={pg} lang={lang} />
     </>
   );
 }

@@ -23,6 +23,7 @@ import EventDialog from "../calendar/EventDialog";
 import { judulAcara, tempatAcara } from "../judul";
 import { REC } from "../recruitmentStrings";
 import { jamAcara, kapanAcara, rentangAcara, tgl } from "../waktu";
+import { Paged } from "../../ui/Pager";
 
 type Aksi = "event-save" | "event-move" | "event-delete";
 /** Sends a change; null when the person backed out of it. */
@@ -51,42 +52,46 @@ function Daftar({
     waktu = (iso: string, o: Intl.DateTimeFormatOptions) =>
       new Date(`${iso}T00:00:00Z`).toLocaleDateString(localeOf(lang), { ...o, timeZone: "UTC" });
   return (
-    <ol className="rk-agenda">
-      {events.map((e) => (
-        <li key={e.id} data-k={warnaAcara(e)} data-lewat={e.endsOn < hariIni ? "" : undefined}>
-          <span className="rk-agenda__d">
-            <b>{Number(e.startsOn.slice(8))}</b>
-            <span>{waktu(e.startsOn, { month: "short" })}</span>
-          </span>
-          <span>
-            <b>{judulAcara(e, lang)}</b>
-            <span className="small">
-              {[
-                e.endsOn !== e.startsOn
-                  ? REC[lang].time.until(tgl(e.endsOn, lang))
-                  : waktu(e.startsOn, { weekday: "long" }),
-                e.dayStart && jamAcara(e, lang),
-                tempatAcara(e.place, lang),
-                e.internal && t.internal,
-                bisaGeser(e.stage) && t.geser,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-          </span>
-          {onUbah && (
-            <button
-              type="button"
-              className="icon-btn icon-btn--sm"
-              aria-label={t.ubahIni(judulAcara(e, lang))}
-              onClick={() => onUbah(e)}
-            >
-              <PencilSimpleIcon aria-hidden="true" />
-            </button>
-          )}
-        </li>
-      ))}
-    </ol>
+    <Paged items={events} id="rec-agenda" size={10} lang={lang}>
+      {(hal) => (
+        <ol className="rk-agenda">
+          {hal.map((e) => (
+            <li key={e.id} data-k={warnaAcara(e)} data-lewat={e.endsOn < hariIni ? "" : undefined}>
+              <span className="rk-agenda__d">
+                <b>{Number(e.startsOn.slice(8))}</b>
+                <span>{waktu(e.startsOn, { month: "short" })}</span>
+              </span>
+              <span>
+                <b>{judulAcara(e, lang)}</b>
+                <span className="small">
+                  {[
+                    e.endsOn !== e.startsOn
+                      ? REC[lang].time.until(tgl(e.endsOn, lang))
+                      : waktu(e.startsOn, { weekday: "long" }),
+                    e.dayStart && jamAcara(e, lang),
+                    tempatAcara(e.place, lang),
+                    e.internal && t.internal,
+                    bisaGeser(e.stage) && t.geser,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
+              {onUbah && (
+                <button
+                  type="button"
+                  className="icon-btn icon-btn--sm"
+                  aria-label={t.ubahIni(judulAcara(e, lang))}
+                  onClick={() => onUbah(e)}
+                >
+                  <PencilSimpleIcon aria-hidden="true" />
+                </button>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </Paged>
   );
 }
 

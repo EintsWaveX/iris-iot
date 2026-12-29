@@ -50,7 +50,7 @@ export default function Kehadiran({
       {baris.length === 0 ? (
         <p className="small">{t.listEmpty}</p>
       ) : (
-        <Beberapa className="org-log" awal={3} lang={lang}>
+        <Beberapa id="laporan-potongan" className="org-log" awal={3} lang={lang}>
           {baris.map((b, i) => (
             <li key={`${b.urut}-${i}`}>
               <span className="small">{b.tgl}</span>

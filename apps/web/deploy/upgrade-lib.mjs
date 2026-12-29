@@ -23,6 +23,15 @@ export const ACTIONS = ["check", "deploy", "rollback"];
 /** A commit, short or full */
 export const SHA_RE = /^[0-9a-f]{7,40}$/;
 
+/** A version name: 2.1.0, 2.0.0-alpha.1, or just 1 */
+export const VERSI_RE = /^\d+(\.\d+){0,2}(-[a-z0-9.]{1,20})?$/;
+
+/** `export const VERSION = "2.1.0"` to the version, or null */
+export function bacaVersi(teks) {
+  const v = /VERSION = "([^"]+)"/.exec(String(teks ?? ""))?.[1];
+  return v && VERSI_RE.test(v) ? v : null;
+}
+
 /** How many past builds the page offers for a rollback, and how many the history keeps */
 export const ROLLBACK_MAX = 5;
 export const HISTORY_MAX = 20;
@@ -65,6 +74,7 @@ export function bacaRilis(v) {
       at: typeof r.at === "number" ? r.at : 0,
       by: typeof r.by === "string" ? r.by.slice(0, 40) : "",
       action: ["seed", "deploy", "rollback"].includes(r.action) ? r.action : "deploy",
+      ...(typeof r.versi === "string" && VERSI_RE.test(r.versi) ? { versi: r.versi } : {}),
     });
   }
   return out;

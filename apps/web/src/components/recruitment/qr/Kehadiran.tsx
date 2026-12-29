@@ -18,6 +18,7 @@ import StateView from "../../v2/StateView";
 import { S2 } from "../s2Strings";
 import { tgl, useHariIni } from "../waktu";
 import { HD } from "./kehadiranStrings";
+import { Paged } from "../../ui/Pager";
 
 const SARING = ["belum", "hadir", "semua"] as const;
 
@@ -173,81 +174,85 @@ export default function Kehadiran({
           title={!rows.length ? t.empty : f === "belum" && !cari ? t.everyone : t.nobody}
         />
       ) : (
-        <ul className="pan-baris">
-          {list.map((r) => (
-            <li key={r.id}>
-              <span>
-                <b>{r.nama}</b>
-                <small>{[r.nim, r.reason].filter(Boolean).join(" · ")}</small>
-              </span>
-              <span className="acts">
-                {r.present && <Badge tone={r.via === "qr" ? "ok" : "muted"}>{via(r)}</Badge>}
-                {r.present && (r.via === "manual" || kendali) && (
-                  <button
-                    type="button"
-                    className="btn btn--small"
-                    disabled={sibuk}
-                    onClick={() => (r.via === "manual" ? batal(r) : setHapus(r))}
-                  >
-                    {t.undo}
-                  </button>
-                )}
-                {!r.present && !nanti && (
-                  <button
-                    type="button"
-                    className="btn btn--small"
-                    aria-expanded={tandai === r.id}
-                    onClick={() => {
-                      setTandai(tandai === r.id ? null : r.id);
-                      setAlasan("");
-                    }}
-                  >
-                    {tandai === r.id ? t.cancel : t.mark}
-                  </button>
-                )}
-              </span>
-              {tandai === r.id && !r.present && (
-                <form
-                  className="pan-manual"
-                  aria-label={t.why}
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (alasan.trim()) catat(r, alasan.trim());
-                  }}
-                >
-                  <span className="small">{t.why}</span>
-                  {t.reasons.map((x) => (
-                    <button
-                      key={x}
-                      type="button"
-                      className="chipbtn"
-                      disabled={sibuk}
-                      onClick={() => catat(r, x)}
+        <Paged items={list} id="qr-hadir" size={20} lang={lang}>
+          {(hal) => (
+            <ul className="pan-baris">
+              {hal.map((r) => (
+                <li key={r.id}>
+                  <span>
+                    <b>{r.nama}</b>
+                    <small>{[r.nim, r.reason].filter(Boolean).join(" · ")}</small>
+                  </span>
+                  <span className="acts">
+                    {r.present && <Badge tone={r.via === "qr" ? "ok" : "muted"}>{via(r)}</Badge>}
+                    {r.present && (r.via === "manual" || kendali) && (
+                      <button
+                        type="button"
+                        className="btn btn--small"
+                        disabled={sibuk}
+                        onClick={() => (r.via === "manual" ? batal(r) : setHapus(r))}
+                      >
+                        {t.undo}
+                      </button>
+                    )}
+                    {!r.present && !nanti && (
+                      <button
+                        type="button"
+                        className="btn btn--small"
+                        aria-expanded={tandai === r.id}
+                        onClick={() => {
+                          setTandai(tandai === r.id ? null : r.id);
+                          setAlasan("");
+                        }}
+                      >
+                        {tandai === r.id ? t.cancel : t.mark}
+                      </button>
+                    )}
+                  </span>
+                  {tandai === r.id && !r.present && (
+                    <form
+                      className="pan-manual"
+                      aria-label={t.why}
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (alasan.trim()) catat(r, alasan.trim());
+                      }}
                     >
-                      {x}
-                    </button>
-                  ))}
-                  <label className="field">
-                    <input
-                      maxLength={60}
-                      placeholder={h.lain}
-                      aria-label={h.lain}
-                      value={alasan}
-                      onChange={(e) => setAlasan(e.target.value)}
-                    />
-                  </label>
-                  <button
-                    type="submit"
-                    className="btn btn--small"
-                    disabled={sibuk || !alasan.trim()}
-                  >
-                    {h.catat}
-                  </button>
-                </form>
-              )}
-            </li>
-          ))}
-        </ul>
+                      <span className="small">{t.why}</span>
+                      {t.reasons.map((x) => (
+                        <button
+                          key={x}
+                          type="button"
+                          className="chipbtn"
+                          disabled={sibuk}
+                          onClick={() => catat(r, x)}
+                        >
+                          {x}
+                        </button>
+                      ))}
+                      <label className="field">
+                        <input
+                          maxLength={60}
+                          placeholder={h.lain}
+                          aria-label={h.lain}
+                          value={alasan}
+                          onChange={(e) => setAlasan(e.target.value)}
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        className="btn btn--small"
+                        disabled={sibuk || !alasan.trim()}
+                      >
+                        {h.catat}
+                      </button>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Paged>
       )}
       {hapus && (
         <Confirm

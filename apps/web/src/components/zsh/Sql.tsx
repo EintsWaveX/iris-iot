@@ -4,6 +4,7 @@ import { jamMenit } from "../../lib/app";
 import { sebutIkut, type Ikut } from "./BasisData";
 import { sqlMenulis } from "./tabel";
 import { bilangan, usePanel } from "./zsh";
+import { Paged } from "../ui/Pager";
 
 interface Hasil {
   kolom: string[];
@@ -128,44 +129,52 @@ export default function Sql() {
       </div>
       <div aria-live="polite" className="zsh__pane">
         {h && h.kolom.length > 0 && (
-          <div className="tw11 zsh__hasil">
-            <table className="zsh__grid">
-              <thead>
-                <tr>
-                  {h.kolom.map((k, i) => (
-                    <th key={i}>{k}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {h.baris.map((b, i) => (
-                  <tr key={i}>
-                    {b.map((v, j) => (
-                      <td key={j} className={v === null ? "zsh__null" : undefined}>
-                        {v ?? "NULL"}
-                      </td>
+          <Paged items={h.baris} id="zsh-sql" size={20}>
+            {(hal) => (
+              <div className="tw11 zsh__hasil">
+                <table className="zsh__grid">
+                  <thead>
+                    <tr>
+                      {h.kolom.map((k, i) => (
+                        <th key={i}>{k}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {hal.map((b, i) => (
+                      <tr key={i}>
+                        {b.map((v, j) => (
+                          <td key={j} className={v === null ? "zsh__null" : undefined}>
+                            {v ?? "NULL"}
+                          </td>
+                        ))}
+                      </tr>
                     ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Paged>
         )}
         {h && <p className="small">{h.info}</p>}
       </div>
       {riwayat.length > 0 && (
         <details>
           <summary className="small">Riwayat kueri</summary>
-          <ul className="zsh__list mono small">
-            {riwayat.map((r) => (
-              <li key={r.pada}>
-                <button type="button" className="zsh__link" onClick={() => setQ(r.q)}>
-                  {r.q.replace(/\s+/g, " ").slice(0, 160)}
-                </button>
-                <span>{jamMenit(new Date(r.pada))}</span>
-              </li>
-            ))}
-          </ul>
+          <Paged items={riwayat} id="zsh-sql-riwayat" size={5}>
+            {(hal) => (
+              <ul className="zsh__list mono small">
+                {hal.map((r) => (
+                  <li key={r.pada}>
+                    <button type="button" className="zsh__link" onClick={() => setQ(r.q)}>
+                      {r.q.replace(/\s+/g, " ").slice(0, 160)}
+                    </button>
+                    <span>{jamMenit(new Date(r.pada))}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Paged>
         </details>
       )}
     </>

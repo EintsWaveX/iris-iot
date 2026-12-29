@@ -35,6 +35,7 @@ import { CS } from "./cutStrings";
 import { angka, NADA_USUL, NADA_VONIS } from "./CutTabel";
 import { CW } from "./cutWhyStrings";
 import TesResult from "./TesResult";
+import { Paged } from "../../../ui/Pager";
 
 /** What the Cutting board hands to the drawer about the open CaAs. */
 export interface CutLaci {
@@ -176,25 +177,29 @@ export default function LaciCutting({
           <section className="card">
             <h3>{w.hadir}</h3>
             {d.attendance.length === 0 && <p className="small">{w.hadirNone}</p>}
-            <ul className="pan-baris">
-              {d.attendance.map((a) => (
-                <li key={`${a.title}-${a.on}`}>
-                  <span>
-                    {a.title}
-                    {(a.at || a.reason) && (
-                      <small>
-                        {[a.at && (a.via === "manual" ? w.viaManual(a.by) : w.viaQr), a.reason]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </small>
-                    )}
-                  </span>
-                  <Badge tone={a.at ? "ok" : "danger"}>
-                    {a.at ? w.came(tanggalWib(new Date(a.at)).jam) : w.missed}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
+            <Paged items={d.attendance} id="cut-hadir" size={5} lang={lang}>
+              {(hal) => (
+                <ul className="pan-baris">
+                  {hal.map((a) => (
+                    <li key={`${a.title}-${a.on}`}>
+                      <span>
+                        {a.title}
+                        {(a.at || a.reason) && (
+                          <small>
+                            {[a.at && (a.via === "manual" ? w.viaManual(a.by) : w.viaQr), a.reason]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </small>
+                        )}
+                      </span>
+                      <Badge tone={a.at ? "ok" : "danger"}>
+                        {a.at ? w.came(tanggalWib(new Date(a.at)).jam) : w.missed}
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Paged>
           </section>
         )}
       </div>
@@ -235,46 +240,50 @@ export default function LaciCutting({
           <section className="card">
             <h3>{w.trail}</h3>
             {d.trail.length === 0 && <p className="small">{w.trailNone}</p>}
-            <ul className="pan-baris">
-              {d.trail.map((x) => {
-                const st = x.stage,
-                  nama = s2.stageName[st],
-                  buka = st === "berkas" ? onBerkas : () => pergi(() => cut.onTahap(st));
-                return (
-                  <li key={x.stage}>
-                    <span>
-                      {buka ? (
-                        <button
-                          type="button"
-                          className="linkbtn"
-                          aria-label={w.trailOpen(nama)}
-                          onClick={buka}
-                        >
-                          {nama}
-                        </button>
-                      ) : (
-                        nama
-                      )}
-                      <small>
-                        {[
-                          x.score !== null
-                            ? w.trailScore(angka(x.score, lang), angka(x.max, lang))
-                            : st !== "mengajar" && w.trailNoScore,
-                          x.verdict && w.verdicts[x.verdict],
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </small>
-                    </span>
-                    {x.proposal ? (
-                      <Badge tone={NADA_USUL[x.proposal]}>{w.result[x.proposal]}</Badge>
-                    ) : (
-                      <span className="small">{w.notProposed}</span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+            <Paged items={d.trail} id="cut-jejak" size={5} lang={lang}>
+              {(hal) => (
+                <ul className="pan-baris">
+                  {hal.map((x) => {
+                    const st = x.stage,
+                      nama = s2.stageName[st],
+                      buka = st === "berkas" ? onBerkas : () => pergi(() => cut.onTahap(st));
+                    return (
+                      <li key={x.stage}>
+                        <span>
+                          {buka ? (
+                            <button
+                              type="button"
+                              className="linkbtn"
+                              aria-label={w.trailOpen(nama)}
+                              onClick={buka}
+                            >
+                              {nama}
+                            </button>
+                          ) : (
+                            nama
+                          )}
+                          <small>
+                            {[
+                              x.score !== null
+                                ? w.trailScore(angka(x.score, lang), angka(x.max, lang))
+                                : st !== "mengajar" && w.trailNoScore,
+                              x.verdict && w.verdicts[x.verdict],
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </small>
+                        </span>
+                        {x.proposal ? (
+                          <Badge tone={NADA_USUL[x.proposal]}>{w.result[x.proposal]}</Badge>
+                        ) : (
+                          <span className="small">{w.notProposed}</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Paged>
             {(stage === "mengajar" || (stage === "tubes" && cut.rekapTubes)) && (
               <button
                 type="button"
@@ -293,21 +302,25 @@ export default function LaciCutting({
             {w.history} <span className="small">{d.history.length}</span>
           </summary>
           {d.history.length === 0 && <p className="small">{w.historyNone}</p>}
-          <ul className="pan-baris">
-            {d.history.map((h, i) => (
-              <li key={i}>
-                <span>
-                  {h.proposal === (d.history[i + 1]?.proposal ?? null)
-                    ? w.noted(h.by)
-                    : h.proposal
-                      ? w.proposed(h.by, s2.reason[h.proposal])
-                      : w.cleared(h.by)}
-                  {h.note && <small>{h.note}</small>}
-                </span>
-                <span className="small">{saat(h.at, lang)}</span>
-              </li>
-            ))}
-          </ul>
+          <Paged items={d.history} id="cut-riwayat" size={5} lang={lang}>
+            {(hal) => (
+              <ul className="pan-baris">
+                {hal.map((h, i) => (
+                  <li key={i}>
+                    <span>
+                      {h.proposal === (d.history[i + 1]?.proposal ?? null)
+                        ? w.noted(h.by)
+                        : h.proposal
+                          ? w.proposed(h.by, s2.reason[h.proposal])
+                          : w.cleared(h.by)}
+                      {h.note && <small>{h.note}</small>}
+                    </span>
+                    <span className="small">{saat(h.at, lang)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Paged>
         </details>
       )}
       {rollback && row.opened && (

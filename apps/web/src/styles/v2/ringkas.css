@@ -1,7 +1,7 @@
 /* Ringkasan, where the Panitia's panel opens (mockup 14). */
 .v2 {
   .pan-ringkas {
-    @apply grid gap-5 items-start grid-cols-[minmax(0,1fr)] desktop:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)];
+    @apply grid gap-5 grid-cols-[minmax(0,1fr)] desktop:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)];
   }
   .pan-ringkas > div {
     @apply grid gap-5 grid-cols-[minmax(0,1fr)];
@@ -58,6 +58,15 @@
   }
   .pan-rgbaris button > span {
     @apply flex-1 min-w-0;
+  }
+  .pan-rgabai {
+    @apply flex items-center gap-3;
+  }
+  .pan-rgabai > button:first-child {
+    @apply flex-1 min-w-0 w-auto;
+  }
+  .pan-rgabai > .abai {
+    @apply flex-none w-auto min-h-0 px-3;
   }
   .pan-rgbaris b {
     @apply font-mono text-[1.2rem] min-w-8;

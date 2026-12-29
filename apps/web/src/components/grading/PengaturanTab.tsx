@@ -258,7 +258,7 @@ function Peserta({
       </dl>
       <p className="small">{t.kecualiHint}</p>
       {peserta.kecuali.length > 0 && (
-        <Beberapa className="ktp18__rows" lang={lang}>
+        <Beberapa id="tp-kecuali" className="ktp18__rows" lang={lang}>
           {peserta.kecuali.map((x) => (
             <Baris
               key={x.nim}
@@ -386,13 +386,13 @@ function Perpanjangan({
         )}
       </div>
       {jalan.length > 0 && (
-        <Beberapa className="ktp18__rows" lang={lang}>
+        <Beberapa id="tp-perpanjang" className="ktp18__rows" lang={lang}>
           {jalan.map((p) => baris(p, true))}
         </Beberapa>
       )}
       {lewat.length > 0 && (
         <Lipat judul={t.pjLewat(lewat.length)}>
-          <Beberapa className="ktp18__rows" lang={lang}>
+          <Beberapa id="tp-perpanjang-lewat" className="ktp18__rows" lang={lang}>
             {lewat.map((p) => baris(p, false))}
           </Beberapa>
         </Lipat>
@@ -539,7 +539,7 @@ function SilangData({ lang, silang }: { lang: Lang; silang: Silang }) {
   const t = PT[lang];
   const s = silang.seelabs;
   const daftar = (rows: (Orang & { sub?: string })[]) => (
-    <Beberapa className="ktp18__rows" lang={lang}>
+    <Beberapa id="tp-peserta" className="ktp18__rows" lang={lang}>
       {rows.map((p) => (
         <Baris key={p.nim} nama={p.nama} sub={nimLalu(p.nim, p.sub ?? null)} />
       ))}

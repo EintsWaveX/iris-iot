@@ -23,6 +23,7 @@ import { useKirim } from "./bantu";
 import { Berkas } from "./KumpulLaci";
 import { ML } from "./malamKata";
 import { TB } from "./tubesKata";
+import { Paged } from "../../../ui/Pager";
 
 const BUTIR = ["usulan", "request", "qna"] as const;
 type Kirim = (
@@ -128,19 +129,23 @@ export default function Deskripsi({
               )}
             </div>
             {tanya.length ? (
-              <ol className="pan-baris">
-                {tanya.map((q) => (
-                  <li key={q.id}>
-                    <span>
-                      <b>{bi(q.text, lang)}</b>
-                      <small>{bi(q.cari, lang)}</small>
-                    </span>
-                    <Badge tone={q.prio === "wajib" ? "accent" : "muted"}>
-                      {LM[lang].prio[q.prio]}
-                    </Badge>
-                  </li>
-                ))}
-              </ol>
+              <Paged items={tanya} id="tubes-tanya" size={10} lang={lang}>
+                {(hal) => (
+                  <ol className="pan-baris">
+                    {hal.map((q) => (
+                      <li key={q.id}>
+                        <span>
+                          <b>{bi(q.text, lang)}</b>
+                          <small>{bi(q.cari, lang)}</small>
+                        </span>
+                        <Badge tone={q.prio === "wajib" ? "accent" : "muted"}>
+                          {LM[lang].prio[q.prio]}
+                        </Badge>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </Paged>
             ) : (
               <p className="small">{t.tanyaKosong}</p>
             )}

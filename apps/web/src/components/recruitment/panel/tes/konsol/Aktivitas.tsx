@@ -6,9 +6,7 @@ import type { ConsoleView, RoomLogLine } from "../../../../../lib/recruitment/ro
 import { RG } from "../ruang/ruangStrings";
 import { MENIT, depan, lama, pukul } from "./bantu";
 import { KO } from "./konsolStrings";
-
-/** Lines shown before "Tampilkan Semua". */
-const RINGKAS = 12;
+import { Paged } from "../../../../ui/Pager";
 
 function kalimat(lang: Lang, v: ConsoleView, b: Baris): string {
   const { baris, lain } = KO[lang].akt,
@@ -46,7 +44,6 @@ export default function Aktivitas({
 }) {
   const t = KO[lang].akt;
   const [dibaca, setDibaca] = useState(now);
-  const [semua, setSemua] = useState(false);
   const baris = useMemo(() => aktivitas(log, v.seats), [log, v.seats]);
   const baru = baris.filter((b) => b.at > dibaca).length;
   return (
@@ -66,22 +63,25 @@ export default function Aktivitas({
       {baris.length === 0 ? (
         <p className="small">{t.kosong}</p>
       ) : (
-        <ol>
-          {baris.slice(0, semua ? undefined : RINGKAS).map((b) => (
-            <li key={b.id} data-nada={b.tone || undefined} data-baru={b.at > dibaca || undefined}>
-              <time>{pukul(b.at)}</time>
-              <span>
-                {kalimat(lang, v, b)}
-                {b.at > dibaca && <span className="visually-hidden"> ({t.baru})</span>}
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-      {baris.length > RINGKAS && (
-        <button type="button" className="btn btn--small" onClick={() => setSemua(!semua)}>
-          {semua ? t.ringkas : `${t.semua} (${baris.length})`}
-        </button>
+        <Paged items={baris} id="aktivitas" size={10} lang={lang}>
+          {(hal) => (
+            <ol>
+              {hal.map((b) => (
+                <li
+                  key={b.id}
+                  data-nada={b.tone || undefined}
+                  data-baru={b.at > dibaca || undefined}
+                >
+                  <time>{pukul(b.at)}</time>
+                  <span>
+                    {kalimat(lang, v, b)}
+                    {b.at > dibaca && <span className="visually-hidden"> ({t.baru})</span>}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Paged>
       )}
     </section>
   );

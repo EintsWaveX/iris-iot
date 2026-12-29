@@ -12,6 +12,7 @@ import Field from "../v2/Field";
 import Stepper from "../v2/Stepper";
 import { kirimBayar, type BayarData } from "./data";
 import { B, pesanB } from "./strings";
+import { Paged } from "../ui/Pager";
 
 type Isi = { c: Ctx; data: BayarData; muat: () => Promise<void> };
 const persenTeks = (n: number) => `${n}%`;
@@ -245,44 +246,48 @@ export default function KasCard(p: Isi) {
       {k.pengecualian.length === 0 ? (
         <p className="small">{t.excNone}</p>
       ) : (
-        <ul className="byr-exc">
-          {k.pengecualian.map((e) => (
-            <li key={e.nim}>
-              <Badge tone="accent">{persenTeks(e.persen)}</Badge>
-              <span>
-                <b>{w.who(e.nim)}</b>
-                {e.alasan && <span className="small">{e.alasan}</span>}
-              </span>
-              <button
-                type="button"
-                className="icon-btn icon-btn--sm"
-                aria-label={`${t.excRemove}: ${w.who(e.nim)}`}
-                title={t.excRemove}
-                onClick={() =>
-                  void kirim(
-                    p,
-                    { aksi: "hapus_pengecualian", nim: e.nim, semester: data.semester },
-                    t.excRemoved,
-                    () =>
+        <Paged items={k.pengecualian} id="kas-pengecualian" size={5} lang={lang}>
+          {(hal) => (
+            <ul className="byr-exc">
+              {hal.map((e) => (
+                <li key={e.nim}>
+                  <Badge tone="accent">{persenTeks(e.persen)}</Badge>
+                  <span>
+                    <b>{w.who(e.nim)}</b>
+                    {e.alasan && <span className="small">{e.alasan}</span>}
+                  </span>
+                  <button
+                    type="button"
+                    className="icon-btn icon-btn--sm"
+                    aria-label={`${t.excRemove}: ${w.who(e.nim)}`}
+                    title={t.excRemove}
+                    onClick={() =>
                       void kirim(
                         p,
-                        {
-                          aksi: "pengecualian",
-                          nim: e.nim,
-                          persen: e.persen,
-                          alasan: e.alasan ?? "",
-                          semester: data.semester,
-                        },
-                        t.excSaved(w.who(e.nim), e.persen),
-                      ),
-                  )
-                }
-              >
-                <TrashIcon aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
+                        { aksi: "hapus_pengecualian", nim: e.nim, semester: data.semester },
+                        t.excRemoved,
+                        () =>
+                          void kirim(
+                            p,
+                            {
+                              aksi: "pengecualian",
+                              nim: e.nim,
+                              persen: e.persen,
+                              alasan: e.alasan ?? "",
+                              semester: data.semester,
+                            },
+                            t.excSaved(w.who(e.nim), e.persen),
+                          ),
+                      )
+                    }
+                  >
+                    <TrashIcon aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Paged>
       )}
       <button
         type="button"
@@ -295,19 +300,23 @@ export default function KasCard(p: Isi) {
       {k.riwayat.length > 0 && (
         <details className="teks11">
           <summary>{t.history}</summary>
-          <ul className="byr-exc">
-            {[...k.riwayat].reverse().map((h) => (
-              <li key={h.id}>
-                <Badge tone="muted">{persenTeks(h.persen)}</Badge>
-                <span>
-                  <b>{t.histFrom(tanggalPanjang(h.berlakuMulai, lang))}</b>
-                  <span className="small">
-                    {[h.oleh && w.who(h.oleh), h.alasan].filter(Boolean).join(" · ")}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <Paged items={[...k.riwayat].reverse()} id="kas-riwayat" size={5} lang={lang}>
+            {(hal) => (
+              <ul className="byr-exc">
+                {hal.map((h) => (
+                  <li key={h.id}>
+                    <Badge tone="muted">{persenTeks(h.persen)}</Badge>
+                    <span>
+                      <b>{t.histFrom(tanggalPanjang(h.berlakuMulai, lang))}</b>
+                      <span className="small">
+                        {[h.oleh && w.who(h.oleh), h.alasan].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Paged>
         </details>
       )}
       {dialog === "kas" && <UbahKas {...p} onClose={() => setDialog(null)} />}

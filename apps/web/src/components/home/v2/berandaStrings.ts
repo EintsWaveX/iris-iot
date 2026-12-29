@@ -13,7 +13,6 @@ export const BR = dict({
     gagalP: "Divisi, foto dan acara lab belum sampai. Bagian lain halaman ini tetap bisa dipakai.",
     hariGagal: "Jadwalmu hari ini belum bisa dimuat.",
     ulang: "Coba Lagi",
-    semuaAcara: (n: number) => `Lihat semua ${n} acara`,
     acaraKosong: "Belum ada acara. Visitor tidak melihat bagian ini sampai ada satu.",
     acaraLede:
       "Dari workshop terbuka sampai pelatihan Asisten dan rekruitasi tiap tahun. Buka satu untuk melihat semua fotonya.",
@@ -30,7 +29,6 @@ export const BR = dict({
     gagalP: "The divisions, photos and events have not arrived. The rest of this page still works.",
     hariGagal: "Your day could not be loaded.",
     ulang: "Try Again",
-    semuaAcara: (n: number) => `See all ${n} events`,
     acaraKosong: "No events yet. Visitors do not see this part until there is one.",
     acaraLede:
       "From open workshops to assistant training and each year's recruitment. Open one to see all its photos.",
@@ -47,7 +45,6 @@ export const BR = dict({
     gagalP: "部门、照片和活动尚未载入，本页其他部分仍可使用。",
     hariGagal: "今天的安排暂时无法加载。",
     ulang: "重试",
-    semuaAcara: (n: number) => `查看全部 ${n} 个活动`,
     acaraKosong: "还没有活动。有内容之前，访客看不到这一部分。",
     acaraLede: "从公开工作坊到助教培训和每年的招募。打开一个即可查看所有照片。",
     foto: (nama: string) => `查看 ${nama} 的照片`,

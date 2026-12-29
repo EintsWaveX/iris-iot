@@ -834,7 +834,7 @@
     @apply m-0 p-0 list-none grid gap-2;
   }
   .cmp__list li {
-    @apply grid grid-cols-[10px_minmax(220px,0.9fr)_minmax(0,1.6fr)_auto] items-center gap-4 py-3 px-4 rounded-ctl border border-hairline bg-page
+    @apply grid grid-cols-[10px_minmax(220px,0.9fr)_minmax(0,1.6fr)_auto_auto] items-center gap-4 py-3 px-4 rounded-ctl border border-hairline bg-page
                          max-desktop:grid-cols-[10px_minmax(0,1fr)] max-desktop:gap-y-2;
   }
   .cmp__list li > :is(.cmp__x, .btn) {
@@ -865,7 +865,7 @@
     @apply grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 max-desktop:grid-cols-[minmax(0,1fr)];
   }
   .acc {
-    @apply m-0 p-0 list-none grid gap-1.5 max-h-[520px] overflow-y-auto;
+    @apply m-0 p-0 list-none grid gap-1.5;
   }
   .acc li {
     @apply grid grid-cols-[48px_minmax(0,1fr)_auto_auto] items-center gap-3 py-2 px-3 rounded-ctl border border-hairline-faint bg-page;

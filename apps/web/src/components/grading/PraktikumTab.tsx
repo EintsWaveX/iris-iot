@@ -23,6 +23,7 @@ import StateView from "../v2/StateView";
 import { filterHistory, historyTally, type HistoryFilter, type HistoryTallyKey } from "./derive";
 import { PEN } from "./penilaianStrings";
 import type { SesiNilai } from "./types";
+import { Paged } from "../ui/Pager";
 
 const pct = (a: number, b: number) => `${b ? Math.round((a / b) * 100) : 0}%`;
 const TONE = { todo: "warn", ready: "ok", sent: "ok" } as const;
@@ -169,18 +170,22 @@ export default function PraktikumTab({ lang }: { lang: Lang }) {
         ) : !shown.length ? (
           <StateView kind="empty" title={t.kosongTindakan} />
         ) : (
-          <div className="hgrid">
-            {shown.map((s) => (
-              <SessionCard
-                key={s.sesiId}
-                lang={lang}
-                s={s}
-                lab={f.scope === "lab"}
-                myCode={me?.kode ?? ""}
-                onOpen={() => setOpen(s)}
-              />
-            ))}
-          </div>
+          <Paged items={shown} id="histori" reset={[f]} size={10} lang={lang}>
+            {(hal) => (
+              <div className="hgrid">
+                {hal.map((s) => (
+                  <SessionCard
+                    key={s.sesiId}
+                    lang={lang}
+                    s={s}
+                    lab={f.scope === "lab"}
+                    myCode={me?.kode ?? ""}
+                    onOpen={() => setOpen(s)}
+                  />
+                ))}
+              </div>
+            )}
+          </Paged>
         )}
       </div>
       {open && (

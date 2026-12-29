@@ -4,6 +4,7 @@ import Badge from "../v2/Badge";
 import Dialog from "../v2/Dialog";
 import { simpanLihat } from "./lihat";
 import { dariPg, usePanel, waktu } from "./zsh";
+import { Paged } from "../ui/Pager";
 
 interface Akun {
   jenis: "asisten" | "praktikan" | "caas";
@@ -83,63 +84,67 @@ export default function AkunZsh() {
       {!d ? (
         <p className="small">Memuat…</p>
       ) : d.akun.length ? (
-        <div className="tw11">
-          <table className="zsh__grid zsh__people">
-            <thead>
-              <tr>
-                <th>Akun</th>
-                <th>Terakhir masuk</th>
-                <th>
-                  <span className="sr">Tindakan</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.akun.map((a) => (
-                <tr key={`${a.jenis}-${a.nim}`}>
-                  <td>
-                    <b>{a.nama}</b>
-                    <span className="small">
-                      <span className="mono">{a.kode ?? a.nim}</span> · {a.peran}
-                    </span>
-                    {a.status !== "aktif" && <Badge tone="warn">{a.status}</Badge>}
-                  </td>
-                  <td className="small">{a.terakhir ? waktu(dariPg(a.terakhir)) : "–"}</td>
-                  <td>
-                    <span className="acts zsh__acts">
-                      {a.status === "aktif" && (
-                        <button
-                          type="button"
-                          className="btn btn--small"
-                          onClick={() => void lihat(a)}
-                        >
-                          <EyeIcon aria-hidden="true" />
-                          Lihat Sebagai
-                        </button>
-                      )}
-                      {a.jenis === "asisten" && a.status === "aktif" && (
-                        <button
-                          type="button"
-                          className="btn btn--small"
-                          onClick={() => void sandi(a)}
-                        >
-                          Atur Ulang Sandi
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="btn btn--small btn--danger"
-                        onClick={() => void keluar(a)}
-                      >
-                        Keluarkan
-                      </button>
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Paged items={d.akun} id="zsh-akun" size={20}>
+          {(hal) => (
+            <div className="tw11">
+              <table className="zsh__grid zsh__people">
+                <thead>
+                  <tr>
+                    <th>Akun</th>
+                    <th>Terakhir masuk</th>
+                    <th>
+                      <span className="sr">Tindakan</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {hal.map((a) => (
+                    <tr key={`${a.jenis}-${a.nim}`}>
+                      <td>
+                        <b>{a.nama}</b>
+                        <span className="small">
+                          <span className="mono">{a.kode ?? a.nim}</span> · {a.peran}
+                        </span>
+                        {a.status !== "aktif" && <Badge tone="warn">{a.status}</Badge>}
+                      </td>
+                      <td className="small">{a.terakhir ? waktu(dariPg(a.terakhir)) : "–"}</td>
+                      <td>
+                        <span className="acts zsh__acts">
+                          {a.status === "aktif" && (
+                            <button
+                              type="button"
+                              className="btn btn--small"
+                              onClick={() => void lihat(a)}
+                            >
+                              <EyeIcon aria-hidden="true" />
+                              Lihat Sebagai
+                            </button>
+                          )}
+                          {a.jenis === "asisten" && a.status === "aktif" && (
+                            <button
+                              type="button"
+                              className="btn btn--small"
+                              onClick={() => void sandi(a)}
+                            >
+                              Atur Ulang Sandi
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="btn btn--small btn--danger"
+                            onClick={() => void keluar(a)}
+                          >
+                            Keluarkan
+                          </button>
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Paged>
       ) : (
         <p className="small">Tidak ada akun yang cocok.</p>
       )}

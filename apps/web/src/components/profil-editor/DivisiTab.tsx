@@ -24,6 +24,7 @@ import { useForm } from "./draf";
 import { E } from "./editorStrings";
 import { Daftar, Gambar, PilihFoto, SaveBar, Tri, type TabProps } from "./fields";
 import { tulis } from "./tulis";
+import { Paged } from "../ui/Pager";
 
 function Anggota({
   lang,
@@ -119,36 +120,40 @@ function Nonaktif({ lang, list, muat }: { lang: Lang; list: NonaktifProfil[]; mu
     <section>
       <h3>{t.nonaktifJudul}</h3>
       <p className="small">{t.nonaktifHint}</p>
-      <ul className="prof-nonaktif">
-        {list.map((o) => (
-          <li key={o.kode}>
-            <label className="switch">
-              <input
-                type="checkbox"
-                role="switch"
-                checked={o.tampil}
-                disabled={sibuk}
-                aria-label={`${t.tampilkan}: ${o.nama}`}
-                onChange={async (e) => {
-                  const tampil = e.target.checked;
-                  setSibuk(true);
-                  await tulis(
-                    lang,
-                    "tampil-asisten",
-                    { kode: o.kode, tampil },
-                    tampil ? t.ditampilkan(o.nama) : t.disembunyikan(o.nama),
-                  );
-                  setSibuk(false);
-                  muat();
-                }}
-              />
-              <span>
-                <b>{o.nama}</b> <span className="small mono">{o.kode}</span>
-              </span>
-            </label>
-          </li>
-        ))}
-      </ul>
+      <Paged items={list} id="profil-nonaktif" size={10} lang={lang}>
+        {(hal) => (
+          <ul className="prof-nonaktif">
+            {hal.map((o) => (
+              <li key={o.kode}>
+                <label className="switch">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={o.tampil}
+                    disabled={sibuk}
+                    aria-label={`${t.tampilkan}: ${o.nama}`}
+                    onChange={async (e) => {
+                      const tampil = e.target.checked;
+                      setSibuk(true);
+                      await tulis(
+                        lang,
+                        "tampil-asisten",
+                        { kode: o.kode, tampil },
+                        tampil ? t.ditampilkan(o.nama) : t.disembunyikan(o.nama),
+                      );
+                      setSibuk(false);
+                      muat();
+                    }}
+                  />
+                  <span>
+                    <b>{o.nama}</b> <span className="small mono">{o.kode}</span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Paged>
     </section>
   );
 }

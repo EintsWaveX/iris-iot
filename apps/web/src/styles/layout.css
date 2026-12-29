@@ -4,8 +4,6 @@
    ========================================================================= */
 
 :root {
-  /* The column: readable content never gets wider than this, however big the monitor (Home was 1568 px at 1920) */
-  --col: 1360px;
   --gutter: clamp(16px, 3.4vw, 56px);
   /* Radius scale: cards and bands, controls, pills. (The app used 20 px on everything.) */
   --r-card: 16px;
@@ -20,10 +18,10 @@
   --sec-gap: clamp(56px, 8vw, 112px);
 }
 
-/* A page in the column. Like .page-wide, but capped at --col of content with a gutter that grows with the screen. */
+/* A page as wide as every v2 page (.wrap in v2/shell.css): the full screen up to 1920, with a gutter that grows with it. */
 .page-col {
   margin-inline: auto;
-  max-width: calc(var(--col) + 2 * var(--gutter));
+  max-width: 1920px;
   padding-inline: var(--gutter);
   width: 100%;
 }

@@ -13,6 +13,7 @@ import Badge from "../v2/Badge";
 import { jamWib, tanggalWib } from "./data";
 import { H, NADA_HADIR, labelHadir, rpPendek } from "./hadirStrings";
 import { Orang, type Ctx } from "./home/umum";
+import { Paged } from "../ui/Pager";
 
 /** Izin is a fact, not a fault. */
 const NADA_BADGE = { ...NADA_HADIR, izin: "muted", belum: "muted", lepas: "muted" } as const;
@@ -156,53 +157,57 @@ export default function HadirSesi({
         {!hadir?.baris.length ? (
           <p className="muted">{t.attNone}</p>
         ) : (
-          <div className="tw11">
-            <table className="tbl t11">
-              <thead>
-                <tr>
-                  {[t.colAsisten, t.colHere, t.colStatus, t.colCut, t.colNote].map((k) => (
-                    <th key={k}>{k}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {hadir.baris.map((b) => {
-                  const catatan = [
-                    ...hadir.ambilAlih
-                      .filter((a) => a.dari === b.nim)
-                      .map((a) => t.tookOver(a.nomor, kode(a.oleh), jamWib(a.pada))),
-                    b.status === "mm" && b.hitungMangkir ? t.mmCounted : null,
-                    b.ubah?.alasan && b.ubah.oleh
-                      ? t.changedBy(kode(b.ubah.oleh), b.ubah.alasan)
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" ");
-                  const potong = b.nolkanUnit ? t.notPaid : b.potong ? rpPendek(b.potong) : "";
-                  return (
-                    <tr key={b.nim}>
-                      <td className="who">
-                        <Orang nim={b.nim} c={c} />
-                        <span className="small hp11">
-                          {[potong, catatan].filter(Boolean).join(" · ")}
-                        </span>
-                      </td>
-                      <td className="mono total">
-                        {b.hadirPada ? jamWib(b.hadirPada, true) : "-"}
-                      </td>
-                      <td className="status">
-                        <Badge tone={NADA_BADGE[b.status]}>
-                          {labelHadir(lang, b.status, b.menit)}
-                        </Badge>
-                      </td>
-                      <td className="mono">{potong || "-"}</td>
-                      <td className="small muted">{catatan || "-"}</td>
+          <Paged items={hadir.baris} id="laporan-hadir" size={20} lang={lang}>
+            {(hal) => (
+              <div className="tw11">
+                <table className="tbl t11">
+                  <thead>
+                    <tr>
+                      {[t.colAsisten, t.colHere, t.colStatus, t.colCut, t.colNote].map((k) => (
+                        <th key={k}>{k}</th>
+                      ))}
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+                  <tbody>
+                    {hal.map((b) => {
+                      const catatan = [
+                        ...hadir.ambilAlih
+                          .filter((a) => a.dari === b.nim)
+                          .map((a) => t.tookOver(a.nomor, kode(a.oleh), jamWib(a.pada))),
+                        b.status === "mm" && b.hitungMangkir ? t.mmCounted : null,
+                        b.ubah?.alasan && b.ubah.oleh
+                          ? t.changedBy(kode(b.ubah.oleh), b.ubah.alasan)
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" ");
+                      const potong = b.nolkanUnit ? t.notPaid : b.potong ? rpPendek(b.potong) : "";
+                      return (
+                        <tr key={b.nim}>
+                          <td className="who">
+                            <Orang nim={b.nim} c={c} />
+                            <span className="small hp11">
+                              {[potong, catatan].filter(Boolean).join(" · ")}
+                            </span>
+                          </td>
+                          <td className="mono total">
+                            {b.hadirPada ? jamWib(b.hadirPada, true) : "-"}
+                          </td>
+                          <td className="status">
+                            <Badge tone={NADA_BADGE[b.status]}>
+                              {labelHadir(lang, b.status, b.menit)}
+                            </Badge>
+                          </td>
+                          <td className="mono">{potong || "-"}</td>
+                          <td className="small muted">{catatan || "-"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Paged>
         )}
         {hadir && (
           <details className="teks11">
@@ -220,80 +225,89 @@ export default function HadirSesi({
               <p className="small">{t.scoreHint}</p>
             </div>
           </div>
-          <div className="tw11">
-            <table className="tbl t11">
-              <thead>
-                <tr>
-                  {[t.colGroup, t.colAsisten, t.colSent, t.colSaved, t.colStatus].map((k) => (
-                    <th key={k}>{k}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {nilai.map((n) => {
-                  const dari = (hadir?.ambilAlih ?? [])
-                    .filter((a) => a.nomor === n.nomor)
-                    .map((a) => t.dari(kode(a.dari)));
-                  const pada = n.simpan && waktu(n.simpan.pada, sesi.tanggal, lang);
-                  const st = STATUS_NILAI[n.status];
-                  return (
-                    <tr key={n.nomor}>
-                      <td className="who">
-                        <b>{kelompokLabel(n.nomor, lang, sesi.kelompokDari)}</b>
-                        <span className="small hp11">{n.pemegang ? dir.nama(n.pemegang) : ""}</span>
-                      </td>
-                      <td>
-                        {n.pemegang ? <Orang nim={n.pemegang} c={c} /> : "-"}
-                        <span className="small muted">{dari}</span>
-                      </td>
-                      <td className="mono">
-                        {n.kirim ? waktu(n.kirim.pada, sesi.tanggal, lang) : "-"}
-                      </td>
-                      <td>
-                        {n.simpan && pada ? (
-                          <>
-                            {n.simpan.cara === "robot"
-                              ? t.viaRobot(pada)
-                              : n.simpan.cara === "tangan"
-                                ? t.viaHand(pada)
-                                : t.saved(pada)}
-                            {n.simpan.akun !== n.pemegang && (
-                              <span className="small muted">
-                                {" "}
-                                {t.lewat(
-                                  kode(n.simpan.akun),
-                                  n.alasanAkun === "sesi_ketiga"
-                                    ? t.alasanKetiga(kode(n.pemegang))
-                                    : t.alasanKedua,
-                                )}
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                          "-"
-                        )}
-                      </td>
-                      <td className="status">
-                        <span className="nil11">
-                          <Badge tone={st.tone}>{t[st.kata]}</Badge>
-                          {n.status === "menyusul" && n.menyusulPada && (
-                            <span className="small">
-                              {waktu(n.menyusulPada, sesi.tanggal, lang)}
-                            </span>
-                          )}
-                          {n.status === "lupa" && (
-                            <span className="small">
-                              {t.missing(n.kurang.includes("kirim"), n.kurang.includes("seelabs"))}
-                            </span>
-                          )}
-                        </span>
-                      </td>
+          <Paged items={nilai} id="laporan-nilai" size={20} lang={lang}>
+            {(hal) => (
+              <div className="tw11">
+                <table className="tbl t11">
+                  <thead>
+                    <tr>
+                      {[t.colGroup, t.colAsisten, t.colSent, t.colSaved, t.colStatus].map((k) => (
+                        <th key={k}>{k}</th>
+                      ))}
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+                  <tbody>
+                    {hal.map((n) => {
+                      const dari = (hadir?.ambilAlih ?? [])
+                        .filter((a) => a.nomor === n.nomor)
+                        .map((a) => t.dari(kode(a.dari)));
+                      const pada = n.simpan && waktu(n.simpan.pada, sesi.tanggal, lang);
+                      const st = STATUS_NILAI[n.status];
+                      return (
+                        <tr key={n.nomor}>
+                          <td className="who">
+                            <b>{kelompokLabel(n.nomor, lang, sesi.kelompokDari)}</b>
+                            <span className="small hp11">
+                              {n.pemegang ? dir.nama(n.pemegang) : ""}
+                            </span>
+                          </td>
+                          <td>
+                            {n.pemegang ? <Orang nim={n.pemegang} c={c} /> : "-"}
+                            <span className="small muted">{dari}</span>
+                          </td>
+                          <td className="mono">
+                            {n.kirim ? waktu(n.kirim.pada, sesi.tanggal, lang) : "-"}
+                          </td>
+                          <td>
+                            {n.simpan && pada ? (
+                              <>
+                                {n.simpan.cara === "robot"
+                                  ? t.viaRobot(pada)
+                                  : n.simpan.cara === "tangan"
+                                    ? t.viaHand(pada)
+                                    : t.saved(pada)}
+                                {n.simpan.akun !== n.pemegang && (
+                                  <span className="small muted">
+                                    {" "}
+                                    {t.lewat(
+                                      kode(n.simpan.akun),
+                                      n.alasanAkun === "sesi_ketiga"
+                                        ? t.alasanKetiga(kode(n.pemegang))
+                                        : t.alasanKedua,
+                                    )}
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              "-"
+                            )}
+                          </td>
+                          <td className="status">
+                            <span className="nil11">
+                              <Badge tone={st.tone}>{t[st.kata]}</Badge>
+                              {n.status === "menyusul" && n.menyusulPada && (
+                                <span className="small">
+                                  {waktu(n.menyusulPada, sesi.tanggal, lang)}
+                                </span>
+                              )}
+                              {n.status === "lupa" && (
+                                <span className="small">
+                                  {t.missing(
+                                    n.kurang.includes("kirim"),
+                                    n.kurang.includes("seelabs"),
+                                  )}
+                                </span>
+                              )}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Paged>
         </section>
       )}
     </>

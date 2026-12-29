@@ -7,8 +7,7 @@ import { kelompokLabel } from "../../lib/labels";
 import { tampil } from "../../lib/nomor-tampil";
 import Dialog from "../v2/Dialog";
 import { SIDE } from "./sideStrings";
-
-const SIMPAN = 40;
+import { Paged } from "../ui/Pager";
 
 export default function Riwayat({
   lang,
@@ -26,7 +25,7 @@ export default function Riwayat({
 }) {
   const t = SIDE[lang];
   const [g, setG] = useState<number | null>(null);
-  const shown = rows.filter((r) => g === null || r.g === g).slice(0, SIMPAN);
+  const shown = rows.filter((r) => g === null || r.g === g);
   return (
     <Dialog open onClose={onClose} title={t.log} sub={t.logSub} size="side" lang={lang}>
       <div className="seg seg--wrap" role="group" aria-label={t.log}>
@@ -43,31 +42,35 @@ export default function Riwayat({
         ))}
       </div>
       {shown.length === 0 && <p className="small">{t.logNone}</p>}
-      <ul className="rows log">
-        {shown.map((r, i) => (
-          <li key={`${r.t}${r.tag}${r.g}${i}`}>
-            <time className="mono" dateTime={r.t}>
-              {jamMenit(r.t)}
-            </time>
-            <span className={`tag${r.tone ? ` tag--${r.tone}` : ""}`}>{t.tag[r.tag]}</span>
-            <p>
-              {r.g !== null && <b>{kelompokLabel(r.g, lang)}</b>} {r.text}{" "}
-              {r.kode && <span className="mono">{r.kode}</span>}
-            </p>
-            {r.g !== null && r.part && (
-              <button
-                type="button"
-                className="gchip"
-                style={{ "--g": `var(--group-${tampil(r.g)})` } as CSSProperties}
-                aria-label={`${t.openIt} ${kelompokLabel(r.g, lang)}`}
-                onClick={() => onOpen(r.g!, r.part!, r.soal)}
-              >
-                {t.openIt}
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
+      <Paged items={shown} id="konsol-riwayat" reset={[g]} size={10} lang={lang}>
+        {(hal) => (
+          <ul className="rows log">
+            {hal.map((r, i) => (
+              <li key={`${r.t}${r.tag}${r.g}${i}`}>
+                <time className="mono" dateTime={r.t}>
+                  {jamMenit(r.t)}
+                </time>
+                <span className={`tag${r.tone ? ` tag--${r.tone}` : ""}`}>{t.tag[r.tag]}</span>
+                <p>
+                  {r.g !== null && <b>{kelompokLabel(r.g, lang)}</b>} {r.text}{" "}
+                  {r.kode && <span className="mono">{r.kode}</span>}
+                </p>
+                {r.g !== null && r.part && (
+                  <button
+                    type="button"
+                    className="gchip"
+                    style={{ "--g": `var(--group-${tampil(r.g)})` } as CSSProperties}
+                    aria-label={`${t.openIt} ${kelompokLabel(r.g, lang)}`}
+                    onClick={() => onOpen(r.g!, r.part!, r.soal)}
+                  >
+                    {t.openIt}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Paged>
     </Dialog>
   );
 }

@@ -48,6 +48,49 @@
   .mtp-jen__kapan {
     @apply m-0 mt-2 text-muted;
   }
+  /* The strip of days: the part that has passed, a tick at each midnight, every day named in the middle of its span. */
+  .wtrack {
+    @apply grid gap-2;
+  }
+  .wtrack__bar {
+    @apply relative h-2.5 rounded-full bg-surface-2 border border-hairline-strong;
+  }
+  .wtrack[data-ws="buka"] .wtrack__bar {
+    @apply mt-6;
+  } /* room for Sekarang above its dot */
+  .wtrack__bar > i {
+    @apply absolute inset-y-0 left-0 rounded-full bg-(--m);
+  }
+  .wtrack[data-ws="tutup"] .wtrack__bar > i {
+    @apply bg-hairline-strong;
+  }
+  .wtrack__bar > u {
+    @apply absolute -top-1 h-4 w-px bg-hairline-strong;
+  }
+  .wtrack__now {
+    @apply absolute top-1/2 size-4.5 -translate-1/2 rounded-full bg-text border-3 border-(--m);
+  }
+  .wtrack__now span {
+    @apply absolute bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[0.8rem] font-semibold;
+  }
+  .wtrack__now[data-end="a"] span {
+    @apply -left-1 translate-x-0;
+  }
+  .wtrack__now[data-end="b"] span {
+    @apply left-auto -right-1 translate-x-0;
+  }
+  .wtrack__marks {
+    @apply relative h-5 text-[0.85rem] text-muted;
+  }
+  .wtrack__marks span {
+    @apply absolute -translate-x-1/2 whitespace-nowrap max-tablet:not-data-end:hidden;
+  }
+  .wtrack__marks span[data-end="a"] {
+    @apply translate-x-0;
+  }
+  .wtrack__marks span[data-end="b"] {
+    @apply -translate-x-full;
+  }
   .mtp-jen__kaki {
     @apply flex flex-wrap items-end justify-between gap-x-8 gap-y-4 pt-4 border-t border-hairline-faint;
   }

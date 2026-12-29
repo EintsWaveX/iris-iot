@@ -7,6 +7,7 @@ import Badge from "../../v2/Badge";
 import StateView from "../../v2/StateView";
 import { H, rpPendek } from "../hadirStrings";
 import { Orang, type Buat, type Ctx } from "./umum";
+import { Paged } from "../../ui/Pager";
 
 interface Hadir {
   nim: string;
@@ -61,64 +62,68 @@ function Kehadiran({ c }: { c: Ctx }) {
       ) : !baris.length ? (
         <p className="muted">{h.semNone}</p>
       ) : (
-        <div className="tw11">
-          <table className="tbl t11">
-            <thead>
-              <tr>
-                <th>{h.colAsisten}</th>
-                <th>{h.colOnTime}</th>
-                <th>{h.colLate}</th>
-                <th>{h.colMm}</th>
-                <th>{h.colMangkir}</th>
-                <th>{h.colExcused}</th>
-                {potong && <th>{h.colCuts}</th>}
-                <th>{h.colLupa}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {baris.map((r) => {
-                // On a phone only the first cell has room: it says what is not zero.
-                const lain = (
-                  [
-                    [h.colLate, r.telat],
-                    [h.colMm, r.mm],
-                    [h.colMangkir, r.mangkir],
-                    [h.colExcused, r.izin],
-                  ] as const
-                ).filter(([, n]) => n);
-                return (
-                  <tr key={r.nim}>
-                    <td className="who">
-                      <Orang nim={r.nim} c={c} />
-                      {lain.length > 0 && (
-                        <span className="small hp11">
-                          {lain.map(([k, n]) => `${k} ${n}`).join(" · ")}
-                        </span>
-                      )}
-                    </td>
-                    <td className="total mono">
-                      {r.tepat}
-                      <span className="hp11"> {h.colOnTime.toLowerCase()}</span>
-                    </td>
-                    {[r.telat, r.mm, r.mangkir, r.izin].map((n, i) => (
-                      <td key={i} className="mono">
-                        {n || "-"}
-                      </td>
-                    ))}
-                    {potong && <td className="mono">{r.potong ? rpPendek(r.potong) : "-"}</td>}
-                    <td className="status">
-                      {r.lupa ? (
-                        <Badge tone="warn">{h.lupaCount(r.lupa, r.lupaMenyusul)}</Badge>
-                      ) : (
-                        <span className="lebar11">-</span>
-                      )}
-                    </td>
+        <Paged items={baris} id="laporan-beban" size={20} lang={lang}>
+          {(hal) => (
+            <div className="tw11">
+              <table className="tbl t11">
+                <thead>
+                  <tr>
+                    <th>{h.colAsisten}</th>
+                    <th>{h.colOnTime}</th>
+                    <th>{h.colLate}</th>
+                    <th>{h.colMm}</th>
+                    <th>{h.colMangkir}</th>
+                    <th>{h.colExcused}</th>
+                    {potong && <th>{h.colCuts}</th>}
+                    <th>{h.colLupa}</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                </thead>
+                <tbody>
+                  {hal.map((r) => {
+                    // On a phone only the first cell has room: it says what is not zero.
+                    const lain = (
+                      [
+                        [h.colLate, r.telat],
+                        [h.colMm, r.mm],
+                        [h.colMangkir, r.mangkir],
+                        [h.colExcused, r.izin],
+                      ] as const
+                    ).filter(([, n]) => n);
+                    return (
+                      <tr key={r.nim}>
+                        <td className="who">
+                          <Orang nim={r.nim} c={c} />
+                          {lain.length > 0 && (
+                            <span className="small hp11">
+                              {lain.map(([k, n]) => `${k} ${n}`).join(" · ")}
+                            </span>
+                          )}
+                        </td>
+                        <td className="total mono">
+                          {r.tepat}
+                          <span className="hp11"> {h.colOnTime.toLowerCase()}</span>
+                        </td>
+                        {[r.telat, r.mm, r.mangkir, r.izin].map((n, i) => (
+                          <td key={i} className="mono">
+                            {n || "-"}
+                          </td>
+                        ))}
+                        {potong && <td className="mono">{r.potong ? rpPendek(r.potong) : "-"}</td>}
+                        <td className="status">
+                          {r.lupa ? (
+                            <Badge tone="warn">{h.lupaCount(r.lupa, r.lupaMenyusul)}</Badge>
+                          ) : (
+                            <span className="lebar11">-</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Paged>
       )}
     </section>
   );
@@ -159,40 +164,44 @@ export default function Asisten({
         {!list.length ? (
           <p className="muted">{t.noWorkload}</p>
         ) : (
-          <div className="tw11">
-            <table className="tbl t11">
-              <thead>
-                <tr>
-                  {kepala.map((k, i) => (
-                    <th key={k} title={i === 4 ? t.gandaTip : undefined}>
-                      {k}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((b) => (
-                  <tr key={b.nim}>
-                    <td className="who">
-                      <Orang nim={b.nim} c={c} />
-                    </td>
-                    <td className="mono">{b.minggu || "-"}</td>
-                    <td className="total">
-                      <span className="bar11 bar11--in">
-                        <i aria-hidden="true">
-                          <b style={{ width: `${(b.sesi / maks) * 100}%` }} />
-                        </i>
-                        <span className="mono">{b.sesi}</span>
-                      </span>
-                    </td>
-                    <td className="mono">{b.kelompok}</td>
-                    <td className="mono">{b.ganda || "-"}</td>
-                    <td className="mono">{b.ganti || "-"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Paged items={list} id="laporan-kehadiran" size={20} lang={c.lang}>
+            {(hal) => (
+              <div className="tw11">
+                <table className="tbl t11">
+                  <thead>
+                    <tr>
+                      {kepala.map((k, i) => (
+                        <th key={k} title={i === 4 ? t.gandaTip : undefined}>
+                          {k}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {hal.map((b) => (
+                      <tr key={b.nim}>
+                        <td className="who">
+                          <Orang nim={b.nim} c={c} />
+                        </td>
+                        <td className="mono">{b.minggu || "-"}</td>
+                        <td className="total">
+                          <span className="bar11 bar11--in">
+                            <i aria-hidden="true">
+                              <b style={{ width: `${(b.sesi / maks) * 100}%` }} />
+                            </i>
+                            <span className="mono">{b.sesi}</span>
+                          </span>
+                        </td>
+                        <td className="mono">{b.kelompok}</td>
+                        <td className="mono">{b.ganda || "-"}</td>
+                        <td className="mono">{b.ganti || "-"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Paged>
         )}
       </section>
       <Kehadiran c={c} />

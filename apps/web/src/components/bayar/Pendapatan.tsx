@@ -10,6 +10,7 @@ import Badge from "../v2/Badge";
 import { belumLunas, periodeKini, potonganDari, type BayarData } from "./data";
 import { persenDari, teksPotongan } from "./Earnings";
 import { B } from "./strings";
+import { Paged } from "../ui/Pager";
 
 export default function Pendapatan({
   data,
@@ -93,29 +94,33 @@ export default function Pendapatan({
             {lama.length > 0 && (
               <>
                 <h3 className="h3">{t.earlier}</h3>
-                <ul className="uang11">
-                  {lama.map((x) => {
-                    const b = namaPeriode(x.periode, lang);
-                    return (
-                      <li key={`${x.periode}-${x.jenis}`}>
-                        <span>
-                          {x.jenis === "kotor"
-                            ? t.kotorFrom(dariBendahara, b)
-                            : `${t.balikTo(
-                                persenDari(
-                                  mine.filter((u) => u.tanggal.startsWith(x.periode)),
-                                  data.kas.persenSaya,
-                                ),
-                              )} · ${b}`}
-                          <span>
-                            <Badge tone="warn">{t.notYet}</Badge>
-                          </span>
-                        </span>
-                        <b className="mono">{rupiah(x.jumlah)}</b>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <Paged items={lama} id="pendapatan-lama" size={5} lang={lang}>
+                  {(hal) => (
+                    <ul className="uang11">
+                      {hal.map((x) => {
+                        const b = namaPeriode(x.periode, lang);
+                        return (
+                          <li key={`${x.periode}-${x.jenis}`}>
+                            <span>
+                              {x.jenis === "kotor"
+                                ? t.kotorFrom(dariBendahara, b)
+                                : `${t.balikTo(
+                                    persenDari(
+                                      mine.filter((u) => u.tanggal.startsWith(x.periode)),
+                                      data.kas.persenSaya,
+                                    ),
+                                  )} · ${b}`}
+                              <span>
+                                <Badge tone="warn">{t.notYet}</Badge>
+                              </span>
+                            </span>
+                            <b className="mono">{rupiah(x.jumlah)}</b>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </Paged>
               </>
             )}
             <h3 className="h3">

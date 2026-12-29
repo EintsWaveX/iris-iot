@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 import Badge from "../v2/Badge";
 import { dariPg, useBerkala, usePanel, waktu, type BarisAudit } from "./zsh";
+import Pager, { useMuatHabis, usePager } from "../ui/Pager";
 
 const AREA = { masuk: "Masuk", db: "Basis Data", akun: "Akun", sistem: "Sistem" } as const;
 
@@ -11,7 +12,7 @@ export default function Audit({
   lanjut,
 }: {
   banyak: number;
-  /** Older rows behind a button. */ lanjut?: boolean;
+  /** Older rows too, as the pages reach them. */ lanjut?: boolean;
 }) {
   const { z, kabar } = usePanel();
   const [baris, setBaris] = useState<BarisAudit[] | null>(null);
@@ -41,12 +42,15 @@ export default function Audit({
     void muat();
   }
 
+  const pg = usePager(baris ?? [], { id: "zsh-audit", size: 20 });
+  useMuatHabis(pg, !!lanjut && lebih, () => void muat(baris!.at(-1)!.id));
+
   if (!baris) return <p className="small">Memuat…</p>;
   if (!baris.length) return <p className="small">Belum ada catatan.</p>;
   return (
     <>
       <ul className="zsh__list">
-        {baris.map((b) => (
+        {pg.rows.map((b) => (
           <li key={b.id}>
             <span className="mono small">{waktu(dariPg(b.pada))}</span>
             <Badge tone="muted">{AREA[b.area]}</Badge>
@@ -69,15 +73,7 @@ export default function Audit({
           </li>
         ))}
       </ul>
-      {lanjut && lebih && (
-        <button
-          type="button"
-          className="btn btn--ghost btn--small zsh__more"
-          onClick={() => void muat(baris.at(-1)!.id)}
-        >
-          Lebih lama
-        </button>
-      )}
+      <Pager pg={pg} lagi={!!lanjut && lebih} />
     </>
   );
 }

@@ -503,7 +503,7 @@ function Sudah({
       {kabar.length === 0 ? (
         <p className="small">{t.sudahKosong}</p>
       ) : (
-        <Beberapa className="ktp18__rows" lang={lang}>
+        <Beberapa id="tp-kabar" className="ktp18__rows" lang={lang}>
           {kabar.map((x) => (
             <li key={x.id} data-lewat={x.sampai && Date.parse(x.sampai) <= now ? "" : undefined}>
               <span>

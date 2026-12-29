@@ -24,6 +24,7 @@ const SEKALI: Record<string, string> = {
   "components/live/useUploadBoard.ts":
     "an upload the person starts: it polls its own build until that ends, no topic involved",
   "components/shell/IdentityWatch.tsx": "asks who is signed in on focus and after a refusal",
+  "components/v2/Abaikan.tsx": "what I put aside, changed by nobody but me",
   "components/KodeSesiDialog.tsx": "the session code check, typed by the person",
   "components/console/StartCheck.tsx": "the readiness check runs when Start is pressed",
   "components/console/Console.tsx": "asks once how a session ended, when the live data loses it",

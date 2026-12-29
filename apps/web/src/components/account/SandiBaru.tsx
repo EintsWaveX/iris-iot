@@ -71,18 +71,20 @@ export default function SandiBaru({ lang }: { lang: Lang }) {
   }
   if (tahap !== "isi")
     return (
-      <StateView
-        kind={tahap === "jadi" ? "empty" : "error"}
-        title={tahap === "jadi" ? s.jadi : s.habis}
-        body={tahap === "jadi" ? s.jadiIsi : s.habisIsi}
-        action={
-          tahap === "jadi" ? (
-            <a className="btn btn--primary" href={lang === "id" ? "/login" : `/${lang}/login`}>
-              {s.masuk}
-            </a>
-          ) : undefined
-        }
-      />
+      <div className="wrap">
+        <StateView
+          kind={tahap === "jadi" ? "empty" : "error"}
+          title={tahap === "jadi" ? s.jadi : s.habis}
+          body={tahap === "jadi" ? s.jadiIsi : s.habisIsi}
+          action={
+            tahap === "jadi" ? (
+              <a className="btn btn--primary" href={lang === "id" ? "/login" : `/${lang}/login`}>
+                {s.masuk}
+              </a>
+            ) : undefined
+          }
+        />
+      </div>
     );
   const kolom = (di: "baru" | "ulang") => ({
     label: t[di],

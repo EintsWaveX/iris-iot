@@ -10,6 +10,7 @@ import { PS } from "./persiapanStrings";
 import { ImporDialog, TambahDialog } from "./PraktikanDialogs";
 import Seret from "./Seret";
 import type { Praktikan, Roster } from "./useRoster";
+import { Paged } from "../../ui/Pager";
 
 export default function RosterPool({
   lang,
@@ -110,43 +111,47 @@ export default function RosterPool({
           </p>
         )
       )}
-      <ul className="pool__list">
-        {tampak.map((x) => {
-          const bisa = !kunci && bebasNim.has(x.nim);
-          const isi = (
-            <>
-              <span className="pool__who">
-                <b>{x.nama}</b>
-                <span className="small mono">{x.nim}</span>
-                <span className="small">
-                  {[kelasLabel(x.kelas, lang), di(x)].filter(Boolean).join(" · ")}
-                </span>
-              </span>
-              {bisa && (
-                <button
-                  type="button"
-                  className="btn btn--small"
-                  aria-label={`${v.place}: ${x.nama}`}
-                  onClick={() => onMasuk(x)}
-                >
-                  <PlusIcon aria-hidden="true" />
-                  {v.place}
-                </button>
-              )}
-            </>
-          );
-          // Only a free name can be dragged from here: a seated one is already draggable in its group, and an id must be there once.
-          return bisa ? (
-            <Seret key={x.nim} nim={x.nim} nama={x.nama} mati={false}>
-              {isi}
-            </Seret>
-          ) : (
-            <li key={x.nim} data-nim={x.nim}>
-              {isi}
-            </li>
-          );
-        })}
-      </ul>
+      <Paged items={tampak} id="roster-pool" reset={[q, kelas]} size={10} lang={lang}>
+        {(hal) => (
+          <ul className="pool__list">
+            {hal.map((x) => {
+              const bisa = !kunci && bebasNim.has(x.nim);
+              const isi = (
+                <>
+                  <span className="pool__who">
+                    <b>{x.nama}</b>
+                    <span className="small mono">{x.nim}</span>
+                    <span className="small">
+                      {[kelasLabel(x.kelas, lang), di(x)].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                  {bisa && (
+                    <button
+                      type="button"
+                      className="btn btn--small"
+                      aria-label={`${v.place}: ${x.nama}`}
+                      onClick={() => onMasuk(x)}
+                    >
+                      <PlusIcon aria-hidden="true" />
+                      {v.place}
+                    </button>
+                  )}
+                </>
+              );
+              // Only a free name can be dragged from here: a seated one is already draggable in its group, and an id must be there once.
+              return bisa ? (
+                <Seret key={x.nim} nim={x.nim} nama={x.nama} mati={false}>
+                  {isi}
+                </Seret>
+              ) : (
+                <li key={x.nim} data-nim={x.nim}>
+                  {isi}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Paged>
       {r.daftar && !tampak.length && (
         <p className="small">{!semua && !bebas.length ? v.allPlaced : p.poolEmpty}</p>
       )}

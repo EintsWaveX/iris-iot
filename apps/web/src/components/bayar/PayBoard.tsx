@@ -20,6 +20,7 @@ import { kirimBayar, potonganDari, type BayarData, type SisaRow, type TransferRo
 import KasCard from "./KasCard";
 import { B, pesanB } from "./strings";
 import Tarif from "./Tarif";
+import { Paged } from "../ui/Pager";
 
 /** One row per Asisten who scored this semester, by name. */
 function bukuBesar(data: BayarData, nama: (nim: string) => string) {
@@ -207,7 +208,7 @@ function Transfer({ c, data, muat }: { c: Ctx; data: BayarData; muat: () => Prom
         <p className="gbanner gbanner--warn">{t.payBefore(tanggalPanjang(habis, lang))}</p>
       )}
       {isi.length ? (
-        <Beberapa key={String(sudah)} className="byr-tr" awal={12} lang={lang}>
+        <Beberapa id="bayar-transfer" key={String(sudah)} className="byr-tr" awal={12} lang={lang}>
           {isi}
         </Beberapa>
       ) : (
@@ -229,66 +230,74 @@ function Buku({ c, data }: { c: Ctx; data: BayarData }) {
       {buku.length === 0 ? (
         <p className="small">{t.ledgerEmpty}</p>
       ) : (
-        <div className="tw11">
-          <table className="tbl t11">
-            <thead>
-              <tr>
-                <th>{t.cAsisten}</th>
-                <th>{t.cUnit}</th>
-                <th>{t.cKotor}</th>
-                <th>{t.cKas}</th>
-                <th>{t.cBersih}</th>
-                <th>{t.cKotorIn}</th>
-                <th>{t.cBalik}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {buku.map(({ nim, j, masuk, balik, persen }) => {
-                const s = statusBalik(j.kas, balik);
-                const terima = j.kotor > 0 && masuk >= j.kotor;
-                return (
-                  <tr key={nim}>
-                    <td className="who">
-                      <b>{w.who(nim)}</b>
-                      <span className="small">
-                        {jabatanLabel(kategoriOf(c.data, nim), w.by.get(nim)?.divisi ?? null, lang)}
-                      </span>
-                    </td>
-                    <td className="mono">
-                      {j.reguler} + {j.internasional}
-                    </td>
-                    <td className="mono">{rupiah(j.kotor)}</td>
-                    <td className="mono">
-                      {rupiah(j.kas)}
-                      {persen.length === 1 && persen[0] !== data.kas.persen && (
-                        <Badge tone="muted">{persen[0]}%</Badge>
-                      )}
-                    </td>
-                    <td className="mono total">{rupiah(j.bersih)}</td>
-                    {nim === data.bendahara ? (
-                      <td colSpan={2} className="status">
-                        <Badge tone="muted">{t.bendahara}</Badge>
-                      </td>
-                    ) : (
-                      <>
-                        <td>
-                          <Badge tone={terima ? "ok" : "warn"}>
-                            {terima ? t.arrived : t.notYet}
-                          </Badge>
-                        </td>
-                        <td className="status">
-                          <Badge tone={s === "lunas" ? "ok" : s === "belum" ? "warn" : "muted"}>
-                            {s === "lunas" ? t.lunas : s === "belum" ? t.notYet : t.tanpaKas}
-                          </Badge>
-                        </td>
-                      </>
-                    )}
+        <Paged items={buku} id="bayar-buku" size={20} lang={lang}>
+          {(hal) => (
+            <div className="tw11">
+              <table className="tbl t11">
+                <thead>
+                  <tr>
+                    <th>{t.cAsisten}</th>
+                    <th>{t.cUnit}</th>
+                    <th>{t.cKotor}</th>
+                    <th>{t.cKas}</th>
+                    <th>{t.cBersih}</th>
+                    <th>{t.cKotorIn}</th>
+                    <th>{t.cBalik}</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                </thead>
+                <tbody>
+                  {hal.map(({ nim, j, masuk, balik, persen }) => {
+                    const s = statusBalik(j.kas, balik);
+                    const terima = j.kotor > 0 && masuk >= j.kotor;
+                    return (
+                      <tr key={nim}>
+                        <td className="who">
+                          <b>{w.who(nim)}</b>
+                          <span className="small">
+                            {jabatanLabel(
+                              kategoriOf(c.data, nim),
+                              w.by.get(nim)?.divisi ?? null,
+                              lang,
+                            )}
+                          </span>
+                        </td>
+                        <td className="mono">
+                          {j.reguler} + {j.internasional}
+                        </td>
+                        <td className="mono">{rupiah(j.kotor)}</td>
+                        <td className="mono">
+                          {rupiah(j.kas)}
+                          {persen.length === 1 && persen[0] !== data.kas.persen && (
+                            <Badge tone="muted">{persen[0]}%</Badge>
+                          )}
+                        </td>
+                        <td className="mono total">{rupiah(j.bersih)}</td>
+                        {nim === data.bendahara ? (
+                          <td colSpan={2} className="status">
+                            <Badge tone="muted">{t.bendahara}</Badge>
+                          </td>
+                        ) : (
+                          <>
+                            <td>
+                              <Badge tone={terima ? "ok" : "warn"}>
+                                {terima ? t.arrived : t.notYet}
+                              </Badge>
+                            </td>
+                            <td className="status">
+                              <Badge tone={s === "lunas" ? "ok" : s === "belum" ? "warn" : "muted"}>
+                                {s === "lunas" ? t.lunas : s === "belum" ? t.notYet : t.tanpaKas}
+                              </Badge>
+                            </td>
+                          </>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Paged>
       )}
     </section>
   );

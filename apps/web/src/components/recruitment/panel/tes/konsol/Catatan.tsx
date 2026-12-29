@@ -6,6 +6,7 @@ import type { Simpan } from "../../caas/useSimpan";
 import { RG } from "../ruang/ruangStrings";
 import { pukul } from "./bantu";
 import { KO } from "./konsolStrings";
+import { Paged } from "../../../../ui/Pager";
 
 export default function Catatan({
   lang,
@@ -42,18 +43,22 @@ export default function Catatan({
         {lain.length === 0 ? (
           <p className="small">{k.sepi}</p>
         ) : (
-          <ul className="pan-baris">
-            {lain.map((n) => (
-              <li key={n.authorNim}>
-                <span>
-                  {n.text}
-                  <small>
-                    {n.authorNama} · {pukul(n.at)}
-                  </small>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <Paged items={lain} id="tes-catatan" size={5} lang={lang}>
+            {(hal) => (
+              <ul className="pan-baris">
+                {hal.map((n) => (
+                  <li key={n.authorNim}>
+                    <span>
+                      {n.text}
+                      <small>
+                        {n.authorNama} · {pukul(n.at)}
+                      </small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Paged>
         )}
       </section>
     </>

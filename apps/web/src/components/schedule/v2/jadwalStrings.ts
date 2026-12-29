@@ -25,7 +25,6 @@ export const JS = dict({
     folded: (hari: string[]) => `${daftar(hari, "dan")} tidak ada praktikum.`,
     unfold: "Tampilkan Slotnya",
     fold: "Sembunyikan Slotnya",
-    showAll: (n: number) => `Tampilkan Semua (${n})`,
     loadFrom: "Dihitung dari asisten bawaan slot, bukan pasangan per modul.",
     byHand: "Isi per Slot",
     slot: {
@@ -132,7 +131,6 @@ export const JS = dict({
       `${daftar(hari, "and")} ${hari.length > 1 ? "have" : "has"} no practicum.`,
     unfold: "Show the Slots",
     fold: "Hide the Slots",
-    showAll: (n: number) => `Show All (${n})`,
     loadFrom: "Counted from each slot's default asisten, not the pairs per module.",
     byHand: "Fill Slot by Slot",
     slot: {
@@ -237,7 +235,6 @@ export const JS = dict({
     folded: (hari: string[]) => `${hari.join("、")}没有实验。`,
     unfold: "显示时段",
     fold: "隐藏时段",
-    showAll: (n: number) => `显示全部（${n}）`,
     loadFrom: "按时段的默认助教计算，不是按模块的配对。",
     byHand: "逐个时段填写",
     slot: {

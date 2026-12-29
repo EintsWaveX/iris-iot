@@ -283,9 +283,6 @@
   .pr9__b .small {
     @apply text-muted;
   }
-  .prs9__more {
-    @apply mt-5;
-  }
   .prs9__baru {
     @apply mt-5 mb-0 items-center;
   }

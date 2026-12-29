@@ -15,6 +15,7 @@ import { API, buatDraf, STAT_TONE, type Laporan } from "./dokumen/daftar";
 import { DS } from "./dokumen/strings";
 import Menu, { Baris } from "./home/Menu";
 import { Kode, type Ctx } from "./home/umum";
+import { Paged } from "../ui/Pager";
 
 type Baca = Omit<Laporan, "blok" | "balasan" | "diprosesOleh"> & { komentar: number };
 interface Data {
@@ -193,43 +194,47 @@ export default function Docs({
             {tampil.length === 0 ? (
               <StateView kind="empty" title={t.noDocs} body={s.noDocsBody} action={tombolBaru} />
             ) : (
-              <ul className="docs11">
-                {tampil.map((d) => (
-                  <li key={d.id}>
-                    <a
-                      className="card doc11"
-                      href={`?dok=${d.id}`}
-                      onClick={(e) => {
-                        if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-                        e.preventDefault();
-                        onOpen(d.id);
-                      }}
-                    >
-                      <span className="doc11__t">
-                        <b>{d.judul || t.untitled}</b>
-                        <span className="small">
-                          <Kode nim={d.penulisNim} c={c} />
-                          {[kapan(d), sesi(d)].filter(Boolean).join(" · ")}
-                        </span>
-                      </span>
-                      <span className="doc11__j small">{t.types[d.jenis]}</span>
-                      <span className="doc11__st">
-                        {d.penulisNim !== me && d.konteks.sebut?.includes(me) && (
-                          <span className="badge badge--accent">{t.mentionsYou}</span>
-                        )}
-                        {d.komentar > 0 && (
-                          <span className="small doc11__k">
-                            <ChatCircleTextIcon aria-hidden="true" />
-                            <span aria-hidden="true">{d.komentar}</span>
-                            <span className="sr">{t.comments(d.komentar)}</span>
+              <Paged items={tampil} id="dokumen" reset={[jenis, penulis]} size={10} lang={lang}>
+                {(hal) => (
+                  <ul className="docs11">
+                    {hal.map((d) => (
+                      <li key={d.id}>
+                        <a
+                          className="card doc11"
+                          href={`?dok=${d.id}`}
+                          onClick={(e) => {
+                            if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+                            e.preventDefault();
+                            onOpen(d.id);
+                          }}
+                        >
+                          <span className="doc11__t">
+                            <b>{d.judul || t.untitled}</b>
+                            <span className="small">
+                              <Kode nim={d.penulisNim} c={c} />
+                              {[kapan(d), sesi(d)].filter(Boolean).join(" · ")}
+                            </span>
                           </span>
-                        )}
-                        <Badge tone={STAT_TONE[d.status]}>{t.stat[d.status]}</Badge>
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
+                          <span className="doc11__j small">{t.types[d.jenis]}</span>
+                          <span className="doc11__st">
+                            {d.penulisNim !== me && d.konteks.sebut?.includes(me) && (
+                              <span className="badge badge--accent">{t.mentionsYou}</span>
+                            )}
+                            {d.komentar > 0 && (
+                              <span className="small doc11__k">
+                                <ChatCircleTextIcon aria-hidden="true" />
+                                <span aria-hidden="true">{d.komentar}</span>
+                                <span className="sr">{t.comments(d.komentar)}</span>
+                              </span>
+                            )}
+                            <Badge tone={STAT_TONE[d.status]}>{t.stat[d.status]}</Badge>
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Paged>
             )}
           </div>
         </>

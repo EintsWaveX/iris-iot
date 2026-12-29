@@ -23,6 +23,7 @@ import { useWifiDiketik } from "../live/useUploadSettings";
 import Badge from "../v2/Badge";
 import StateView from "../v2/StateView";
 import { H } from "./huntStrings";
+import { Paged } from "../ui/Pager";
 
 export interface PerburuanData {
   ok: boolean;
@@ -586,13 +587,17 @@ function Hasil({
           <span className="small">{t.sejakMulai}</span>
         </div>
         {data.peristiwa?.length ? (
-          <ol className="buru-riwayat">
-            {data.peristiwa.map((e) => (
-              <li key={`${e.at}-${e.kind}`}>
-                <span className="mono small">{menitDetik(e.t)}</span> <span>{teks(e)}</span>
-              </li>
-            ))}
-          </ol>
+          <Paged items={data.peristiwa} id="buru-riwayat" size={10} lang={lang}>
+            {(hal) => (
+              <ol className="buru-riwayat">
+                {hal.map((e) => (
+                  <li key={`${e.at}-${e.kind}`}>
+                    <span className="mono small">{menitDetik(e.t)}</span> <span>{teks(e)}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Paged>
         ) : (
           <p className="small">{t.noHistory}</p>
         )}

@@ -29,6 +29,7 @@ import { kelompokLabel, modulLabel } from "../../lib/labels";
 import KodeMasuk from "./KodeMasuk";
 import { useSlides } from "./slidesData";
 import { openSignIn } from "../../lib/signin";
+import { Paged } from "../ui/Pager";
 
 const loadSlides = () => import("./SlidesDialog");
 const SlidesDialog = lazy(loadSlides);
@@ -284,14 +285,18 @@ export default function SessionMiniBar({
               {anns.length === 0 ? (
                 <p className="small">{t.none}</p>
               ) : (
-                <ol className="minibar__list">
-                  {anns.map((a, i) => (
-                    <li key={a.pada} data-new={i === 0 && unread ? "yes" : undefined}>
-                      <span className="num">{jamMenit(a.pada, lang)}</span>
-                      <span>{a.pesan}</span>
-                    </li>
-                  ))}
-                </ol>
+                <Paged items={anns} id="pengumuman" size={5} lang={lang}>
+                  {(hal) => (
+                    <ol className="minibar__list">
+                      {hal.map((a) => (
+                        <li key={a.pada} data-new={a === anns[0] && unread ? "yes" : undefined}>
+                          <span className="num">{jamMenit(a.pada, lang)}</span>
+                          <span>{a.pesan}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </Paged>
               )}
             </RadixPopover.Content>
           </RadixPopover.Root>

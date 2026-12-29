@@ -10,7 +10,7 @@
     @apply mt-8 mb-1;
   }
   .khome__grid {
-    @apply grid gap-5 items-start desktop:grid-cols-[minmax(0,1fr)_420px];
+    @apply grid gap-5 desktop:grid-cols-[minmax(0,1fr)_420px];
   }
   .khome__grid > * {
     @apply min-w-0;
@@ -189,6 +189,12 @@
   .kwait .tasks > :first-child {
     @apply border-t;
   }
+  .kwait .pager {
+    @apply px-5 pt-3 pb-2 border-t border-hairline-faint;
+  }
+  .kwait__abai {
+    @apply flex flex-wrap gap-1 px-3 pt-2 border-t border-hairline-faint;
+  }
   .kwait__fail {
     @apply m-0 py-3 px-5 border-t border-hairline-faint text-warn;
   }
@@ -198,7 +204,7 @@
 
   /* my week, my pay, my feedback */
   .kmonth {
-    @apply grid gap-5 items-start tablet:grid-cols-2 wide:grid-cols-3;
+    @apply grid gap-5 tablet:grid-cols-2 wide:grid-cols-3;
   }
   .kmonth > * {
     @apply min-w-0;

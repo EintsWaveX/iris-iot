@@ -183,11 +183,15 @@
   /* It hangs off the sticky header, so the page cannot scroll it into view: it scrolls inside the window instead */
   /* A phone: pinned 12px from both window edges (hanging off the avatar it ran 2px off the left) and ending above the tab bar */
   .menu {
-    @apply hidden absolute right-0 top-[50px] w-[360px] max-h-[calc(100dvh-66px)] overflow-y-auto overscroll-contain p-2 rounded-card bg-elevated border border-hairline shadow-panel
+    @apply hidden absolute right-0 top-[50px] w-[36rem] max-h-[calc(100dvh-66px)] overflow-y-auto overscroll-contain p-2 rounded-card bg-elevated border border-hairline shadow-panel
                  max-tablet:fixed max-tablet:inset-x-3 max-tablet:top-[60px] max-tablet:w-auto max-tablet:max-h-[calc(100dvh-60px-72px-env(safe-area-inset-bottom))];
   }
+  /* one line a setting, its choices on the right; the links under them two a row */
   .menu.open {
-    @apply block;
+    @apply grid grid-cols-2 max-tablet:grid-cols-1;
+  }
+  .menu.open > :not(.menu__link) {
+    @apply col-span-full;
   }
   .menu__who {
     @apply pt-2.5 px-3 pb-3.5 border-b border-hairline-faint;
@@ -199,7 +203,7 @@
     @apply text-muted text-[0.86rem];
   }
   .menu__row {
-    @apply flex flex-wrap items-center justify-between gap-3 p-3;
+    @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2 px-3;
   }
   .menu__row > span:first-child {
     @apply t-label text-text;
@@ -212,7 +216,7 @@
   } /* Tes kecepatan opens a dialog, so it is a button that looks like its link neighbours */
   .menu .seg button {
     @apply px-2.5;
-  } /* three choices fit the menu */
+  } /* six choices fit beside their label */
   .menu__sub {
     @apply block text-muted text-[0.82rem];
   }

@@ -2,6 +2,7 @@
  * Plotting's board: who has no room yet beside the rooms of every evening. A name is dragged with the mouse, or moved with its own
  * button (keyboard, phone). A move shows at once and goes back when the server refuses it; a full room asks first.
  */
+import { Paged } from "../../../ui/Pager";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   DndContext,
@@ -304,7 +305,9 @@ export default function Papan({
               <span className="n">{pool.length}</span>
             </div>
             {pool.length ? (
-              <ul>{pool.filter(cocok).map(kartu)}</ul>
+              <Paged items={pool.filter(cocok)} id="plot-pool" size={10} lang={lang}>
+                {(hal) => <ul>{hal.map(kartu)}</ul>}
+              </Paged>
             ) : (
               <p className="small">{b.semuaPunya}</p>
             )}

@@ -344,6 +344,9 @@ section 1 already added (`systemctl restart iris-web`).
 - **Database changes are not rolled back.** A build that came with a migration keeps its migration applied;
   migrations here are applied by hand and are additive, so the older build runs on the newer schema. Check
   that before going back across one.
+- **Versions have names.** `apps/web/src/lib/versi.ts` holds the site's version; raise it with every release and tag the
+  merge commit the same (`v2.1.0`). The job reads that file out of each commit, so the card lists versions and shows the
+  commit only as small print. A commit from before v2 is called v1.
 - Every request is audited (`web_upgrade`: who, which action, which build).
 
 Install once on the PC, in the Konsol or over SSH, after the commit that adds the button has been deployed the old
@@ -667,8 +670,9 @@ sudo sed -i '/- service: http_status:404/i\  - hostname: seelabs.irisiotlab.com\
 sudo systemctl restart cloudflared
 ```
 
-4. In Cloudflare, one Configuration Rule for this host name: Rocket Loader, Email Obfuscation and Automatic HTTPS Rewrites
-   off, and one Cache Rule: bypass. The gate's pages and SeeLabs' must arrive unchanged.
+4. In Cloudflare, one Configuration Rule for `https://seelabs.irisiotlab.com/*`: Rocket Loader, Email Obfuscation, Automatic
+   HTTPS Rewrites and Fonts off, RUM and Zaraz disabled; and one Cache Rule: bypass. The gate's pages and SeeLabs' must
+   arrive unchanged.
 5. Check while it is still off: `https://seelabs.irisiotlab.com/` says the turn is over, and
    `https://seelabs.irisiotlab.com/api/sehat` does **not** answer as IRIS.
 6. Switch it on and go through the list in `docs/design/v2/build-reports/for-the-owner.md`, section 4.

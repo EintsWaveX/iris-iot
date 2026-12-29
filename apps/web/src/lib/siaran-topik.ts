@@ -101,6 +101,8 @@ export const TOPIK_TULIS: Readonly<Record<string, readonly Topik[]>> = {
   // and what the projector and the group's Praktikan see.
   "session:assignment": ["sesi", "nilai"],
   "session:rekap": ["laporan"],
+  // What one Asisten put aside: only their own lists show it.
+  "session:abaikan": [],
   "session:nilai": ["nilai"],
   "session:catatan": ["nilai"],
   "session:end": ["sesi", "jadwal", "laporan"],

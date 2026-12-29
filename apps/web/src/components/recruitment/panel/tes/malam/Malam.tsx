@@ -1,4 +1,5 @@
 /** The nights of Tes Tulis: tonight first, then every evening with its rooms, and the practice rooms apart. */
+import { Paged } from "../../../../ui/Pager";
 import { useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../../../../lib/kelas";
@@ -186,7 +187,11 @@ export default function Malam({
               <h3>{t.latihan.judul}</h3>
             </div>
             <p className="small">{t.latihan.isi}</p>
-            {latihan.length > 0 && <ul className="pan-baris">{latihan.map(kamar)}</ul>}
+            {latihan.length > 0 && (
+              <Paged items={latihan} id="latihan" size={5} lang={lang}>
+                {(hal) => <ul className="pan-baris">{hal.map(kamar)}</ul>}
+              </Paged>
+            )}
             {data.canSetup && (
               <button type="button" className="btn btn--small" onClick={() => setBaru(true)}>
                 <PlusIcon aria-hidden="true" />

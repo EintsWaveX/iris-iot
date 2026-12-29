@@ -26,6 +26,8 @@ let withMarker: Set<string>;
 let head: string;
 let now: number;
 let gitLog: string;
+/** What the version files say in each commit */
+let isiVersi: Map<string, Record<string, string>>;
 
 const d = (): JobDeps => ({
   dir: DIR,
@@ -62,6 +64,11 @@ const d = (): JobDeps => ({
         : { code: 1, out: "" };
     }
     if (args[0] === "log") return { code: 0, out: gitLog };
+    if (args[0] === "show") {
+      const [sha, path] = args[1].split(":");
+      const isi = isiVersi.get(sha.slice(0, 12))?.[path.split("/").at(-1)!];
+      return isi ? { code: 0, out: isi } : { code: 128, out: "fatal: path does not exist" };
+    }
     return { code: 1, out: "unexpected " + args.join(" ") };
   },
   deploy: async (ref) => {
@@ -88,6 +95,32 @@ beforeEach(() => {
   head = B.repeat(1) + "0".repeat(28);
   now = 1_000_000;
   gitLog = `${B}\t1700000000\tweb: a change\n`;
+  isiVersi = new Map([[B, { "versi.ts": 'export const VERSION = "2.1.0";\n' }]]);
+});
+
+describe("version names", () => {
+  const latest = () => JSON.parse(files.get(`${DIR}/latest.json`)!);
+  it("names what is new by the version its commit carries", async () => {
+    ask({ id: "u1abcd", action: "check" });
+    await jalankan(d());
+    expect(latest().ahead[0]).toMatchObject({ sha: B, versi: "2.1.0" });
+  });
+  it("reads the older place of the version, and calls a commit without one v1", async () => {
+    isiVersi.set(A, { "WhatsNew.tsx": 'export const VERSION = "2.0.0-alpha.1";' });
+    gitLog = `${A}\t1700000000\tIRIS web v2\n${OLD}\t1600000000\tolder\n`;
+    ask({ id: "u1abcd", action: "check" });
+    await jalankan(d());
+    expect(latest().ahead.map((x: { versi: string }) => x.versi)).toEqual(["2.0.0-alpha.1", "1"]);
+  });
+  it("names the builds to go back to, those kept from before too", async () => {
+    files.set(
+      `${DIR}/releases.json`,
+      JSON.stringify([{ sha: OLD, at: 1, by: "x", action: "deploy" }]),
+    );
+    ask({ id: "u1abcd", action: "deploy" });
+    await jalankan(d());
+    expect(rilis().map((x: { versi: string }) => x.versi)).toEqual(["2.1.0", "1", "1"]);
+  });
 });
 
 describe("a request", () => {

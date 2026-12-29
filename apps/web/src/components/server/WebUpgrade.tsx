@@ -11,11 +11,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
 import Badge from "../v2/Badge";
+import { VERSION } from "../../lib/versi";
 import HoldButton from "../v2/HoldButton";
 import { dict, titikDua } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
 import { samaSha } from "../../../deploy/upgrade-lib.mjs";
 import type { Release, UpgradeLatest, UpgradeStatus } from "../../../deploy/upgrade-lib.mjs";
+import { Paged } from "../ui/Pager";
 
 interface Answer {
   ok: true;
@@ -299,20 +301,26 @@ export default function WebUpgrade({ lang }: { lang: Lang }) {
             <div className="web10__col">
               <h3 className="h3">{t.checkTitle}</h3>
               <p className="web10__v">
-                <b className="mono">{d.build ?? "?"}</b> {t.running} {t.on} {d.host}
+                <b>v{VERSION}</b> {t.running} {t.on} {d.host}{" "}
+                <span className="small mono">{d.build ?? "?"}</span>
               </p>
               <p className="small">
                 {d.latest ? t.checkedAt(when(d.latest.fetchedAt, lang)) : t.neverChecked}
                 {ahead.length > 0 && ` · ${t.ahead(ahead.length)}`}
               </p>
               {ahead.length > 0 && (
-                <ul className="web10__new small">
-                  {ahead.slice(0, 6).map((c) => (
-                    <li key={c.sha}>
-                      <span className="mono">{c.sha}</span> {c.subject}
-                    </li>
-                  ))}
-                </ul>
+                <Paged items={ahead} id="web-commit" size={5} lang={lang}>
+                  {(hal) => (
+                    <ul className="web10__new small">
+                      {hal.map((c) => (
+                        <li key={c.sha}>
+                          <b>{c.versi ? `v${c.versi}` : c.sha}</b> {c.subject}{" "}
+                          {c.versi && <span className="mono">{c.sha.slice(0, 7)}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Paged>
               )}
               <div className="acts">
                 <button
@@ -338,26 +346,31 @@ export default function WebUpgrade({ lang }: { lang: Lang }) {
                 <p className="small">{t.rollbackNone}</p>
               ) : (
                 <>
-                  <ul className="rows web10__old">
-                    {d.rollback.map((r) => (
-                      <li key={r.sha}>
-                        <span>
-                          <b className="mono">{r.sha}</b>{" "}
-                          <span className="small">
-                            {r.action === "seed"
-                              ? t.seed
-                              : `${r.action === "rollback" ? t.viaRollback : t.viaDeploy} · ${when(r.at, lang)}`}
-                          </span>
-                        </span>
-                        <HoldButton
-                          label={t.rollback}
-                          ms={1500}
-                          disabled={sending || d.busy}
-                          onHeld={() => void ask("rollback", r.sha)}
-                        />
-                      </li>
-                    ))}
-                  </ul>
+                  <Paged items={d.rollback} id="web-mundur" size={5} lang={lang}>
+                    {(hal) => (
+                      <ul className="rows web10__old">
+                        {hal.map((r) => (
+                          <li key={r.sha}>
+                            <span>
+                              <b>{r.versi ? `v${r.versi}` : r.sha}</b>{" "}
+                              <span className="small">
+                                {r.versi && `${r.sha.slice(0, 7)} · `}
+                                {r.action === "seed"
+                                  ? t.seed
+                                  : `${r.action === "rollback" ? t.viaRollback : t.viaDeploy} · ${when(r.at, lang)}`}
+                              </span>
+                            </span>
+                            <HoldButton
+                              label={t.rollback}
+                              ms={1500}
+                              disabled={sending || d.busy}
+                              onHeld={() => void ask("rollback", r.sha)}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </Paged>
                   <p className="small">{t.rollbackHint}</p>
                 </>
               )}

@@ -60,6 +60,7 @@ import Pasangan from "./Pasangan";
 import Pilihan from "./Pilihan";
 import { Bilah, Kepala } from "./Rangka";
 import Susun from "./Susun";
+import { Paged } from "../../../../ui/Pager";
 
 interface Isi {
   prompt: string;
@@ -644,19 +645,23 @@ function Riwayat({ lang, log }: { lang: Lang; log: QuestionLogLine[] }) {
       <summary>
         {t.history} <span className="n">{log.length}</span>
       </summary>
-      <ul className="pan-baris">
-        {log.map((x) => (
-          <li key={x.id}>
-            <span>
-              <b>{t.historyKind[x.kind] ?? x.kind}</b>
-              <small>
-                {x.nama ?? x.who} · {saat(x.at, lang)}
-                {x.note && ` · ${x.note}`}
-              </small>
-            </span>
-          </li>
-        ))}
-      </ul>
+      <Paged items={log} id="soal-log" size={5} lang={lang}>
+        {(hal) => (
+          <ul className="pan-baris">
+            {hal.map((x) => (
+              <li key={x.id}>
+                <span>
+                  <b>{t.historyKind[x.kind] ?? x.kind}</b>
+                  <small>
+                    {x.nama ?? x.who} · {saat(x.at, lang)}
+                    {x.note && ` · ${x.note}`}
+                  </small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Paged>
     </details>
   );
 }

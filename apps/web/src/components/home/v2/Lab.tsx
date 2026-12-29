@@ -1,4 +1,5 @@
 /** The parts of Beranda the lab edits at /lab-profile: its divisions, the team photos, the events and the prizes (GET /api/profil/baca). */
+import { Paged } from "../../ui/Pager";
 import { useEffect, useState, type ReactNode } from "react";
 import { getJson, tanggalPanjang } from "../../../lib/app";
 import type { Lang } from "../../../lib/kelas";
@@ -294,13 +295,10 @@ export function Bersama({ lang, data, editor }: Bagian) {
 
 /* ---------- events and prizes ---------- */
 
-const AWAL = 3;
-
-/** One row of cards, newest first, the rest on request: the events (each with its kind), or the prizes. */
+/** One row of cards, newest first, three to a page: the events (each with its kind), or the prizes. */
 export function DaftarAcara({ lang, data, editor, prestasi }: Bagian & { prestasi?: boolean }) {
   const t = P[lang];
   const v = BR[lang];
-  const [semua, setSemua] = useState(false);
   const [buka, setBuka] = useState<number | null>(null);
   const list = data.acara
     .filter((a) => (a.jenis === "prestasi") === !!prestasi)
@@ -327,13 +325,17 @@ export function DaftarAcara({ lang, data, editor, prestasi }: Bagian & { prestas
         lede={prestasi ? t.prestasiLede : v.acaraLede}
         aksi={ke && <Ubah ke={ke}>{t.ubah}</Ubah>}
       />
-      <ul className="prs9">
-        {(semua ? list : list.slice(0, AWAL)).map((x) => (
-          <li key={x.id}>
-            <Kartu lang={lang} a={x} onOpen={() => setBuka(x.id)} />
-          </li>
-        ))}
-      </ul>
+      <Paged items={list} id={id} size={3} lang={lang}>
+        {(hal) => (
+          <ul className="prs9">
+            {hal.map((x) => (
+              <li key={x.id}>
+                <Kartu lang={lang} a={x} onOpen={() => setBuka(x.id)} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Paged>
       {editor && !prestasi && (
         <p className="acts prs9__baru">
           <span className="small">{t.tambahEdisi}</span>
@@ -343,20 +345,6 @@ export function DaftarAcara({ lang, data, editor, prestasi }: Bagian & { prestas
             </Ubah>
           ))}
         </p>
-      )}
-      {list.length > AWAL && (
-        <button
-          type="button"
-          className="btn prs9__more"
-          aria-expanded={semua}
-          onClick={() => setSemua(!semua)}
-        >
-          {semua
-            ? t.ringkasPrestasi
-            : prestasi
-              ? t.semuaPrestasi(list.length)
-              : v.semuaAcara(list.length)}
-        </button>
       )}
       {a && (
         <Album

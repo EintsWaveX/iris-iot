@@ -6,6 +6,7 @@ import type { Lang } from "../../lib/kelas";
 import { PRAKTIKUM_SEELABS } from "../../lib/seelabs-robot";
 import { useSiaran } from "../../lib/siaran";
 import { BC } from "../console/seelabs/bacaStrings";
+import { Paged } from "../ui/Pager";
 import Badge from "../v2/Badge";
 import type { BayarData } from "./data";
 import { B } from "./strings";
@@ -13,21 +14,26 @@ import { B } from "./strings";
 const kelasDari = (praktikum: number) =>
   praktikum === PRAKTIKUM_SEELABS.internasional ? "internasional" : "reguler";
 
-function Temuan({
+function Temuan<T>({
+  id,
+  lang,
   judul,
   hint,
   kosong,
-  n,
+  baris,
   kolom,
   children,
 }: {
+  id: string;
+  lang: Lang;
   judul: string;
   hint: string;
   kosong: string;
-  n: number;
+  baris: T[];
   kolom: string[];
-  children: ReactNode;
+  children: (x: T) => ReactNode;
 }) {
+  const n = baris.length;
   return (
     <details className="teks11" open={n > 0}>
       <summary>
@@ -35,18 +41,22 @@ function Temuan({
       </summary>
       <p className="small">{n ? hint : `${hint} ${kosong}`}</p>
       {n > 0 && (
-        <div className="tw11">
-          <table className="tbl t11">
-            <thead>
-              <tr>
-                {kolom.map((k) => (
-                  <th key={k}>{k}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>{children}</tbody>
-          </table>
-        </div>
+        <Paged items={baris} id={id} size={10} lang={lang}>
+          {(hal) => (
+            <div className="tw11">
+              <table className="tbl t11">
+                <thead>
+                  <tr>
+                    {kolom.map((k) => (
+                      <th key={k}>{k}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>{hal.map(children)}</tbody>
+              </table>
+            </div>
+          )}
+        </Paged>
       )}
     </details>
   );
@@ -103,13 +113,15 @@ export default function BacaCards({
         </button>
       </div>
       <Temuan
+        id="bayar-bap"
+        lang={lang}
         judul={b.bapH}
         hint={b.bapHint}
         kosong={b.bapKosong}
-        n={bap.length}
+        baris={bap}
         kolom={[b.kolTanggal, b.kolShift, b.kolAkun, b.kolJenis, b.kolPenilai]}
       >
-        {bap.map((f) => (
+        {(f) => (
           <tr key={f.id}>
             <td className="who">
               <b>{tanggalPanjang(f.tanggal, lang)}</b>
@@ -122,16 +134,18 @@ export default function BacaCards({
             </td>
             <td>{f.penilai.map(nama).join(", ")}</td>
           </tr>
-        ))}
+        )}
       </Temuan>
       <Temuan
+        id="bayar-lepas"
+        lang={lang}
         judul={b.lepasH}
         hint={b.lepasHint}
         kosong={b.lepasKosong}
-        n={lepas.length}
+        baris={lepas}
         kolom={[b.kolNim, b.kolModul, b.kolKlp, b.kolAkun, "TP", "TA", b.praktikum, b.jurnal]}
       >
-        {lepas.map((l) => (
+        {(l) => (
           <tr key={l.id}>
             <td className="who">
               <b className="mono">{l.nim}</b>
@@ -145,7 +159,7 @@ export default function BacaCards({
             <td className="mono">{l.nilai.praktikum}</td>
             <td className="mono">{l.nilai.jurnal}</td>
           </tr>
-        ))}
+        )}
       </Temuan>
     </section>
   );

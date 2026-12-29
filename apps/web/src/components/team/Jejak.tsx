@@ -72,7 +72,7 @@ export default function Jejak({ nim, c }: { nim: string; c: Ctx }) {
   if (!data) return <div className="org-skel" aria-busy="true" />;
   if (!data.length) return <p className="small">{t.noTrail}</p>;
   return (
-    <Beberapa className="org-log" lang={lang}>
+    <Beberapa id="tim-jejak" className="org-log" lang={lang}>
       {data.map((j) => (
         <li key={j.id}>
           <span className="small">

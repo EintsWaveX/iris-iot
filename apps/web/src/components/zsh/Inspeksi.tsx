@@ -13,6 +13,7 @@ import {
   type Pesan,
 } from "./rekam";
 import { bilangan, ukuran, usePanel } from "./zsh";
+import { Paged } from "../ui/Pager";
 
 const BAGIAN = [
   ["elemen", "Elemen"],
@@ -273,43 +274,47 @@ function Jaringan() {
     return <p className="small">Belum ada panggilan API sejak halaman dimuat.</p>;
   return (
     <>
-      <div className="tw11 zsh__hasil">
-        <table className="zsh__grid">
-          <thead>
-            <tr>
-              <th>Metode</th>
-              <th>Alamat</th>
-              <th>Status</th>
-              <th>Waktu</th>
-              <th>Ukuran</th>
-            </tr>
-          </thead>
-          <tbody>
-            {panggilan.toReversed().map((p) => (
-              <tr key={p.id}>
-                <td className="mono">{p.metode}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="zsh__link mono small"
-                    aria-pressed={p.id === pilih}
-                    onClick={() => setPilih(p.id === pilih ? null : p.id)}
-                  >
-                    {p.alamat}
-                  </button>
-                </td>
-                <td>
-                  <Badge tone={p.status >= 200 && p.status < 400 ? "ok" : "danger"}>
-                    {p.status || "gagal"}
-                  </Badge>
-                </td>
-                <td className="mono small">{bilangan(p.ms)} ms</td>
-                <td className="mono small">{ukuran(p.ukuran)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Paged items={panggilan.toReversed()} id="zsh-panggilan" size={20}>
+        {(hal) => (
+          <div className="tw11 zsh__hasil">
+            <table className="zsh__grid">
+              <thead>
+                <tr>
+                  <th>Metode</th>
+                  <th>Alamat</th>
+                  <th>Status</th>
+                  <th>Waktu</th>
+                  <th>Ukuran</th>
+                </tr>
+              </thead>
+              <tbody>
+                {hal.map((p) => (
+                  <tr key={p.id}>
+                    <td className="mono">{p.metode}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="zsh__link mono small"
+                        aria-pressed={p.id === pilih}
+                        onClick={() => setPilih(p.id === pilih ? null : p.id)}
+                      >
+                        {p.alamat}
+                      </button>
+                    </td>
+                    <td>
+                      <Badge tone={p.status >= 200 && p.status < 400 ? "ok" : "danger"}>
+                        {p.status || "gagal"}
+                      </Badge>
+                    </td>
+                    <td className="mono small">{bilangan(p.ms)} ms</td>
+                    <td className="mono small">{ukuran(p.ukuran)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Paged>
       {satu && (
         <pre className="zsh__pre">
           {[`${satu.metode} ${satu.alamat}`, satu.kirim && `Dikirim: ${satu.kirim}`, satu.jawab]

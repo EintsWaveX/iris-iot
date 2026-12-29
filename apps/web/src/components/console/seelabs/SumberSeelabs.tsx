@@ -3,6 +3,8 @@
  *  Kelompok and Input Jaga), Cocokkan Nilai (what the robot read back against what IRIS sent), who is connected, and the
  *  job log. */
 import { useState } from "react";
+import { kunciBaca } from "../../../lib/abaikan";
+import { LihatDiabaikan, TombolAbaikan, useAbaikan } from "../../v2/Abaikan";
 import {
   ArrowClockwiseIcon,
   CalendarCheckIcon,
@@ -27,6 +29,7 @@ import { BC } from "./bacaStrings";
 import { kapanRobot } from "./SeelabsRobotCard";
 import Sidik from "./Sidik";
 import { RB } from "./robotStrings";
+import { Paged } from "../../ui/Pager";
 
 interface Tugas {
   id: number;
@@ -95,6 +98,8 @@ export default function SumberSeelabs({ lang }: { lang: Lang }) {
   const [setujui, setSetujui] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sufiks, setSufiks] = useState<string | null>(null);
+  const abai = useAbaikan(lang);
+  const [lihatAbai, setLihatAbai] = useState(false);
   const [accF, setAccF] = useState<"all" | "0" | "1">("all");
   if (!data) return <StateView kind="loading" title={p.loadingTp} />;
   if (!data.ok) return null;
@@ -126,6 +131,12 @@ export default function SumberSeelabs({ lang }: { lang: Lang }) {
   const on = data.akun.filter((a) => a.status === "aktif").length;
   const akun = data.akun.filter((a) => accF === "all" || (a.status === "aktif") === (accF === "1"));
   const c = data.cocok;
+  // The counts stay what SeeLabs says; the list leaves out what I put aside.
+  const kunciCocok = (b: { sesiId: number; nomor: number; status: string }) =>
+    kunciBaca(b.sesiId, b.nomor, b.status);
+  const diabaikan = c.baris.filter((b) => abai.punya(kunciCocok(b)));
+  const lihat = lihatAbai && diabaikan.length > 0;
+  const tampilBaris = lihat ? diabaikan : c.baris.filter((b) => !diabaikan.includes(b));
   const kolomNama = { tp: "TP", ta: "TA", praktikum: BC[lang].praktikum, jurnal: BC[lang].jurnal };
   // "Selasa Slot 2" (TPS.hari runs Senin 1 to Minggu 7); a make-up session by its kind
   const sesiNama = (b: Cocok["baris"][number]) => {
@@ -356,58 +367,66 @@ export default function SumberSeelabs({ lang }: { lang: Lang }) {
               </li>
             )}
           </ul>
-          {c.baris.length ? (
-            <ul className="cmp__list">
-              {c.baris.map((b) => (
-                <li
-                  key={`${b.sesiId}-${b.nomor}`}
-                  data-tone={b.status === "beda" ? "warn" : "danger"}
-                >
-                  <span className="dot" />
-                  <span className="cmp__t">
-                    <b>{p.cmpRow(b.modul, sesiNama(b), b.nomor)}</b>
-                    <span className="mono small">{kodeDari.get(b.penilai ?? "") ?? ""}</span>
-                  </span>
-                  <span className="small cmp__x">
-                    {b.status === "beda"
-                      ? p.diffIn(
-                          b.beda.length,
-                          b.beda
-                            .map((x) =>
-                              p.diffItem(
-                                x.nama,
-                                kolomNama[x.kolom],
-                                angka(x.iris),
-                                angka(x.seelabs),
-                              ),
-                            )
-                            .join(", "),
-                        )
-                      : b.status === "hilang"
-                        ? p.missingLine
-                        : p.onlyLine}
-                  </span>
-                  {b.status !== "hanya_seelabs" && (
-                    <button
-                      type="button"
-                      className="btn btn--small btn--primary"
-                      disabled={busy}
-                      onClick={() =>
-                        void kirim(
-                          { aksi: "kirim_ulang", sesiId: b.sesiId, kelompok: b.nomor },
-                          BC[lang].kirimUlangOk,
-                        )
-                      }
+          {tampilBaris.length ? (
+            <Paged items={tampilBaris} id="seelabs-cocok" size={10} reset={[lihat]} lang={lang}>
+              {(hal) => (
+                <ul className="cmp__list">
+                  {hal.map((b) => (
+                    <li
+                      key={`${b.sesiId}-${b.nomor}`}
+                      data-tone={b.status === "beda" ? "warn" : "danger"}
                     >
-                      {p.resend}
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
+                      <span className="dot" />
+                      <span className="cmp__t">
+                        <b>{p.cmpRow(b.modul, sesiNama(b), b.nomor)}</b>
+                        <span className="mono small">{kodeDari.get(b.penilai ?? "") ?? ""}</span>
+                      </span>
+                      <span className="small cmp__x">
+                        {b.status === "beda"
+                          ? p.diffIn(
+                              b.beda.length,
+                              b.beda
+                                .map((x) =>
+                                  p.diffItem(
+                                    x.nama,
+                                    kolomNama[x.kolom],
+                                    angka(x.iris),
+                                    angka(x.seelabs),
+                                  ),
+                                )
+                                .join(", "),
+                            )
+                          : b.status === "hilang"
+                            ? p.missingLine
+                            : p.onlyLine}
+                      </span>
+                      {b.status === "hanya_seelabs" ? (
+                        <span aria-hidden="true" />
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn--small btn--primary"
+                          disabled={busy}
+                          onClick={() =>
+                            void kirim(
+                              { aksi: "kirim_ulang", sesiId: b.sesiId, kelompok: b.nomor },
+                              BC[lang].kirimUlangOk,
+                            )
+                          }
+                        >
+                          {p.resend}
+                        </button>
+                      )}
+                      <TombolAbaikan abai={abai} kunci={kunciCocok(b)} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Paged>
           ) : (
-            c.dibaca && <p className="small">{p.cmpAllSame}</p>
+            c.dibaca && <p className="small">{diabaikan.length ? p.cmpAllIgnored : p.cmpAllSame}</p>
           )}
+          <LihatDiabaikan abai={abai} n={diabaikan.length} buka={lihat} setBuka={setLihatAbai} />
         </section>
 
         <div className="sl2">
@@ -433,18 +452,24 @@ export default function SumberSeelabs({ lang }: { lang: Lang }) {
               </div>
             </header>
             {/* No Ingatkan: IRIS has no channel to ask an assistant to connect (ledger, Task 8). */}
-            <ul className="acc">
-              {akun.map((a) => (
-                <li key={a.nim} data-on={a.status === "aktif" ? "1" : "0"}>
-                  <span className="av av--code mono">{a.kode}</span>
-                  <span className="cmp__t">
-                    <b>{a.nama}</b>
-                    {a.galat && <span className="small">{t.err[a.galat] ?? a.galat}</span>}
-                  </span>
-                  <Badge tone={TONE[a.status ?? ""] ?? "muted"}>{t.st[a.status ?? "none"]}</Badge>
-                </li>
-              ))}
-            </ul>
+            <Paged items={akun} id="seelabs-akun" reset={[accF]} size={10} lang={lang}>
+              {(hal) => (
+                <ul className="acc">
+                  {hal.map((a) => (
+                    <li key={a.nim} data-on={a.status === "aktif" ? "1" : "0"}>
+                      <span className="av av--code mono">{a.kode}</span>
+                      <span className="cmp__t">
+                        <b>{a.nama}</b>
+                        {a.galat && <span className="small">{t.err[a.galat] ?? a.galat}</span>}
+                      </span>
+                      <Badge tone={TONE[a.status ?? ""] ?? "muted"}>
+                        {t.st[a.status ?? "none"]}
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Paged>
           </section>
           <section className="card" aria-labelledby="log-h">
             <header className="card__head">
@@ -456,42 +481,46 @@ export default function SumberSeelabs({ lang }: { lang: Lang }) {
             {data.log.length === 0 ? (
               <p className="small">{t.srcEmpty}</p>
             ) : (
-              <ol className="tlog">
-                {data.log.map((j) => (
-                  <li key={j.id} data-tone={TONE[j.status]}>
-                    <span className="dot" />
-                    <span className="mono small">{tanggalJamPendek(j.dibuat, lang)}</span>
-                    <span>
-                      <b>{t.kind[j.jenis] ?? j.jenis}</b>{" "}
-                      <span className="small">
-                        {[
-                          j.klp && j.jenis === "nilai" ? `KLP ${j.klp}` : "",
-                          j.klp && j.jenis === "jaga" ? kelasJaga(j.klp) : "",
-                          kodeDari.get(j.akun) ?? "",
-                          j.galat ? (t.err[j.galat] ?? j.galat) : (t.job[j.status] ?? j.status),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </span>
-                    {j.status === "gagal" && j.jenis === "nilai" && j.sesiId && j.kelompok && (
-                      <button
-                        type="button"
-                        className="btn btn--small"
-                        disabled={busy}
-                        onClick={() =>
-                          void kirim(
-                            { aksi: "kirim_ulang", sesiId: j.sesiId, kelompok: j.kelompok },
-                            BC[lang].kirimUlangOk,
-                          )
-                        }
-                      >
-                        {p.retry}
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ol>
+              <Paged items={data.log} id="seelabs-log" size={10} lang={lang}>
+                {(hal) => (
+                  <ol className="tlog">
+                    {hal.map((j) => (
+                      <li key={j.id} data-tone={TONE[j.status]}>
+                        <span className="dot" />
+                        <span className="mono small">{tanggalJamPendek(j.dibuat, lang)}</span>
+                        <span>
+                          <b>{t.kind[j.jenis] ?? j.jenis}</b>{" "}
+                          <span className="small">
+                            {[
+                              j.klp && j.jenis === "nilai" ? `KLP ${j.klp}` : "",
+                              j.klp && j.jenis === "jaga" ? kelasJaga(j.klp) : "",
+                              kodeDari.get(j.akun) ?? "",
+                              j.galat ? (t.err[j.galat] ?? j.galat) : (t.job[j.status] ?? j.status),
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </span>
+                        {j.status === "gagal" && j.jenis === "nilai" && j.sesiId && j.kelompok && (
+                          <button
+                            type="button"
+                            className="btn btn--small"
+                            disabled={busy}
+                            onClick={() =>
+                              void kirim(
+                                { aksi: "kirim_ulang", sesiId: j.sesiId, kelompok: j.kelompok },
+                                BC[lang].kirimUlangOk,
+                              )
+                            }
+                          >
+                            {p.retry}
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </Paged>
             )}
           </section>
         </div>
