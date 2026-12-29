@@ -4,7 +4,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3) var(--space-4);
+  container-type: inline-size;
   padding: var(--space-3) var(--space-1) 0;
+  width: 100%;
 }
 
 .pager__count {
@@ -101,4 +103,35 @@
 /* The page size is our Dropdown now (it was a native select): a narrow box that fits the row. */
 .pager__sizebox {
   min-width: 96px;
+}
+
+/* Half a page wide: the jump box goes, so the pages, the count and the size keep one row (first, last and the
+   neighbours still reach every page). */
+@container (max-width: 880px) {
+  .pager__field:has(.pager__jump) {
+    display: none;
+  }
+}
+
+/* In a narrow card: the pages on their own row, the count and the size under them. */
+@container (max-width: 480px) {
+  .pager__nums {
+    flex-basis: 100%;
+    justify-content: center;
+    margin: 0;
+    order: -1;
+  }
+
+  .pager__field {
+    margin-left: auto;
+  }
+
+  .pager__field > span:first-child {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
 }

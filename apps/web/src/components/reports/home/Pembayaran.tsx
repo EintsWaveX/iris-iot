@@ -7,6 +7,7 @@ import Badge from "../../v2/Badge";
 import StateView from "../../v2/StateView";
 import { ekspor } from "../data";
 import { Orang, type Ctx } from "./umum";
+import { Paged } from "../../ui/Pager";
 
 const TONE = { lunas: "ok", belum: "warn", tidak_ada: "muted" } as const;
 
@@ -79,34 +80,38 @@ function UangKas({ data, c }: { data: BayarData; c: Ctx }) {
           />
         </i>
       </div>
-      <div className="tw11">
-        <table className="tbl t11">
-          <thead>
-            <tr>
-              {kepala.map((k) => (
-                <th key={k}>{k}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {baris.map((r) => (
-              <tr key={r.nim}>
-                <td className="who">
-                  <Orang nim={r.nim} c={c} />
-                </td>
-                <td className="mono total">{rupiah(r.j.kotor)}</td>
-                <td className="mono">
-                  {rupiah(r.j.kas)} <span className="small muted">{r.persen.join("/")} %</span>
-                </td>
-                <td className="mono">{rupiah(r.j.bersih)}</td>
-                <td className="status">
-                  <Badge tone={TONE[r.st]}>{kata[r.st]}</Badge>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Paged items={baris} id="laporan-bayar" size={20} lang={lang}>
+        {(hal) => (
+          <div className="tw11">
+            <table className="tbl t11">
+              <thead>
+                <tr>
+                  {kepala.map((k) => (
+                    <th key={k}>{k}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {hal.map((r) => (
+                  <tr key={r.nim}>
+                    <td className="who">
+                      <Orang nim={r.nim} c={c} />
+                    </td>
+                    <td className="mono total">{rupiah(r.j.kotor)}</td>
+                    <td className="mono">
+                      {rupiah(r.j.kas)} <span className="small muted">{r.persen.join("/")} %</span>
+                    </td>
+                    <td className="mono">{rupiah(r.j.bersih)}</td>
+                    <td className="status">
+                      <Badge tone={TONE[r.st]}>{kata[r.st]}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Paged>
     </section>
   );
 }

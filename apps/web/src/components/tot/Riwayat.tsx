@@ -6,6 +6,7 @@ import { modulLabel } from "../../lib/labels";
 import Badge from "../v2/Badge";
 import Confirm from "../v2/Confirm";
 import type { CTot } from "./data";
+import { Paged } from "../ui/Pager";
 
 export default function Riwayat({ c, lang }: { c: CTot; lang: Lang }) {
   const { d, k } = c;
@@ -41,35 +42,39 @@ export default function Riwayat({ c, lang }: { c: CTot; lang: Lang }) {
         {d.lalu.length === 0 ? (
           <p className="small">{k.lalNone}</p>
         ) : (
-          <ul className="tot17-hist">
-            {d.lalu.map((x) => (
-              <li key={x.id}>
-                <Badge tone="muted">{modulLabel(x.modul, lang)}</Badge>
-                <div>
-                  <b>
-                    {tanggalPanjang(x.tanggal, lang)} · {x.mulai}
-                  </b>
-                  {x.status === "batal" && <Badge tone="warn">{k.batal}</Badge>}
-                  <span className="small">
-                    {k.lalGroups(x.jumlahKelompok)} · {k.lalRow(x.hadir, x.benar, x.tangkap)}
-                  </span>
-                </div>
-                <a className="btn btn--small" href={href(lang, `/reports?sesi=${x.id}`)}>
-                  {k.report}
-                </a>
-                {c.boleh && (
-                  <button
-                    type="button"
-                    className="btn btn--small btn--danger"
-                    aria-label={`${k.hapus}, ${modulLabel(x.modul, lang)}, ${tanggalPanjang(x.tanggal, lang)} ${x.mulai}`}
-                    onClick={() => setHapus(x.id)}
-                  >
-                    {k.hapus}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
+          <Paged items={d.lalu} id="tot-riwayat" size={10} lang={lang}>
+            {(hal) => (
+              <ul className="tot17-hist">
+                {hal.map((x) => (
+                  <li key={x.id}>
+                    <Badge tone="muted">{modulLabel(x.modul, lang)}</Badge>
+                    <div>
+                      <b>
+                        {tanggalPanjang(x.tanggal, lang)} · {x.mulai}
+                      </b>
+                      {x.status === "batal" && <Badge tone="warn">{k.batal}</Badge>}
+                      <span className="small">
+                        {k.lalGroups(x.jumlahKelompok)} · {k.lalRow(x.hadir, x.benar, x.tangkap)}
+                      </span>
+                    </div>
+                    <a className="btn btn--small" href={href(lang, `/reports?sesi=${x.id}`)}>
+                      {k.report}
+                    </a>
+                    {c.boleh && (
+                      <button
+                        type="button"
+                        className="btn btn--small btn--danger"
+                        aria-label={`${k.hapus}, ${modulLabel(x.modul, lang)}, ${tanggalPanjang(x.tanggal, lang)} ${x.mulai}`}
+                        onClick={() => setHapus(x.id)}
+                      >
+                        {k.hapus}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Paged>
         )}
       </section>
       {hapus !== null && (

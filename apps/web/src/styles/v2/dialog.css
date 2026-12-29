@@ -5,6 +5,9 @@
   .dlg {
     @apply w-[min(500px,calc(100vw-24px))] max-h-[calc(100dvh-32px)] p-0 rounded-card border border-hairline bg-elevated text-text shadow-panel backdrop:bg-[rgb(0_0_0/0.5)];
   }
+  .dlg:not([class*="dlg--"]):has(> .dlg__in > .dlg__acts > .btn:nth-child(3)) {
+    @apply w-[min(580px,calc(100vw-24px))];
+  }
   .dlg--wide {
     @apply w-[min(680px,calc(100vw-24px))];
   }
@@ -45,8 +48,8 @@
   .dlg .field {
     @apply h-11 text-muted focus-within:outline-2 focus-within:outline-focus focus-within:border-accent;
   }
-  .dlg .field input[type="search"] {
-    @apply h-full flex-1 min-w-0 border-0 px-0 bg-transparent outline-none;
+  .dlg .field input:not(.cell) {
+    @apply h-full flex-1 min-w-0 border-0 p-0 bg-transparent outline-none;
   }
   /* the actions stay on screen when a long dialog scrolls (Akhiri Sesi, Ada Masalah?, Server) */
   .dlg__acts {

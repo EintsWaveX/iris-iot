@@ -2,6 +2,7 @@ export const UPGRADE_DIR: string;
 export const MARKER: string;
 export const ACTIONS: readonly ["check", "deploy", "rollback"];
 export const SHA_RE: RegExp;
+export const VERSI_RE: RegExp;
 export const ROLLBACK_MAX: number;
 export const HISTORY_MAX: number;
 export const LOG_LINES: number;
@@ -23,6 +24,8 @@ export interface Release {
   at: number;
   by: string;
   action: "seed" | "deploy" | "rollback";
+  /** Its version name; missing until a job has read it from git */
+  versi?: string;
 }
 
 export interface UpgradeStatus {
@@ -47,9 +50,10 @@ export interface UpgradeLatest {
   /** What runs now */
   current: string | null;
   /** Commits on origin/main that the running build lacks, newest first */
-  ahead: { sha: string; subject: string; at: number }[];
+  ahead: { sha: string; subject: string; at: number; versi?: string }[];
 }
 
+export function bacaVersi(teks: string | null | undefined): string | null;
 export function cekPermintaan(v: unknown): UpgradeRequest | null;
 export function samaSha(a: string | null | undefined, b: string | null | undefined): boolean;
 export function bacaRilis(v: unknown): Release[];

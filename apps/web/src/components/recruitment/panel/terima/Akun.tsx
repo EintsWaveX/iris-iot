@@ -19,6 +19,7 @@ import { diterima, jamWib, useKirim, type HalPn } from "./bantu";
 import { DaftarKode } from "./Konfirmasi";
 import Rayakan from "./Rayakan";
 import { TK } from "./terimaKata";
+import { Paged } from "../../../ui/Pager";
 
 const IKON: Record<PnRiwayat["apa"], typeof CheckIcon> = {
   kunci: LockSimpleIcon,
@@ -48,24 +49,28 @@ export default function Akun({ lang, d, boleh, refresh, buka }: HalPn) {
       <div className="card__head">
         <h3 id="pn-riwayat">{t.riwayat}</h3>
       </div>
-      <ol className="pan-riwayat">
-        {d.riwayat.map((x) => {
-          const Ikon = IKON[x.apa];
-          return (
-            <li key={`${x.at}${x.apa}`} data-buruk={x.apa === "batal" || undefined}>
-              <i aria-hidden="true">
-                <Ikon />
-              </i>
-              <div>
-                <b>{t.baris[x.apa](x.n)}</b>
-                <span className="small">
-                  {x.by} · {jamWib(x.at, lang)}
-                </span>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+      <Paged items={d.riwayat} id="terima-akun" size={10} lang={lang}>
+        {(hal) => (
+          <ol className="pan-riwayat">
+            {hal.map((x) => {
+              const Ikon = IKON[x.apa];
+              return (
+                <li key={`${x.at}${x.apa}`} data-buruk={x.apa === "batal" || undefined}>
+                  <i aria-hidden="true">
+                    <Ikon />
+                  </i>
+                  <div>
+                    <b>{t.baris[x.apa](x.n)}</b>
+                    <span className="small">
+                      {x.by} · {jamWib(x.at, lang)}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </Paged>
     </section>
   );
   if (!d.diumumkan)

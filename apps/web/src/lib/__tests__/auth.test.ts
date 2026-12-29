@@ -33,9 +33,11 @@ describe("session cookie", () => {
   });
 
   it("rejects an expired payload", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ now: 1_700_000_000_000 }); // on a whole second: the tightest case
     const cookie = createSessionCookie({ role: "praktikan", nim: "1", nama: "x" });
-    vi.advanceTimersByTime(3 * 60 * 60 * 1000); // past the 2-hour TTL
+    vi.advanceTimersByTime(3 * 60 * 60 * 1000); // the 3-hour TTL to the second
+    expect(readSessionCookie(cookie)).not.toBeNull();
+    vi.advanceTimersByTime(1000);
     expect(readSessionCookie(cookie)).toBeNull();
     vi.useRealTimers();
   });

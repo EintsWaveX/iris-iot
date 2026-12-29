@@ -17,6 +17,7 @@ import Dialog from "../v2/Dialog";
 import Field from "../v2/Field";
 import type { Ctx } from "./home/umum";
 import { jamWib, kalimatKejadian, kirim, labelSesi } from "./data";
+import { Paged } from "../ui/Pager";
 
 const API = "/api/session/kejadian";
 const TEKS_MIN = 4;
@@ -68,51 +69,55 @@ export function IncidentList({
   };
   return (
     <>
-      <ol className="inc11">
-        {rows.map((k) => {
-          const { tag, teks } = kalimatKejadian(k, lang, (n) => dir.nama(n), dari);
-          const d = k.detail as { diubahOleh?: string };
-          return (
-            <li key={k.id}>
-              <span className="mono small">{jamWib(k.pada)}</span>
-              <span className="badge badge--muted tag11" data-k={tag}>
-                {t.tag[tag]}
-              </span>
-              <span className="inc11__t">
-                {teks}
-                {kejadianAsisten(k) && (
-                  <span className="small">
-                    {t.writtenBy(dir.nama(d.diubahOleh ?? k.aktorNim))}
-                    {d.diubahOleh ? ` · ${t.edited}` : ""}
+      <Paged items={rows} id="kejadian-sesi" size={10} lang={lang}>
+        {(hal) => (
+          <ol className="inc11">
+            {hal.map((k) => {
+              const { tag, teks } = kalimatKejadian(k, lang, (n) => dir.nama(n), dari);
+              const d = k.detail as { diubahOleh?: string };
+              return (
+                <li key={k.id}>
+                  <span className="mono small">{jamWib(k.pada)}</span>
+                  <span className="badge badge--muted tag11" data-k={tag}>
+                    {t.tag[tag]}
                   </span>
-                )}
-              </span>
-              {kejadianAsisten(k) && (
-                <span className="inc11__a">
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label={t.edit}
-                    title={t.edit}
-                    onClick={() => setUbah(k)}
-                  >
-                    <PencilSimpleIcon aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label={t.del}
-                    title={t.del}
-                    onClick={() => setHapus(k)}
-                  >
-                    <TrashIcon aria-hidden="true" />
-                  </button>
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+                  <span className="inc11__t">
+                    {teks}
+                    {kejadianAsisten(k) && (
+                      <span className="small">
+                        {t.writtenBy(dir.nama(d.diubahOleh ?? k.aktorNim))}
+                        {d.diubahOleh ? ` · ${t.edited}` : ""}
+                      </span>
+                    )}
+                  </span>
+                  {kejadianAsisten(k) && (
+                    <span className="inc11__a">
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={t.edit}
+                        title={t.edit}
+                        onClick={() => setUbah(k)}
+                      >
+                        <PencilSimpleIcon aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={t.del}
+                        title={t.del}
+                        onClick={() => setHapus(k)}
+                      >
+                        <TrashIcon aria-hidden="true" />
+                      </button>
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </Paged>
       {ubah && (
         <TulisKejadian
           key={ubah.id}

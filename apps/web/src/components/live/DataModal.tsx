@@ -15,6 +15,7 @@ import type { Lang } from "../../lib/kelas";
 import { jamMs, type LiveRecord } from "../../lib/live-records";
 import { LV } from "./liveStrings";
 import Nil from "../ui/Nil";
+import { Paged } from "../ui/Pager";
 
 export type DataKind = "oneway" | "rtt" | "suhu" | "lembap" | "posisi" | "rssi" | "snr" | "jarak";
 
@@ -283,48 +284,56 @@ export default function DataModal({
         {lambat.length > 0 && (
           <div>
             <h3 className="h3">{t.slowest}</h3>
-            <ul className="dslow">
-              {lambat.map((r) => (
-                <li key={`${r.run}:${r.seq}`}>
-                  <b className="mono">{fmt(num(ukur[0].get(r)), 0)} ms</b>
-                  <span className="small mono">
-                    {r.rx ?? r.tx} · #{r.seq}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <Paged items={lambat} id="data-lambat" size={10} lang={lang}>
+              {(hal) => (
+                <ul className="dslow">
+                  {hal.map((r) => (
+                    <li key={`${r.run}:${r.seq}`}>
+                      <b className="mono">{fmt(num(ukur[0].get(r)), 0)} ms</b>
+                      <span className="small mono">
+                        {r.rx ?? r.tx} · #{r.seq}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Paged>
             <p className="small">{t.slowHint}</p>
           </div>
         )}
         {terbaru.length > 0 && (
-          <div className="tscroll">
-            <table className="ttab">
-              <thead>
-                <tr>
-                  <th>{t.received}</th>
-                  <th>#</th>
-                  {ukur.map((m) => (
-                    <th key={m.k}>
-                      {m.label} ({m.unit})
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {terbaru.map((r) => (
-                  <tr key={`${r.run}:${r.seq}`}>
-                    <td className="mono">{r.rx ?? r.tx ?? <Nil dot />}</td>
-                    <td className="mono">{r.seq}</td>
-                    {ukur.map((m) => (
-                      <td key={m.k} className="mono">
-                        {fmt(num(m.get(r)), m.dp)}
-                      </td>
+          <Paged items={terbaru} id="data-baris" size={20} lang={lang}>
+            {(hal) => (
+              <div className="tscroll">
+                <table className="ttab">
+                  <thead>
+                    <tr>
+                      <th>{t.received}</th>
+                      <th>#</th>
+                      {ukur.map((m) => (
+                        <th key={m.k}>
+                          {m.label} ({m.unit})
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {hal.map((r) => (
+                      <tr key={`${r.run}:${r.seq}`}>
+                        <td className="mono">{r.rx ?? r.tx ?? <Nil dot />}</td>
+                        <td className="mono">{r.seq}</td>
+                        {ukur.map((m) => (
+                          <td key={m.k} className="mono">
+                            {fmt(num(m.get(r)), m.dp)}
+                          </td>
+                        ))}
+                      </tr>
                     ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Paged>
         )}
       </div>
     </Dialog>

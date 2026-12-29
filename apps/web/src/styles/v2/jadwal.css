@@ -186,12 +186,6 @@
   .ld__slots {
     @apply m-0 pb-3 flex flex-wrap gap-1.5;
   }
-  .load:not([data-all]) .ldlist li:nth-child(n + 6) {
-    @apply max-wide:hidden;
-  }
-  .load__all {
-    @apply justify-self-start wide:hidden;
-  }
 
   /* the slot editor: a sheet beside the week; on a wide screen how it runs stands left of who teaches it */
   .dlg--side:has(.ed) {

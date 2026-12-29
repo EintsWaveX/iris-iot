@@ -13,6 +13,7 @@ import SetelanDialog from "../SetelanDialog";
 import { useKirim, type HalTubes } from "./bantu";
 import Roda from "./Roda";
 import { TB } from "./tubesKata";
+import { Paged } from "../../../ui/Pager";
 
 export default function Topik({ lang, b, refresh, rinci, bukaRinci }: HalTubes) {
   const w = TB[lang],
@@ -57,31 +58,39 @@ export default function Topik({ lang, b, refresh, rinci, bukaRinci }: HalTubes) 
         </div>
       )}
       {b.topics.length ? (
-        <div className="tw11">
-          <table className="tbl t11 pan-tbl">
-            <thead>
-              <tr>
-                <th>{w.bagian.topik}</th>
-                <th>{t.dipakai}</th>
-                <th>{t.kelompok}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {b.topics.map((x) => (
-                <tr key={x.id}>
-                  <td className="who">
-                    <button type="button" className="row11" onClick={() => bukaRinci(String(x.id))}>
-                      <b>{x.title}</b>
-                      <span className="small pan-tbbrief">{x.brief}</span>
-                    </button>
-                  </td>
-                  <td className="status">{w.dipakai(x.used, x.cap)}</td>
-                  <td className="pan-tborang">{punya(x.id).join(", ") || "–"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Paged items={b.topics} id="topik" size={20} lang={lang}>
+          {(hal) => (
+            <div className="tw11">
+              <table className="tbl t11 pan-tbl">
+                <thead>
+                  <tr>
+                    <th>{w.bagian.topik}</th>
+                    <th>{t.dipakai}</th>
+                    <th>{t.kelompok}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {hal.map((x) => (
+                    <tr key={x.id}>
+                      <td className="who">
+                        <button
+                          type="button"
+                          className="row11"
+                          onClick={() => bukaRinci(String(x.id))}
+                        >
+                          <b>{x.title}</b>
+                          <span className="small pan-tbbrief">{x.brief}</span>
+                        </button>
+                      </td>
+                      <td className="status">{w.dipakai(x.used, x.cap)}</td>
+                      <td className="pan-tborang">{punya(x.id).join(", ") || "–"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Paged>
       ) : (
         <div className="pan-kosong">
           <StateView

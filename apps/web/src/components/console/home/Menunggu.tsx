@@ -13,7 +13,10 @@ import type { Lang } from "../../../lib/kelas";
 import { tunggu, type Beranda, type Tunggu } from "../../../lib/konsol-home";
 import { sebutKelompok } from "../../../lib/konsol-selesai";
 import { modulLabel } from "../../../lib/labels";
-import HelpRows, { jumlahBantuan, useBantuan } from "../HelpCard";
+import { kunciTunggu } from "../../../lib/abaikan";
+import { AbaiCtx, AbaikanSemua, LihatDiabaikan, useAbaikan } from "../../v2/Abaikan";
+import Pager, { usePager } from "../../ui/Pager";
+import HelpRows, { kunciBantuan, useBantuan } from "../HelpCard";
 import RobotRows, { useRobotSaya } from "../seelabs/RobotInbox";
 import Baris from "./Baris";
 import { HV } from "./homeV2Strings";
@@ -45,11 +48,22 @@ export default function Menunggu({
   const bantuan = useBantuan();
   const robot = useRobotSaya();
   const [kirim, setKirim] = useState<number | null>(null);
+  const abai = useAbaikan(lang);
+  const [lihat, setLihat] = useState(false);
   const { hariIni, lalu } = tunggu(b);
-  const n = robot.n + jumlahBantuan(bantuan.data) + hariIni.length + lalu.length;
+  const { wajib, bebas } = kunciBantuan(bantuan.data);
+  const sesiku = [...hariIni, ...lalu].map(kunciTunggu);
+  const diabaikan = [...robot.kunci, ...bebas, ...sesiku].filter(abai.punya);
+  // As drawn below: robot, help, today, earlier.
+  const menunggu = [...robot.kunci, ...wajib, ...bebas, ...sesiku].filter((k) => !abai.punya(k));
+  const bisa = menunggu.filter((k) => !wajib.includes(k));
+  const n = menunggu.length;
+  const buka = lihat && diabaikan.length > 0;
+  const pg = usePager(buka ? diabaikan : menunggu, { id: "menunggu", size: 5, reset: [buka] });
+  const tampil = new Set(pg.rows);
   const gagal =
     (robot.poll.errors > 0 && !robot.poll.data) || (bantuan.errors > 0 && !bantuan.data);
-  const muat = (!robot.poll.data || !bantuan.data) && !gagal;
+  const muat = (!robot.poll.data || !bantuan.data || !abai.siap) && !gagal;
 
   async function kirimNilai(x: Extract<Tunggu, { k: "kirim" }>) {
     setKirim(x.sesiId);
@@ -126,6 +140,7 @@ export default function Menunggu({
     return (
       <Baris
         key={`${x.k}${x.sesiId}`}
+        kunci={kunciTunggu(x)}
         Icon={IKON[x.k]}
         judul={judul}
         sub={`${kapan}${sub ? `. ${sub}` : ""}`}
@@ -153,19 +168,26 @@ export default function Menunggu({
           </button>
         </p>
       )}
-      {n > 0 ? (
-        <ul className="tasks">
-          <RobotRows
-            lang={lang}
-            robot={robot}
-            dari={(id) => b.kelompokDari?.[id] ?? 0}
-            onTable={onTable}
-          />
-          <HelpRows lang={lang} nama={nama} poll={bantuan} onChanged={onChanged} />
-          {hariIni.map(baris)}
-          {lalu.length > 0 && <li className="todo__sec">{v.before}</li>}
-          {lalu.map(baris)}
-        </ul>
+      {pg.total > 0 && !muat ? (
+        <>
+          <ul className="tasks">
+            <AbaiCtx value={{ abai, tampil }}>
+              <RobotRows
+                lang={lang}
+                robot={robot}
+                dari={(id) => b.kelompokDari?.[id] ?? 0}
+                onTable={onTable}
+              />
+              <HelpRows lang={lang} nama={nama} poll={bantuan} onChanged={onChanged} />
+              {hariIni.map(baris)}
+              {lalu.some((x) => tampil.has(kunciTunggu(x))) && (
+                <li className="todo__sec">{v.before}</li>
+              )}
+              {lalu.map(baris)}
+            </AbaiCtx>
+          </ul>
+          <Pager pg={pg} lang={lang} />
+        </>
       ) : (
         !gagal &&
         (muat ? (
@@ -176,6 +198,12 @@ export default function Menunggu({
             {v.waitNone}
           </p>
         ))
+      )}
+      {!muat && (diabaikan.length > 0 || bisa.length > 1) && (
+        <footer className="kwait__abai">
+          {!buka && <AbaikanSemua abai={abai} kunci={bisa} />}
+          <LihatDiabaikan abai={abai} n={diabaikan.length} buka={buka} setBuka={setLihat} />
+        </footer>
       )}
     </section>
   );

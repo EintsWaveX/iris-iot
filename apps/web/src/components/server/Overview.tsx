@@ -36,6 +36,7 @@ import { CommandsDialog, HistoryDialog, OutputDialog, TombolPerintah } from "./L
 import { HotspotSwitch, labelPerintah, ServiceList, StatusBadge } from "./ops";
 import { S } from "./strings";
 import ZoomChart, { useZoom } from "./ZoomChart";
+import { Paged } from "../ui/Pager";
 
 export interface PanelProps {
   lang: Lang;
@@ -300,7 +301,7 @@ function ActivityCard({ lang, id, data, refresh, bisa, siapa }: PanelProps) {
     ...kejadianDari(h, lang).map((e) => ({ k: "ev" as const, pada: e.pada, teks: e.teks })),
     ...data.perintah.map((p) => ({ k: "cmd" as const, pada: p.selesaiPada ?? p.dimintaPada, p })),
   ].sort((a, b) => Date.parse(b.pada) - Date.parse(a.pada));
-  const rows = semua.filter((r) => f === "all" || r.k === f).slice(0, 6);
+  const rows = semua.filter((r) => f === "all" || r.k === f);
 
   return (
     <section className="card ring10__hist" aria-labelledby="hi-h">
@@ -323,28 +324,32 @@ function ActivityCard({ lang, id, data, refresh, bisa, siapa }: PanelProps) {
       {rows.length === 0 ? (
         <p className="note">{f === "ev" ? t.noHistory : f === "cmd" ? t.noCommands : t.actEmpty}</p>
       ) : (
-        <ol className="ev10">
-          {rows.map((r, i) => (
-            <li key={r.k === "cmd" ? `c${r.p.id}` : `e${i}`}>
-              <span className="small">{waktuPendek(r.pada, lang)}</span>
-              {r.k === "cmd" ? (
-                <>
-                  <span>
-                    <b>{labelPerintah(t, r.p)}</b>
-                    {r.p.dimintaOleh && <span className="small">{siapa(r.p.dimintaOleh)}</span>}
-                  </span>
-                  <StatusBadge t={t} p={r.p} />
-                  <TombolPerintah t={t} p={r.p} bisa={bisa} refresh={refresh} />
-                </>
-              ) : (
-                <>
-                  <span>{r.teks}</span>
-                  <Badge tone="muted">{t.evTag}</Badge>
-                </>
-              )}
-            </li>
-          ))}
-        </ol>
+        <Paged items={rows} id="server-kejadian" reset={[f]} size={5} lang={lang}>
+          {(hal) => (
+            <ol className="ev10">
+              {hal.map((r, i) => (
+                <li key={r.k === "cmd" ? `c${r.p.id}` : `e${i}`}>
+                  <span className="small">{waktuPendek(r.pada, lang)}</span>
+                  {r.k === "cmd" ? (
+                    <>
+                      <span>
+                        <b>{labelPerintah(t, r.p)}</b>
+                        {r.p.dimintaOleh && <span className="small">{siapa(r.p.dimintaOleh)}</span>}
+                      </span>
+                      <StatusBadge t={t} p={r.p} />
+                      <TombolPerintah t={t} p={r.p} bisa={bisa} refresh={refresh} />
+                    </>
+                  ) : (
+                    <>
+                      <span>{r.teks}</span>
+                      <Badge tone="muted">{t.evTag}</Badge>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+        </Paged>
       )}
       <div className="acts">
         <button type="button" className="btn btn--small" onClick={() => setBuka("hist")}>

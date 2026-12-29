@@ -24,7 +24,7 @@
 
   /* the slot picker sits in the page header: a button that reads like a field */
   .slotbtn {
-    @apply h-auto min-h-12 py-2 grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-left;
+    @apply h-11 py-0 content-center grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-left leading-tight;
   }
   .slotbtn .small {
     @apply col-span-2 m-0 leading-none;
@@ -74,6 +74,15 @@
   }
   .ready__todo span {
     @apply text-muted;
+  }
+  .ready__todo li {
+    @apply items-center;
+  }
+  .ready__todo .abai {
+    @apply ml-auto -my-1.5 max-tablet:my-0;
+  }
+  .ready .abai__lihat {
+    @apply mt-2 -ml-3;
   }
 
   /* how a tab's part stands */
@@ -206,7 +215,7 @@
     @apply flex-auto px-3;
   }
   .pool__list {
-    @apply m-0 p-0 list-none grid gap-1.5 max-h-[52dvh] overflow-auto max-desktop:max-h-80;
+    @apply m-0 p-0 list-none grid gap-1.5;
   }
   .pool__list li {
     @apply flex items-center justify-between gap-3 py-2 px-3 rounded-ctl bg-page;
@@ -329,7 +338,7 @@
 
   /* two cards side by side, one under the other on a narrow screen */
   .pr2 {
-    @apply grid grid-cols-2 gap-5 items-start max-desktop:grid-cols-1;
+    @apply grid grid-cols-2 gap-5 max-desktop:grid-cols-1;
   }
   .pr2--wide {
     @apply desktop:grid-cols-[minmax(0,3fr)_minmax(0,2fr)];
@@ -478,7 +487,7 @@
 
   /* Pin Modul */
   .pingrid {
-    @apply grid grid-cols-2 gap-4 items-start max-desktop:grid-cols-1;
+    @apply grid grid-cols-2 gap-4 max-desktop:grid-cols-1;
   }
   .pincard {
     @apply grid content-start gap-3 p-4 rounded-card border border-hairline bg-page min-w-0;

@@ -1,4 +1,6 @@
 ---
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { tri } from "../lib/labels";
 /**
  * IRIS IoT practicum site — the one page shell.
@@ -99,10 +101,9 @@ interface Props {
   /**
    * The painted sky behind the page. A page that needs every frame it can get (an exam room, the QR wall) turns
    * it off: nothing of the sky is drawn, animated or even built there (scripts/scene.ts honours
-   * html[data-sky="off"]), and the theme's flat ground shows. "still" (the Konsol) paints the sky once and never
-   * moves it: no drifting layers, no sparkle loop, no pointer lean, the same as Low Detail for this one page.
+   * html[data-sky="off"]), and the theme's flat ground shows.
    */
-  sky?: boolean | "still";
+  sky?: boolean;
 }
 
 const {
@@ -137,6 +138,11 @@ const summary =
     "Telkom University IRIS 实验室物联网实验。四个模块：蓝牙、WebSocket、MQTT 与 LoRa。",
   );
 const cardUrl = `${SITE_URL}/og/${lang === "id" ? "id" : "en"}-${card}.png`;
+/**
+ * The start script's address changes with its content. Cloudflare lets a browser keep /theme-init.js for four hours, so after
+ * an update returning visitors ran the old one against the new pages (29 Dec 2026: v2 without its background).
+ */
+const themeInit = `/theme-init.js?v=${createHash("sha256").update(readFileSync("public/theme-init.js")).digest("hex").slice(0, 10)}`;
 const locale = { id: "id_ID", en: "en_US", zh: "zh_CN" }[lang];
 ---
 
@@ -144,7 +150,7 @@ const locale = { id: "id_ID", en: "en_US", zh: "zh_CN" }[lang];
 <html
   lang={langTag(lang)}
   data-cosmos-scene={cosmosScene}
-  data-sky={sky === false ? "off" : sky === "still" ? "still" : undefined}
+  data-sky={sky ? undefined : "off"}
   data-footer={footer ? undefined : "off"}
 >
   <head>
@@ -154,7 +160,7 @@ const locale = { id: "id_ID", en: "en_US", zh: "zh_CN" }[lang];
     <meta name="theme-color" content="#0a0c14" />
     <meta name="color-scheme" content="dark light" />
     <!-- Theme, detail level and Mandarin heading weight before first paint. -->
-    <script is:inline src="/theme-init.js"></script>
+    <script is:inline src={themeInit}></script>
     <link rel="preload" href={fontBody} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={fontDisplay} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />

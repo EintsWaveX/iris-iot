@@ -15,6 +15,7 @@ import { waktuPanjang } from "../tp/shared";
 import { KS } from "./kabarStrings";
 import type { KabarDiKelola } from "./KabarTab";
 import { PEN } from "./penilaianStrings";
+import { Paged } from "../ui/Pager";
 
 const threeDays = () => {
   const w = bagiWib(new Date(Date.now() + 3 * 86_400_000).toISOString());
@@ -125,38 +126,42 @@ export default function PesanDialog({
         {lama.length > 0 && (
           <div className="fld">
             <span>{t.pesanLama}</span>
-            <ul className="rows">
-              {lama.map((k) => {
-                const tampil = !k.sampai || Date.parse(k.sampai) > Date.now();
-                return (
-                  <li key={k.id}>
-                    <span>
-                      <span>{k.isi.id}</span>
-                      <br />
-                      <span className="small">
-                        {[
-                          tampil
-                            ? k.sampai
-                              ? t.tampilSampai(waktuPanjang(k.sampai, lang))
-                              : t.tampilTerus
-                            : t.selesai,
-                          t.oleh(k.oleh, waktuPanjang(k.pada, lang)),
-                        ].join(" · ")}
-                      </span>
-                    </span>
-                    {tampil && (boleh || k.milikku) && (
-                      <button
-                        type="button"
-                        className="btn btn--small"
-                        onClick={() => void tarik(k.id)}
-                      >
-                        {t.pesanTarik}
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+            <Paged items={lama} id="tp-pesan" size={5} lang={lang}>
+              {(hal) => (
+                <ul className="rows">
+                  {hal.map((k) => {
+                    const tampil = !k.sampai || Date.parse(k.sampai) > Date.now();
+                    return (
+                      <li key={k.id}>
+                        <span>
+                          <span>{k.isi.id}</span>
+                          <br />
+                          <span className="small">
+                            {[
+                              tampil
+                                ? k.sampai
+                                  ? t.tampilSampai(waktuPanjang(k.sampai, lang))
+                                  : t.tampilTerus
+                                : t.selesai,
+                              t.oleh(k.oleh, waktuPanjang(k.pada, lang)),
+                            ].join(" · ")}
+                          </span>
+                        </span>
+                        {tampil && (boleh || k.milikku) && (
+                          <button
+                            type="button"
+                            className="btn btn--small"
+                            onClick={() => void tarik(k.id)}
+                          >
+                            {t.pesanTarik}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Paged>
           </div>
         )}
       </Dialog>

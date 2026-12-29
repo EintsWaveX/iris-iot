@@ -22,6 +22,7 @@ import {
 } from "./data";
 import { OutputDialog } from "./LogDialogs";
 import { S, type SStrings } from "./strings";
+import { Paged } from "../ui/Pager";
 
 interface Props {
   lang: Lang;
@@ -241,20 +242,24 @@ export function CommandList({
   const t = S[lang];
   if (perintah.length === 0) return <p className="note">{t.noCommands}</p>;
   return (
-    <ul className="rows">
-      {perintah.slice(0, 6).map((p) => (
-        <li key={p.id}>
-          <span>
-            <b>{labelPerintah(t, p)}</b>
-            <span className="small ops10__kapan">
-              {[waktuPendek(p.selesaiPada ?? p.dimintaPada, lang), siapa(p.dimintaOleh)]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-          </span>
-          <StatusBadge t={t} p={p} />
-        </li>
-      ))}
-    </ul>
+    <Paged items={perintah} id="server-ops" size={5} lang={lang}>
+      {(hal) => (
+        <ul className="rows">
+          {hal.map((p) => (
+            <li key={p.id}>
+              <span>
+                <b>{labelPerintah(t, p)}</b>
+                <span className="small ops10__kapan">
+                  {[waktuPendek(p.selesaiPada ?? p.dimintaPada, lang), siapa(p.dimintaOleh)]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
+              <StatusBadge t={t} p={p} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Paged>
   );
 }

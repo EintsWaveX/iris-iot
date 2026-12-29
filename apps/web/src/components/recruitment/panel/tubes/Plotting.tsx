@@ -25,6 +25,7 @@ import { kapan, useKirim, type HalTubes } from "./bantu";
 import { ML } from "./malamKata";
 import PilihPenguji from "./PilihPenguji";
 import { TB } from "./tubesKata";
+import { Paged } from "../../../ui/Pager";
 
 export default function Plotting({ lang, b, refresh, ubah }: HalTubes) {
   const w = TB[lang],
@@ -153,43 +154,47 @@ export default function Plotting({ lang, b, refresh, ubah }: HalTubes) {
       {tanpa.length > 0 && b.tables.length > 0 && (
         <section className="pan-tbbebas pan-tbtanpa" aria-labelledby="tb-tanpa">
           <h2 id="tb-tanpa">{t.tanpaMeja}</h2>
-          <ul>
-            {tanpa.map((x) => (
-              <li key={x.id} data-grup={x.id}>
-                <b>{x.name}</b>
-                {atur && (
-                  <Menu
-                    label={t.pilihMeja}
-                    pemicu={
-                      <button
-                        type="button"
-                        className="btn btn--small"
-                        disabled={sibuk}
-                        aria-label={`${t.pilihMeja}: ${x.name}`}
+          <Paged items={tanpa} id="tubes-tanpa" size={10} lang={lang}>
+            {(hal) => (
+              <ul>
+                {hal.map((x) => (
+                  <li key={x.id} data-grup={x.id}>
+                    <b>{x.name}</b>
+                    {atur && (
+                      <Menu
+                        label={t.pilihMeja}
+                        pemicu={
+                          <button
+                            type="button"
+                            className="btn btn--small"
+                            disabled={sibuk}
+                            aria-label={`${t.pilihMeja}: ${x.name}`}
+                          >
+                            {t.pilihMeja}
+                          </button>
+                        }
+                        align="end"
                       >
-                        {t.pilihMeja}
-                      </button>
-                    }
-                    align="end"
-                  >
-                    {(tutup) =>
-                      b.tables.map((y) => (
-                        <Baris
-                          key={y.slotId}
-                          onClick={() => {
-                            tutup();
-                            void susun(y, [...y.teamIds, x.id]);
-                          }}
-                        >
-                          {y.room}
-                        </Baris>
-                      ))
-                    }
-                  </Menu>
-                )}
-              </li>
-            ))}
-          </ul>
+                        {(tutup) =>
+                          b.tables.map((y) => (
+                            <Baris
+                              key={y.slotId}
+                              onClick={() => {
+                                tutup();
+                                void susun(y, [...y.teamIds, x.id]);
+                              }}
+                            >
+                              {y.room}
+                            </Baris>
+                          ))
+                        }
+                      </Menu>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Paged>
         </section>
       )}
       {b.tables.length ? (

@@ -13,7 +13,9 @@ import { ClipboardTextIcon } from "@phosphor-icons/react";
 import { href, tanggalPanjang } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
 import { kelompokLabel } from "../../lib/labels";
+import { kunciGrup, sisaGrup } from "../../lib/abaikan";
 import type { LupaSaya, NilaiSaya, TahapNilai } from "../../lib/lupa-nilai";
+import { TombolAbaikan, useAbaikan } from "../v2/Abaikan";
 import { N } from "./nilaiStrings";
 
 export interface NilaiData {
@@ -55,7 +57,11 @@ export default function NilaiBanner({ lang, data }: { lang: Lang; data: NilaiDat
     return () => clearInterval(id);
   }, []);
 
-  const { saya, pj, lupa } = data;
+  const abai = useAbaikan(lang);
+  const saya = sisaGrup(data.saya, abai.semua);
+  const pj = sisaGrup(data.pj, abai.semua);
+  const lupa = sisaGrup(data.lupa, abai.semua);
+  if (!abai.siap) return null;
   let tone: "ok" | "warn" | "danger" = "warn";
   let eyebrow = "";
   let head = "";
@@ -169,13 +175,17 @@ export default function NilaiBanner({ lang, data }: { lang: Lang; data: NilaiDat
         <span className="attendance__big">{head}</span>
         <span className="small">{body}</span>
       </div>
-      {aksi && (
-        <span className="attendance__acts">
+      <span className="attendance__acts">
+        <TombolAbaikan
+          abai={abai}
+          kunci={(saya.length ? saya : pj.length ? pj : lupa).map(kunciGrup)}
+        />
+        {aksi && (
           <a className="btn btn--small btn--primary" href={aksi.to}>
             {aksi.label}
           </a>
-        </span>
-      )}
+        )}
+      </span>
     </div>
   );
 }

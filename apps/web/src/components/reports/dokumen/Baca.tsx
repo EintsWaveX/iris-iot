@@ -12,6 +12,7 @@ import { Kode, type Ctx } from "../home/umum";
 import { API, STAT_TONE, type Komentar, type Laporan } from "./daftar";
 import { unduhLaporan } from "./pdf";
 import { DS } from "./strings";
+import { Paged } from "../../ui/Pager";
 
 export default function Baca({
   doc,
@@ -72,16 +73,20 @@ export default function Baca({
             {t.comments(komentar.length)}
           </h2>
           {komentar.length > 0 && (
-            <ul className="cm11">
-              {komentar.map((k) => (
-                <li key={k.id}>
-                  <p>{k.isi}</p>
-                  <span className="small">
-                    {dir.nama(k.nim)} · {kapan(k.pada)}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <Paged items={komentar} id="dokumen-komentar" size={5} lang={lang}>
+              {(hal) => (
+                <ul className="cm11">
+                  {hal.map((k) => (
+                    <li key={k.id}>
+                      <p>{k.isi}</p>
+                      <span className="small">
+                        {dir.nama(k.nim)} · {kapan(k.pada)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Paged>
           )}
           <Field label={t.commentPh}>
             <textarea

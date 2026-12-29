@@ -13,6 +13,7 @@ import StateView from "../v2/StateView";
 import { historyLate } from "./derive";
 import { PEN } from "./penilaianStrings";
 import type { AnggotaTp, DataJejak } from "./types";
+import { Paged } from "../ui/Pager";
 
 const N = 40;
 
@@ -64,23 +65,27 @@ export default function HistoryDialog({
       ) : !d.jejak.length ? (
         <p className="small">{p.historyEmpty}</p>
       ) : (
-        <ol className="tlog">
-          {d.jejak.map((j) => {
-            const late = historyLate(j, byNim);
-            return (
-              <li key={j.id} data-tone={late != null ? "danger" : undefined}>
-                <span className="dot" />
-                <span className="mono small">{tanggalJamPendek(j.dicatatPada, lang)}</span>
-                <span>
-                  <b>{j.nama}</b>{" "}
-                  <span className="small">
-                    {late != null ? p.didLate(t.telatMenit(late)) : p.did[j.jenis]}
-                  </span>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+        <Paged items={d.jejak} id="tp-jejak" size={10} lang={lang}>
+          {(hal) => (
+            <ol className="tlog">
+              {hal.map((j) => {
+                const late = historyLate(j, byNim);
+                return (
+                  <li key={j.id} data-tone={late != null ? "danger" : undefined}>
+                    <span className="dot" />
+                    <span className="mono small">{tanggalJamPendek(j.dicatatPada, lang)}</span>
+                    <span>
+                      <b>{j.nama}</b>{" "}
+                      <span className="small">
+                        {late != null ? p.didLate(t.telatMenit(late)) : p.did[j.jenis]}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </Paged>
       )}
       {!who && d?.ok && d.batas && <p className="small">{p.historyCap(N)}</p>}
     </Dialog>

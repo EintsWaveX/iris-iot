@@ -362,9 +362,6 @@
   .upform__pw {
     @apply h-11 pr-1;
   }
-  .dlg .upform__pw input {
-    @apply h-full w-auto p-0 border-0 bg-transparent outline-none;
-  }
   .upsteps {
     @apply m-0 p-0 list-none grid gap-1;
   }

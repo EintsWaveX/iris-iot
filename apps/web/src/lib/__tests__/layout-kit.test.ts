@@ -12,8 +12,7 @@ const read = (rel: string) =>
 
 describe("layout.css", () => {
   const css = read("styles/layout.css");
-  it("caps the column at 1360 px with a gutter that grows from 16 to 56 px", () => {
-    expect(css).toMatch(/--col: 1360px;/);
+  it("has a gutter that grows from 16 to 56 px", () => {
     expect(css).toMatch(/--gutter: clamp\(16px, 3\.4vw, 56px\);/);
   });
   it("has the agreed radius scale and rhythm", () => {
@@ -22,10 +21,9 @@ describe("layout.css", () => {
     expect(css).toMatch(/--r-pill: 999px;/);
     expect(css).toMatch(/--sec-gap: clamp\(56px, 8vw, 112px\);/);
   });
-  it(".page-col is the column plus its gutters, centred", () => {
-    expect(css).toMatch(
-      /\.page-col \{[^}]*max-width: calc\(var\(--col\) \+ 2 \* var\(--gutter\)\)/,
-    );
+  it(".page-col is as wide as v2's .wrap, centred", () => {
+    expect(css).toMatch(/\.page-col \{[^}]*max-width: 1920px/);
+    expect(read("styles/v2/shell.css")).toMatch(/\.wrap \{[^}]*max-w-\[1920px\]/);
     expect(css).toMatch(/\.page-col \{[^}]*margin-inline: auto/);
   });
   it("is loaded for every page", () => {

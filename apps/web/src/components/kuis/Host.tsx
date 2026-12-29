@@ -27,6 +27,7 @@ import {
   useFokusFase,
 } from "./parts";
 import type { Aku, Kuis } from "./useKuis";
+import { Paged } from "../ui/Pager";
 
 interface Props {
   v: LihatHost;
@@ -381,55 +382,59 @@ function Podium({ v, t, m }: Pick<Props, "v" | "t" | "m">) {
 }
 
 /** Everyone's final TA score, 0 to 100: right answers first, speed a small bonus (lib/kuis/ta.ts). */
-function NilaiTA({ v, t, m }: Pick<Props, "v" | "t" | "m">) {
+function NilaiTA({ v, t, m, lang }: Pick<Props, "v" | "t" | "m" | "lang">) {
   return (
     <section className="kz-ta card">
       <div>
         <h1>{t.taTitle}</h1>
         <p className="small">{v.dinilai ? t.taRumus(v.dinilai, v.taCepat) : t.taKosong}</p>
       </div>
-      <div className="tw11">
-        <table className="tbl t11">
-          <thead>
-            <tr>
-              <th className="num">#</th>
-              <th>{t.pemain}</th>
-              <th className="num">{t.kolomPoin}</th>
-              <th className="num">{t.kolomBenar}</th>
-              <th className="num">{t.nilaiTA}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {v.papan.map((b) => (
-              <tr key={b.nim}>
-                <td className="num kz-ta__n">{b.peringkat}</td>
-                <td className="who">
-                  <span className="kz-who">
-                    <Avatar nim={b.nim} nama={b.nama} />
-                    <span>
-                      <b>{b.nama}</b>
-                      {b.kelompok !== null && (
-                        <span className="small">{t.kelompokN(b.kelompok)}</span>
+      <Paged items={v.papan} id="kuis-papan" size={20} lang={lang}>
+        {(hal) => (
+          <div className="tw11">
+            <table className="tbl t11">
+              <thead>
+                <tr>
+                  <th className="num">#</th>
+                  <th>{t.pemain}</th>
+                  <th className="num">{t.kolomPoin}</th>
+                  <th className="num">{t.kolomBenar}</th>
+                  <th className="num">{t.nilaiTA}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {hal.map((b) => (
+                  <tr key={b.nim}>
+                    <td className="num kz-ta__n">{b.peringkat}</td>
+                    <td className="who">
+                      <span className="kz-who">
+                        <Avatar nim={b.nim} nama={b.nama} />
+                        <span>
+                          <b>{b.nama}</b>
+                          {b.kelompok !== null && (
+                            <span className="small">{t.kelompokN(b.kelompok)}</span>
+                          )}
+                        </span>
+                      </span>
+                    </td>
+                    <td className="num">{b.skor.toLocaleString(t.lokal)}</td>
+                    <td className="num">{t.benarN(b.tepat, v.dinilai)}</td>
+                    <td className="num total">
+                      {b.ikut || !v.dinilai ? (
+                        <b>
+                          <Angka nilai={b.ta} m={m} t={t} durasi={1.1} awal={0} />
+                        </b>
+                      ) : (
+                        <span className="small">{t.tidakIkut}</span>
                       )}
-                    </span>
-                  </span>
-                </td>
-                <td className="num">{b.skor.toLocaleString(t.lokal)}</td>
-                <td className="num">{t.benarN(b.tepat, v.dinilai)}</td>
-                <td className="num total">
-                  {b.ikut || !v.dinilai ? (
-                    <b>
-                      <Angka nilai={b.ta} m={m} t={t} durasi={1.1} awal={0} />
-                    </b>
-                  ) : (
-                    <span className="small">{t.tidakIkut}</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Paged>
     </section>
   );
 }
@@ -685,7 +690,7 @@ export default function HostLayar({ v, k, aku, t, m, lang, kodeSesi }: Props) {
           {(v.fase === "soal" || v.fase === "buka") && v.soal && <Soal v={v} k={k} t={t} />}
           {v.fase === "papan" && <Papan v={v} t={t} m={m} />}
           {v.fase === "podium" &&
-            (ta ? <NilaiTA v={v} t={t} m={m} /> : <Podium v={v} t={t} m={m} />)}
+            (ta ? <NilaiTA v={v} t={t} m={m} lang={lang} /> : <Podium v={v} t={t} m={m} />)}
         </Fade>
       </main>
       {bisa ? (

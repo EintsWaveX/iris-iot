@@ -41,6 +41,7 @@ import { IsiUmpan } from "./home/Ringkasan";
 import { fmt1, Kode, Orang, type Ctx } from "./home/umum";
 import Catatan, { type CatatanSesi } from "./sesi/Catatan";
 import { SS } from "./sesi/strings";
+import { Paged } from "../ui/Pager";
 
 type Skor = Partial<Record<NilaiKomponen, number>>;
 
@@ -493,7 +494,7 @@ function Nilai({ data, c }: { data: Rekap; c: Ctx }) {
       const k = `${r.oleh}|${r.pada.slice(0, 16)}`;
       m.set(k, { oleh: r.oleh, pada: r.pada, n: (m.get(k)?.n ?? 0) + 1 });
     }
-    return [...m.values()].slice(0, 12);
+    return [...m.values()];
   }, [data.nilaiLog]);
   return (
     <section className="card" aria-labelledby="nl11-h">
@@ -522,17 +523,21 @@ function Nilai({ data, c }: { data: Rekap; c: Ctx }) {
       {log.length > 0 && (
         <>
           <h3 className="h3">{t.scoreLog}</h3>
-          <ul className="log11 small">
-            {log.map((x) => (
-              <li key={x.oleh + x.pada}>
-                {t.scoreLogLine(
-                  dir.nama(x.oleh),
-                  x.n,
-                  `${tanggalPanjang(tanggalWib(x.pada), lang)} ${jamWib(x.pada)}`,
-                )}
-              </li>
-            ))}
-          </ul>
+          <Paged items={log} id="laporan-log" size={5} lang={lang}>
+            {(hal) => (
+              <ul className="log11 small">
+                {hal.map((x) => (
+                  <li key={x.oleh + x.pada}>
+                    {t.scoreLogLine(
+                      dir.nama(x.oleh),
+                      x.n,
+                      `${tanggalPanjang(tanggalWib(x.pada), lang)} ${jamWib(x.pada)}`,
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Paged>
         </>
       )}
     </section>

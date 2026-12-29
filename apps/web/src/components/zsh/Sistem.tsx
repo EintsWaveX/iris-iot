@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowClockwiseIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import Badge from "../v2/Badge";
 import { lama, ukuran, useBerkala, usePanel, waktu } from "./zsh";
+import { Paged } from "../ui/Pager";
 
 interface Tugas {
   id: string | null;
@@ -248,36 +249,40 @@ export default function Sistem() {
             </button>
           </div>
           {s.cadangan.length ? (
-            <ul className="zsh__list zsh__list--gulir">
-              {s.cadangan.map((c) => (
-                <li key={c.nama}>
-                  <span className="mono small zsh__grow">{c.nama}</span>
-                  <span className="small">
-                    {waktu(new Date(c.pada))} · {ukuran(c.ukuran)}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn--small btn--danger"
-                    disabled={tutup}
-                    onClick={async () => {
-                      const ya = await tahan({
-                        judul: "Pulihkan Cadangan?",
-                        isi: `Basis data kembali ke ${c.nama} (${waktu(new Date(c.pada))}). Perubahan sesudahnya hilang, juga sandi yang diganti; semua CaAs masuk lagi. Situs berhenti beberapa menit, dan cadangan saat ini dibuat dulu otomatis.`,
-                        tombol: "Tahan untuk Pulihkan",
-                      });
-                      if (ya)
-                        await tugas(
-                          "pulihkan",
-                          { nama: c.nama },
-                          "Dipulihkan. Cadangan sebelum pemulihan tersimpan.",
-                        );
-                    }}
-                  >
-                    Pulihkan
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <Paged items={s.cadangan} id="zsh-cadangan" size={10}>
+              {(hal) => (
+                <ul className="zsh__list zsh__list--gulir">
+                  {hal.map((c) => (
+                    <li key={c.nama}>
+                      <span className="mono small zsh__grow">{c.nama}</span>
+                      <span className="small">
+                        {waktu(new Date(c.pada))} · {ukuran(c.ukuran)}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn--small btn--danger"
+                        disabled={tutup}
+                        onClick={async () => {
+                          const ya = await tahan({
+                            judul: "Pulihkan Cadangan?",
+                            isi: `Basis data kembali ke ${c.nama} (${waktu(new Date(c.pada))}). Perubahan sesudahnya hilang, juga sandi yang diganti; semua CaAs masuk lagi. Situs berhenti beberapa menit, dan cadangan saat ini dibuat dulu otomatis.`,
+                            tombol: "Tahan untuk Pulihkan",
+                          });
+                          if (ya)
+                            await tugas(
+                              "pulihkan",
+                              { nama: c.nama },
+                              "Dipulihkan. Cadangan sebelum pemulihan tersimpan.",
+                            );
+                        }}
+                      >
+                        Pulihkan
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Paged>
           ) : (
             <p className="small">Belum ada cadangan yang terlihat dari web.</p>
           )}

@@ -34,6 +34,7 @@ import { kapan } from "./kapan";
 import { PS } from "./persiapanStrings";
 import { TS } from "./tabStrings";
 import { useBolehJadwal } from "./TanpaHak";
+import { Paged } from "../../ui/Pager";
 
 type Kelas = "id" | "en";
 interface Item {
@@ -195,49 +196,53 @@ export default function BerkasTab({ jenis, lang }: { jenis: "slides" | "skema"; 
               <p className="small">{t.oldSub}</p>
             </div>
           </div>
-          <ul className="oldlist">
-            {lama.map((d) => (
-              <li key={d.id}>
-                <span>
-                  <b>{d.namaBerkas}</b>
-                  <span className="small">
-                    {t.by(dir.nama(d.diunggahOleh), kapan(d.diunggahPada, lang))}
-                  </span>
-                </span>
-                <span className="acts">
-                  <button
-                    type="button"
-                    className="btn btn--small"
-                    onClick={() => setLihat({ url: d.url, judul: d.namaBerkas, item: d })}
-                  >
-                    <EyeIcon aria-hidden="true" />
-                    {t.view}
-                  </button>
-                  {boleh && (
-                    <>
-                      <span className="small">{t.useFor}</span>
-                      <span className="seg" role="group" aria-label={t.useFor}>
-                        {[1, 2, 3, 4].map((m) => (
-                          <button key={m} type="button" onClick={() => void pasang(d, m)}>
-                            {nama(m)}
-                          </button>
-                        ))}
+          <Paged items={lama} id="berkas-lama" size={5} lang={lang}>
+            {(hal) => (
+              <ul className="oldlist">
+                {hal.map((d) => (
+                  <li key={d.id}>
+                    <span>
+                      <b>{d.namaBerkas}</b>
+                      <span className="small">
+                        {t.by(dir.nama(d.diunggahOleh), kapan(d.diunggahPada, lang))}
                       </span>
+                    </span>
+                    <span className="acts">
                       <button
                         type="button"
-                        className="btn btn--small btn--danger"
-                        aria-label={`${t.del} ${d.namaBerkas}`}
-                        onClick={() => setHapus(d)}
+                        className="btn btn--small"
+                        onClick={() => setLihat({ url: d.url, judul: d.namaBerkas, item: d })}
                       >
-                        <TrashIcon aria-hidden="true" />
-                        {t.del}
+                        <EyeIcon aria-hidden="true" />
+                        {t.view}
                       </button>
-                    </>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
+                      {boleh && (
+                        <>
+                          <span className="small">{t.useFor}</span>
+                          <span className="seg" role="group" aria-label={t.useFor}>
+                            {[1, 2, 3, 4].map((m) => (
+                              <button key={m} type="button" onClick={() => void pasang(d, m)}>
+                                {nama(m)}
+                              </button>
+                            ))}
+                          </span>
+                          <button
+                            type="button"
+                            className="btn btn--small btn--danger"
+                            aria-label={`${t.del} ${d.namaBerkas}`}
+                            onClick={() => setHapus(d)}
+                          >
+                            <TrashIcon aria-hidden="true" />
+                            {t.del}
+                          </button>
+                        </>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Paged>
         </section>
       )}
 

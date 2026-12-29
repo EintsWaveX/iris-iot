@@ -19,6 +19,7 @@ import {
   UPGRADE_DIR,
   bacaBuildSha,
   bacaRilis,
+  bacaVersi,
   bolehRollback,
   cekPermintaan,
   samaSha,
@@ -103,6 +104,15 @@ export async function jalankan(d) {
     return r.code === 0 ? r.out.trim() || null : null;
   };
   const punyaMarker = async (sha) => (await git(["cat-file", "-e", `${sha}:${MARKER}`])).code === 0;
+  // The version a commit carries (src/lib/versi.ts; the first v2 kept it in the footer). Before v2 there was none: v1.
+  const versiDari = async (sha) => {
+    for (const p of ["lib/versi.ts", "components/v2/shell/WhatsNew.tsx"]) {
+      const r = await git(["show", `${sha}:apps/web/src/${p}`]);
+      const v = r.code === 0 && bacaVersi(r.out);
+      if (v) return v;
+    }
+    return "1";
+  };
   const bacaDaftarRilis = async () => {
     try {
       return bacaRilis(JSON.parse((await d.baca(P.rilis)) ?? "[]"));
@@ -110,7 +120,11 @@ export async function jalankan(d) {
       return [];
     }
   };
-  const simpanRilis = (r) => d.tulis(P.rilis, JSON.stringify(r));
+  const simpanRilis = async (r) => {
+    const bernama = [];
+    for (const x of r) bernama.push(x.versi ? x : { ...x, versi: await versiDari(x.sha) });
+    return d.tulis(P.rilis, JSON.stringify(bernama));
+  };
 
   await catat(`Request ${req.id}: ${req.action} by ${req.by}`);
   const dari = await sekarangSha();
@@ -135,6 +149,7 @@ export async function jalankan(d) {
         const [sha, ct, ...s] = l.split("\t");
         return { sha, at: Number(ct) * 1000 || 0, subject: s.join("\t").slice(0, 200) };
       });
+    for (const x of ahead) x.versi = await versiDari(x.sha);
     await d.tulis(
       P.latest,
       JSON.stringify({ fetchedAt: d.sekarang(), head: pendek(head), current, ahead }),
@@ -143,6 +158,7 @@ export async function jalankan(d) {
   };
 
   if (req.action === "check") {
+    await simpanRilis(await bacaDaftarRilis()); // names the builds kept from before versions were read
     const ahead = await catatLatest(dari);
     return selesai(
       true,

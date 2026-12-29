@@ -12,6 +12,7 @@ import { usePoll } from "../../../lib/hooks";
 import { jamServer } from "../../../lib/jam";
 import type { Lang } from "../../../lib/kelas";
 import { kelompokLabel } from "../../../lib/labels";
+import { kunciBaca, kunciBap, kunciRobot } from "../../../lib/abaikan";
 import type { StatusBaca } from "../../../lib/seelabs-baca";
 import { PRAKTIKUM_SEELABS } from "../../../lib/seelabs-robot";
 import Baris from "../home/Baris";
@@ -57,7 +58,7 @@ export function tugasMacet(tugas: Tugas[], sekarang = Date.now()): Tugas[] {
   );
 }
 
-/** My stopped jobs and what the read-back flagged; `n` rows in all. */
+/** My stopped jobs and what the read-back flagged, with the key of each row. */
 export function useRobotSaya() {
   const poll = usePoll(
     () => getJson<{ ok: boolean; tugas: Tugas[]; bacaku?: Bacaku }>("/api/session/robot"),
@@ -69,7 +70,17 @@ export function useRobotSaya() {
   const macet = d ? tugasMacet(d.tugas, jamServer()) : [];
   const beda = d?.bacaku?.beda ?? [];
   const bap = d?.bacaku?.bap ?? [];
-  return { poll, macet, beda, bap, n: macet.length + beda.length + bap.length };
+  return {
+    poll,
+    macet,
+    beda,
+    bap,
+    kunci: [
+      ...macet.map((j) => kunciRobot(j.id)),
+      ...beda.map((g) => kunciBaca(g.sesiId, g.kelompokNomor, g.status)),
+      ...bap.map((f) => kunciBap(f.id)),
+    ],
+  };
 }
 
 export default function RobotRows({
@@ -120,6 +131,7 @@ export default function RobotRows({
         return (
           <Baris
             key={j.id}
+            kunci={kunciRobot(j.id)}
             Icon={RobotIcon}
             judul={judul}
             sub={`${t.err[j.galat ?? "bentuk_berubah"] ?? t.failed}${j.galat === "seelabs_menolak" && j.rinci ? ` "${j.rinci}"` : ""}`}
@@ -149,6 +161,7 @@ export default function RobotRows({
       {robot.beda.map((g) => (
         <Baris
           key={`baca-${g.sesiId}-${g.kelompokNomor}`}
+          kunci={kunciBaca(g.sesiId, g.kelompokNomor, g.status)}
           Icon={RobotIcon}
           judul={(g.status === "hilang"
             ? b.inboxHilang
@@ -165,6 +178,7 @@ export default function RobotRows({
       {robot.bap.map((f) => (
         <Baris
           key={`bap-${f.id}`}
+          kunci={kunciBap(f.id)}
           Icon={RobotIcon}
           judul={(f.jenis === "hanya_iris" ? b.bapIris : b.bapSeelabs)(
             tanggalPanjang(f.tanggal, lang),

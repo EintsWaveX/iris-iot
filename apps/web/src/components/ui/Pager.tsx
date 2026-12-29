@@ -15,10 +15,10 @@
  * The bar reads "Menampilkan 1-20 dari 114 CaAs", first / previous / a window of
  * numbers / next / last, a jump box once there are more than 3 pages, and a
  * per-page choice (5, 10, 20, 50, 100 or all). The chosen size is remembered
- * per list `id` (localStorage, guarded). Nothing shows while a list has 5 rows
- * or fewer.
+ * per list `id` (localStorage, guarded). Nothing shows while the whole list fits
+ * on its first page. A starting size outside the choices (3 cards in a row) joins them.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Dropdown from "./Dropdown";
 import {
   CaretDoubleLeftIcon,
@@ -35,7 +35,7 @@ export type PageSize = number | "all";
 
 const T = dict({
   id: {
-    showing: (a: number, b: number, n: number, noun: string) =>
+    showing: (a: number, b: number, n: string, noun: string) =>
       `Menampilkan ${a}-${b} dari ${n}${noun ? ` ${noun}` : ""}`,
     first: "Halaman pertama",
     prev: "Sebelumnya",
@@ -50,7 +50,7 @@ const T = dict({
     nav: "Halaman",
   },
   en: {
-    showing: (a: number, b: number, n: number, noun: string) =>
+    showing: (a: number, b: number, n: string, noun: string) =>
       `Showing ${a}-${b} of ${n}${noun ? ` ${noun}` : ""}`,
     first: "First page",
     prev: "Previous",
@@ -65,7 +65,7 @@ const T = dict({
     nav: "Pages",
   },
   zh: {
-    showing: (a: number, b: number, n: number, noun: string) =>
+    showing: (a: number, b: number, n: string, noun: string) =>
       `显示第 ${a}-${b} 条，共 ${n} 条${noun ? ` ${noun}` : ""}`,
     first: "第一页",
     prev: "上一页",
@@ -123,6 +123,8 @@ export interface PagerState<T> {
   pages: number;
   page: number;
   size: PageSize;
+  /** The size it starts with. */
+  awal: number;
   /** 1-based first and last row shown (0 when empty). */
   from: number;
   to: number;
@@ -175,6 +177,7 @@ export function usePager<T>(
     pages,
     page: at,
     size,
+    awal: first,
     from: total ? start + 1 : 0,
     to: Math.min(start + per, total),
     setPage: (p) => setPageState(Math.min(Math.max(p, 1), pages)),
@@ -188,6 +191,15 @@ export function usePager<T>(
       }
     },
   };
+}
+
+/** For a list the server hands over in parts: opening its last page fetches the next part. */
+export function useMuatHabis<T>(pg: PagerState<T>, lagi: boolean, muat: () => void) {
+  const habis = lagi && pg.page === pg.pages;
+  // Not again before the list has grown, so a failed read does not repeat itself.
+  useEffect(() => {
+    if (habis) muat();
+  }, [habis, pg.total]);
 }
 
 /** A compact window around the current page: 1 … 4 5 [6] 7 8 … 20. */
@@ -206,16 +218,19 @@ function windowOf(page: number, pages: number): (number | "…")[] {
 export default function Pager<T>({
   pg,
   noun = "",
+  lagi = false,
   lang = "id",
 }: {
   pg: PagerState<T>;
+  /** The server holds more than what is loaded: the total reads "100+". */
+  lagi?: boolean;
   /** What is being paged ("CaAs", "soal"), so the count reads right. */
   noun?: string;
   lang?: Lang;
 }) {
   const t = T[lang];
   const [typed, setTyped] = useState<string | null>(null);
-  if (pg.total <= PAGE_SIZES[0]) return null;
+  if (pg.pages === 1 && !lagi && (pg.size === pg.awal || pg.total <= PAGE_SIZES[0])) return null;
   const go = (p: number) => {
     if (p !== pg.page) pg.setPage(p);
   };
@@ -239,7 +254,7 @@ export default function Pager<T>({
   return (
     <div className="pager">
       <p className="pager__count num" aria-live="polite">
-        {t.showing(pg.from, pg.to, pg.total, noun)}
+        {t.showing(pg.from, pg.to, `${pg.total}${lagi ? "+" : ""}`, noun)}
       </p>
       {pg.pages > 1 && (
         <nav className="pager__nums" aria-label={t.nav}>
@@ -307,7 +322,9 @@ export default function Pager<T>({
             hideLabel
             value={String(pg.size)}
             options={[
-              ...PAGE_SIZES.map((s) => ({ value: String(s), label: String(s) })),
+              ...[...new Set([...PAGE_SIZES, pg.awal])]
+                .sort((a, b) => a - b)
+                .map((s) => ({ value: String(s), label: String(s) })),
               { value: "all", label: t.all },
             ]}
             onChange={(v) => pg.setSize(v === "all" ? "all" : Number(v))}

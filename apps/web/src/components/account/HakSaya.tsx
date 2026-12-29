@@ -85,7 +85,7 @@ export default function HakSaya({ lang, me }: { lang: Lang; me: Me }) {
         ) : ubah.length === 0 ? (
           <p className="small">{t.kosong}</p>
         ) : (
-          <Beberapa className="org-log" lang={lang}>
+          <Beberapa id="hak-ubah" className="org-log" lang={lang}>
             {ubah.map((u) => (
               <li key={`${u.pada}${u.key}`}>
                 <span className="small">

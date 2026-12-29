@@ -8,21 +8,26 @@ import Badge from "../../../v2/Badge";
 import Confirm from "../../../v2/Confirm";
 import { diterima, drafKotor, jamWib, periksaKode, susulan, useKirim, type HalPn } from "./bantu";
 import { TK } from "./terimaKata";
+import { Paged } from "../../../ui/Pager";
 
 /** Codes and names, as the CaAs will read them. */
 export function DaftarKode({ lang, rows }: { lang: Lang; rows: PnRow[] }) {
   return (
-    <ul className="pan-pnkode">
-      {rows.map((r) => (
-        <li key={r.id}>
-          <b>{r.code}</b>
-          <span>{r.nama}</span>
-          {r.punya && r.punya.status !== "aktif" && (
-            <Badge tone="accent">{TK[lang].konf.aktifLagi}</Badge>
-          )}
-        </li>
-      ))}
-    </ul>
+    <Paged items={rows} id="kode-pasti" size={10} lang={lang}>
+      {(hal) => (
+        <ul className="pan-pnkode">
+          {hal.map((r) => (
+            <li key={r.id}>
+              <b>{r.code}</b>
+              <span>{r.nama}</span>
+              {r.punya && r.punya.status !== "aktif" && (
+                <Badge tone="accent">{TK[lang].konf.aktifLagi}</Badge>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Paged>
   );
 }
 

@@ -171,7 +171,7 @@ export default function Penugasan({
             <h2>{p.reqTitle}</h2>
             <span className="badge badge--warn">{permintaan.length}</span>
           </div>
-          <Beberapa className="papan__req" lang={lang}>
+          <Beberapa id="tim-permintaan" className="papan__req" lang={lang}>
             {permintaan}
           </Beberapa>
         </section>

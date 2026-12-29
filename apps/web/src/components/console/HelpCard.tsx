@@ -13,6 +13,7 @@ import { hariLabel, kelasLabel, kelompokLabel, slotLabel } from "../../lib/label
 import type { Kelas, Lang } from "../../lib/kelas";
 import type { TugasInfo } from "../../lib/penugasan-minggu";
 import { menitDariJam } from "../../lib/sesi-mulai";
+import { kunciBantu } from "../../lib/abaikan";
 import Baris from "./home/Baris";
 
 const B = dict({
@@ -156,6 +157,15 @@ export function useBantuan() {
 export function jumlahBantuan(d: Penugasan | null | undefined): number {
   return d ? d.bantu.length + d.permintaan.length + d.tawaran.length : 0;
 }
+const kunciSlot = (r: SlotBantu) => kunciBantu(r.jadwalId, r.tanggal, r.saya);
+/** Every row's key, as drawn. A request or an offer cannot be put aside: a colleague waits for Terima or Tolak. */
+export const kunciBantuan = (d: Penugasan | null | undefined) => ({
+  wajib: [
+    ...(d?.permintaan ?? []).map((x) => `minta:${x.id}`),
+    ...(d?.tawaran ?? []).map((x) => `tawar:${x.id}`),
+  ],
+  bebas: (d?.bantu ?? []).map(kunciSlot),
+});
 
 /** The help as rows of "Menunggumu": requests to me, offers to confirm, then slots short of an Asisten. */
 export default function HelpRows({
@@ -221,6 +231,8 @@ export default function HelpRows({
       {d.permintaan.map((x) => (
         <Baris
           key={`p${x.id}`}
+          kunci={`minta:${x.id}`}
+          wajib
           Icon={HandWavingIcon}
           judul={t.reqLine(nama(x.dimintaOleh), kelompokLabel(x.kelompokNomor ?? 1, lang))}
           sub={when(x)}
@@ -231,6 +243,8 @@ export default function HelpRows({
       {d.tawaran.map((x) => (
         <Baris
           key={`t${x.id}`}
+          kunci={`tawar:${x.id}`}
+          wajib
           Icon={HandWavingIcon}
           judul={t.offerLine(nama(x.nim))}
           sub={when(x)}
@@ -253,6 +267,7 @@ export default function HelpRows({
         return (
           <Baris
             key={`b${r.jadwalId}`}
+            kunci={kunciSlot(r)}
             Icon={HandHeartIcon}
             info
             judul={r.saya ? t.mineLine(r.slot) : t.needLine(r.slot)}

@@ -21,6 +21,7 @@ import type { PrepTab } from "../../../lib/persiapan";
 import type { Strings } from "../strings";
 import Bulanku from "./Bulanku";
 import Hari from "./Hari";
+import { TombolAbaikan, useAbaikan } from "../../v2/Abaikan";
 import { HV } from "./homeV2Strings";
 import Luncur from "./Luncur";
 import Menunggu from "./Menunggu";
@@ -41,6 +42,8 @@ export interface HomeProps {
   onRekap: (sesiId: number) => void;
 }
 
+/** The password notice, put aside (src/lib/abaikan.ts). */
+const KUNCI_SANDI = "sandi:saya";
 const HARI_SELESAI = menitDariJam(SLOT_MULAI[4]!) + SESI_CAP_MENIT;
 
 export default function KonsolHome(p: HomeProps) {
@@ -59,6 +62,7 @@ export default function KonsolHome(p: HomeProps) {
     true,
     ["sesi", "jadwal", "tim", "akses", "server", "roster", "presentasi", "nilai", "hadir", "tot"],
   );
+  const abai = useAbaikan(lang);
   const b = beranda.data;
   const aku = (me.kode ?? "").toUpperCase();
   const penuh = me.hak?.pair === true;
@@ -104,7 +108,7 @@ export default function KonsolHome(p: HomeProps) {
             </div>
           }
         />
-        {me.perluAturSandi && (
+        {me.perluAturSandi && abai.siap && !abai.punya(KUNCI_SANDI) && (
           <div className="gbanner gbanner--warn">
             <KeyIcon aria-hidden="true" />
             <p>
@@ -113,6 +117,7 @@ export default function KonsolHome(p: HomeProps) {
             <a className="btn btn--small" href={`${href(lang, "/account")}#sandi`}>
               {v.pwGo}
             </a>
+            <TombolAbaikan abai={abai} kunci={KUNCI_SANDI} />
           </div>
         )}
         {!b || !s ? (

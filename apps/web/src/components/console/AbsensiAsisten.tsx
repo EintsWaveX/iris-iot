@@ -15,6 +15,7 @@ import type { Lang } from "../../lib/kelas";
 import type { Strings } from "./strings";
 import type { HadirSlotState, Mengajar } from "./useHadirSlot";
 import { BAND } from "./bandStrings";
+import { Paged } from "../ui/Pager";
 
 const BADGE: Partial<Record<StatusLive, string>> = {
   tepat: "ok",
@@ -226,35 +227,39 @@ export default function AbsensiAsisten({
         {tawar.length > 0 && (
           <>
             <h3 className="h3">{b.tawarH}</h3>
-            <ul className="asis">
-              {tawar.map((m) => (
-                <li key={m.nim} className="asis__offer" data-tone="info">
-                  <span className="av">{m.kode}</span>
-                  <span className="who__b">
-                    <b>{m.nama}</b>
-                    <span>{l.offer}</span>
-                  </span>
-                  <span />
-                  <span />
-                  <span className="acts">
-                    <button
-                      type="button"
-                      className="btn btn--small btn--danger"
-                      onClick={() => void jawab(m, false)}
-                    >
-                      {l.decline}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn--small btn--primary"
-                      onClick={() => void jawab(m, true)}
-                    >
-                      {l.accept}
-                    </button>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <Paged items={tawar} id="absensi-tawar" size={10} lang={lang}>
+              {(hal) => (
+                <ul className="asis">
+                  {hal.map((m) => (
+                    <li key={m.nim} className="asis__offer" data-tone="info">
+                      <span className="av">{m.kode}</span>
+                      <span className="who__b">
+                        <b>{m.nama}</b>
+                        <span>{l.offer}</span>
+                      </span>
+                      <span />
+                      <span />
+                      <span className="acts">
+                        <button
+                          type="button"
+                          className="btn btn--small btn--danger"
+                          onClick={() => void jawab(m, false)}
+                        >
+                          {l.decline}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn--small btn--primary"
+                          onClick={() => void jawab(m, true)}
+                        >
+                          {l.accept}
+                        </button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Paged>
           </>
         )}
         <div className="acts asis__foot">

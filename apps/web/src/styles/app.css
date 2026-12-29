@@ -168,6 +168,11 @@ body > .page-main {
   margin-top: var(--space-page-top);
 }
 
+/* Outside a page column the card keeps the page's side margins on a phone. */
+.page-main > astro-island > .errview {
+  width: calc(100% - 2 * var(--gutter));
+}
+
 /* ---------------------------------------------------------------- panel */
 
 .panel {

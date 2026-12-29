@@ -6,6 +6,7 @@ import Badge from "../../../../v2/Badge";
 import Drawer from "../../../../v2/Drawer";
 import { BK } from "../../tes/bank/bankStrings";
 import { BW } from "../bankKata";
+import { Paged } from "../../../../ui/Pager";
 
 export interface SoalPilih {
   id: number;
@@ -47,24 +48,28 @@ export default function PilihSoal({
         />
       </label>
       {!list.length && <p className="small">{w.takCocok}</p>}
-      <ul className="pan-baris pan-tulis__pilih">
-        {list.map((x) => (
-          <li key={x.id}>
-            <span>
-              <button
-                type="button"
-                className="row11"
-                aria-current={x.id === kini || undefined}
-                onClick={() => onPilih(x.id)}
-              >
-                <b>{x.judul}</b>
-                <small>{x.rinci}</small>
-              </button>
-            </span>
-            <Badge tone={NADA[x.status]}>{x.status === "void" ? t.voided : t[x.status]}</Badge>
-          </li>
-        ))}
-      </ul>
+      <Paged items={list} id="soal-pilih" reset={[q]} size={10} lang={lang}>
+        {(hal) => (
+          <ul className="pan-baris pan-tulis__pilih">
+            {hal.map((x) => (
+              <li key={x.id}>
+                <span>
+                  <button
+                    type="button"
+                    className="row11"
+                    aria-current={x.id === kini || undefined}
+                    onClick={() => onPilih(x.id)}
+                  >
+                    <b>{x.judul}</b>
+                    <small>{x.rinci}</small>
+                  </button>
+                </span>
+                <Badge tone={NADA[x.status]}>{x.status === "void" ? t.voided : t[x.status]}</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Paged>
     </Drawer>
   );
 }

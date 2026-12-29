@@ -5,6 +5,7 @@ import type { Lang } from "../../../../lib/kelas";
 import type { PnAkun } from "../../../../lib/recruitment/terima-api";
 import { burst, chime, makeShooter, useRevealMotion } from "../../reveal/fx";
 import { TK } from "./terimaKata";
+import { Paged } from "../../../ui/Pager";
 
 export default function Rayakan({
   lang,
@@ -63,14 +64,18 @@ export default function Rayakan({
       <div className="pan-ray__isi">
         <h2 id="pn-ray">{t.selamat}</h2>
         <p>{t.selamatIsi(baru.length)}</p>
-        <ul>
-          {baru.map((b) => (
-            <li key={b.nim}>
-              <b>{b.kode}</b>
-              <span>{b.nama}</span>
-            </li>
-          ))}
-        </ul>
+        <Paged items={baru} id="rayakan" size={10} lang={lang}>
+          {(hal) => (
+            <ul>
+              {hal.map((b) => (
+                <li key={b.nim}>
+                  <b>{b.kode}</b>
+                  <span>{b.nama}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Paged>
         <button
           type="button"
           className="btn btn--primary btn--lg"

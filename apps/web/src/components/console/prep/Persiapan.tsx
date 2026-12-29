@@ -12,6 +12,8 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react";
 import { getJson, tanggalPanjang, type Me } from "../../../lib/app";
+import { seninDari } from "../../../lib/penugasan-modul";
+import { LihatDiabaikan, TombolAbaikan, useAbaikan } from "../../v2/Abaikan";
 import { useTahanPergi } from "../../../lib/belum-simpan";
 import { usePoll } from "../../../lib/hooks";
 import { hariIniWib, SESI_CAP_MENIT, SLOT_MULAI } from "../../../lib/jadwal";
@@ -100,6 +102,8 @@ export default function Persiapan({ lang, me }: { lang: Lang; me: Me }) {
   );
   const [dibuka, setDibuka] = useState<PrepTab[]>([tab]);
   const [sel, setSel] = useState<string | null>(null);
+  const abai = useAbaikan(lang);
+  const [lihatAbai, setLihatAbai] = useState(false);
   const [dialog, setDialog] = useState(false);
   /** The roster asked for while this one has unsaved changes. */
   const [tanya, setTanya] = useState<string | null>(null);
@@ -250,8 +254,17 @@ export default function Persiapan({ lang, me }: { lang: Lang; me: Me }) {
       return { id: x.key, nada: "bad", kata: denyut ? v.pcQuiet(kapan(denyut, lang)) : v.pcNever };
     return { id: x.key, nada: cekServer.nada, kata: cekServer.kata ?? v.chkServer };
   });
-  const bagian = [...(rosternya ? [rosternya] : []), ...lain];
-  const sisa = bagian.filter((x) => x.nada !== "ok");
+  // Put aside for this slot and this week, it counts as ready for me; next week it asks again.
+  const kunciSiap = (x: Bagian) =>
+    `siap:${sel}:${b ? seninDari(b.tanggal) : "0"}:${x.id}:${x.nada}`;
+  const kurang = [...(rosternya ? [rosternya] : []), ...lain].filter((x) => x.nada !== "ok");
+  const diabaikan = kurang.filter((x) => abai.punya(kunciSiap(x)));
+  const bagian = [...(rosternya ? [rosternya] : []), ...lain].map((x) =>
+    diabaikan.includes(x) ? { ...x, nada: "ok" as const } : x,
+  );
+  const lihat = lihatAbai && diabaikan.length > 0;
+  const sisa = lihat ? diabaikan : kurang.filter((x) => !diabaikan.includes(x));
+  const nSiap = bagian.filter((x) => x.nada === "ok").length;
   const judul = (id: PrepTab) => (id === "server" ? v.server : p.tabs[id]);
   const draftKini = drafs.find((d) => `d${d.id}` === sel);
   const mulai = draftKini
@@ -383,16 +396,22 @@ export default function Persiapan({ lang, me }: { lang: Lang; me: Me }) {
           <section className="ready" aria-labelledby="ready-h">
             <div>
               <h2 id="ready-h">
-                {bagian.length - sisa.length}/{bagian.length} {v.ready(nama(sel ?? ""))}
+                {nSiap}/{bagian.length} {v.ready(nama(sel ?? ""))}
               </h2>
               <p className="small">
-                {mulai} {sisa.length ? v.readyGo : v.readyAll}
+                {mulai} {nSiap < bagian.length ? v.readyGo : v.readyAll}
               </p>
               <ul className="ready__bar" aria-hidden="true">
                 {bagian.map((x) => (
                   <li key={x.id} data-tone={x.nada} />
                 ))}
               </ul>
+              <LihatDiabaikan
+                abai={abai}
+                n={diabaikan.length}
+                buka={lihat}
+                setBuka={setLihatAbai}
+              />
             </div>
             {sisa.length > 0 && (
               <ul className="ready__todo">
@@ -402,6 +421,7 @@ export default function Persiapan({ lang, me }: { lang: Lang; me: Me }) {
                       {judul(x.id)}
                     </button>{" "}
                     <span>{x.kata}</span>
+                    <TombolAbaikan abai={abai} kunci={kunciSiap(x)} />
                   </li>
                 ))}
               </ul>

@@ -1,4 +1,5 @@
 /** Laporan, tab Ringkasan: the filtered sessions as four figures, scores per Modul, and the lab's feedback. */
+import { Paged } from "../../ui/Pager";
 import { useState } from "react";
 import { getJson, tanggalPanjang } from "../../../lib/app";
 import type { Kelas } from "../../../lib/kelas";
@@ -30,7 +31,6 @@ function Batang({ label, v, b, c }: { label: string; v: number | null; b?: boole
 /** Lab or Asisten feedback: how the stars spread, the chips, and the comments. */
 export function IsiUmpan({ data, c }: { data: Umpan; c: Ctx }) {
   const { t, l, lang } = c;
-  const [semua, setSemua] = useState(false);
   return (
     <>
       <ul className="dist11">
@@ -56,19 +56,18 @@ export function IsiUmpan({ data, c }: { data: Umpan; c: Ctx }) {
       {data.komentar.length > 0 && (
         <>
           <h3 className="h3">{t.latest}</h3>
-          <ul className="cm11">
-            {data.komentar.slice(0, semua ? undefined : 3).map((k, i) => (
-              <li key={`${i}-${k.pada}`}>
-                <p>{k.teks}</p>
-                <span className="small">{tanggalPanjang(tanggalWib(k.pada), lang)}</span>
-              </li>
-            ))}
-          </ul>
-          {!semua && data.komentar.length > 3 && (
-            <button type="button" className="btn btn--small" onClick={() => setSemua(true)}>
-              {l.showAll(data.komentar.length)}
-            </button>
-          )}
+          <Paged items={data.komentar} id="laporan-komentar" size={3} lang={lang}>
+            {(hal) => (
+              <ul className="cm11">
+                {hal.map((k, i) => (
+                  <li key={`${i}-${k.pada}`}>
+                    <p>{k.teks}</p>
+                    <span className="small">{tanggalPanjang(tanggalWib(k.pada), lang)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Paged>
         </>
       )}
     </>

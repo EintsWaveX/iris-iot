@@ -16,6 +16,7 @@ import Dialog from "../v2/Dialog";
 import Field from "../v2/Field";
 import StateView from "../v2/StateView";
 import { tanggalWib } from "./data";
+import { Paged } from "../ui/Pager";
 
 interface Catatan {
   batas: string;
@@ -288,25 +289,29 @@ export default function DataSemester({
           {s.semester.length === 0 ? (
             <p className="muted">{t.none}</p>
           ) : (
-            <ul className="ds11">
-              {[...s.semester].reverse().map((k) => (
-                <li key={k}>
-                  <b>{label(k, lang)}</b>
-                  <Badge tone={k === s.sekarang ? "muted" : "warn"}>
-                    {k === s.sekarang ? t.now : t.held}
-                  </Badge>
-                  {s.boleh && (
-                    <button
-                      type="button"
-                      className="btn btn--danger btn--small"
-                      onClick={() => setPilih(k)}
-                    >
-                      {t.remove}
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <Paged items={[...s.semester].reverse()} id="data-semester" size={5} lang={lang}>
+              {(hal) => (
+                <ul className="ds11">
+                  {hal.map((k) => (
+                    <li key={k}>
+                      <b>{label(k, lang)}</b>
+                      <Badge tone={k === s.sekarang ? "muted" : "warn"}>
+                        {k === s.sekarang ? t.now : t.held}
+                      </Badge>
+                      {s.boleh && (
+                        <button
+                          type="button"
+                          className="btn btn--danger btn--small"
+                          onClick={() => setPilih(k)}
+                        >
+                          {t.remove}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Paged>
           )}
           {!s.boleh && <p className="small muted">{t.onlyAdmin}</p>}
         </>

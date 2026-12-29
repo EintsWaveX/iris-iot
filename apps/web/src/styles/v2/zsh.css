@@ -306,9 +306,6 @@
   .zsh .lbl {
     @apply t-label text-muted;
   }
-  .zsh__more {
-    @apply justify-self-start;
-  }
   .zsh__foot {
     @apply flex items-center justify-between gap-3 flex-wrap;
   }

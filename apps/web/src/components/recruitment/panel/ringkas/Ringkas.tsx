@@ -2,6 +2,8 @@
  * Ringkasan, where the panel opens (mockup 14): the one thing this person does next with its button and the steps after it,
  * what comes next and what happens today, what else waits, and how many CaAs are still in at each stage.
  */
+import { useState } from "react";
+import { LihatDiabaikan, TombolAbaikan, useAbaikan } from "../../../v2/Abaikan";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { jamServer } from "../../../../lib/jam";
 import type { Lang } from "../../../../lib/kelas";
@@ -81,6 +83,8 @@ export default function Ringkas({
   /** What the panel itself reads has come */
   siap: boolean;
 }) {
+  const abai = useAbaikan(lang);
+  const [lihat, setLihat] = useState(false);
   const t = LK[lang],
     hak = edisi.rights,
     terkunci = edisi.kunci ?? {};
@@ -147,27 +151,33 @@ export default function Ringkas({
   })();
 
   // What the step above already asks for does not stand here a second time.
-  const tunggu: (Alamat & { n: number; kata: string })[] = [];
+  const semuaTunggu: (Alamat & { n: number; kata: string })[] = [];
   if (
     berkas?.waiting &&
     tabs.includes("kandidat") &&
     kini.key !== "checkWaiting" &&
     kini.key !== "followReview"
   )
-    tunggu.push({ tab: "kandidat", sub: null, n: berkas.waiting, kata: t.waiting() });
+    semuaTunggu.push({ tab: "kandidat", sub: null, n: berkas.waiting, kata: t.waiting() });
   if (edisi.plotRequests && tabs.includes("plotting"))
-    tunggu.push({
+    semuaTunggu.push({
       tab: "plotting",
       sub: null,
       n: edisi.plotRequests,
       kata: t.minta(edisi.plotRequests),
     });
   if (c?.tally.belum && !c.belumDikirim && cutStage && kini.key !== "cutPropose")
-    tunggu.push({
+    semuaTunggu.push({
       ...alamatCutting(cutStage),
       n: c.tally.belum,
       kata: t.belum(c.tally.belum, namaTahap(cutStage, lang)),
     });
+
+  // The number is part of the key: one more that waits brings the line back.
+  const kunciTahap = (x: Alamat & { n: number }) => `rekrut:${x.sub ?? x.tab}:${stage}:${x.n}`;
+  const diabaikan = semuaTunggu.filter((x) => abai.punya(kunciTahap(x)));
+  const buka = lihat && diabaikan.length > 0;
+  const tunggu = buka ? diabaikan : semuaTunggu.filter((x) => !abai.punya(kunciTahap(x)));
 
   return (
     <div className="v2">
@@ -235,20 +245,22 @@ export default function Ringkas({
               </>
             )}
           </section>
-          {!muat && tunggu.length > 0 && (
+          {!muat && abai.siap && semuaTunggu.length > 0 && (
             <section className="card" data-kartu="tunggu">
               <h2>{t.tunggu}</h2>
               <ul className="pan-rgbaris">
                 {tunggu.map((x) => (
-                  <li key={`${x.tab}${x.sub}`}>
+                  <li key={`${x.tab}${x.sub}`} className="pan-rgabai">
                     <button type="button" onClick={() => bukaBagian(x.tab, x.sub)}>
                       <b>{x.n}</b>
                       <span>{x.kata}</span>
                       <CaretRightIcon aria-hidden="true" />
                     </button>
+                    <TombolAbaikan abai={abai} kunci={kunciTahap(x)} />
                   </li>
                 ))}
               </ul>
+              <LihatDiabaikan abai={abai} n={diabaikan.length} buka={buka} setBuka={setLihat} />
             </section>
           )}
         </div>

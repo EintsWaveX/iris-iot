@@ -34,6 +34,7 @@ import {
   type TpSayaModul,
 } from "./shared";
 import { TPS } from "./tpStrings";
+import { Paged } from "../ui/Pager";
 
 export default function TpStep({ lang, modul }: { lang: Lang; modul: number }) {
   const me = useMe();
@@ -285,15 +286,19 @@ function Milikku({
       {riwayat.length > 0 && (
         <details className="mtp-riw">
           <summary>{t.riwayatku(riwayat.length)}</summary>
-          <ol>
-            {riwayat.map((r) => (
-              <li key={r.id}>
-                <b>{t.jejakJenis[r.jenis] ?? r.jenis}</b>{" "}
-                <span className="small">{waktuPanjang(r.pada, lang)}</span>{" "}
-                {r.berkas.length > 0 && <span className="small">{r.berkas.join(", ")}</span>}
-              </li>
-            ))}
-          </ol>
+          <Paged items={riwayat} id="tp-riwayatku" size={5} lang={lang}>
+            {(hal) => (
+              <ol>
+                {hal.map((r) => (
+                  <li key={r.id}>
+                    <b>{t.jejakJenis[r.jenis] ?? r.jenis}</b>{" "}
+                    <span className="small">{waktuPanjang(r.pada, lang)}</span>{" "}
+                    {r.berkas.length > 0 && <span className="small">{r.berkas.join(", ")}</span>}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Paged>
         </details>
       )}
     </section>

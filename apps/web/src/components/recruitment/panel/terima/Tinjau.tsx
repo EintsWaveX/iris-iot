@@ -13,6 +13,7 @@ import { angka, NADA_VONIS } from "../cutting/CutTabel";
 import { AturDialog } from "./Tutup";
 import { diterima, jamWib, useKirim, type HalPn } from "./bantu";
 import { TK } from "./terimaKata";
+import { Paged } from "../../../ui/Pager";
 
 const ALASAN: PnAlasan[] = ["Kuota", "Mundur", "Pleno", "Lain"];
 const SARING = {
@@ -144,99 +145,108 @@ export default function Tinjau({ lang, d, rights, boleh, refresh }: HalPn) {
         </div>
       </div>
       {list.length ? (
-        <div className="tw11">
-          <table className="tbl t11 pan-tbl pan-pntbl">
-            <thead>
-              <tr>
-                {KOLOM.map((k) => {
-                  const on = urut.k === k,
-                    nama = t.kolom[k];
-                  return (
-                    <th
-                      key={k}
-                      className={k === "nama" ? undefined : "num"}
-                      aria-sort={on ? (urut.naik ? "ascending" : "descending") : undefined}
-                    >
-                      <button
-                        type="button"
-                        className="sort11"
-                        data-on={on || undefined}
-                        data-asc={(on && urut.naik) || undefined}
-                        title={t.urutkan(nama)}
-                        onClick={() => setUrut({ k, naik: on ? !urut.naik : k === "nama" })}
-                      >
-                        {nama}
-                        <CaretDownIcon aria-hidden="true" />
-                      </button>
-                    </th>
-                  );
-                })}
-                <th>{t.status}</th>
-                {boleh && <th className="sr">{t.tolak}</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((r) => (
-                <tr key={r.id} data-henti={r.decision === "tolak" || undefined}>
-                  <td className="who">
-                    {rights?.candidates ? (
-                      <button type="button" className="row11" onClick={() => setLaci(r.id)}>
-                        <Nama r={r} />
-                      </button>
-                    ) : (
-                      <span className="row11">
-                        <Nama r={r} />
-                      </span>
-                    )}
-                    <span className="small pan-pnringkas">{ringkas(r)}</span>
-                  </td>
-                  <td className="num">{nilai(r.scores.berkas)}</td>
-                  <td className="num">{nilai(r.scores.tes)}</td>
-                  <td className="num">
-                    {nilai(r.scores.wawancara)}
-                    {r.scores.wawancaraVerdict === "ragu" && (
-                      <Badge tone="warn">{t.vonis.ragu}</Badge>
-                    )}
-                  </td>
-                  <td className="num">{nilai(r.scores.tubes)}</td>
-                  <td className="num">
-                    {r.scores.mengajarVerdict ? (
-                      <Badge tone={NADA_VONIS[r.scores.mengajarVerdict]}>
-                        {t.vonis[r.scores.mengajarVerdict]}
-                      </Badge>
-                    ) : (
-                      nilai(null)
-                    )}
-                  </td>
-                  <td className="status">
-                    <Badge tone={r.decision === "terima" ? "ok" : "muted"}>
-                      {r.decision === "terima" ? t.diterima : t.tidak}
-                    </Badge>
-                    {r.reason && <span className="small">{t.alasan[r.reason]}</span>}
-                  </td>
-                  {boleh && (
-                    <td className="pan-pnaksi">
-                      {bisa(r) && (
-                        <button
-                          type="button"
-                          data-tindak
-                          className="btn btn--small"
-                          disabled={sibuk}
-                          aria-label={t.sebut(r.decision === "terima" ? t.tolak : t.terima, r.nama)}
-                          onClick={() =>
-                            r.decision === "terima" ? setTolak(r) : void putus(r, "terima", null)
-                          }
+        <Paged items={list} id="tinjau" size={20} lang={lang}>
+          {(hal) => (
+            <div className="tw11">
+              <table className="tbl t11 pan-tbl pan-pntbl">
+                <thead>
+                  <tr>
+                    {KOLOM.map((k) => {
+                      const on = urut.k === k,
+                        nama = t.kolom[k];
+                      return (
+                        <th
+                          key={k}
+                          className={k === "nama" ? undefined : "num"}
+                          aria-sort={on ? (urut.naik ? "ascending" : "descending") : undefined}
                         >
-                          {r.decision === "terima" ? t.tolak : t.terima}
-                        </button>
+                          <button
+                            type="button"
+                            className="sort11"
+                            data-on={on || undefined}
+                            data-asc={(on && urut.naik) || undefined}
+                            title={t.urutkan(nama)}
+                            onClick={() => setUrut({ k, naik: on ? !urut.naik : k === "nama" })}
+                          >
+                            {nama}
+                            <CaretDownIcon aria-hidden="true" />
+                          </button>
+                        </th>
+                      );
+                    })}
+                    <th>{t.status}</th>
+                    {boleh && <th className="sr">{t.tolak}</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {hal.map((r) => (
+                    <tr key={r.id} data-henti={r.decision === "tolak" || undefined}>
+                      <td className="who">
+                        {rights?.candidates ? (
+                          <button type="button" className="row11" onClick={() => setLaci(r.id)}>
+                            <Nama r={r} />
+                          </button>
+                        ) : (
+                          <span className="row11">
+                            <Nama r={r} />
+                          </span>
+                        )}
+                        <span className="small pan-pnringkas">{ringkas(r)}</span>
+                      </td>
+                      <td className="num">{nilai(r.scores.berkas)}</td>
+                      <td className="num">{nilai(r.scores.tes)}</td>
+                      <td className="num">
+                        {nilai(r.scores.wawancara)}
+                        {r.scores.wawancaraVerdict === "ragu" && (
+                          <Badge tone="warn">{t.vonis.ragu}</Badge>
+                        )}
+                      </td>
+                      <td className="num">{nilai(r.scores.tubes)}</td>
+                      <td className="num">
+                        {r.scores.mengajarVerdict ? (
+                          <Badge tone={NADA_VONIS[r.scores.mengajarVerdict]}>
+                            {t.vonis[r.scores.mengajarVerdict]}
+                          </Badge>
+                        ) : (
+                          nilai(null)
+                        )}
+                      </td>
+                      <td className="status">
+                        <Badge tone={r.decision === "terima" ? "ok" : "muted"}>
+                          {r.decision === "terima" ? t.diterima : t.tidak}
+                        </Badge>
+                        {r.reason && <span className="small">{t.alasan[r.reason]}</span>}
+                      </td>
+                      {boleh && (
+                        <td className="pan-pnaksi">
+                          {bisa(r) && (
+                            <button
+                              type="button"
+                              data-tindak
+                              className="btn btn--small"
+                              disabled={sibuk}
+                              aria-label={t.sebut(
+                                r.decision === "terima" ? t.tolak : t.terima,
+                                r.nama,
+                              )}
+                              onClick={() =>
+                                r.decision === "terima"
+                                  ? setTolak(r)
+                                  : void putus(r, "terima", null)
+                              }
+                            >
+                              {r.decision === "terima" ? t.tolak : t.terima}
+                            </button>
+                          )}
+                        </td>
                       )}
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Paged>
       ) : (
         <div className="pan-kosong">
           <StateView kind="empty" title={t.takCocok} body={t.takCocokIsi} />

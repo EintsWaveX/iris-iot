@@ -9,6 +9,11 @@ html {
 html[data-theme="light"] {
   --backdrop-ink: color-mix(in srgb, var(--text) 6%, transparent);
 }
+/* The page's own ground, in the theme's colour. Kosmik's body is a gradient with hard-coded dark ends: in the light theme
+   every backdrop but Arus showed dark, pale, dark in bands. */
+html body {
+  background: var(--bg);
+}
 html:is(
     [data-bg="grid"],
     [data-bg="dots"],
@@ -33,6 +38,21 @@ html:is(
   body {
   isolation: isolate;
 }
+/* What each one is made of, as a mask: the light of Gerak latar Hidup runs along the same lines and dots */
+html[data-bg="grid"] {
+  --pattern:
+    linear-gradient(to right, black 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(to bottom, black 1px, transparent 1px) 0 0 / 32px 32px;
+}
+html[data-bg="dots"] {
+  --pattern: radial-gradient(circle, black 1.25px, transparent 1.75px) 0 0 / 24px 24px;
+}
+html[data-bg="circuit"] {
+  --pattern: var(--circuit-tile) 0 0 / 160px 160px;
+}
+html[data-bg="current"] {
+  --pattern: var(--current-tile) 0 0 / 960px;
+}
 html[data-bg="grid"] body::before {
   background-image:
     linear-gradient(to right, var(--backdrop-ink) 1px, transparent 1px),
@@ -54,14 +74,14 @@ html[data-bg="circuit"] body::before {
 html[data-bg="mist"] body::before {
   background-image:
     radial-gradient(
-      60vmax 40vmax at 12% 8%,
-      color-mix(in srgb, var(--accent) 9%, transparent),
-      transparent 70%
+      50vmax 34vmax at 24% 26%,
+      color-mix(in srgb, var(--accent) 24%, transparent),
+      transparent 72%
     ),
     radial-gradient(
-      50vmax 40vmax at 92% 96%,
-      color-mix(in srgb, var(--accent) 6%, transparent),
-      transparent 70%
+      46vmax 32vmax at 80% 72%,
+      color-mix(in srgb, var(--holo-v) 22%, transparent),
+      transparent 72%
     );
 }
 /* Arus (owner, 2026-12-20: "holographic-electrical", the default). Three parts, all in the gradient template (holo.css):
@@ -91,17 +111,18 @@ html[data-bg="current"] body {
     );
 }
 html[data-bg="current"] body::before {
-  background: linear-gradient(
-    130deg,
+  /* one turn of the colours is 1920 px of x + y, which is 1358 px along 135 degrees: the board glides one 960 px tile
+     down and right, and the last frame is the first */
+  background: repeating-linear-gradient(
+    135deg,
     var(--holo-b),
-    var(--holo-c) 22%,
-    var(--holo-b) 40%,
-    var(--holo-v) 58%,
-    var(--holo-m) 76%,
-    var(--holo-p) 90%,
-    var(--holo-b)
+    var(--holo-c) 299px,
+    var(--holo-b) 543px,
+    var(--holo-v) 787px,
+    var(--holo-m) 1032px,
+    var(--holo-p) 1222px,
+    var(--holo-b) 1357.645px
   );
-  background-size: 160% 160%;
   opacity: 0.22;
   -webkit-mask: var(--current-tile) 0 0 / 960px;
   mask: var(--current-tile) 0 0 / 960px;
@@ -109,43 +130,53 @@ html[data-bg="current"] body::before {
 html[data-theme="light"][data-bg="current"] body::before {
   opacity: 0.18;
 }
-/* the board glides one whole tile diagonally (seamless: the last frame is the first) while the colour sweep roams back and
-   forth; the current rides the same mask, so it always runs on the traces */
-html[data-bg-motion="live"][data-bg="current"] body::before {
-  animation:
-    current-roam 70s ease-in-out infinite alternate,
-    current-glide 160s linear infinite;
+/* Gerak latar Hidup (owner, 2026-12-29: it has to be seen to live). The pattern glides 960 px diagonally, a whole
+   number of every tile (960, 160, 32 and 24 px), the layer hanging that far out of the screen for it, and only its
+   transform moves, so nothing is painted again. */
+html[data-bg-motion="live"]:is(
+    [data-bg="grid"],
+    [data-bg="dots"],
+    [data-bg="circuit"],
+    [data-bg="current"]
+  )
+  body::before {
+  inset: -960px 0 0 -960px;
+  animation: current-glide 80s linear infinite;
 }
-html[data-bg-motion="live"][data-bg="current"] body::after {
+/* the light rides the same pattern in step with it, so it always runs on its lines */
+html[data-bg-motion="live"]:is(
+    [data-bg="grid"],
+    [data-bg="dots"],
+    [data-bg="circuit"],
+    [data-bg="current"]
+  )
+  body::after {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.24;
+  opacity: 0.5;
   background: linear-gradient(
       115deg,
-      transparent 46%,
+      transparent 44%,
       var(--holo-c) 49%,
       var(--holo-v) 51%,
-      transparent 54%
+      transparent 56%
     )
-    0 0 / 300vw 100% repeat-x;
-  -webkit-mask: var(--current-tile) 0 0 / 960px;
-  mask: var(--current-tile) 0 0 / 960px;
+    0 0 / 150vw 100% repeat-x;
+  -webkit-mask: var(--pattern);
+  mask: var(--pattern);
   animation:
-    current-run 22s linear infinite,
-    current-glide 160s linear infinite;
-}
-html[data-theme="light"][data-bg-motion="live"][data-bg="current"] body::after {
-  opacity: 0.3;
-}
-@keyframes current-roam {
-  to {
-    background-position: 100% 100%;
-  }
+    current-run 11s linear infinite,
+    current-ride 80s linear infinite;
 }
 @keyframes current-glide {
+  to {
+    transform: translate(960px, 960px);
+  }
+}
+@keyframes current-ride {
   to {
     -webkit-mask-position: 960px 960px;
     mask-position: 960px 960px;
@@ -153,31 +184,21 @@ html[data-theme="light"][data-bg-motion="live"][data-bg="current"] body::after {
 }
 @keyframes current-run {
   to {
-    background-position: 300vw 0;
+    background-position: 150vw 0;
   }
 }
 /* the Tes room stays still (as with the smoke) */
 html[data-sky="off"] body::after {
   display: none;
 } /* a full-screen exam room keeps the board still (Base.astro sky={false}) */
-@keyframes backdrop-drift {
-  to {
-    background-position: 160px 160px;
-    mask-position: 160px 160px;
-    -webkit-mask-position: 160px 160px;
-  }
-}
 @keyframes mist-drift {
   50% {
-    transform: translate(2vmax, 1.5vmax);
+    transform: translate(9vmax, 6vmax) scale(1.15);
   }
 }
-html[data-bg-motion="live"]:is([data-bg="grid"], [data-bg="dots"], [data-bg="circuit"])
-  body::before {
-  animation: backdrop-drift 90s linear infinite;
-}
 html[data-bg-motion="live"][data-bg="mist"] body::before {
-  animation: mist-drift 40s ease-in-out infinite;
+  inset: -14vmax;
+  animation: mist-drift 18s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   html body::before {
@@ -187,10 +208,10 @@ html[data-bg-motion="live"][data-bg="mist"] body::before {
     display: none;
   }
 }
-html:is([data-detail="ldm"], [data-motion-tier="0"], [data-sky="still"]) body::before {
+html:is([data-detail="ldm"], [data-motion-tier="0"]) body::before {
   animation: none !important;
-} /* Low Detail, a slow machine (motion-tier.ts), a still page */
-html:is([data-detail="ldm"], [data-motion-tier="0"], [data-sky="still"]) body::after {
+} /* Low Detail, a slow machine (motion-tier.ts) */
+html:is([data-detail="ldm"], [data-motion-tier="0"]) body::after {
   display: none;
 }
 
@@ -203,7 +224,7 @@ html:is([data-detail="ldm"], [data-motion-tier="0"], [data-sky="still"]) body::a
   .smoke {
     position: fixed;
     inset: auto 0 0 0;
-    height: clamp(160px, 30vh, 340px);
+    height: clamp(110px, 20vh, 220px); /* a third lower than it was (owner, 2026-12-29) */
     z-index: 2147483647; /* over everything, footer and tooltips included (owner, 2026-12-21); it takes no clicks */
     pointer-events: none;
     overflow: hidden;
@@ -217,6 +238,13 @@ html:is([data-detail="ldm"], [data-motion-tier="0"], [data-sky="still"]) body::a
     --smoke-mid: 160, 195, 235;
     --smoke-hi: 90, 140, 210;
     --smoke-o: 0.7;
+  }
+  /* On a phone the band lies over the bottom menu, whose words must stay readable. */
+  @media (max-width: 759px) {
+    .smoke,
+    html[data-theme="light"] & .smoke {
+      --smoke-o: 0.4;
+    }
   }
   .smoke i {
     position: absolute;
@@ -369,7 +397,7 @@ html:is([data-detail="ldm"], [data-motion-tier="0"], [data-sky="still"]) body::a
      for the left, -90deg for the right), centred on that edge, as long as the screen is tall and half the earlier depth. --off pushes any band out
      past its own dense edge (translateY in the band's own frame) and fades it; the transition eases both ways. */
   .smoke {
-    --side: clamp(28px, 6vw, 100px);
+    --side: clamp(20px, 4vw, 68px);
     transition:
       transform 1.4s cubic-bezier(0.22, 1, 0.36, 1),
       opacity 1s ease;

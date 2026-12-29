@@ -34,6 +34,7 @@ import {
 } from "./derive";
 import { PEN } from "./penilaianStrings";
 import type { AnggotaTp, DataKelompok, GrupDinilai, KelompokTp } from "./types";
+import { Paged } from "../ui/Pager";
 
 const groupColour = (n: number) =>
   ({ "--g": `var(--group-${((Math.max(1, n) - 1) % 10) + 1})` }) as CSSProperties;
@@ -180,7 +181,11 @@ export default function Groups(props: {
               <h3 className="tpsess">
                 {t.slotInfo(t.hari[s.hari] ?? "", s.slot, tanggalPanjang(s.tanggal, lang))}
               </h3>
-              <div className="tpgrid">{groups.map(({ g, shown: list }) => card(g, list, s))}</div>
+              <Paged items={groups} id="tp-kelompok" reset={[f]} size={20} lang={lang}>
+                {(hal) => (
+                  <div className="tpgrid">{hal.map(({ g, shown: list }) => card(g, list, s))}</div>
+                )}
+              </Paged>
             </section>
           ))}
           {loose.length > 0 && (
@@ -395,44 +400,48 @@ function GroupCard(props: {
         </span>
         <Donut n={done} all={g.anggota.length} label={p.donut(done, g.anggota.length)} />
       </header>
-      <ul className="tpms">
-        {props.shown.map((a) => {
-          const st = memberState(a);
-          const late = a.telatMenit ? t.telatMenit(a.telatMenit) : null;
-          const when = a.dikirimPada ? hariJamPendek(a.dikirimPada, lang) : "";
-          const line =
-            st === "done"
-              ? p.gradedLine
-              : st === "belum"
-                ? props.closed || a.status === "kosong"
-                  ? p.notInClosed
-                  : p.notInOpen
-                : late
-                  ? p.handedLate(when, late)
-                  : p.handedAt(when);
-          return (
-            <li key={a.nim}>
-              <button
-                type="button"
-                className="tpm"
-                data-st={st}
-                onClick={() => open(g.anggota.indexOf(a))}
-              >
-                <span className="av">{inisial(a.nama)}</span>
-                <span className="tpm__who">
-                  <b>{a.nama}</b>
-                  <span className="small">{line}</span>
-                </span>
-                <span className="tpm__b">
-                  {a.kecuali && <Badge tone="muted">{PT[lang].pill}</Badge>}
-                  <Badge tone={memberBadge(a, lang).tone}>{memberBadge(a, lang).text}</Badge>
-                </span>
-                <CaretRightIcon aria-hidden="true" />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <Paged items={props.shown} id="tp-orang" size={20} lang={lang}>
+        {(hal) => (
+          <ul className="tpms">
+            {hal.map((a) => {
+              const st = memberState(a);
+              const late = a.telatMenit ? t.telatMenit(a.telatMenit) : null;
+              const when = a.dikirimPada ? hariJamPendek(a.dikirimPada, lang) : "";
+              const line =
+                st === "done"
+                  ? p.gradedLine
+                  : st === "belum"
+                    ? props.closed || a.status === "kosong"
+                      ? p.notInClosed
+                      : p.notInOpen
+                    : late
+                      ? p.handedLate(when, late)
+                      : p.handedAt(when);
+              return (
+                <li key={a.nim}>
+                  <button
+                    type="button"
+                    className="tpm"
+                    data-st={st}
+                    onClick={() => open(g.anggota.indexOf(a))}
+                  >
+                    <span className="av">{inisial(a.nama)}</span>
+                    <span className="tpm__who">
+                      <b>{a.nama}</b>
+                      <span className="small">{line}</span>
+                    </span>
+                    <span className="tpm__b">
+                      {a.kecuali && <Badge tone="muted">{PT[lang].pill}</Badge>}
+                      <Badge tone={memberBadge(a, lang).tone}>{memberBadge(a, lang).text}</Badge>
+                    </span>
+                    <CaretRightIcon aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Paged>
       <footer className="tpg__foot">{foot}</footer>
     </article>
   );

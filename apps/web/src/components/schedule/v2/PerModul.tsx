@@ -27,6 +27,7 @@ import { namaGrup, warna } from "./Kode";
 import type { Slot } from "./Minggu";
 import PilihAsisten from "./PilihAsisten";
 import { rentang } from "./tanggal";
+import { Paged } from "../../ui/Pager";
 
 type Cara = "acak" | "putar" | "bawaan";
 
@@ -222,105 +223,109 @@ export default function PerModul({
               <span>{v.pm.showRan}</span>
             </label>
           )}
-          <div
-            className="pmlist"
-            data-ran-all={ran || undefined}
-            style={{ "--n": moduls.length } as React.CSSProperties}
-          >
-            {rows.map((j) => {
-              const lagi = ulang(semuaModul(j), kolam(j.asisten));
-              const ubah = boleh(j);
-              const klp = data.klp?.[`${j.hari}-${j.slot}`] ?? {};
-              return (
-                <section
-                  key={j.id}
-                  className="pmrow"
-                  data-slot={`${j.hari}-${j.slot}`}
-                  tabIndex={-1}
-                  aria-label={judul(j)}
-                >
-                  <header>
-                    <b>{judul(j)}</b>
-                    <span className="small">
-                      {[
-                        j.pj && v.pm.pj(j.pj.toUpperCase()),
-                        j.kelas === "internasional" && t.inter,
-                        moduls.some((m) => daftar(j)[m]) ? p.custom : p.asDefault,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                    <span className="acts">
-                      <button
-                        type="button"
-                        className="btn btn--small"
-                        onClick={() => onJadwal({ hari: j.hari, slot: j.slot })}
-                      >
-                        {p.lihatJadwal}
-                      </button>
-                      {ubah &&
-                        (
-                          [
-                            ["putar", p.putar, ArrowsClockwiseIcon],
-                            ["acak", p.acak, ShuffleIcon],
-                            ["bawaan", p.bawaan, ArrowCounterClockwiseIcon],
-                          ] as const
-                        ).map(([cara, nama, Ikon]) => (
+          <Paged items={rows} id="jadwal-permodul" size={10} lang={lang}>
+            {(hal) => (
+              <div
+                className="pmlist"
+                data-ran-all={ran || undefined}
+                style={{ "--n": moduls.length } as React.CSSProperties}
+              >
+                {hal.map((j) => {
+                  const lagi = ulang(semuaModul(j), kolam(j.asisten));
+                  const ubah = boleh(j);
+                  const klp = data.klp?.[`${j.hari}-${j.slot}`] ?? {};
+                  return (
+                    <section
+                      key={j.id}
+                      className="pmrow"
+                      data-slot={`${j.hari}-${j.slot}`}
+                      tabIndex={-1}
+                      aria-label={judul(j)}
+                    >
+                      <header>
+                        <b>{judul(j)}</b>
+                        <span className="small">
+                          {[
+                            j.pj && v.pm.pj(j.pj.toUpperCase()),
+                            j.kelas === "internasional" && t.inter,
+                            moduls.some((m) => daftar(j)[m]) ? p.custom : p.asDefault,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                        <span className="acts">
                           <button
-                            key={cara}
                             type="button"
-                            className="icon-btn icon-btn--sm"
-                            title={nama}
-                            aria-label={`${nama}: ${judul(j)}`}
-                            onClick={() => terapkan([j], cara)}
+                            className="btn btn--small"
+                            onClick={() => onJadwal({ hari: j.hari, slot: j.slot })}
                           >
-                            <Ikon aria-hidden="true" />
+                            {p.lihatJadwal}
                           </button>
-                        ))}
-                    </span>
-                  </header>
-                  {moduls.map((m) => {
-                    const sudah = diajar(j).includes(m);
-                    const n = sudah ? 0 : (lagi[m] ?? []).filter(Boolean).length;
-                    return (
-                      <div key={m} className="pmc" data-ran={sudah || undefined}>
-                        <span className="pmc__m">{modulLabel(m, lang)}</span>
-                        {sudah && <span className="badge badge--muted">{p.taught}</span>}
-                        {n > 0 && <span className="badge badge--warn">{v.pm.again(n)}</span>}
-                        <ul>
-                          {isi(j, m).map((k, g) => (
-                            <li key={g} style={warna(g + 1)}>
-                              <span className="ac">
-                                <i />
-                                {g + 1}
-                              </span>
-                              {ubah && !sudah ? (
-                                <button
-                                  type="button"
-                                  className={`pmk${lagi[m]?.[g] ? " pmk--again" : ""}${k === aku ? " pmk--me" : ""}`}
-                                  aria-label={`${modulLabel(m, lang)}, ${namaGrup(g + 1, lang)}: ${k || p.open0}${lagi[m]?.[g] ? `, ${p.repeat}` : ""}`}
-                                  onClick={() => setPilih({ j, m, g })}
-                                >
-                                  {k || p.open0}
-                                </button>
-                              ) : (
-                                <span className={`pmk${k === aku ? " pmk--me" : ""}`}>
-                                  {k || p.open0}
-                                </span>
-                              )}
-                              {klp[String(g + 1)] && (
-                                <span className="small">{klpLabel(klp[String(g + 1)])}</span>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    );
-                  })}
-                </section>
-              );
-            })}
-          </div>
+                          {ubah &&
+                            (
+                              [
+                                ["putar", p.putar, ArrowsClockwiseIcon],
+                                ["acak", p.acak, ShuffleIcon],
+                                ["bawaan", p.bawaan, ArrowCounterClockwiseIcon],
+                              ] as const
+                            ).map(([cara, nama, Ikon]) => (
+                              <button
+                                key={cara}
+                                type="button"
+                                className="icon-btn icon-btn--sm"
+                                title={nama}
+                                aria-label={`${nama}: ${judul(j)}`}
+                                onClick={() => terapkan([j], cara)}
+                              >
+                                <Ikon aria-hidden="true" />
+                              </button>
+                            ))}
+                        </span>
+                      </header>
+                      {moduls.map((m) => {
+                        const sudah = diajar(j).includes(m);
+                        const n = sudah ? 0 : (lagi[m] ?? []).filter(Boolean).length;
+                        return (
+                          <div key={m} className="pmc" data-ran={sudah || undefined}>
+                            <span className="pmc__m">{modulLabel(m, lang)}</span>
+                            {sudah && <span className="badge badge--muted">{p.taught}</span>}
+                            {n > 0 && <span className="badge badge--warn">{v.pm.again(n)}</span>}
+                            <ul>
+                              {isi(j, m).map((k, g) => (
+                                <li key={g} style={warna(g + 1)}>
+                                  <span className="ac">
+                                    <i />
+                                    {g + 1}
+                                  </span>
+                                  {ubah && !sudah ? (
+                                    <button
+                                      type="button"
+                                      className={`pmk${lagi[m]?.[g] ? " pmk--again" : ""}${k === aku ? " pmk--me" : ""}`}
+                                      aria-label={`${modulLabel(m, lang)}, ${namaGrup(g + 1, lang)}: ${k || p.open0}${lagi[m]?.[g] ? `, ${p.repeat}` : ""}`}
+                                      onClick={() => setPilih({ j, m, g })}
+                                    >
+                                      {k || p.open0}
+                                    </button>
+                                  ) : (
+                                    <span className={`pmk${k === aku ? " pmk--me" : ""}`}>
+                                      {k || p.open0}
+                                    </span>
+                                  )}
+                                  {klp[String(g + 1)] && (
+                                    <span className="small">{klpLabel(klp[String(g + 1)])}</span>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        );
+                      })}
+                    </section>
+                  );
+                })}
+              </div>
+            )}
+          </Paged>
         </>
       )}
 

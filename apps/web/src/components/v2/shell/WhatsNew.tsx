@@ -5,20 +5,18 @@
 import { useState } from "react";
 import { dict } from "../../../lib/app";
 import type { Lang } from "../../../lib/kelas";
+import { VERSION } from "../../../lib/versi";
 import Dialog from "../Dialog";
-
-/** The site's version, shown in the footer; raise it with each release */
-export const VERSION = "2.0.0-alpha.1";
 
 const T = dict({
   id: {
     open: "Yang baru",
     title: `Yang baru di v${VERSION}`,
     notes: [
-      "Tampilan baru di semua halaman, dari layar lebar sampai ponsel.",
-      "Rekrutmen punya sisi sendiri, dengan menu dan berandanya sendiri.",
-      "Beberapa sesi bisa berjalan bersamaan, termasuk Praktikum Susulan.",
-      "Mode TOT dipisah menjadi Sesi, Peserta, dan Riwayat.",
+      "Yang menunggumu bisa diabaikan, dan bisa dikembalikan kapan saja.",
+      "Semua daftar panjang sekarang per halaman.",
+      "Semua latar belakang bergerak kalau Gerak Latar disetel Hidup, dan ikut tema terang.",
+      "Menu akun lebih lebar, dan versi situs punya nama.",
     ],
     credits:
       "Ikon Phosphor (MIT). Huruf Inter, Plus Jakarta Sans, JetBrains Mono dan Noto Sans SC (SIL Open Font License).",
@@ -27,10 +25,10 @@ const T = dict({
     open: "What's new",
     title: `What's new in v${VERSION}`,
     notes: [
-      "A new look on every page, from wide screens down to phones.",
-      "Recruitment has a side of its own, with its own menu and home.",
-      "Several sessions can run at once, Praktikum Susulan included.",
-      "TOT mode is split into Sessions, Participants and History.",
+      "What waits for you can be ignored, and brought back at any time.",
+      "Every long list now comes in pages.",
+      "Every background moves when Background Motion is Live, and follows the light theme.",
+      "The account menu is wider, and site versions have names.",
     ],
     credits:
       "Phosphor icons (MIT). Inter, Plus Jakarta Sans, JetBrains Mono and Noto Sans SC typefaces (SIL Open Font License).",
@@ -39,10 +37,10 @@ const T = dict({
     open: "新内容",
     title: `v${VERSION} 的新内容`,
     notes: [
-      "所有页面都有新外观，从宽屏到手机。",
-      "招募有了独立的一侧，有自己的菜单和首页。",
-      "多个课程可以同时进行，包括补课。",
-      "TOT 模式分为课程、参与者和记录。",
+      "等你处理的事项可以忽略，也可以随时恢复。",
+      "所有长列表都分页显示。",
+      "背景动效开启时，所有背景都会动，并跟随浅色主题。",
+      "账户菜单更宽，网站版本也有了名字。",
     ],
     credits:
       "Phosphor 图标（MIT）。Inter、Plus Jakarta Sans、JetBrains Mono 与 Noto Sans SC 字体（SIL Open Font License）。",

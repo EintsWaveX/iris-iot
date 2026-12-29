@@ -27,13 +27,13 @@
     @apply flex flex-wrap items-center gap-2 mb-5;
   }
   .btn.pick11 {
-    @apply grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0 justify-items-start h-auto min-h-12 py-1 pl-3 pr-2.5;
+    @apply grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0 content-center justify-items-start h-11 py-0 pl-3 pr-2.5;
   }
   .pick11 .small {
     @apply text-muted text-[0.75rem] leading-tight;
   }
   .pick11 b {
-    @apply col-start-1 font-semibold leading-snug truncate max-w-64;
+    @apply col-start-1 font-semibold leading-tight truncate max-w-64;
   }
   .btn.pick11 svg {
     @apply col-start-2 row-start-1 row-span-2 size-3.5;
@@ -94,9 +94,6 @@
   }
   .tbar11 .seg button {
     @apply flex-none;
-  }
-  .lagi11 {
-    @apply mt-5;
   }
 
   /* ---------- tables ---------- */
@@ -197,7 +194,7 @@
     @apply text-[1.6rem];
   }
   .ring11 {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-5 desktop:grid-cols-2 items-start;
+    @apply grid grid-cols-[minmax(0,1fr)] gap-5 desktop:grid-cols-2;
   }
   .legend11 {
     @apply m-0 p-0 list-none flex flex-wrap gap-x-4 gap-y-1 text-[0.85rem] text-muted;

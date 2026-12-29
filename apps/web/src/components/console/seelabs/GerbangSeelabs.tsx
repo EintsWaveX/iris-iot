@@ -25,6 +25,7 @@ import Dialog from "../../v2/Dialog";
 import StateView from "../../v2/StateView";
 import Stepper from "../../v2/Stepper";
 import { GB } from "./gerbangStrings";
+import { Paged } from "../../ui/Pager";
 
 interface Keadaan {
   ok: boolean;
@@ -249,19 +250,23 @@ export default function GerbangSeelabs({ lang }: { lang: Lang }) {
           {k.riwayat.length === 0 ? (
             <p className="small">{t.riwayatKosong}</p>
           ) : (
-            <ol className="gate__riwayat">
-              {k.riwayat.map((r) => (
-                <li key={r.id}>
-                  <span className="av av--code mono">{r.kode}</span>
-                  <b>{r.nama}</b>
-                  <span className="mono small">
-                    {tanggalJamPendek(r.mulai, lang)}
-                    {r.selesai && `-${jam(r.selesai)}`}
-                  </span>
-                  <span className="small">{t.cara[r.cara ?? "buka"]}</span>
-                </li>
-              ))}
-            </ol>
+            <Paged items={k.riwayat} id="gerbang-riwayat" size={10} lang={lang}>
+              {(hal) => (
+                <ol className="gate__riwayat">
+                  {hal.map((r) => (
+                    <li key={r.id}>
+                      <span className="av av--code mono">{r.kode}</span>
+                      <b>{r.nama}</b>
+                      <span className="mono small">
+                        {tanggalJamPendek(r.mulai, lang)}
+                        {r.selesai && `-${jam(r.selesai)}`}
+                      </span>
+                      <span className="small">{t.cara[r.cara ?? "buka"]}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </Paged>
           )}
         </Dialog>
       )}

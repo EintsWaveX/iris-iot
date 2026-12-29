@@ -8,6 +8,7 @@ import {
   type Kejadian as BarisKejadian,
   type SesiLaporan,
 } from "../../../lib/laporan";
+import Pager, { useMuatHabis, usePager } from "../../ui/Pager";
 import StateView from "../../v2/StateView";
 import { jamWib, kalimatKejadian, labelSesi } from "../data";
 import { AddIncident, IncidentList, useKejadian } from "../Incidents";
@@ -41,6 +42,9 @@ export default function Kejadian({
         per.set(k.sesiId, [...(per.get(k.sesiId) ?? []), k]);
     return sesi.flatMap((s) => (per.has(s.id) ? [{ s, kejadian: per.get(s.id)! }] : []));
   }, [kej, src, sesi]);
+  const sisa = !!kej && rows.length > batas && batas < MAKS;
+  const pg = usePager(isi, { id: "laporan-kejadian", size: 5, reset: [src, rows.length] });
+  useMuatHabis(pg, sisa, () => setBatas(Math.min(MAKS, batas + LANGKAH)));
   const judul = (s: SesiLaporan) => `${labelSesi(s, lang)} · ${modulLabel(s.modul, lang)}`;
 
   useEffect(() => {
@@ -100,7 +104,7 @@ export default function Kejadian({
       ) : !isi.length ? (
         <StateView kind="empty" title={t.noIncidentsAll} />
       ) : (
-        isi.map(({ s, kejadian }) => (
+        pg.rows.map(({ s, kejadian }) => (
           <section key={s.id} className="card kej11" aria-labelledby={`kj11-${s.id}`}>
             <div className="card__head">
               <h2 id={`kj11-${s.id}`}>
@@ -125,15 +129,7 @@ export default function Kejadian({
           </section>
         ))
       )}
-      {kej && rows.length > batas && batas < MAKS && (
-        <button
-          type="button"
-          className="btn lagi11"
-          onClick={() => setBatas(Math.min(MAKS, batas + LANGKAH))}
-        >
-          {t.more}
-        </button>
-      )}
+      <Pager pg={pg} lagi={sisa} lang={lang} />
       {tambah && (
         <AddIncident
           sesi={rows}

@@ -17,6 +17,7 @@ import Dialog from "../../v2/Dialog";
 import Field from "../../v2/Field";
 import { P } from "../prepStrings";
 import { PS } from "./persiapanStrings";
+import { Paged } from "../../ui/Pager";
 
 const MAKS = 10 * 1024 * 1024;
 
@@ -42,32 +43,36 @@ function Pratinjau({
         <Badge tone="ok">{p.ready(baik)}</Badge>{" "}
         {rows.length > baik && <Badge tone="danger">{p.skipped(rows.length - baik)}</Badge>}
       </p>
-      <div className="tscroll prev" tabIndex={0}>
-        <table>
-          <thead>
-            <tr>
-              {sheet && <th>{p.sheet}</th>}
-              <th>{p.row}</th>
-              <th>{p.nim}</th>
-              <th>{p.name}</th>
-              <th>{p.kelas}</th>
-              <th>{p.status}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={`${r.sheet ?? ""}-${r.i}`}>
-                {sheet && <td>{r.sheet}</td>}
-                <td className="mono">{r.i}</td>
-                <td className="mono">{r.nim || "·"}</td>
-                <td>{r.nama}</td>
-                <td>{kelasLabel(r.kelas, lang)}</td>
-                <td data-bad={r.err ? "" : undefined}>{r.err ? p[r.err] : p.ok}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Paged items={rows} id="praktikan-impor" size={10} lang={lang}>
+        {(hal) => (
+          <div className="tscroll prev" tabIndex={0}>
+            <table>
+              <thead>
+                <tr>
+                  {sheet && <th>{p.sheet}</th>}
+                  <th>{p.row}</th>
+                  <th>{p.nim}</th>
+                  <th>{p.name}</th>
+                  <th>{p.kelas}</th>
+                  <th>{p.status}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {hal.map((r) => (
+                  <tr key={`${r.sheet ?? ""}-${r.i}`}>
+                    {sheet && <td>{r.sheet}</td>}
+                    <td className="mono">{r.i}</td>
+                    <td className="mono">{r.nim || "·"}</td>
+                    <td>{r.nama}</td>
+                    <td>{kelasLabel(r.kelas, lang)}</td>
+                    <td data-bad={r.err ? "" : undefined}>{r.err ? p[r.err] : p.ok}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Paged>
     </>
   );
 }

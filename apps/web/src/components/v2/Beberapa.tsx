@@ -1,33 +1,24 @@
-/** The first few lines of a list, the rest on request. */
-import { useState, type ReactNode } from "react";
+/** A list whose rows are made already, on the one paginator. */
+import type { ReactNode } from "react";
 import type { Lang } from "../../lib/kelas";
-import { tri } from "../../lib/labels";
+import { Paged } from "../ui/Pager";
 
 export default function Beberapa({
+  id,
   className,
   awal = 5,
   lang,
   children,
 }: {
+  id: string;
   className?: string;
   awal?: number;
   lang: Lang;
   children: ReactNode[];
 }) {
-  const [semua, setSemua] = useState(false);
   return (
-    <>
-      <ul className={className}>{semua ? children : children.slice(0, awal)}</ul>
-      {!semua && children.length > awal && (
-        <button type="button" className="btn btn--small" onClick={() => setSemua(true)}>
-          {tri(
-            lang,
-            `Lihat Semua (${children.length})`,
-            `Show All (${children.length})`,
-            `查看全部（${children.length}）`,
-          )}
-        </button>
-      )}
-    </>
+    <Paged items={children} id={id} size={awal} lang={lang}>
+      {(hal) => <ul className={className}>{hal}</ul>}
+    </Paged>
   );
 }

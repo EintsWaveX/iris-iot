@@ -42,6 +42,7 @@
  * rosterslot, praktikan and susulan (api/_lib/persiapan.ts), brief (api/_lib/brief.ts),
  * lab (api/_lib/lab.ts, public).
  */
+import { handleAbaikanGet, handleAbaikanPost } from "../_lib/abaikan.js";
 import { handleUbahSesi } from "../_lib/sesi-ubah.js";
 import { hostKuis } from "../../server/kuis-host.js";
 import { bisaJawab, handlePanggil, panggilanTerbuka } from "../_lib/panggil.js";
@@ -2163,6 +2164,11 @@ async function handler(req: ApiRequest, res: ApiResponse) {
     if (req.method !== "POST" && !requireMethod(req, res, "GET")) return;
     await handleGerbang(req, res, session);
     return;
+  }
+  if (aksi === "abaikan") {
+    if (req.method === "POST") return handleAbaikanPost(req, res, session);
+    if (!requireMethod(req, res, "GET")) return;
+    return handleAbaikanGet(res, session);
   }
   if (aksi === "bayar") {
     if (req.method === "POST") return handleBayarPost(req, res, session);
