@@ -715,6 +715,9 @@ ssh -t <you>@<pc> 'sudo sh -c "cd /root/iris-iot/apps/web && PATH=/opt/node24/bi
    to be sure the app has it, makes the two database logins (`iris_zsh_baca`, `iris_zsh_tulis`) and adds the `ZSH_*` lines to
    `/etc/iris-web/env`. Run it again for a new password or a new phone; the old ones stop working.
 
+   **Not in the web's text console:** its output is kept as a transcript (Laporan, Audit), QR and all. Use the PC's own
+   screen (the console's screen view shows it), or ssh.
+
 ```sh
 sudo sh -c 'cd /root/iris-iot/apps/web && exec /opt/node24/bin/node --import tsx scripts/zsh-siapkan.ts "$@"' zsh \
   <team>.cloudflareaccess.com <AUD tag> <your email>

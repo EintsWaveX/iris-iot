@@ -13,10 +13,9 @@ const T = dict({
     open: "Yang baru",
     title: `Yang baru di v${VERSION}`,
     notes: [
-      "Yang menunggumu bisa diabaikan, dan bisa dikembalikan kapan saja.",
-      "Semua daftar panjang sekarang per halaman.",
-      "Semua latar belakang bergerak kalau Gerak Latar disetel Hidup, dan ikut tema terang.",
-      "Menu akun lebih lebar, dan versi situs punya nama.",
+      "Notifikasi selalu terlihat, di atas asap.",
+      "Layar PC Server tidak lagi macet karena tombol yang tertahan saat halaman dimuat ulang.",
+      "Halaman perawatan punya tampilan baru, dan terbuka lagi sendiri.",
     ],
     credits:
       "Ikon Phosphor (MIT). Huruf Inter, Plus Jakarta Sans, JetBrains Mono dan Noto Sans SC (SIL Open Font License).",
@@ -25,10 +24,9 @@ const T = dict({
     open: "What's new",
     title: `What's new in v${VERSION}`,
     notes: [
-      "What waits for you can be ignored, and brought back at any time.",
-      "Every long list now comes in pages.",
-      "Every background moves when Background Motion is Live, and follows the light theme.",
-      "The account menu is wider, and site versions have names.",
+      "Notifications are always visible, above the smoke.",
+      "The PC Server's screen no longer gets stuck on a key held while the page was refreshed.",
+      "The maintenance page has a new look, and opens again by itself.",
     ],
     credits:
       "Phosphor icons (MIT). Inter, Plus Jakarta Sans, JetBrains Mono and Noto Sans SC typefaces (SIL Open Font License).",
@@ -37,10 +35,9 @@ const T = dict({
     open: "新内容",
     title: `v${VERSION} 的新内容`,
     notes: [
-      "等你处理的事项可以忽略，也可以随时恢复。",
-      "所有长列表都分页显示。",
-      "背景动效开启时，所有背景都会动，并跟随浅色主题。",
-      "账户菜单更宽，网站版本也有了名字。",
+      "通知始终显示在烟雾之上。",
+      "刷新页面时按住的键不再让 PC Server 的屏幕卡住。",
+      "维护页面有了新外观，并会自动重新打开。",
     ],
     credits:
       "Phosphor 图标（MIT）。Inter、Plus Jakarta Sans、JetBrains Mono 与 Noto Sans SC 字体（SIL Open Font License）。",

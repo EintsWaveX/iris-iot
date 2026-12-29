@@ -8,12 +8,11 @@ import {
   LockSimpleIcon,
   ScrollIcon,
   ShieldStarIcon,
-  SquareHalfBottomIcon,
-  SquareHalfIcon,
   SquaresFourIcon,
   TerminalWindowIcon,
   UsersIcon,
   WarningCircleIcon,
+  WrenchIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { SITE_HOSTS } from "../../lib/hosts";
@@ -29,6 +28,8 @@ import LogZsh from "./LogZsh";
 import Ringkas from "./Ringkas";
 import Sistem from "./Sistem";
 import Terminal from "./Terminal";
+import TampilanSitus from "./TampilanSitus";
+import { useLetak } from "./useLetak";
 import {
   kirim,
   PanelZsh as Konteks,
@@ -68,8 +69,8 @@ export default function PanelZsh({
   const [buka, setBuka] = useState(awal);
   const [keadaan, setKeadaan] = useState<Keadaan>("tanya");
   const [tab, setTab] = useState("z-ringkas");
-  const [bawah, setBawah] = useState(false);
   const [memilih, setMemilih] = useState(false);
+  const [rawat, setRawat] = useState(false);
   const [lihat, setLihat] = useState(sedangLihat);
   const [habis, setHabis] = useState(0);
   const [tulisSampai, setTulisSampai] = useState(0);
@@ -81,6 +82,7 @@ export default function PanelZsh({
   } | null>(null);
   const panel = useRef<HTMLElement>(null);
   const tombol = useRef<HTMLButtonElement>(null);
+  const letak = useLetak(panel, buka, memilih);
   const kontak = useRef(0);
   const pernah = useRef(false);
 
@@ -131,7 +133,7 @@ export default function PanelZsh({
     [],
   );
   const nilai = useMemo<Panel>(
-    () => ({ z, tahan, kode, kabar, tulisSampai, buka: (t) => setTab(`z-${t}`) }),
+    () => ({ z, tahan, kode, kabar, tulisSampai, buka: (t) => setTab(`z-${t}`), rawat: setRawat }),
     [z, tahan, kode, tulisSampai],
   );
 
@@ -154,6 +156,10 @@ export default function PanelZsh({
     panel.current?.focus({ preventScroll: true });
     if (keadaan !== "terbuka") void periksa();
   }, [buka, periksa]);
+  useEffect(() => {
+    if (buka && keadaan === "terbuka")
+      void kirim<{ perawatan: boolean }>("keadaan").then((r) => r.ok && setRawat(r.perawatan));
+  }, [buka, keadaan]);
   // The server locks by itself; this takes the data off the screen at the same moment.
   useEffect(() => {
     if (keadaan !== "terbuka") return;
@@ -236,16 +242,18 @@ export default function PanelZsh({
         </button>
         {tandaLihat}
       </div>
+      {letak.luar}
       <section
         ref={panel}
-        className={`zsh${bawah || memilih ? " zsh--dock" : ""}`}
+        className={`zsh zsh--${letak.mode}`}
+        style={letak.style}
         aria-label="Panel ZSH"
         tabIndex={-1}
         hidden={!buka}
         onPointerDown={sentuh}
         onKeyDown={tombolPanel}
       >
-        <header className="zsh__bar">
+        <header className="zsh__bar" {...letak.bar}>
           <b className="zsh__mark">
             <ShieldStarIcon aria-hidden="true" />
             ZSH
@@ -254,21 +262,20 @@ export default function PanelZsh({
             {PRODUKSI ? `Produksi · ${location.host}` : "Salinan Uji · data fiktif"}
           </Badge>
           {keadaan === "terbuka" && <Hitung habis={habis} />}
-          {tandaLihat}
-          <div className="acts">
+          {keadaan === "terbuka" && rawat && (
             <button
               type="button"
-              className="icon-btn icon-btn--sm zsh__dockbtn"
-              aria-pressed={bawah}
-              aria-label={bawah ? "Pindah ke kanan halaman" : "Pindah ke bawah halaman"}
-              onClick={() => setBawah(!bawah)}
+              className="badge badge--warn zsh__rawat"
+              onClick={() => setTab("z-sistem")}
             >
-              {bawah ? (
-                <SquareHalfIcon aria-hidden="true" />
-              ) : (
-                <SquareHalfBottomIcon aria-hidden="true" />
-              )}
+              <WrenchIcon aria-hidden="true" />
+              Perawatan nyala
             </button>
+          )}
+          {tandaLihat}
+          <div className="acts">
+            {letak.tombol}
+            <TampilanSitus onSitus={() => letak.mode === "penuh" && letak.atur("kanan")} />
             {keadaan === "terbuka" && (
               <button
                 type="button"
@@ -317,7 +324,12 @@ export default function PanelZsh({
             >
               {tab === "z-ringkas" && <Ringkas />}
               {tab === "z-db" && <BasisData />}
-              {tab === "z-inspeksi" && <Inspeksi onPilih={setMemilih} />}
+              {tab === "z-inspeksi" && (
+                <Inspeksi
+                  onPilih={setMemilih}
+                  onDapat={() => letak.mode === "penuh" && letak.atur("bawah")}
+                />
+              )}
               {tab === "z-akun" && <AkunZsh />}
               {tab === "z-log" && <LogZsh />}
               {tab === "z-sistem" && <Sistem />}
@@ -325,6 +337,7 @@ export default function PanelZsh({
             </div>
           </div>
         )}
+        {letak.tepi}
         <Dialog
           open={!!tanya}
           onClose={() => {

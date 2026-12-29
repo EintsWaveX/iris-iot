@@ -7,7 +7,8 @@ import { getDb } from "../../src/lib/db.js";
 import { asisten, recAccount, sesiPutus } from "../../src/lib/schema.js";
 import { resolvePraktikan, resolvePraktikanTanpaSesi } from "../../src/lib/sesi.js";
 import { muatEdisiHidup } from "./recruitment-data.js";
-import { GalatZsh, tanya, ubah, type Basis } from "./zsh-db.js";
+import { OLEH_ZSH, ubahOrang } from "./tim.js";
+import { catatLalu, GalatZsh, tanya, ubah, type Basis } from "./zsh-db.js";
 import type { Dilihat } from "./zsh-lihat.js";
 
 export const JENIS_AKUN = ["asisten", "praktikan", "caas"] as const;
@@ -55,6 +56,35 @@ export async function daftarAkun(basis: Basis, jenis: JenisAkun | null, cari: st
     ),
     lebih: r.lebih,
   };
+}
+
+/** One Asisten's place in the lab, for the form that changes it. */
+export async function orangZsh(basis: Basis, nim: string) {
+  const r = await tanya(
+    basis,
+    `select a.status, coalesce(a.divisi, ''), coalesce(j.kategori, 'anggota'), a.badges ? 'dev'
+     from asisten a left join jabatan_pemegang j on j.nim = a.nim and j.selesai is null
+     where a.nim = ${pg.escapeLiteral(nim)}`,
+  );
+  if (!r.baris[0]) throw new GalatZsh("akun_tidak_ada");
+  const [status, divisi, jabatan, dev] = r.baris[0];
+  return { status, divisi, jabatan, dev: dev === "t" };
+}
+
+/** The Tim page's own change, also for whom the page may not touch (the Pencipta) and for an alumnus. */
+export async function ubahOrangZsh(basis: Basis, isi: Record<string, unknown>, ip: string) {
+  const mau = Object.fromEntries(
+    ["status", "divisi", "jabatan", "dev"].flatMap((k) => (k in isi ? [[k, isi[k]]] : [])),
+  );
+  if (typeof isi.nim !== "string" || !Object.keys(mau).length) throw new GalatZsh("format_salah");
+  await catatLalu(
+    basis,
+    { area: "akun", sasaran: isi.nim, isi: `Ubah Asisten: ${JSON.stringify(mau)}`, ip },
+    async () => {
+      const r = await ubahOrang({ nim: isi.nim, ...mau }, OLEH_ZSH, true);
+      if (!r.ok) throw new GalatZsh(r.kode, "pemegang" in r ? { pemegang: r.pemegang } : {});
+    },
+  );
 }
 
 /** Who the visitor will be read as, or a refusal when there is nobody to be. */

@@ -10,8 +10,8 @@
  *   tambah       add an Asisten (needs the Tim right)
  *   ubah         change division, position, status, SeeLabs account or
  *                single rights, { hak: { tp: false, audit: null } } where
- *                null drops the exception (Tim right; anyone may set their
- *                own SeeLabs)
+ *                null drops the exception, or the DEV badge, { dev: true }
+ *                (Tim right; anyone may set their own SeeLabs)
  *   serah_minta  ask to move a head role to someone (Tim right or holder)
  *   serah_putus  accept or decline a handover (the holder or Tim right)
  *   serah_batal  withdraw a handover (whoever asked, or Tim right)
@@ -516,16 +516,29 @@ function tolakGalat(e: unknown) {
 }
 
 async function ubah(res: ApiResponse, body: Record<string, unknown>, oleh: string, admin: boolean) {
+  const r = await ubahOrang(body, oleh, admin);
+  if (!r.ok && r.kode === "tanpa_hak" && "hak" in r) return res.status(403).json(r);
+  res.status(200).json(r);
+}
+
+const tidak = (kode: string, extra: { hak?: string; pemegang?: string } = {}) =>
+  ({ ok: false, kode, ...extra }) as const;
+
+/** ZSH acts under this name: no Asisten, so the rules about oneself never apply. */
+export const OLEH_ZSH = "ZSH";
+
+/** Changes one person's place, status, rights or badge. `admin`: whoever asks holds the Tim right (ZSH always does). */
+export async function ubahOrang(body: Record<string, unknown>, oleh: string, admin: boolean) {
   const nim = typeof body.nim === "string" ? body.nim : "";
-  if (!NIM_RE.test(nim)) return tolak(res, "format_salah");
+  if (!NIM_RE.test(nim)) return tidak("format_salah");
   const target = await muatOrang(nim);
-  if (!target) return tolak(res, "tidak_ditemukan");
+  if (!target) return tidak("tidak_ditemukan");
 
   const sendiri = nim === oleh;
   const mau = Object.keys(body).filter((k) => !["aksi", "nim"].includes(k));
   // Without the Tim right, a person may only set their own SeeLabs account.
   if (!admin && !(sendiri && mau.every((k) => k === "seelabs"))) {
-    return res.status(403).json({ ok: false, kode: "tanpa_hak", hak: "tim" });
+    return tidak("tanpa_hak", { hak: "tim" });
   }
 
   const set: Partial<typeof asisten.$inferInsert> = {};
@@ -534,18 +547,17 @@ async function ubah(res: ApiResponse, body: Record<string, unknown>, oleh: strin
     set.seelabsAkun = v || null;
   }
   if ("status" in body) {
-    if (!(STATUS_ORANG as readonly unknown[]).includes(body.status))
-      return tolak(res, "format_salah");
+    if (!(STATUS_ORANG as readonly unknown[]).includes(body.status)) return tidak("format_salah");
     // Nonaktif shuts the sign-in: nobody does that to themselves, a Pencipta could not be let back in by anyone.
-    if (sendiri && body.status === "nonaktif") return tolak(res, "status_sendiri");
+    if (sendiri && body.status === "nonaktif") return tidak("status_sendiri");
     set.status = body.status as (typeof STATUS_ORANG)[number];
   }
   if ("divisi" in body) {
-    if (body.divisi !== null && !isDivisi(body.divisi)) return tolak(res, "format_salah");
+    if (body.divisi !== null && !isDivisi(body.divisi)) return tidak("format_salah");
     set.divisi = body.divisi as string | null;
   }
   // One right at a time, so two Admins with the same person open never undo each other. The whole map (an old open tab) is refused.
-  if ("hakOverride" in body) return tolak(res, "format_salah");
+  if ("hakOverride" in body) return tidak("format_salah");
   const hak = "hak" in body ? body.hak : {};
   if (
     typeof hak !== "object" ||
@@ -554,21 +566,24 @@ async function ubah(res: ApiResponse, body: Record<string, unknown>, oleh: strin
       ([k, v]) => (HAK as readonly string[]).includes(k) && (v === null || typeof v === "boolean"),
     )
   )
-    return tolak(res, "format_salah");
+    return tidak("format_salah");
+
+  if ("dev" in body && typeof body.dev !== "boolean") return tidak("format_salah");
 
   let jabatan: Kategori | null | undefined;
   if ("jabatan" in body) {
     if (body.jabatan === "anggota" || body.jabatan === null) jabatan = null;
     else if (isKategori(body.jabatan)) jabatan = body.jabatan;
-    else return tolak(res, "format_salah");
+    else return tidak("format_salah");
   }
   // The Pencipta's place in the lab is theirs to change.
   if (
     isPencipta(target) &&
     !sendiri &&
-    (jabatan !== undefined || set.divisi !== undefined || set.status)
+    oleh !== OLEH_ZSH &&
+    (jabatan !== undefined || set.divisi !== undefined || set.status || "dev" in body)
   )
-    return tolak(res, "tanpa_hak");
+    return tidak("tanpa_hak");
 
   const db = getDb();
   const hasil = await db
@@ -616,17 +631,30 @@ async function ubah(res: ApiResponse, body: Record<string, unknown>, oleh: strin
           .onConflictDoUpdate({ target: sesiPutus.siapa, set: { sejak } });
       }
       if (set.divisi !== undefined) await rapikanDivisi(tx, nim, kini.divisi);
+      // After the division, which brings or takes the badge by itself.
+      if ("dev" in body) {
+        const [{ badges }] = await tx
+          .select({ badges: asisten.badges })
+          .from(asisten)
+          .where(eq(asisten.nim, nim));
+        const lain = badges.filter((b) => b !== "dev");
+        await tx
+          .update(asisten)
+          .set({ badges: body.dev ? ["dev", ...lain] : lain })
+          .where(eq(asisten.nim, nim));
+      }
       await jagaAdmin(tx);
       return { ok: true as const };
     })
     .catch(tolakGalat);
-  if (!hasil.ok) return res.status(200).json(hasil);
+  if (!hasil.ok) return hasil;
   await writeAudit(oleh, "tim_ubah", {
     nim,
     ...set,
     ...(jabatan !== undefined ? { jabatan: jabatan ?? "anggota" } : {}),
+    ...("dev" in body ? { dev: body.dev } : {}),
   });
-  res.status(200).json({ ok: true });
+  return { ok: true } as const;
 }
 
 async function resetSandi(

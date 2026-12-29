@@ -5,7 +5,7 @@
     @apply fixed inset-0 z-25 bg-[rgb(0_0_0/0.45)];
   }
   .drawer {
-    @apply fixed z-30 top-0 right-0 h-dvh w-[min(720px,66vw)] flex flex-col bg-page border-l border-hairline shadow-panel
+    @apply fixed z-30 top-0 right-[var(--zsh-kanan,0px)] h-dvh w-[min(720px,66vw)] flex flex-col bg-page border-l border-hairline shadow-panel
                    wide:w-[min(900px,48vw)] max-desktop:w-[min(720px,88vw)] max-tablet:w-full max-tablet:border-l-0;
   }
 

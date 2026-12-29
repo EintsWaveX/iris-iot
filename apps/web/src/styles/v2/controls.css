@@ -46,9 +46,10 @@
     @apply grid content-start gap-4 p-5 rounded-card border border-hairline bg-surface-1 max-tablet:p-4;
   }
 
-  /* Toast: one line of feedback near the bottom, above the phone tab bar; a few stack, the newest last (Toast.tsx). */
+  /* Toast: one line of feedback near the bottom, above the phone tab bar; a few stack, the newest last (Toast.tsx).
+     The highest layer there is, one over the smoke (backdrop.css). */
   .toast-host {
-    @apply fixed z-50 left-1/2 -translate-x-1/2 bottom-6 max-desktop:bottom-24 grid gap-2 justify-items-center w-max max-w-[calc(100vw-24px)] pointer-events-none;
+    @apply fixed z-[2147483647] left-1/2 -translate-x-1/2 bottom-6 max-desktop:bottom-24 grid gap-2 justify-items-center w-max max-w-[calc(100vw-24px)] pointer-events-none;
   }
   .toast {
     @apply flex items-center gap-3 py-3 pl-4 pr-2 rounded-ctl bg-elevated border border-hairline shadow-panel pointer-events-auto

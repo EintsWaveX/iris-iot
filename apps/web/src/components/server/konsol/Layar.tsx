@@ -100,6 +100,22 @@ const PINTAS: { id: "cad" | "altTab" | "altF4" | "term" | "super" | "esc"; keys:
   { id: "esc", keys: ["esc"] },
 ];
 
+/** Presses and lets go of every modifier, so that none is still down on the PC from a connection that broke off: guacd
+ *  releases nothing when a viewer leaves, and ignores a release without a press. Alt and Super only while Ctrl is down:
+ *  tapped alone they open menus. */
+const LEPAS_SEMUA: [turun: 0 | 1, keysym: number][] = [
+  ...[0xffe1, 0xffe2, 0xffe4].flatMap((k): [0 | 1, number][] => [
+    [1, k],
+    [0, k],
+  ]),
+  [1, 0xffe3],
+  ...[0xffe9, 0xffeb, 0xffea, 0xffec].flatMap((k): [0 | 1, number][] => [
+    [1, k],
+    [0, k],
+  ]),
+  [0, 0xffe3],
+];
+
 export interface LayarApi {
   terima: (d: ArrayBuffer) => void;
 }
@@ -262,9 +278,17 @@ export default function Layar({
       const ro = new ResizeObserver(pas);
       ro.observe(el);
 
+      // Before this connection's first key or click, not at once: by then the PC takes keys, and somebody who only looks sends none.
+      let bersih = false;
+      const bersihkan = () => {
+        if (bersih) return;
+        bersih = true;
+        for (const [turun, k] of LEPAS_SEMUA) client.sendKeyEvent(turun, k);
+      };
       const mouse = new G.Mouse(layar);
       mouse.onEach(["mousedown", "mousemove", "mouseup"], (e) => {
         if (!pegangRef.current) return;
+        if (e.type === "mousedown") bersihkan();
         client.sendMouseState(
           (e as unknown as { state: Parameters<typeof client.sendMouseState>[0] }).state,
           true,
@@ -273,12 +297,17 @@ export default function Layar({
       const keyboard = new G.Keyboard(el);
       keyboard.onkeydown = (keysym) => {
         if (!pegangRef.current) return true;
+        bersihkan();
         client.sendKeyEvent(1, keysym);
         return false;
       };
       keyboard.onkeyup = (keysym) => {
         if (pegangRef.current) client.sendKeyEvent(0, keysym);
       };
+      // The browser never tells of a key let go in another window, or after this page is gone.
+      const lepas = () => keyboard.reset();
+      window.addEventListener("blur", lepas);
+      window.addEventListener("pagehide", lepas);
 
       client.onclipboard = (stream, mimetype) => {
         if (!String(mimetype).startsWith("text/")) return;
@@ -304,6 +333,8 @@ export default function Layar({
 
       tutup = () => {
         ro.disconnect();
+        window.removeEventListener("blur", lepas);
+        window.removeEventListener("pagehide", lepas);
         keyboard.onkeydown = null;
         keyboard.onkeyup = null;
         keyboard.reset();

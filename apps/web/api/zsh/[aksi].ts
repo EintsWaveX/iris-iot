@@ -16,14 +16,17 @@ import {
   type ApiRequest,
   type ApiResponse,
 } from "../_lib/http.js";
+import { keadaanPembaruan } from "../_lib/pembaruan.js";
 import { siarkan } from "../_lib/siaran.js";
 import { buatPemeriksaAkses } from "../_lib/zsh-akses.js";
 import {
   daftarAkun,
   JENIS_AKUN,
   keluarkan,
+  orangZsh,
   siapkanLihat,
   tautanSandi,
+  ubahOrangZsh,
   type JenisAkun,
 } from "../_lib/zsh-akun.js";
 import {
@@ -61,9 +64,11 @@ import {
   aturPerawatan,
   aturSaklar,
   keadaanSistem,
+  mintaPembaruanZsh,
   mintaTugas,
   ringkasan,
 } from "../_lib/zsh-sistem.js";
+import { bacaKeadaanSitus } from "../_lib/zsh-situs.js";
 import { BANTUAN, uraiPerintah } from "../_lib/zsh-terminal.js";
 
 interface Konteks {
@@ -170,6 +175,7 @@ const AKSI: Record<string, Aksi> = {
           l && l.zid === sesi!.id && l.sampai > kini
             ? { nama: l.siapa.nama, sisaMs: l.sampai - kini }
             : null,
+        perawatan: (await bacaKeadaanSitus()).perawatan !== null,
       };
     },
   },
@@ -283,6 +289,24 @@ const AKSI: Record<string, Aksi> = {
       await keluarkan(basis, jenisAkun(isi.jenis), teks(isi.nim, 40), ip);
       return {};
     },
+  },
+
+  "akun-orang": {
+    perlu: "baca",
+    jalan: async ({ basis, isi }) => ({ orang: await orangZsh(basis, teks(isi.nim, 40)) }),
+  },
+  "akun-ubah": {
+    perlu: "tulis",
+    siar: ["tim", "jadwal"],
+    jalan: async ({ basis, isi, ip }) => (await ubahOrangZsh(basis, isi, ip), {}),
+  },
+
+  pembaruan: { perlu: "baca", jalan: () => keadaanPembaruan() },
+  "pembaruan-minta": {
+    perlu: "tulis",
+    jalan: async ({ basis, isi, ip }) => ({
+      id: await mintaPembaruanZsh(basis, isi.aksi, isi.ref, ip),
+    }),
   },
 
   sistem: { perlu: "baca", jalan: async ({ basis }) => ({ sistem: await keadaanSistem(basis) }) },

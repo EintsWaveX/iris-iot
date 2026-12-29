@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowClockwiseIcon, FloppyDiskIcon } from "@phosphor-icons/react";
+import WebUpgrade, { type Jalur } from "../server/WebUpgrade";
 import Badge from "../v2/Badge";
 import { lama, ukuran, useBerkala, usePanel, waktu } from "./zsh";
 import { Paged } from "../ui/Pager";
@@ -19,7 +20,6 @@ interface KeadaanSistem {
   tugas: Tugas | null;
   pasang: boolean;
   uji: boolean;
-  versi: string | null;
 }
 
 const LAYANAN: Record<string, string> = {
@@ -46,7 +46,7 @@ const ALASAN: Record<string, string> = {
 const PESAN_AWAL = "IRIS sedang diperbarui sebentar. Coba lagi dalam 10 menit.";
 
 export default function Sistem() {
-  const { z, tahan, kabar } = usePanel();
+  const { z, tahan, kabar, rawat } = usePanel();
   const [s, setS] = useState<KeadaanSistem | null>(null);
   const [pesan, setPesan] = useState<string | null>(null);
   /** The request that is being carried out, and what to say when it is done. */
@@ -56,7 +56,10 @@ export default function Sistem() {
 
   async function muat() {
     const r = await z<{ sistem: KeadaanSistem }>("sistem", { diam: true });
-    if (r.ok) setS(r.sistem);
+    if (r.ok) {
+      setS(r.sistem);
+      rawat(r.sistem.perawatan.nyala);
+    }
     return r.ok ? r.sistem : null;
   }
   useBerkala(() => void muat(), 30_000);
@@ -91,6 +94,13 @@ export default function Sistem() {
     const r = await z<{ id: string }>(aksi, isi);
     if (r.ok) setJalan({ id: r.id, ok });
   }
+  const jalurPembaruan = useMemo<Jalur>(
+    () => ({
+      status: () => z("pembaruan", { diam: true }),
+      minta: (aksi, ref) => z("pembaruan-minta", { aksi, ref }, true),
+    }),
+    [z],
+  );
   if (!s) return <p className="small">Memuat…</p>;
   const isiPesan = pesan ?? (s.perawatan.pesan || PESAN_AWAL);
   const tutup = !s.pasang || !!jalan;
@@ -166,6 +176,12 @@ export default function Sistem() {
               onChange={(e) => setPesan(e.target.value)}
             />
           </label>
+          {s.perawatan.nyala && (
+            <p className="small">
+              Anda tetap melihat situs karena ZSH terbuka di peramban ini. Di jendela samaran tampil
+              seperti bagi orang lain.
+            </p>
+          )}
           {s.perawatan.nyala && isiPesan !== s.perawatan.pesan && (
             <div className="acts">
               <button
@@ -254,9 +270,12 @@ export default function Sistem() {
                 <ul className="zsh__list zsh__list--gulir">
                   {hal.map((c) => (
                     <li key={c.nama}>
-                      <span className="mono small zsh__grow">{c.nama}</span>
-                      <span className="small">
-                        {waktu(new Date(c.pada))} · {ukuran(c.ukuran)}
+                      <span className="zsh__grow">
+                        <span className="mono small">{c.nama}</span>
+                        <br />
+                        <span className="small">
+                          {waktu(new Date(c.pada))} · {ukuran(c.ukuran)}
+                        </span>
                       </span>
                       <button
                         type="button"
@@ -320,21 +339,8 @@ export default function Sistem() {
             </div>
           )}
         </section>
-        <section className="card">
-          <div className="card__head">
-            <h2>Pembaruan</h2>
-            {s.versi && <Badge tone="muted">{s.versi.slice(0, 8)}</Badge>}
-          </div>
-          <p className="small">
-            Sama dengan tombol di halaman Server: cek, lalu tahan untuk memasang.
-          </p>
-          <div className="acts">
-            <a className="btn" href="/servers">
-              Buka Halaman Server
-            </a>
-          </div>
-        </section>
       </div>
+      <WebUpgrade lang="id" jalur={jalurPembaruan} />
     </>
   );
 }

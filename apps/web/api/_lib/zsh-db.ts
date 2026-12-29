@@ -152,11 +152,19 @@ export interface TabelZsh {
   baris: number | null;
   ukuran: number;
   hanyaBaca: boolean;
+  /** `ke`: the table this column points to. */
+  kolom: { nama: string; tipe: string; kunci: boolean; ke: string | null }[];
 }
 export const daftarTabel = (basis: Basis): Promise<TabelZsh[]> =>
   dengan(basis.baca, async (c) => {
     const r = await c.query<Baris>(
-      `select c.relname nama, case when c.reltuples >= 0 then c.reltuples::bigint else nullif(pg_stat_get_live_tuples(c.oid), 0) end baris, pg_total_relation_size(c.oid) ukuran
+      `select c.relname nama, case when c.reltuples >= 0 then c.reltuples::bigint else nullif(pg_stat_get_live_tuples(c.oid), 0) end baris, pg_total_relation_size(c.oid) ukuran,
+         (select json_agg(json_build_object('nama', a.attname, 'tipe', format_type(a.atttypid, a.atttypmod),
+            'kunci', exists (select from pg_index i where i.indrelid = c.oid and i.indisprimary and a.attnum = any (i.indkey)),
+            'ke', (select t.relname from pg_constraint f join pg_class t on t.oid = f.confrelid
+                   where f.conrelid = c.oid and f.contype = 'f' and a.attnum = any (f.conkey) limit 1)) order by a.attnum)
+          from pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+            and has_column_privilege(c.oid, a.attnum, 'select')) kolom
        from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
          and has_any_column_privilege(c.oid, 'select') order by 1`,
     );
@@ -165,6 +173,7 @@ export const daftarTabel = (basis: Basis): Promise<TabelZsh[]> =>
       baris: x.baris === null ? null : Number(x.baris),
       ukuran: Number(x.ukuran),
       hanyaBaca: HANYA_BACA.includes(x.nama!),
+      kolom: JSON.parse(x.kolom!) as TabelZsh["kolom"],
     }));
   });
 
