@@ -56,6 +56,14 @@ describe("the legal pages state what the site really does", () => {
   ] as const)("%s: any asisten can open a session's report", (l, semua) =>
     expect(privacy(l).sections[3]!.body[0]).toMatch(semua),
   );
+  it.each([
+    ["id", /29 Desember 2026/, /10 Oktober 2026/],
+    ["en", /29 December 2026/, /10 October 2026/],
+    ["zh", /2026 年 12 月 29 日/, /2026 年 10 月 10 日/],
+  ] as const)("%s: each page has its own date", (l, privasi, ketentuan) => {
+    expect(privacy(l).since).toMatch(privasi);
+    expect(terms(l).since).toMatch(ketentuan);
+  });
   it("has the same sections in every language", () => {
     for (const d of [privacy, terms])
       expect(

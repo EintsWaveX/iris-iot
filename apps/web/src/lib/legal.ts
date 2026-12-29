@@ -16,10 +16,17 @@ export type LegalDoc = { title: string; lede: string; since: string; sections: L
 /** Months that recruitment data is kept. The setting may be shorter; Panitia is warned before a longer one (Tutup.tsx). */
 const REC_MONTHS = ACCEPT_DEFAULT.keep;
 
-const SINCE: Record<Lang, string> = {
-  id: "Berlaku sejak Sabtu, 10 Oktober 2026.",
-  en: "In effect since Saturday, 10 October 2026.",
-  zh: "自 2026 年 10 月 10 日（星期六）起生效。",
+const SINCE: Record<"privacy" | "terms", Record<Lang, string>> = {
+  privacy: {
+    id: "Berlaku sejak Selasa, 29 Desember 2026.",
+    en: "In effect since Tuesday, 29 December 2026.",
+    zh: "自 2026 年 12 月 29 日（星期二）起生效。",
+  },
+  terms: {
+    id: "Berlaku sejak Sabtu, 10 Oktober 2026.",
+    en: "In effect since Saturday, 10 October 2026.",
+    zh: "自 2026 年 10 月 10 日（星期六）起生效。",
+  },
 };
 
 function reach(lang: Lang): string {
@@ -46,7 +53,7 @@ export function privacy(lang: Lang): LegalDoc {
     return {
       title: "Privacy Notice",
       lede: "This site runs the IRIS Laboratory IoT practicum. This page explains what we keep, why, who can see it, how long it stays, and how to ask for a copy or a deletion. We follow Indonesia's Personal Data Protection Law (Law No. 27 of 2022).",
-      since: SINCE.en,
+      since: SINCE.privacy.en,
       sections: [
         {
           title: "Who Runs It",
@@ -121,7 +128,7 @@ export function privacy(lang: Lang): LegalDoc {
     return {
       title: "隐私声明",
       lede: "本站用于 IRIS 实验室的物联网实验课。本页说明我们保存哪些数据、用途、谁能看到、保存多久，以及如何申请副本或删除。我们遵守印度尼西亚《个人数据保护法》（2022 年第 27 号法律）。",
-      since: SINCE.zh,
+      since: SINCE.privacy.zh,
       sections: [
         {
           title: "管理方",
@@ -190,7 +197,7 @@ export function privacy(lang: Lang): LegalDoc {
   return {
     title: "Kebijakan Privasi",
     lede: "Situs ini dipakai untuk praktikum IoT Laboratorium IRIS. Halaman ini menjelaskan data apa yang kami simpan, untuk apa, siapa yang bisa melihatnya, berapa lama disimpan, dan cara meminta salinan atau penghapusan. Kami mengikuti Undang Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi.",
-    since: SINCE.id,
+    since: SINCE.privacy.id,
     sections: [
       {
         title: "Siapa Pengelolanya",
@@ -275,7 +282,7 @@ export function terms(lang: Lang): LegalDoc {
     return {
       title: "Terms of Use",
       lede: "These terms cover everyone who uses this site: practicum students, assistants and visitors reading the modules.",
-      since: SINCE.en,
+      since: SINCE.terms.en,
       sections: [
         {
           title: "What the Site Is For",
@@ -327,7 +334,7 @@ export function terms(lang: Lang): LegalDoc {
     return {
       title: "使用条款",
       lede: "本条款适用于所有使用本站的人：实验课学生、助教以及阅读模块的访客。",
-      since: SINCE.zh,
+      since: SINCE.terms.zh,
       sections: [
         {
           title: "本站用途",
@@ -378,7 +385,7 @@ export function terms(lang: Lang): LegalDoc {
   return {
     title: "Ketentuan Penggunaan",
     lede: "Ketentuan ini berlaku untuk semua yang memakai situs ini: praktikan, asisten, dan pengunjung yang membaca modul.",
-    since: SINCE.id,
+    since: SINCE.terms.id,
     sections: [
       {
         title: "Situs Ini untuk Apa",
