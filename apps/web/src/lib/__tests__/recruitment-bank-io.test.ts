@@ -51,8 +51,11 @@ function canon(d: QuestionDraft) {
     body,
     answer: d.answer,
   });
-  // Ids are 6 plain characters inside quotes; swap the ones we know.
-  return json.replace(/"([a-z0-9]{6})"/g, (m, id) => (rename.has(id) ? `"${rename.get(id)}"` : m));
+  // Ids are 6 plain characters inside quotes; swap the ones we know. Compared as an object: JavaScript puts keys that
+  // are all digits first, so as text the same pairs could differ.
+  return JSON.parse(
+    json.replace(/"([a-z0-9]{6})"/g, (m, id) => (rename.has(id) ? `"${rename.get(id)}"` : m)),
+  );
 }
 
 function parseOk(text: string) {
@@ -64,6 +67,19 @@ function parseOk(text: string) {
   }
   return drafts;
 }
+
+it("two drafts with the same pairs are the same, also when an id is all digits", () => {
+  const draft = (a: string, b: string) =>
+    ({
+      format: "match",
+      body: {
+        left: [{ id: a }, { id: b }],
+        right: [{ id: "kanan1" }, { id: "kanan2" }],
+      },
+      answer: { pairs: { [a]: "kanan1", [b]: "kanan2" } },
+    }) as unknown as QuestionDraft;
+  expect(canon(draft("kiri01", "482913"))).toEqual(canon(draft("kiri01", "kiri02")));
+});
 
 describe("the documented examples", () => {
   const drafts = parseOk(EXAMPLES);
