@@ -25,8 +25,10 @@ const BAGIAN = [
 /** A look at the page underneath, in this browser only: nothing here is sent anywhere. */
 export default function Inspeksi({
   onPilih,
+  onDapat,
 }: {
   /** The panel goes to the bottom while an element is picked. */ onPilih(memilih: boolean): void;
+  /** One was picked: the panel stays there, or it would cover it. */ onDapat(): void;
 }) {
   const [bagian, setBagian] = useState<string>("elemen");
   const [, ulang] = useReducer((n: number) => n + 1, 0);
@@ -46,7 +48,7 @@ export default function Inspeksi({
         aria-labelledby={`t-z-${bagian}`}
         className="zsh__pane"
       >
-        {bagian === "elemen" && <Elemen onPilih={onPilih} />}
+        {bagian === "elemen" && <Elemen onPilih={onPilih} onDapat={onDapat} />}
         {bagian === "konsol" && <Konsol />}
         {bagian === "jaringan" && <Jaringan />}
         {bagian === "simpan" && <Simpanan />}
@@ -72,7 +74,7 @@ const jalurKe = (el: Element): string => {
   return p.join(" › ");
 };
 
-function Elemen({ onPilih }: { onPilih(m: boolean): void }) {
+function Elemen({ onPilih, onDapat }: { onPilih(m: boolean): void; onDapat(): void }) {
   const { kabar } = usePanel();
   const [memilih, setMemilih] = useState(false);
   const [el, setEl] = useState<Element | null>(null);
@@ -102,6 +104,7 @@ function Elemen({ onPilih }: { onPilih(m: boolean): void }) {
       if (!t) return;
       tahan(e);
       setEl(t);
+      onDapat();
       setMemilih(false);
     };
     const batal = (e: KeyboardEvent) => {

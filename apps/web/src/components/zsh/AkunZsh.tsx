@@ -3,6 +3,7 @@ import { EyeIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import Badge from "../v2/Badge";
 import Dialog from "../v2/Dialog";
 import { simpanLihat } from "./lihat";
+import UbahAsisten from "./UbahAsisten";
 import { dariPg, usePanel, waktu } from "./zsh";
 import { Paged } from "../ui/Pager";
 
@@ -27,6 +28,8 @@ export default function AkunZsh() {
   const [jenis, setJenis] = useState("");
   const [cari, setCari] = useState("");
   const [d, setD] = useState<{ akun: Akun[]; lebih: boolean } | null>(null);
+  const [ubah, setUbah] = useState<Akun | null>(null);
+  const [muat, setMuat] = useState(0);
   const [tautan, setTautan] = useState<{ nama: string; alamat: string } | null>(null);
   useEffect(() => {
     let batal = false;
@@ -38,7 +41,7 @@ export default function AkunZsh() {
       batal = true;
       clearTimeout(t);
     };
-  }, [jenis, cari, z]);
+  }, [jenis, cari, z, muat]);
 
   async function lihat(a: Akun) {
     const r = await z("lihat", { jenis: a.jenis, nim: a.nim });
@@ -120,6 +123,15 @@ export default function AkunZsh() {
                               Lihat Sebagai
                             </button>
                           )}
+                          {a.jenis === "asisten" && (
+                            <button
+                              type="button"
+                              className="btn btn--small"
+                              onClick={() => setUbah(a)}
+                            >
+                              Ubah
+                            </button>
+                          )}
                           {a.jenis === "asisten" && a.status === "aktif" && (
                             <button
                               type="button"
@@ -149,6 +161,15 @@ export default function AkunZsh() {
         <p className="small">Tidak ada akun yang cocok.</p>
       )}
       {d?.lebih && <p className="small">Hanya 200 akun pertama yang tampil. Cari untuk sisanya.</p>}
+      {ubah && (
+        <UbahAsisten
+          a={ubah}
+          onTutup={(tersimpan) => {
+            setUbah(null);
+            if (tersimpan) setMuat((n) => n + 1);
+          }}
+        />
+      )}
       <Dialog
         open={!!tautan}
         onClose={() => setTautan(null)}

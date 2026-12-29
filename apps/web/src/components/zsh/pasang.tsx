@@ -2,6 +2,7 @@
 import { createRoot } from "react-dom/client";
 import PanelZsh from "./PanelZsh";
 import { pasangRekam } from "./rekam";
+import { BUKA_LAGI } from "./zsh";
 
 /** Set by opening /zsh: this browser gets the ZSH button on every page. */
 export const TANDA = "zsh";
@@ -18,10 +19,12 @@ export function pasangZsh(): void {
   const pindah = () => document.body.append(k);
   document.addEventListener("astro:after-swap", pindah);
   localStorage.setItem(TANDA, "1");
+  const lagi = sessionStorage.getItem(BUKA_LAGI) !== null;
+  sessionStorage.removeItem(BUKA_LAGI);
   const akar = createRoot(k);
   akar.render(
     <PanelZsh
-      awal={/^\/zsh\/?$/.test(location.pathname)}
+      awal={lagi || /^\/zsh\/?$/.test(location.pathname)}
       onMati={() => {
         document.removeEventListener("astro:after-swap", pindah);
         localStorage.removeItem(TANDA);

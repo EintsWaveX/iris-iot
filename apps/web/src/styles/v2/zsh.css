@@ -1,5 +1,5 @@
-/* The ZSH panel (mockup 19): an overlay over whatever page is open. Full height on the right from desktop (the page stays visible at
-   the left, so Inspeksi can point at it), along the bottom while an element is picked, the whole screen on a phone. */
+/* The ZSH panel (mockup 19) over whatever page is open: the whole window, a side of it, or a window of its own (owner,
+   2026-12-30). useLetak.tsx places it, and the page makes room for it (letak.ts). */
 .v2 {
   .zsh-kiri {
     @apply fixed z-40 left-4 bottom-4 max-tablet:bottom-20 flex flex-wrap items-center gap-2;
@@ -18,20 +18,75 @@
   }
 
   .zsh {
-    @apply fixed z-40 top-0 right-0 h-dvh w-[min(1180px,78vw)] flex flex-col bg-page border-l border-danger/50 shadow-panel
-    max-desktop:w-full max-desktop:border-l-0;
+    /* Its insides follow the panel's own width, not the window's. */
+    container: zsh / inline-size;
+    @apply fixed z-40 flex flex-col bg-page border-danger/50 shadow-panel;
   }
-  .zsh--dock {
-    @apply top-auto bottom-0 h-[46vh] w-full border-l-0 border-t;
+  .zsh--kiri {
+    @apply border-r;
+  }
+  .zsh--kanan {
+    @apply border-l;
+  }
+  .zsh--bawah {
+    @apply border-t;
+  }
+  .zsh--bebas {
+    @apply border rounded-card overflow-hidden;
+  }
+  .zsh-jepret {
+    @apply fixed z-40 border-2 border-accent bg-accent-soft/60 pointer-events-none;
+  }
+  .zsh-jepret[hidden] {
+    @apply hidden;
+  }
+  .zsh__tepi {
+    @apply absolute z-1 touch-none select-none hover:bg-accent/60 focus-visible:bg-accent/60;
+  }
+  .zsh__tepi:is([data-tepi="n"], [data-tepi="s"]) {
+    @apply inset-x-0 h-1.5 cursor-ns-resize;
+  }
+  .zsh__tepi:is([data-tepi="e"], [data-tepi="w"]) {
+    @apply inset-y-0 w-1.5 cursor-ew-resize;
+  }
+  .zsh__tepi:is([data-tepi="ne"], [data-tepi="nw"], [data-tepi="se"], [data-tepi="sw"]) {
+    @apply z-2 size-4 cursor-nesw-resize;
+  }
+  .zsh__tepi:is([data-tepi="nw"], [data-tepi="se"]) {
+    @apply cursor-nwse-resize;
+  }
+  .zsh__tepi[data-tepi^="n"] {
+    @apply top-0;
+  }
+  .zsh__tepi[data-tepi^="s"] {
+    @apply bottom-0;
+  }
+  .zsh__tepi[data-tepi$="e"] {
+    @apply right-0;
+  }
+  .zsh__tepi[data-tepi$="w"] {
+    @apply left-0;
   }
   .zsh .fb {
     @apply rounded-card;
   }
   .zsh__bar {
-    @apply flex items-center gap-3 flex-wrap px-5 py-3 bg-elevated border-b border-hairline max-tablet:px-3;
+    @apply flex items-center gap-3 flex-wrap px-5 py-3 bg-elevated border-b border-hairline select-none touch-none tablet:cursor-move @max-[700px]/zsh:px-3;
   }
   .zsh__bar > .acts {
     @apply ml-auto flex gap-1.5;
+  }
+  .zsh__letak {
+    @apply h-9 max-tablet:hidden;
+  }
+  .zsh__letak button {
+    @apply px-2;
+  }
+  .zsh__letak [data-letak="kiri"] svg {
+    @apply -scale-x-100;
+  }
+  .zsh__tampilan {
+    @apply grid pb-4;
   }
   .zsh__mark {
     @apply inline-flex items-center gap-2 font-display text-[1.15rem] tracking-[0.04em];
@@ -50,10 +105,11 @@
   }
 
   .zsh__body {
-    @apply flex-1 min-h-0 grid grid-cols-[13rem_minmax(0,1fr)] max-tablet:grid-cols-1 max-tablet:grid-rows-[auto_minmax(0,1fr)];
+    @apply flex-1 min-h-0 grid grid-cols-[13rem_minmax(0,1fr)] @max-[700px]/zsh:grid-cols-1 @max-[700px]/zsh:grid-rows-[auto_minmax(0,1fr)];
   }
   .zsh__main {
-    @apply min-h-0 overflow-y-auto p-5 grid gap-5 content-start max-tablet:p-3;
+    container-type: size;
+    @apply min-h-0 overflow-y-auto p-5 grid gap-5 content-start @max-[700px]/zsh:p-3;
   }
   .zsh__pane {
     @apply grid gap-4 content-start;
@@ -63,7 +119,7 @@
   }
 
   .zsh__tiles {
-    @apply grid gap-3 grid-cols-1 tablet:grid-cols-2 wide:grid-cols-3;
+    @apply grid gap-3 grid-cols-1 @min-[700px]/zsh:grid-cols-2 @min-[1440px]/zsh:grid-cols-3;
   }
   .zsh__tile {
     @apply grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 items-center p-4 rounded-card border border-hairline bg-surface-1;
@@ -100,28 +156,61 @@
     @apply ml-auto;
   }
 
-  /* tables as a wrapping row of chips above the grid, so the grid keeps the full width at every size */
+  /* The tree beside the grid; above it, with its own scroll, when the panel is narrow. */
   .zsh__db {
-    @apply grid gap-4;
+    @apply grid gap-5 items-start @min-[1100px]/zsh:grid-cols-[21rem_minmax(0,1fr)];
   }
   .zsh__tree {
-    @apply grid gap-2 content-start;
-  }
-  .zsh__tree > .field {
-    @apply max-w-sm;
+    @apply grid grid-cols-[minmax(0,1fr)] gap-2 content-start @min-[1100px]/zsh:sticky @min-[1100px]/zsh:top-0;
   }
   .zsh__tree ul {
-    @apply m-0 p-0 list-none flex flex-wrap gap-1.5 max-h-30 overflow-y-auto;
+    @apply m-0 p-0 list-none grid gap-0.5;
   }
-  .zsh__tree li[hidden] {
-    @apply hidden;
+  .zsh__tree > ul {
+    @apply max-h-60 overflow-y-auto [scrollbar-width:thin] @min-[1100px]/zsh:max-h-[calc(100cqh-9rem)];
   }
-  .zsh__tree button {
+  .zsh__tree summary {
+    @apply flex items-center gap-2 px-2 py-1.5 rounded-ctl cursor-pointer list-none hover:bg-surface-2;
+  }
+  .zsh__tree summary > svg,
+  .zsh__tabel .icon-btn svg {
+    @apply size-4 transition-transform -rotate-90 text-muted;
+  }
+  .zsh__tree details[open] > summary > svg,
+  .zsh__tabel .icon-btn[aria-expanded="true"] svg {
+    @apply rotate-0;
+  }
+  .zsh__tree details > ul {
+    @apply ml-3.5 pl-2 border-l border-hairline;
+  }
+  .zsh__tabel {
+    @apply flex items-center gap-1;
+  }
+  .zsh__tabel > button:first-child {
     font: inherit;
-    @apply inline-flex items-baseline gap-2 px-3 py-1 rounded-full border border-hairline bg-transparent text-text cursor-pointer hover:bg-surface-2;
+    @apply flex-1 min-w-0 flex items-baseline justify-between gap-2 px-2 py-1.5 text-left rounded-ctl border border-transparent bg-transparent text-text cursor-pointer hover:bg-surface-2 disabled:cursor-default;
   }
-  .zsh__tree button[aria-pressed="true"] {
+  .zsh__tabel > button[aria-pressed="true"] {
     @apply bg-accent-soft border-accent;
+  }
+  .zsh__tabel .mono:first-child {
+    @apply truncate;
+  }
+  .zsh__cabang {
+    @apply my-1! ml-3.5! pl-3! border-l border-hairline;
+  }
+  .zsh__cabang li {
+    @apply flex flex-wrap items-baseline gap-x-2 py-1;
+  }
+  .zsh__cabang svg {
+    @apply inline size-3.5 mr-1 fill-current align-[-0.15em];
+  }
+  .zsh__kunci {
+    @apply text-warn;
+  }
+  .zsh__rawat {
+    font: inherit;
+    @apply min-h-7 cursor-pointer;
   }
   .zsh__dbmain {
     @apply grid gap-3 min-w-0;
@@ -164,19 +253,19 @@
     @apply static px-3 py-2 text-left whitespace-nowrap t-label text-muted;
   }
   table.zsh__grid {
-    @apply max-tablet:table;
+    @apply @max-[700px]/zsh:table;
   }
   .zsh__grid thead {
-    @apply max-tablet:table-header-group;
+    @apply @max-[700px]/zsh:table-header-group;
   }
   .zsh__grid tbody {
-    @apply max-tablet:table-row-group;
+    @apply @max-[700px]/zsh:table-row-group;
   }
   .zsh__grid tbody tr {
-    @apply max-tablet:table-row max-tablet:p-0;
+    @apply @max-[700px]/zsh:table-row @max-[700px]/zsh:p-0;
   }
   .zsh__grid tbody td {
-    @apply max-tablet:table-cell max-tablet:px-3 max-tablet:py-1 max-tablet:border-t max-tablet:border-hairline-faint;
+    @apply @max-[700px]/zsh:table-cell @max-[700px]/zsh:px-3 @max-[700px]/zsh:py-1 @max-[700px]/zsh:border-t @max-[700px]/zsh:border-hairline-faint;
   }
   .zsh__grid td {
     @apply px-3 py-1 border-t border-hairline-faint whitespace-nowrap;
@@ -215,7 +304,7 @@
     @apply m-0 p-0 list-none grid gap-0 max-h-[50vh] overflow-y-auto;
   }
   .zsh__log li {
-    @apply grid grid-cols-[6rem_minmax(0,1fr)] gap-3 items-baseline py-1.5 border-b border-hairline-faint max-tablet:grid-cols-1 max-tablet:gap-0;
+    @apply grid grid-cols-[6rem_minmax(0,1fr)] gap-3 items-baseline py-1.5 border-b border-hairline-faint @max-[700px]/zsh:grid-cols-1 @max-[700px]/zsh:gap-0;
   }
   .zsh__log li > span:last-child {
     @apply wrap-break-word;
@@ -237,8 +326,16 @@
     @apply mr-2;
   }
 
+  /* A grid that scrolls squeezes a card down to the minimum height it names, so here it names none. */
+  .zsh .web10 {
+    @apply mt-0 min-h-auto;
+  }
+  .zsh__ubah {
+    @apply grid gap-5;
+  }
+
   .zsh__cols {
-    @apply grid gap-4 desktop:grid-cols-2;
+    @apply grid gap-4 @min-[1100px]/zsh:grid-cols-2 @min-[1440px]/zsh:grid-cols-3;
   }
   .zsh__cols .card__head {
     @apply flex-nowrap;
@@ -337,9 +434,6 @@
   }
   .zsh__list--gulir .mono {
     @apply min-w-fit whitespace-nowrap;
-  }
-  .zsh__dockbtn {
-    @apply max-tablet:hidden;
   }
   .zsh__steps li:first-child {
     @apply flex gap-2.5 items-start;

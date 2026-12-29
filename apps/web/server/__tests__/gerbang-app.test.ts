@@ -169,7 +169,11 @@ it("what ZSH's guard decides holds for pages, answers and sockets", async () => 
       lihat: false,
     };
     const h = await minta(s, "irisiotlab.com", "/");
-    expect([h.s, h.t.includes("<img"), h.t.includes("img src=x")]).toEqual([503, false, true]);
+    expect([h.s, h.t.includes("<img src=x"), h.t.includes("img src=x")]).toEqual([
+      503,
+      false,
+      true,
+    ]);
     await minta(s, "irisiotlab.com", "/siaran", { headers });
     expect(naik).toEqual([]);
     putusan = { tolak: null, lihat: false };

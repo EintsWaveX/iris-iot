@@ -1,5 +1,5 @@
 /**
- * The Self-host upgrade card on the Server page (10 Nov 2026, the Pencipta only). The website runs on
+ * The Self-host upgrade card on the Server page (10 Nov 2026, the Pencipta only) and in ZSH's Sistem. The website runs on
  * the lab PC, so putting a new version on it used to mean opening SSH there. This card does it from the
  * browser: Check for updates, Upgrade (hold to confirm), and Roll back to an earlier build.
  *
@@ -36,7 +36,7 @@ interface Answer {
 const T = dict({
   id: {
     title: "Upgrade Website",
-    lead: "Pasang versi terbaru situs di PC lab, atau kembali ke versi sebelumnya, tanpa buka SSH. Hanya Pencipta.",
+    lead: "Pasang versi terbaru situs di PC lab, atau kembali ke versi sebelumnya, tanpa buka SSH.",
     running: "sedang jalan",
     on: "di",
     idle: "Siap",
@@ -81,7 +81,7 @@ const T = dict({
   },
   en: {
     title: "Website Upgrade",
-    lead: "Put the newest version of the site on the lab PC, or go back to an earlier one, without opening SSH. Pencipta only.",
+    lead: "Put the newest version of the site on the lab PC, or go back to an earlier one, without opening SSH.",
     running: "is running",
     on: "on",
     idle: "Ready",
@@ -126,7 +126,7 @@ const T = dict({
   },
   zh: {
     title: "网站升级",
-    lead: "无需打开 SSH，即可把网站的最新版本部署到实验室电脑，或回到之前的版本。仅限 Pencipta。",
+    lead: "无需打开 SSH，即可把网站的最新版本部署到实验室电脑，或回到之前的版本。",
     running: "正在运行，",
     on: "在",
     idle: "就绪",
@@ -180,31 +180,43 @@ const when = (ms: number, lang: Lang) =>
     }),
   );
 
-async function fetchStatus(): Promise<Answer> {
-  const r = await fetch("/api/upgrade/status", { headers: { Accept: "application/json" } });
-  if (!r.ok) throw new Error(String(r.status));
-  return (await r.json()) as Answer;
+type Aksi = "check" | "deploy" | "rollback";
+/** How the card reaches the PC: the Server page's own route, or ZSH behind its locks. */
+export interface Jalur {
+  status(): Promise<Answer | { ok: false }>;
+  minta(aksi: Aksi, ref?: string): Promise<{ ok: boolean; kode?: string }>;
 }
+const JALUR_SERVER: Jalur = {
+  status: () =>
+    fetch("/api/upgrade/status", { headers: { Accept: "application/json" } }).then((r) => r.json()),
+  minta: (aksi, ref) =>
+    fetch(`/api/upgrade/${aksi}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(ref ? { ref } : {}),
+    }).then((r) => r.json()),
+};
 
 /**
  * The job's state lives in files on the PC, not in database rows, so no live-update topic can announce a
  * change. The card asks itself: every 3 s while a job runs (the site restarts in the middle of it, so a
  * failed ask keeps the last answer), every 20 s otherwise, and never while the tab is hidden.
  */
-function useJobStatus(): { data: Answer | null; errors: number; refresh: () => void } {
+function useJobStatus(jalur: Jalur): { data: Answer | null; errors: number; refresh: () => void } {
   const [data, setData] = useState<Answer | null>(null);
   const [errors, setErrors] = useState(0);
   const busy = useRef(false);
   const load = useCallback(async () => {
     try {
-      const a = await fetchStatus();
+      const a = await jalur.status();
+      if (!a.ok) throw new Error("refused");
       busy.current = a.busy;
       setData(a);
       setErrors(0);
     } catch {
       setErrors((n) => n + 1);
     }
-  }, []);
+  }, [jalur]);
   useEffect(() => {
     let lalu = 0;
     const tik = () => {
@@ -219,29 +231,17 @@ function useJobStatus(): { data: Answer | null; errors: number; refresh: () => v
   return { data, errors, refresh: () => void load() };
 }
 
-export default function WebUpgrade({ lang }: { lang: Lang }) {
+export default function WebUpgrade({ lang, jalur = JALUR_SERVER }: { lang: Lang; jalur?: Jalur }) {
   const t = T[lang];
-  const poll = useJobStatus();
+  const poll = useJobStatus(jalur);
   const d = poll.data;
   const [sending, setSending] = useState(false);
 
-  async function ask(action: "check" | "deploy" | "rollback", ref?: string) {
+  async function ask(aksi: Aksi, ref?: string) {
     setSending(true);
-    try {
-      const r = await fetch(`/api/upgrade/${action}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(ref ? { ref } : {}),
-      });
-      const j = (await r.json().catch(() => null)) as { ok?: boolean; kode?: string } | null;
-      if (!r.ok || !j?.ok) {
-        window.Toast?.show((j?.kode && t.kode[j.kode]) || t.fail, "danger");
-      } else {
-        window.Toast?.show(t.asked, "ok");
-      }
-    } catch {
-      window.Toast?.show(t.fail, "danger");
-    }
+    const j = await jalur.minta(aksi, ref).catch(() => ({ ok: false, kode: undefined }));
+    if (j.ok) window.Toast?.show(t.asked, "ok");
+    else window.Toast?.show((j.kode && t.kode[j.kode]) || t.fail, "danger");
     setSending(false);
     poll.refresh();
   }

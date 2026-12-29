@@ -10,15 +10,11 @@ import {
 } from "@phosphor-icons/react";
 import { unduhCsv } from "../../lib/csv";
 import Tabs from "../v2/Tabs";
+import PohonTabel, { type Tabel } from "./PohonTabel";
 import Sql from "./Sql";
 import { susunUbahan, type Baris, type Kolom, type Suntingan, type Ubahan } from "./tabel";
-import { bilangan, useBerkala, usePanel } from "./zsh";
+import { useBerkala, usePanel } from "./zsh";
 
-interface Tabel {
-  nama: string;
-  baris: number | null;
-  hanyaBaca: boolean;
-}
 interface Struktur {
   tabel: string;
   kolom: Kolom[];
@@ -85,23 +81,17 @@ export default function BasisData() {
           />
         </label>
         <span className="lbl">public · {tabel.length} tabel</span>
-        <ul>
-          {tabel
-            .filter((t) => t.nama.includes(cari.trim().toLowerCase()))
-            .map((t) => (
-              <li key={t.nama}>
-                <button
-                  type="button"
-                  aria-pressed={t.nama === pilih}
-                  disabled={kotor > 0 && t.nama !== pilih}
-                  onClick={() => setPilih(t.nama)}
-                >
-                  <span className="mono">{t.nama}</span>
-                  {t.baris !== null && <span className="small mono">{bilangan(t.baris)}</span>}
-                </button>
-              </li>
-            ))}
-        </ul>
+        <PohonTabel
+          tabel={tabel}
+          cari={cari.trim().toLowerCase()}
+          pilih={pilih}
+          terkunci={kotor > 0}
+          onPilih={(nama) => {
+            setPilih(nama);
+            // A press on a table that the search hides: the whole tree again, with that table in view.
+            if (!nama.includes(cari.trim().toLowerCase())) setCari("");
+          }}
+        />
       </aside>
       <div className="zsh__dbmain">
         <Tabs

@@ -28,7 +28,7 @@ export type Jaga = ReturnType<typeof buatJaga>;
 
 const SEGAR_MS = 5_000;
 /** ZSH itself, the health check, and the files its page is made of. */
-const SELALU = /^\/(zsh\/?$|api\/zsh\/|api\/sehat$|theme-init\.js$|_astro\/|fonts\/)/;
+const SELALU = /^\/(zsh\/?$|api\/zsh\/|api\/sehat$|theme-init\.js$|_astro\/|brand\/|fonts\/)/;
 const KUE_ORANG = [KUE_SESI, OPREC_COOKIE];
 
 function tanpaKue(req: IncomingMessage, nama: string[], tambah?: string): void {

@@ -225,7 +225,7 @@ html:is([data-detail="ldm"], [data-motion-tier="0"]) body::after {
     position: fixed;
     inset: auto 0 0 0;
     height: clamp(110px, 20vh, 220px); /* a third lower than it was (owner, 2026-12-29) */
-    z-index: 2147483647; /* over everything, footer and tooltips included (owner, 2026-12-21); it takes no clicks */
+    z-index: 2147483646; /* over everything but a notification (owner, 2026-12-30: .toast-host is one higher); it takes no clicks */
     pointer-events: none;
     overflow: hidden;
     --smoke-deep: 24, 58, 140;

@@ -3,8 +3,10 @@ import { randomBytes } from "node:crypto";
 import { access, readdir, readFile, stat, writeFile, constants } from "node:fs/promises";
 import { loadavg, totalmem, freemem, cpus, uptime } from "node:os";
 import { join } from "node:path";
+import { ACTIONS } from "../../deploy/upgrade-lib.mjs";
 import { LAYANAN, NAMA_CADANGAN, type Tugas } from "../../deploy/zsh-job.mjs";
 import { KUNCI_ROBOT } from "../../src/lib/seelabs-robot.js";
+import { mintaPembaruan } from "./pembaruan.js";
 import { KUNCI_SET_GERBANG } from "./seelabs-giliran.js";
 import { catatLalu, GalatZsh, tanya, ubah, type Basis, type HasilUbah } from "./zsh-db.js";
 import { server } from "./zsh-server.js";
@@ -94,6 +96,18 @@ export async function mintaTugas(
   return id;
 }
 
+/** The same request the Server page's update card makes, under ZSH's name and in its audit. */
+export async function mintaPembaruanZsh(basis: Basis, aksi: unknown, ref: unknown, ip: string) {
+  const a = ACTIONS.find((x) => x === aksi);
+  if (!a) throw new GalatZsh("format_salah");
+  const isi = `Pembaruan web: ${a}${typeof ref === "string" ? ` ${ref.slice(0, 40)}` : ""}`;
+  return catatLalu(basis, { area: "sistem", sasaran: a, isi, ip }, async () => {
+    const r = await mintaPembaruan(a, ref, "ZSH");
+    if (!r.ok) throw new GalatZsh(r.kode);
+    return r.id;
+  });
+}
+
 async function daftarCadangan() {
   const nama = await readdir(dirCadangan()).catch(() => []);
   const isi = await Promise.all(
@@ -137,7 +151,6 @@ export async function keadaanSistem(basis: Basis) {
     tugas: JSON.parse(tugas) as Record<string, unknown> | null,
     pasang,
     uji,
-    versi: process.env.IRIS_BUILD_SHA ?? null,
   };
 }
 

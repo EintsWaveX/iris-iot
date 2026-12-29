@@ -37,6 +37,8 @@ const PESAN: Record<string, string> = {
   sudah_diurungkan: "Sudah diurungkan.",
   tidak_bisa_urung: "Ini tidak bisa diurungkan.",
   akun_tidak_ada: "Akun itu tidak bisa dibuka.",
+  jabatan_dipegang: "Jabatan itu masih dipegang orang lain. Jadikan pemegangnya Anggota dulu.",
+  admin_terakhir: "Harus ada satu Asisten aktif dengan hak Tim. Beri hak itu ke orang lain dulu.",
   tugas_sibuk: "Tugas sebelumnya masih menunggu. Tunggu sebentar.",
   tugas_tidak_ada: "Penjalan tugas belum dipasang di PC Server (DEPLOY bagian 12).",
 };
@@ -44,6 +46,9 @@ export const pesanZsh = (r: { kode: string; pesan?: string; kolom?: string }): s
   (r.kode === "basis" && r.pesan) ||
   PESAN[r.kode] ||
   (r.kolom ? `Kolom ${r.kolom} tidak ada.` : `Ditolak (${r.kode}).`);
+
+/** sessionStorage: the page that opens next shows the panel again. */
+export const BUKA_LAGI = "zsh-buka";
 
 export interface Tanya {
   judul: string;
@@ -64,6 +69,8 @@ export interface Panel {
   /** Until when a write needs no new code (ms), 0 when it does. */
   tulisSampai: number;
   buka(tab: string): void;
+  /** Maintenance mode is on or off: the panel's bar says so on every tab. */
+  rawat(nyala: boolean): void;
 }
 export const PanelZsh = createContext<Panel | null>(null);
 export const usePanel = (): Panel => useContext(PanelZsh)!;

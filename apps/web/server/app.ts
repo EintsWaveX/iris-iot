@@ -26,7 +26,7 @@ import { sajikanBerkas, type BacaBerkas, type CekBerkas } from "./berkas.js";
 import { cariBerkas, sajikan } from "./static.js";
 import { hostGerbang } from "./gerbang/gerbang.js";
 import { aturKuis } from "./kuis-host.js";
-import { halamanPerawatan } from "./perawatan.js";
+import { halamanPerawatan, hurufPerawatan } from "./perawatan.js";
 import type { Jaga, Putusan } from "./zsh-jaga.js";
 import {
   bolehLihat,
@@ -182,6 +182,7 @@ function tolakJaga(
   res: http.ServerResponse,
   jalur: string,
   t: NonNullable<Putusan["tolak"]>,
+  huruf: string,
 ): void {
   if (t.status === 503) res.setHeader("Retry-After", "60");
   if (jalur.startsWith("/api/") || t.status !== 503)
@@ -191,9 +192,9 @@ function tolakJaga(
   res.setHeader("Cache-Control", "no-store");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self'",
+    "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src 'self'; font-src 'self'; frame-ancestors 'self'",
   );
-  res.end(req.method === "HEAD" ? undefined : halamanPerawatan(t.pesan ?? "", jalur));
+  res.end(req.method === "HEAD" ? undefined : halamanPerawatan(t.pesan ?? "", jalur, huruf));
 }
 
 export async function buatApp(opsi: OpsiApp): Promise<{ server: http.Server; rute: Rute[] }> {
@@ -212,6 +213,7 @@ export async function buatApp(opsi: OpsiApp): Promise<{ server: http.Server; rut
   const mulai = Date.now();
   const halamanTiada = cariBerkas(opsi.dist, "/404.html");
   const halamanZsh = cariBerkas(opsi.dist, "/zsh")?.berkas;
+  const huruf = hurufPerawatan(opsi.dist);
 
   const jalankan = async (
     req: http.IncomingMessage,
@@ -325,7 +327,7 @@ export async function buatApp(opsi: OpsiApp): Promise<{ server: http.Server; rut
         const z = await opsi.jaga.periksa(req, asli);
         if (z.tolak) {
           ditolak = true;
-          return tolakJaga(req, res, asli, z.tolak);
+          return tolakJaga(req, res, asli, z.tolak, huruf);
         }
         if (z.lihat) {
           lingkup.hanyaBaca = true;
