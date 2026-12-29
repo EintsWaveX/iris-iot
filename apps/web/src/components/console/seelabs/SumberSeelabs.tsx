@@ -1,25 +1,59 @@
-/** Penilaian › Sumber SeeLabs (Phase 14, mockup s14-sumber), for Pencipta,
- *  Admin and DEV: the robot's switch, which SeeLabs address the PC uses, the
- *  PC key Asisten seal their passwords to (a new one waits for approval),
- *  who is connected, the KLP pull and Input Jaga, and the job log. */
+/** Penilaian › Periksa SeeLabs (Phase 14; mockup 02), for Pencipta, Admin and DEV: the robot (its switch, the PC key
+ *  Asisten seal their passwords to, a new one waiting for approval, reach, the SeeLabs address, the laboran suffix, Tarik
+ *  Kelompok and Input Jaga), Cocokkan Nilai (what the robot read back against what IRIS sent), who is connected, and the
+ *  job log. */
 import { useState } from "react";
 import {
-  CellSignalHighIcon,
-  CellSignalSlashIcon,
+  ArrowClockwiseIcon,
+  CalendarCheckIcon,
   CheckCircleIcon,
   KeyIcon,
+  RobotIcon,
+  UsersThreeIcon,
+  WarningIcon,
 } from "@phosphor-icons/react";
-import { getJson, postJson } from "../../../lib/app";
+import { getJson, postJson, sejak } from "../../../lib/app";
 import { usePoll } from "../../../lib/hooks";
 import type { Lang } from "../../../lib/kelas";
-import Confirm from "../../ui/Confirm";
-import { Switch } from "../../ui/Controls";
-import { kapanRobot } from "./SeelabsRobotCard";
+import type { KolomBaca } from "../../../lib/seelabs-baca";
 import { PRAKTIKUM_SEELABS, sufiksSah } from "../../../lib/seelabs-robot";
+import Confirm from "../../ui/Confirm";
+import { PEN } from "../../grading/penilaianStrings";
+import { hariJam, jam, tanggalJamPendek } from "../../tp/shared";
+import { TPS } from "../../tp/tpStrings";
+import Badge from "../../v2/Badge";
+import StateView from "../../v2/StateView";
+import { BC } from "./bacaStrings";
+import { kapanRobot } from "./SeelabsRobotCard";
 import Sidik from "./Sidik";
 import { RB } from "./robotStrings";
-import "./robot.css";
 
+interface Tugas {
+  id: number;
+  jenis: string;
+  akun: string;
+  sesiId: number | null;
+  kelompok: number | null;
+  klp: string | null;
+  status: string;
+  galat: string | null;
+  dibuat: string;
+}
+interface Cocok {
+  dibaca: string | null;
+  hitung: { sama: number; beda: number; hilang: number; hanya_seelabs: number };
+  baris: {
+    sesiId: number;
+    nomor: number;
+    modul: number;
+    tanggal: string;
+    slot: number | null;
+    jenis: string;
+    status: "beda" | "hilang" | "hanya_seelabs";
+    penilai: string | null;
+    beda: { nim: string; nama: string; kolom: KolomBaca; iris: number; seelabs: number }[];
+  }[];
+}
 interface Sumber {
   ok: boolean;
   nyala: boolean;
@@ -34,43 +68,24 @@ interface Sumber {
     jangkau: { ok: boolean; ms?: number; kode?: string } | null;
     pada: string | null;
   }[];
-  akun: {
-    nim: string;
-    kode: string;
-    nama: string;
-    status: string | null;
-    galat: string | null;
-    bawaan: boolean | null;
-    berhasil: string | null;
-  }[];
+  akun: { nim: string; kode: string; nama: string; status: string | null; galat: string | null }[];
   tarik: { pada: string | null; oleh: string | null } | null;
-  log: {
-    id: number;
-    jenis: string;
-    akun: string;
-    kelompok: number | null;
-    klp: string | null;
-    status: string;
-    galat: string | null;
-    bukti: Record<string, unknown> | null;
-    dibuat: string;
-  }[];
+  log: Tugas[];
+  cocok: Cocok;
 }
 
-const NADA: Record<string, string> = {
+const TONE: Record<string, "ok" | "warn" | "danger" | "muted"> = {
   aktif: "ok",
-  menunggu_uji: "accent",
-  ditolak: "danger",
-  kunci_lain: "warn",
   selesai: "ok",
-  diambil: "accent",
-  antre: "accent",
+  ditolak: "danger",
   gagal: "danger",
-  batal: "",
+  kunci_lain: "warn",
 };
+const angka = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
 
 export default function SumberSeelabs({ lang }: { lang: Lang }) {
   const t = RB[lang];
+  const p = PEN[lang];
   const { data, refresh } = usePoll(
     () => getJson<Sumber>("/api/session/robot?sumber=1"),
     60_000,
@@ -80,14 +95,16 @@ export default function SumberSeelabs({ lang }: { lang: Lang }) {
   const [setujui, setSetujui] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sufiks, setSufiks] = useState<string | null>(null);
-  if (!data) return <span className="skeleton" style={{ height: 420 }} />;
+  const [accF, setAccF] = useState<"all" | "0" | "1">("all");
+  if (!data) return <StateView kind="loading" title={p.loadingTp} />;
   if (!data.ok) return null;
 
   async function kirim(isi: Record<string, unknown>, ok = t.queued) {
     setBusy(true);
-    const r = await postJson<{ ok: boolean }>("/api/session/robot", isi).catch(() => ({
-      ok: false,
-    }));
+    const r = await postJson<{ ok: boolean; antre?: boolean; tugas?: number[] }>(
+      "/api/session/robot",
+      isi,
+    ).catch(() => ({ ok: false }));
     setBusy(false);
     window.Toast?.show(r.ok ? ok : t.failed, r.ok ? "ok" : "danger");
     refresh();
@@ -95,257 +112,391 @@ export default function SumberSeelabs({ lang }: { lang: Lang }) {
   }
 
   const kodeDari = new Map(data.akun.map((a) => [a.nim, a.kode]));
-  // Input Jaga is one job per SeeLabs class, so each row names its class.
   const kelasJaga = (klp: string) =>
     klp === String(PRAKTIKUM_SEELABS.internasional) ? t.kelas.internasional : t.kelas.reguler;
-  // The suffix field shows the saved value until someone types.
   const nilaiSufiks = sufiks ?? data.sufiks;
   const pcRobot = data.kunci
     ? data.kunciPc.find((k) => k.serverId === data.kunci!.serverId)
     : undefined;
   const baru = data.kunciPc.filter((k) => k.sidik !== data.kunci?.sidik);
   const jangkau = pcRobot?.jangkau;
-  const pill = (nada: string | undefined, isi: string) => (
-    <span className={`pill${nada ? ` pill--${nada}` : ""}`}>{isi}</span>
-  );
+  const antre = data.log.filter((j) => j.status === "antre" || j.status === "diambil").length;
+  const gagalKirim = data.log.filter((j) => j.jenis === "nilai" && j.status === "gagal").length;
+  const jaga = data.log.find((j) => j.jenis === "jaga");
+  const on = data.akun.filter((a) => a.status === "aktif").length;
+  const akun = data.akun.filter((a) => accF === "all" || (a.status === "aktif") === (accF === "1"));
+  const c = data.cocok;
+  const kolomNama = { tp: "TP", ta: "TA", praktikum: BC[lang].praktikum, jurnal: BC[lang].jurnal };
+  // "Selasa Slot 2" (TPS.hari runs Senin 1 to Minggu 7); a make-up session by its kind
+  const sesiNama = (b: Cocok["baris"][number]) => {
+    if (b.jenis === "susulan") return p.susulan;
+    const wd = new Date(`${b.tanggal}T00:00:00Z`).getUTCDay() || 7;
+    return [TPS[lang].hari[wd], b.slot ? `Slot ${b.slot}` : ""].filter(Boolean).join(" ");
+  };
 
   return (
-    <div className="slr-sumber">
-      <section className="panel slr-card slr-wide">
-        <div className="slr-head" data-tone={data.nyala ? "ok" : "warn"}>
-          <div className="slr-head__t">
-            <h2 className="panel__title">{t.srcTitle}</h2>
-            <span className="hint">{t.srcDesc}</span>
-          </div>
-          <div className="slr-head__aside">
-            <label className="slr-switch">
-              <span>{t.srcSwitch}</span>
-              <Switch
-                on={data.nyala}
-                label={t.srcSwitch}
+    <div className="v2">
+      <div className="gpanel">
+        <div className="robot" data-on={data.nyala}>
+          <header className="robot__head">
+            <span className="robot__ic">
+              <RobotIcon aria-hidden="true" />
+            </span>
+            <div>
+              <h2>
+                {p.robotTitle}{" "}
+                <Badge tone={data.nyala ? (data.kunci ? "ok" : "warn") : "muted"}>
+                  {data.nyala ? (data.kunci ? p.robotReady : p.robotNoKey) : p.robotOffPill}
+                </Badge>
+              </h2>
+              <p className="small">{p.robotDesc}</p>
+            </div>
+            <label className="switch robot__sw">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={data.nyala}
                 disabled={busy}
-                onChange={(v) =>
-                  void kirim({ aksi: "robot", nyala: v }, v ? t.st.aktif : t.robotOff)
+                onChange={(e) =>
+                  void kirim(
+                    { aksi: "robot", nyala: e.target.checked },
+                    e.target.checked ? t.st.aktif : t.robotOff,
+                  )
                 }
               />
+              {t.srcSwitch}
             </label>
-          </div>
-        </div>
-        <span className="hint">{t.srcSwitchHint}</span>
-        <dl className="slr-facts">
-          <div>
-            <dt>{t.srcKey}</dt>
-            <dd>{data.kunci ? <Sidik nilai={data.kunci.sidik} /> : t.srcKeyNone}</dd>
-          </div>
-          <div>
-            <dt>PC Server</dt>
-            <dd>{pcRobot ? `#${pcRobot.serverId} ${pcRobot.nama}` : t.never}</dd>
-          </div>
-          <div>
-            <dt>{t.srcReach}</dt>
-            <dd>
-              {jangkau ? (
-                jangkau.ok ? (
-                  <span className="slr-switch">
-                    <CellSignalHighIcon size={18} color="var(--ok)" aria-hidden="true" />
-                    {t.reachOk(jangkau.ms ?? 0)}
-                  </span>
-                ) : (
-                  <span className="slr-switch">
-                    <CellSignalSlashIcon size={18} color="var(--warn)" aria-hidden="true" />
-                    {t.reachNo}
-                  </span>
-                )
-              ) : (
-                t.never
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>
-              {data.kunci
-                ? t.srcKeyApproved(kodeDari.get(data.kunci.oleh) ?? data.kunci.oleh)
-                : t.srcKeyApprovedNone}
-            </dt>
-            <dd>{data.kunci ? kapanRobot(data.kunci.pada, lang) : t.never}</dd>
-          </div>
-        </dl>
-        {jangkau && !jangkau.ok && (
-          <div className="banner banner--warn slr-note">
-            <CellSignalSlashIcon size={20} aria-hidden="true" />
-            <span>{t.err.tak_terjangkau}</span>
-          </div>
-        )}
-        {baru.map((k) => (
-          <div key={k.serverId} className="slr-item" data-tone="warn">
-            <span className="slr-head__ic">
-              <KeyIcon size={20} aria-hidden="true" />
-            </span>
-            <span className="slr-item__t">
-              <b>{t.srcKeyNew(`#${k.serverId} ${k.nama}`)}</b>
-              <Sidik nilai={k.sidik} className="hint" />
-            </span>
-            <span className="slr-item__end">
+          </header>
+          {!data.nyala && (
+            <p className="small robot__warn">
+              <WarningIcon aria-hidden="true" />
+              {p.robotOffWarn}
+            </p>
+          )}
+          {baru.map((k) => (
+            <p key={k.serverId} className="small robot__warn">
+              <KeyIcon aria-hidden="true" />
+              <span>
+                <b>{t.srcKeyNew(`#${k.serverId} ${k.nama}`)}</b> <Sidik nilai={k.sidik} />
+              </span>
               <button
                 type="button"
-                className="btn btn--primary btn--sm"
+                className="btn btn--small btn--primary"
                 disabled={busy || (k.protokol ?? 0) < 6}
                 onClick={() => setSetujui(k.sidik)}
               >
                 {t.srcKeyApprove}
               </button>
-            </span>
-          </div>
-        ))}
-        <div className="field">
-          <span className="field__label">{t.srcAddr}</span>
-          <div className="slr-seg slr-pick" role="radiogroup" aria-label={t.srcAddr}>
-            {(["kampus", "athena"] as const).map((a) => {
-              const on = data.alamat === a;
-              return (
-                <div key={a} className="slr-pick__opt">
+            </p>
+          ))}
+          <dl className="figs">
+            <div>
+              <dt>{t.srcKey}</dt>
+              <dd>
+                {data.kunci
+                  ? t.srcKeyApproved(kodeDari.get(data.kunci.oleh) ?? data.kunci.oleh)
+                  : t.srcKeyNone}
+              </dd>
+              {data.kunci && <dd className="small">{kapanRobot(data.kunci.pada, lang)}</dd>}
+            </div>
+            <div>
+              <dt>PC Server</dt>
+              <dd>{pcRobot?.pada ? p.pcSeen(jam(pcRobot.pada)) : t.never}</dd>
+              {pcRobot?.pada && <dd className="small">{sejak(pcRobot.pada, lang)}</dd>}
+            </div>
+            <div>
+              <dt>{t.srcReach}</dt>
+              <dd data-tone={jangkau?.ok ? "ok" : undefined}>
+                {jangkau ? (jangkau.ok ? t.reachOk(jangkau.ms ?? 0) : t.reachNo) : t.never}
+              </dd>
+              <dd className="small">{p.everyMinute}</dd>
+            </div>
+            <div>
+              <dt>{p.queuedJobs}</dt>
+              <dd className="mono">{antre}</dd>
+              <dd className="small">{p.failedInLog}</dd>
+            </div>
+          </dl>
+          {jangkau && !jangkau.ok && (
+            <p className="small robot__warn">
+              <WarningIcon aria-hidden="true" />
+              {t.err.tak_terjangkau}
+            </p>
+          )}
+          <div className="robot__grid">
+            <div className="fld">
+              <span>{t.srcAddr}</span>
+              <div className="seg seg--big" role="group" aria-label={t.srcAddr}>
+                {(["kampus", "athena"] as const).map((a) => (
                   <button
+                    key={a}
                     type="button"
-                    role="radio"
-                    aria-checked={on}
-                    className="btn btn--inverse-ok"
+                    aria-pressed={data.alamat === a}
                     disabled={busy}
-                    onClick={() => !on && void kirim({ aksi: "alamat", alamat: a }, t.addr[a])}
+                    onClick={() =>
+                      data.alamat !== a && void kirim({ aksi: "alamat", alamat: a }, t.addr[a])
+                    }
                   >
                     {t.addr[a]}
                   </button>
-                  <span
-                    className="slr-pick__now"
-                    data-on={on ? "yes" : undefined}
-                    aria-hidden={!on}
-                  >
-                    <CheckCircleIcon size={15} weight="fill" aria-hidden="true" />
-                    {t.srcAddrNow}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-        <div className="slr-tools">
-          <form
-            className="slr-suffix"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (sufiksSah(nilaiSufiks) && nilaiSufiks !== data.sufiks)
-                void kirim({ aksi: "sufiks", sufiks: nilaiSufiks }, t.srcSuffixSaved).then(
-                  (ok) => ok && setSufiks(null),
-                );
-            }}
-          >
-            <label className="field">
-              <span className="field__label">{t.srcSuffix}</span>
-              <input
-                className="field__input mono"
-                value={nilaiSufiks}
-                maxLength={16}
-                autoComplete="off"
-                spellCheck={false}
-                aria-invalid={!sufiksSah(nilaiSufiks) || undefined}
-                onChange={(e) => setSufiks(e.target.value.trim())}
-              />
-            </label>
-            <button
-              type="submit"
-              className="btn btn--secondary"
-              disabled={busy || !sufiksSah(nilaiSufiks) || nilaiSufiks === data.sufiks}
-            >
-              {t.srcSuffixSave}
-            </button>
-            <span className="hint">
-              {sufiksSah(nilaiSufiks) ? t.srcSuffixHint(nilaiSufiks) : t.srcSuffixBad}
-            </span>
-          </form>
-          <div className="slr-acts">
-            <button
-              type="button"
-              className="btn btn--secondary"
-              disabled={busy || !data.kunci}
-              onClick={() => void kirim({ aksi: "kelompok" })}
-            >
-              {t.srcPull}
-            </button>
-            <button
-              type="button"
-              className="btn btn--secondary"
-              disabled={busy || !data.kunci}
-              onClick={() => void kirim({ aksi: "jaga" })}
-            >
-              {t.srcJaga}
-            </button>
-          </div>
-        </div>
-        {data.tarik?.pada && (
-          <span className="hint">
-            {t.srcPullLast(
-              kapanRobot(data.tarik.pada, lang),
-              kodeDari.get(data.tarik.oleh ?? "") ?? data.tarik.oleh ?? "",
-            )}
-          </span>
-        )}
-      </section>
-
-      <section className="panel slr-card">
-        <h2 className="panel__title">{t.srcAccounts}</h2>
-        <ul className="slr-items">
-          {data.akun.map((a) => (
-            <li
-              key={a.nim}
-              className="slr-item"
-              data-tone={
-                a.status === "ditolak" ? "danger" : a.status === "kunci_lain" ? "warn" : undefined
-              }
-            >
-              <span className="pill pill--mono">{a.kode}</span>
-              <span className="slr-item__t">
-                <b>{a.nama}</b>
-                {a.galat && <span className="hint">{t.err[a.galat] ?? a.galat}</span>}
+                ))}
+              </div>
+              <span className="small robot__now">
+                <CheckCircleIcon aria-hidden="true" />
+                {p.addrNow(t.addr[data.alamat])}
               </span>
-              <span className="slr-item__end">
-                {pill(NADA[a.status ?? ""], t.st[a.status ?? "none"])}
+            </div>
+            <form
+              className="fld"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (sufiksSah(nilaiSufiks) && nilaiSufiks !== data.sufiks)
+                  void kirim({ aksi: "sufiks", sufiks: nilaiSufiks }, t.srcSuffixSaved).then(
+                    (ok) => ok && setSufiks(null),
+                  );
+              }}
+            >
+              <span>{t.srcSuffix}</span>
+              <span className="robot__suf">
+                <label className="field">
+                  <span className="sr">{t.srcSuffix}</span>
+                  <input
+                    value={nilaiSufiks}
+                    maxLength={16}
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-invalid={!sufiksSah(nilaiSufiks) || undefined}
+                    onChange={(e) => setSufiks(e.target.value.trim())}
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className="btn"
+                  disabled={busy || !sufiksSah(nilaiSufiks) || nilaiSufiks === data.sufiks}
+                >
+                  {t.srcSuffixSave}
+                </button>
               </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="panel slr-card">
-        <h2 className="panel__title">{t.srcLog}</h2>
-        {data.log.length === 0 ? (
-          <span className="hint">{t.srcEmpty}</span>
-        ) : (
-          <ul className="slr-items">
-            {data.log.map((j) => (
-              <li
-                key={j.id}
-                className="slr-item"
-                data-tone={j.status === "gagal" ? "danger" : undefined}
+              <span className="small">
+                {sufiksSah(nilaiSufiks) ? t.srcSuffixHint(nilaiSufiks) : t.srcSuffixBad}
+              </span>
+            </form>
+          </div>
+          <footer className="robot__acts">
+            <span>
+              <button
+                type="button"
+                className="btn"
+                disabled={busy || !data.kunci}
+                onClick={() => void kirim({ aksi: "kelompok" })}
               >
-                <span className="pill pill--mono">{kodeDari.get(j.akun) ?? "?"}</span>
-                <span className="slr-item__t">
-                  <b>
-                    {t.kind[j.jenis] ?? j.jenis}
-                    {j.klp && j.jenis === "nilai" ? ` · KLP ${j.klp}` : ""}
-                    {j.klp && j.jenis === "jaga" ? ` · ${kelasJaga(j.klp)}` : ""}
-                  </b>
-                  <span className="hint">
-                    {kapanRobot(j.dibuat, lang)}
-                    {j.galat ? ` · ${t.err[j.galat] ?? j.galat}` : ""}
-                  </span>
+                <UsersThreeIcon aria-hidden="true" />
+                {t.srcPull}
+              </button>
+              {data.tarik?.pada && (
+                <span className="small">
+                  {t.srcPullLast(
+                    kapanRobot(data.tarik.pada, lang),
+                    kodeDari.get(data.tarik.oleh ?? "") ?? data.tarik.oleh ?? "",
+                  )}
                 </span>
-                <span className="slr-item__end">
-                  {pill(NADA[j.status], t.job[j.status] ?? j.status)}
+              )}
+            </span>
+            <span>
+              <button
+                type="button"
+                className="btn"
+                disabled={busy || !data.kunci}
+                onClick={() => void kirim({ aksi: "jaga" })}
+              >
+                <CalendarCheckIcon aria-hidden="true" />
+                {t.srcJaga}
+              </button>
+              {jaga && (
+                <span className="small">
+                  {p.lastRun(kapanRobot(jaga.dibuat, lang), t.job[jaga.status] ?? jaga.status)}
                 </span>
+              )}
+            </span>
+          </footer>
+        </div>
+
+        <section className="card cmp" aria-labelledby="cmp-h">
+          <header className="card__head">
+            <div>
+              <h2 id="cmp-h">{p.cmpTitle}</h2>
+              <p className="small">{p.cmpDesc(c.dibaca ? hariJam(c.dibaca, lang) : null)}</p>
+            </div>
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={busy}
+              onClick={() => void kirim({ aksi: "periksa", semua: true }, BC[lang].periksaOk)}
+            >
+              <ArrowClockwiseIcon aria-hidden="true" />
+              {p.checkNow}
+            </button>
+          </header>
+          <ul className="legend">
+            <li data-tone="ok">
+              <b className="mono">{c.hitung.sama}</b> {p.cmpSame}
+            </li>
+            <li data-tone="warn">
+              <b className="mono">{c.hitung.beda}</b> {p.cmpDiff}
+            </li>
+            <li data-tone="danger">
+              <b className="mono">{gagalKirim}</b> {p.cmpFailed}
+            </li>
+            <li>
+              <b className="mono">{c.hitung.hilang}</b> {p.cmpMissing}
+            </li>
+            {c.hitung.hanya_seelabs > 0 && (
+              <li>
+                <b className="mono">{c.hitung.hanya_seelabs}</b> {p.cmpOnly}
               </li>
-            ))}
+            )}
           </ul>
-        )}
-      </section>
+          {c.baris.length ? (
+            <ul className="cmp__list">
+              {c.baris.map((b) => (
+                <li
+                  key={`${b.sesiId}-${b.nomor}`}
+                  data-tone={b.status === "beda" ? "warn" : "danger"}
+                >
+                  <span className="dot" />
+                  <span className="cmp__t">
+                    <b>{p.cmpRow(b.modul, sesiNama(b), b.nomor)}</b>
+                    <span className="mono small">{kodeDari.get(b.penilai ?? "") ?? ""}</span>
+                  </span>
+                  <span className="small cmp__x">
+                    {b.status === "beda"
+                      ? p.diffIn(
+                          b.beda.length,
+                          b.beda
+                            .map((x) =>
+                              p.diffItem(
+                                x.nama,
+                                kolomNama[x.kolom],
+                                angka(x.iris),
+                                angka(x.seelabs),
+                              ),
+                            )
+                            .join(", "),
+                        )
+                      : b.status === "hilang"
+                        ? p.missingLine
+                        : p.onlyLine}
+                  </span>
+                  {b.status !== "hanya_seelabs" && (
+                    <button
+                      type="button"
+                      className="btn btn--small btn--primary"
+                      disabled={busy}
+                      onClick={() =>
+                        void kirim(
+                          { aksi: "kirim_ulang", sesiId: b.sesiId, kelompok: b.nomor },
+                          BC[lang].kirimUlangOk,
+                        )
+                      }
+                    >
+                      {p.resend}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            c.dibaca && <p className="small">{p.cmpAllSame}</p>
+          )}
+        </section>
+
+        <div className="sl2">
+          <section className="card" aria-labelledby="acc-h">
+            <header className="card__head">
+              <div>
+                <h2 id="acc-h">{t.srcAccounts}</h2>
+                <p className="small">{p.accCount(on, data.akun.length)}</p>
+              </div>
+              <div className="seg" role="group" aria-label={p.accFilter}>
+                <button type="button" aria-pressed={accF === "all"} onClick={() => setAccF("all")}>
+                  {TPS[lang].fSemua}
+                </button>
+                <button type="button" aria-pressed={accF === "0"} onClick={() => setAccF("0")}>
+                  {p.accNot}
+                  <span className="n" data-tone={data.akun.length - on ? "warn" : undefined}>
+                    {data.akun.length - on}
+                  </span>
+                </button>
+                <button type="button" aria-pressed={accF === "1"} onClick={() => setAccF("1")}>
+                  {p.accOn}
+                </button>
+              </div>
+            </header>
+            {/* No Ingatkan: IRIS has no channel to ask an assistant to connect (ledger, Task 8). */}
+            <ul className="acc">
+              {akun.map((a) => (
+                <li key={a.nim} data-on={a.status === "aktif" ? "1" : "0"}>
+                  <span className="av av--code mono">{a.kode}</span>
+                  <span className="cmp__t">
+                    <b>{a.nama}</b>
+                    {a.galat && <span className="small">{t.err[a.galat] ?? a.galat}</span>}
+                  </span>
+                  <Badge tone={TONE[a.status ?? ""] ?? "muted"}>{t.st[a.status ?? "none"]}</Badge>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="card" aria-labelledby="log-h">
+            <header className="card__head">
+              <div>
+                <h2 id="log-h">{t.srcLog}</h2>
+                <p className="small">{p.logDesc}</p>
+              </div>
+            </header>
+            {data.log.length === 0 ? (
+              <p className="small">{t.srcEmpty}</p>
+            ) : (
+              <ol className="tlog">
+                {data.log.map((j) => (
+                  <li key={j.id} data-tone={TONE[j.status]}>
+                    <span className="dot" />
+                    <span className="mono small">{tanggalJamPendek(j.dibuat, lang)}</span>
+                    <span>
+                      <b>{t.kind[j.jenis] ?? j.jenis}</b>{" "}
+                      <span className="small">
+                        {[
+                          j.klp && j.jenis === "nilai" ? `KLP ${j.klp}` : "",
+                          j.klp && j.jenis === "jaga" ? kelasJaga(j.klp) : "",
+                          kodeDari.get(j.akun) ?? "",
+                          j.galat ? (t.err[j.galat] ?? j.galat) : (t.job[j.status] ?? j.status),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </span>
+                    {j.status === "gagal" && j.jenis === "nilai" && j.sesiId && j.kelompok && (
+                      <button
+                        type="button"
+                        className="btn btn--small"
+                        disabled={busy}
+                        onClick={() =>
+                          void kirim(
+                            { aksi: "kirim_ulang", sesiId: j.sesiId, kelompok: j.kelompok },
+                            BC[lang].kirimUlangOk,
+                          )
+                        }
+                      >
+                        {p.retry}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </div>
+        <p className="small">{p.fullOnly}</p>
+      </div>
 
       <Confirm
         open={setujui !== null}

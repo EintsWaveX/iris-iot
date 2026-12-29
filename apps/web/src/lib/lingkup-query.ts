@@ -10,6 +10,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 export interface Lingkup {
   n: number;
   ms: number;
+  /** ZSH looks at the site as somebody: nothing this request does may change the database (db.ts). */
+  hanyaBaca?: boolean;
 }
 
 const als = new AsyncLocalStorage<Lingkup>();
@@ -18,6 +20,8 @@ const als = new AsyncLocalStorage<Lingkup>();
 export function dalamLingkup<T>(lingkup: Lingkup, fn: () => T): T {
   return als.run(lingkup, fn);
 }
+
+export const lingkupKini = () => als.getStore();
 
 /** Called by the database layer after each query. A no-op outside a request. */
 export function catatQuery(ms: number): void {

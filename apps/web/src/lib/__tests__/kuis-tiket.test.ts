@@ -14,6 +14,7 @@ const orang = {
   nama: "Alya",
   kelompokNomor: 3,
   sesiId: 9,
+  exp: 9_999_999_998,
 };
 
 describe("quiz hand-over ticket", () => {
@@ -66,5 +67,12 @@ describe("quiz hand-over ticket", () => {
     const a = readKuisTiket(createKuisTiket(orang))!;
     const b = readKuisTiket(createKuisTiket(orang))!;
     expect(a.nonce).not.toBe(b.nonce);
+  });
+
+  it("the sign-in it makes ends when the first one does", () => {
+    // Otherwise a ticket asked for before Keluarkan would make a sign-in from after it.
+    const exp = Math.floor(Date.now() / 1000) + 600;
+    const isi = readKuisTiket(createKuisTiket({ ...orang, exp }))!;
+    expect(readSessionCookie(createSessionCookie(isi.payload, isi.payload.exp))?.exp).toBe(exp);
   });
 });

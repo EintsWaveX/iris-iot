@@ -9,7 +9,7 @@ import "./PasswordField.css";
 import type { Lang } from "../../lib/kelas";
 import { dict } from "../../lib/app";
 
-const T = dict({
+export const SANDI_T = dict({
   id: {
     show: "Tampilkan kata sandi",
     hide: "Sembunyikan kata sandi",
@@ -61,7 +61,7 @@ export default function PasswordField({
 }) {
   const [shown, setShown] = useState(false);
   const id = useId();
-  const t = T[lang];
+  const t = SANDI_T[lang];
   const level = kekuatanSandi(value);
   return (
     <div className="field" data-invalid={error ? "yes" : undefined}>

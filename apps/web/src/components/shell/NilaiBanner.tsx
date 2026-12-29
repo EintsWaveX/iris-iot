@@ -9,6 +9,7 @@
  * Table and the SeeLabs page (?tabel= / ?seelabs=) hold the buttons.
  */
 import { useEffect, useState } from "react";
+import { ClipboardTextIcon } from "@phosphor-icons/react";
 import { href, tanggalPanjang } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
 import { kelompokLabel } from "../../lib/labels";
@@ -80,7 +81,7 @@ export default function NilaiBanner({ lang, data }: { lang: Lang; data: NilaiDat
       const galat = gagal.galat ?? "";
       if (galat === "ditolak" || galat === "segel_rusak") {
         body = t.gagalDitolak;
-        aksi = { label: t.sandi, to: href(lang, "/account") };
+        aksi = { label: t.sandi, to: href(lang, "/account?tab=seelabs") };
       } else if (galat === "butuh_token" || galat === "token_salah") {
         body = t.gagalToken;
         aksi = { label: t.token, to: tautanNilai(lang, gagal.sesiId, "seelabs") };
@@ -156,22 +157,24 @@ export default function NilaiBanner({ lang, data }: { lang: Lang; data: NilaiDat
 
   return (
     <div
-      className={`offline banner hadir banner--${tone} fade`}
+      className="wrap rail__in attendance"
+      data-tone={tone}
       role="region"
       aria-live="polite"
       aria-label={t.region}
     >
-      <div className="hadir__text">
-        <span className="eyebrow">{eyebrow}</span>
-        <span className="hadir__big">{head}</span>
-        <span className="hint">{body}</span>
+      <ClipboardTextIcon size={20} aria-hidden="true" />
+      <div className="attendance__text">
+        <span className="attendance__eyebrow">{eyebrow}</span>
+        <span className="attendance__big">{head}</span>
+        <span className="small">{body}</span>
       </div>
       {aksi && (
-        <div className="hadir__acts">
-          <a className="btn btn--primary btn--sm" href={aksi.to}>
+        <span className="attendance__acts">
+          <a className="btn btn--small btn--primary" href={aksi.to}>
             {aksi.label}
           </a>
-        </div>
+        </span>
       )}
     </div>
   );

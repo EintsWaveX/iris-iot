@@ -4,6 +4,7 @@
  * pulling in the panel's CSS (recruitment-s2.css). shared.tsx re-exports all
  * of it, so every other caller is unchanged.
  */
+import { jamServer } from "../../lib/jam";
 import { useTick, tanggalPanjang } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
 import { tanggalWib } from "../../lib/recruitment/gates";
@@ -12,6 +13,12 @@ import { REC } from "./recruitmentStrings";
 
 /** "Selasa, 27 Oktober 2026" */
 export const tgl = (iso: string, lang: Lang) => tanggalPanjang(iso, lang);
+
+/** An instant in full: "Selasa, 27 Oktober 2026, 14:05" */
+export function saat(iso: string, lang: Lang): string {
+  const w = tanggalWib(new Date(iso));
+  return `${tgl(w.tanggal, lang)}, ${w.jam}`;
+}
 
 type Waktu = Pick<EventLite, "dayStart" | "dayEnd">;
 type Rentang = Pick<EventLite, "startsOn" | "endsOn">;
@@ -35,10 +42,10 @@ export function kapanAcara(e: Rentang & Waktu, lang: Lang): string {
   return e.dayStart ? `${rentangAcara(e, lang)} · ${jamAcara(e, lang)}` : rentangAcara(e, lang);
 }
 
-/** WIB today as "YYYY-MM-DD", ticking over midnight. */
+/** WIB today as "YYYY-MM-DD" by the server's clock, ticking over midnight. */
 export function useHariIni(): string {
-  const now = useTick(30_000);
-  return tanggalWib(new Date(now)).tanggal;
+  useTick(30_000);
+  return tanggalWib(new Date(jamServer())).tanggal;
 }
 
 const p2 = (n: number) => String(n).padStart(2, "0");

@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DownloadSimpleIcon, MicrophoneIcon, StopIcon } from "@phosphor-icons/react";
+import { useTahanPergi } from "../../../../lib/belum-simpan";
 import type { Lang } from "../../../../lib/kelas";
 import {
   BAGIAN_MS,
@@ -33,7 +34,6 @@ export default function VoiceRecorder({
   id,
   disabled,
   onStart,
-  onLive,
 }: {
   lang: Lang;
   /** The CaAs being interviewed */
@@ -42,17 +42,10 @@ export default function VoiceRecorder({
   disabled: boolean;
   /** The recording began: the sheet's "recording" marker goes on */
   onStart: () => void;
-  /** Whether the microphone is being recorded right now (the sheet's status chip follows it) */
-  onLive?: (on: boolean) => void;
 }) {
   const w = RK[lang];
   const mime = useRef<string | null>(null);
   const [fase, setFase] = useState<Fase>("diam");
-  const live = useRef(onLive);
-  live.current = onLive;
-  useEffect(() => {
-    live.current?.(fase === "rekam");
-  }, [fase]);
   const [galat, setGalat] = useState<"ditolak" | "tak_bisa" | null>(null);
   const [lama, setLama] = useState(0);
   const [kirim, setKirim] = useState(0);
@@ -140,6 +133,11 @@ export default function VoiceRecorder({
     setGalat(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // The browser's question may be answered after the sheet was left or sent: then nothing is recorded.
+      if (!boleh.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return setFase("diam");
+      }
       const k = kini.current;
       k.stream = stream;
       k.berhenti = false;
@@ -179,20 +177,22 @@ export default function VoiceRecorder({
     setFase("diam");
   }, []);
 
+  const boleh = useRef(!disabled);
+  useEffect(() => {
+    boleh.current = !disabled;
+    return () => {
+      boleh.current = false;
+    };
+  }, [disabled]);
   // Leaving the sheet ends the recording and sends what there is.
   useEffect(() => berhenti, [berhenti]);
-
-  // Closing the tab mid-recording, or with a part unsent, asks first.
-  const rawan = fase === "rekam" || kirim > 0 || gagal.length > 0;
+  // So does sending it, or a locked Cutting: from then on the server takes no more parts from here.
   useEffect(() => {
-    if (!rawan) return;
-    const f = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = w.leave;
-    };
-    window.addEventListener("beforeunload", f);
-    return () => window.removeEventListener("beforeunload", f);
-  }, [rawan, w.leave]);
+    if (disabled) berhenti();
+  }, [disabled, berhenti]);
+
+  // Leaving mid-recording, or with a part unsent, asks first.
+  useTahanPergi(fase === "rekam" || kirim > 0 || gagal.length > 0);
 
   const ulang = () => {
     const sisa = gagal;
@@ -219,49 +219,52 @@ export default function VoiceRecorder({
       setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
     });
 
+  const kabar =
+    fase === "rekam"
+      ? w.recording(lamaAudio(lama))
+      : kirim > 0
+        ? w.uploading(kirim)
+        : tersimpan && tersimpan.n > 0
+          ? `${w.saved(tersimpan.n)} · ${lamaAudio(tersimpan.ms)}`
+          : "";
   return (
-    <div className="r4voice" data-on={fase === "rekam" ? "yes" : undefined}>
+    <div className="pan-lwrek" data-on={fase === "rekam" || undefined}>
       {fase === "rekam" ? (
-        <button type="button" className="r4rec r4voice__btn" aria-pressed="true" onClick={berhenti}>
-          <StopIcon size={18} aria-hidden="true" />
-          <span>{w.stop}</span>
+        <button type="button" className="btn" onClick={berhenti}>
+          <StopIcon aria-hidden="true" />
+          {w.stop}
         </button>
       ) : (
         <button
           type="button"
-          className="r4rec r4voice__btn"
-          aria-pressed="false"
+          className="btn"
           disabled={disabled || fase === "minta" || galat === "tak_bisa"}
           onClick={() => void mulai()}
         >
-          <MicrophoneIcon size={18} aria-hidden="true" />
-          <span>{fase === "minta" ? w.asking : w.start}</span>
+          <MicrophoneIcon aria-hidden="true" />
+          {fase === "minta" ? w.asking : w.start}
         </button>
       )}
-      <span className="hint num r4voice__st" aria-live="polite">
-        {fase === "rekam"
-          ? w.recording(lamaAudio(lama))
-          : kirim > 0
-            ? w.uploading(kirim)
-            : tersimpan && tersimpan.n > 0
-              ? `${w.saved(tersimpan.n)} · ${lamaAudio(tersimpan.ms)}`
-              : ""}
+      <span className="small" aria-live="polite">
+        {kabar}
       </span>
       {gagal.length > 0 && (
-        <span className="r4voice__fail" role="alert">
+        <span className="pan-lwrek__gagal" role="alert">
           <b>{w.failed(gagal.length)}</b>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={ulang}>
-            <span className="btn__label">{w.retry}</span>
+          <button type="button" className="btn btn--small" onClick={ulang}>
+            {w.retry}
           </button>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={simpan}>
-            <DownloadSimpleIcon size={14} aria-hidden="true" />
-            <span className="btn__label">{w.download}</span>
+          <button type="button" className="btn btn--small" onClick={simpan}>
+            <DownloadSimpleIcon aria-hidden="true" />
+            {w.download}
           </button>
         </span>
       )}
-      {galat === "ditolak" && <span className="hint r4voice__err">{w.denied}</span>}
-      {galat === "tak_bisa" && <span className="hint r4voice__err">{w.unsupported}</span>}
-      {fase === "rekam" && <span className="hint r4voice__err">{w.hint}</span>}
+      {(galat || fase === "rekam") && (
+        <p className="small">
+          {galat === "ditolak" ? w.denied : galat === "tak_bisa" ? w.unsupported : w.hint}
+        </p>
+      )}
     </div>
   );
 }

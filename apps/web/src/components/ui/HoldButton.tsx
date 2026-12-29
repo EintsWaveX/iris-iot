@@ -4,9 +4,10 @@
  * and snaps back fast on release. Holding Space or Enter does the same, so
  * a click or a stray Enter (the dialog's main-button key) never fires it.
  */
-import { useEffect, useRef, useState, type ComponentType, type CSSProperties } from "react";
+import type { ComponentType, CSSProperties } from "react";
 import type { IconProps } from "@phosphor-icons/react";
 import { pageLang } from "../../lib/app";
+import { useHold } from "./useHold";
 import "./HoldButton.css";
 
 const TAG: Record<string, string> = { id: "Tahan", en: "Hold", zh: "按住" };
@@ -35,29 +36,7 @@ export default function HoldButton({
   /** Why it is disabled, for a tooltip and screen readers (the console's guard in words). */
   title?: string;
 }) {
-  const [tahan, setTahan] = useState(false);
-  const jam = useRef<number | null>(null);
-  const selesai = useRef(onDone);
-  selesai.current = onDone;
-
-  const lepas = () => {
-    if (jam.current !== null) window.clearTimeout(jam.current);
-    jam.current = null;
-    setTahan(false);
-  };
-  const mulai = () => {
-    if (disabled || jam.current !== null) return;
-    setTahan(true);
-    jam.current = window.setTimeout(() => {
-      jam.current = null;
-      setTahan(false);
-      selesai.current();
-    }, ms);
-  };
-  useEffect(() => lepas, []);
-  useEffect(() => {
-    if (disabled) lepas();
-  }, [disabled]);
+  const { holding, handlers } = useHold(ms, onDone, disabled);
 
   return (
     <button
@@ -65,7 +44,7 @@ export default function HoldButton({
       className={tint ? "hold hold--tint" : `btn btn--${tone} hold`}
       data-tint={tint}
       data-size={tint ? size : undefined}
-      data-hold={tahan ? "yes" : undefined}
+      data-hold={holding ? "yes" : undefined}
       style={{ "--hold-ms": `${ms}ms` } as CSSProperties}
       disabled={disabled}
       // data-tip, not title: the tooltip layer (shell/TipLayer.tsx) moves a title aside the first time it
@@ -73,24 +52,7 @@ export default function HoldButton({
       // It reads data-tip fresh on every hover.
       data-tip={title}
       aria-label={disabled && title ? `${label}. ${title}` : undefined}
-      onPointerDown={(e) => {
-        if (e.button !== 0) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        mulai();
-      }}
-      onPointerUp={lepas}
-      onPointerCancel={lepas}
-      onLostPointerCapture={lepas}
-      onKeyDown={(e) => {
-        if (e.key !== " " && e.key !== "Enter") return;
-        e.preventDefault();
-        if (!e.repeat) mulai();
-      }}
-      onKeyUp={(e) => {
-        if (e.key === " " || e.key === "Enter") lepas();
-      }}
-      onBlur={lepas}
-      onContextMenu={(e) => e.preventDefault()}
+      {...handlers}
     >
       <span className="hold__fill" aria-hidden="true" />
       {tint ? (

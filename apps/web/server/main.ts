@@ -8,6 +8,7 @@
  *   IRIS_DIST         the built site, default apps/web/dist
  *   IRIS_BUILD_SHA    the commit this build is (the deploy script sets it)
  *   IRIS_PERCAYA_CF   "1" behind a Cloudflare Tunnel, so the client IP is cf-connecting-ip
+ *   IRIS_GERBANG_HULU a fake SeeLabs on this computer, for tests (server/gerbang)
  *   DATABASE_URL and the rest of the API's own env, as on Vercel.
  *
  * A worker answers requests and holds sockets. What must exist once (the lab clock, the quiz game, the QR
@@ -36,15 +37,30 @@ import { pantauJeda } from "./jeda.js";
 import { pasangPenyiar, pasangPenyiarRuang } from "../api/_lib/penyiar.js";
 import { jamLabBilaPerlu } from "../api/_lib/jam-lab.js";
 import { pantauScan } from "../api/_lib/recruitment-attendance.js";
+import { akhiri, catatDenyut, catatTutup, keadaanGerbang } from "../api/_lib/seelabs-giliran.js";
+import { buatGerbang, huluDari } from "./gerbang/gerbang.js";
 import { buatHubRuang } from "./hub/ruang.js";
+import { setelanZsh } from "../api/_lib/zsh-gerbang.js";
+import { buatJaga } from "./zsh-jaga.js";
+import { bacaKeadaanSitus, sesiZshUntukJaga } from "../api/_lib/zsh-situs.js";
+import { pasangServer } from "../api/_lib/zsh-server.js";
 import { buatHubSiaran } from "./hub/siaran.js";
 import { mulaiJamLab } from "./jam.js";
 import { JALUR_WS, pasangKuis, type PasangKuis } from "./kuis.js";
 import { hostKuis } from "./kuis-host.js";
 import { buatBusPekerja } from "./klaster/pekerja.js";
-import type { DariUtama, StatPekerja } from "./klaster/protokol.js";
+import type { ApaTanya, DariUtama, StatPekerja } from "./klaster/protokol.js";
+import { catatanLog, pasangLog, type BarisLog } from "./log.js";
 import { dariSaudara, teruskanUpgrade } from "./klaster/teruskan.js";
-import { daftarkanSoket, jedaLoop, jumlahSoket, mentah, ulang } from "./metrik.js";
+import {
+  daftarkanSoket,
+  jedaLoop,
+  jumlahSoket,
+  mentah,
+  ringkasDari,
+  ulang,
+  type Mentah,
+} from "./metrik.js";
 import { buatPengarah, tolakUpgrade, type Penangan, type Pengarah } from "./upgrade.js";
 import { konteksKuisDb } from "./kuis-db.js";
 
@@ -84,6 +100,16 @@ let genSaya = Number(process.env.IRIS_KLASTER_GEN ?? 1);
 // The running session is asked for by nearly every request: one query a second at most, dropped after any write.
 cacheSesiBerjalan.atur(Number(process.env.IRIS_SESI_CACHE_MS ?? 1000));
 
+pasangLog();
+const semuaPekerja = async (apa: ApaTanya) =>
+  bus ? await bus.tanyaSemua(apa) : [apa === "log" ? catatanLog() : mentah()];
+pasangServer({
+  log: async () => (await semuaPekerja("log")).flat() as BarisLog[],
+  metrik: async () => ringkasDari((await semuaPekerja("metrik")) as Mentah[], 10_000),
+});
+const jaga = buatJaga({ baca: bacaKeadaanSitus, zsh: sesiZshUntukJaga });
+await jaga.mulai();
+
 const { server, rute } = await buatApp({
   akar,
   dist,
@@ -95,11 +121,22 @@ const { server, rute } = await buatApp({
   bacaBerkas,
   cekBerkas,
   siarkan: (t) => hub.publish(t),
+  gerbang: buatGerbang({
+    toko: {
+      keadaan: () => keadaanGerbang(),
+      denyut: (id, aktif) => catatDenyut(id, aktif),
+      tutup: (id) => catatTutup(id),
+      akhiri: (id, cara) => akhiri(id, cara, new Date()),
+    },
+    hulu: huluDari(process.env),
+  }),
+  jaga,
+  zsh: !!setelanZsh(process.env),
   kumpulkan: bus ? (apa) => bus.tanyaSemua(apa) : undefined,
 });
 
 // One dispatcher for every WebSocket upgrade; each socket feature registers its own path.
-const pengarah = buatPengarah(server);
+const pengarah = buatPengarah(server, jaga);
 
 // The live-update hub: every open page listens here (/siaran) and the API announces topics to it directly.
 // With several workers the supervisor numbers the topics and every worker applies them in that order.
@@ -230,8 +267,9 @@ if (bus) {
     pantau: (kunci: string, isi: unknown) =>
       pantauScan.diminta(kunci, isi as Parameters<typeof pantauScan.diminta>[1]),
     henti: () => void henti("supervisor"),
-    tanya: (apa: "stat" | "metrik" | "ulang") => {
+    tanya: (apa: ApaTanya) => {
       if (apa === "metrik") return mentah();
+      if (apa === "log") return catatanLog();
       if (apa === "ulang") {
         ulang();
         return true;

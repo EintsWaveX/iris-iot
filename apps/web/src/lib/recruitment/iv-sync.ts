@@ -50,6 +50,9 @@ export function baseOf(d: SheetSource | null): SheetBase {
   };
 }
 
+const sameLevels = (a: Record<string, number>, b: Record<string, number>) =>
+  [...Object.keys(a), ...Object.keys(b)].every((k) => a[k] === b[k]);
+
 const diffMap = (cur: Record<string, string>, old: Record<string, string>) =>
   Object.fromEntries(Object.entries(cur).filter(([k, v]) => v !== (old[k] ?? "")));
 
@@ -79,8 +82,12 @@ export function sheetDelta(
     shared.concl = c;
     next.concl = { ...old.concl, ...c };
   }
-  if (!same(cur.skipped, old.skipped)) {
-    shared.skipped = cur.skipped;
+  // Mark by mark, like the answers: a whole list would undo the mark the other examiner made meanwhile.
+  const skip = [...new Set([...cur.skipped, ...old.skipped])].filter(
+    (k) => cur.skipped.includes(k) !== old.skipped.includes(k),
+  );
+  if (skip.length) {
+    shared.skip = Object.fromEntries(skip.map((k) => [k, cur.skipped.includes(k)]));
     next.skipped = cur.skipped;
   }
   if (cur.other !== old.other) {
@@ -99,17 +106,18 @@ export function sheetDelta(
     shared.recording = cur.recording;
     next.recording = cur.recording;
   }
-  const lvChanged = !same(cur.levels, old.levels);
+  // Not as text: the database answers the keys in its own order.
+  const lvChanged = !sameLevels(cur.levels, old.levels);
   if (lvChanged) next.levels = cur.levels;
   if (!Object.keys(shared).length && !lvChanged) return null;
   return { body: { shared, ...(lvChanged ? { levels: cur.levels } : {}) }, next };
 }
 
-function mixMap(
-  loc: Record<string, string>,
-  old: Record<string, string>,
-  nu: Record<string, string>,
-): { out: Record<string, string>; changed: boolean } {
+function mixMap<V extends string | number>(
+  loc: Record<string, V>,
+  old: Record<string, V>,
+  nu: Record<string, V>,
+): { out: Record<string, V>; changed: boolean } {
   const out = { ...loc };
   let changed = false;
   for (const k of new Set([...Object.keys(old), ...Object.keys(nu)])) {
@@ -127,6 +135,14 @@ function mixOne<T>(loc: T, old: T, nu: T): { out: T; changed: boolean } {
   return { out: nu, changed: !same(nu, loc) };
 }
 
+/** The skip marks: one touched here since the last sync stays as it is here, every other follows the server. */
+function mixSkip(loc: string[], old: string[], nu: string[]): { out: string[]; changed: boolean } {
+  const out = [...new Set([...loc, ...nu])].filter((k) =>
+    (loc.includes(k) === old.includes(k) ? nu : loc).includes(k),
+  );
+  return { out, changed: out.length !== loc.length || out.some((k) => !loc.includes(k)) };
+}
+
 /**
  * The screen after the other examiner's save arrives. `loc` is what is on
  * screen, `old` the last sync, `nu` what the server holds now. `changed` is
@@ -139,7 +155,7 @@ export function mixSheet(
 ): { next: Omit<SheetBase, "levels">; changed: boolean } {
   const answers = mixMap(loc.answers, old.answers, nu.answers);
   const concl = mixMap(loc.concl, old.concl, nu.concl);
-  const skipped = mixOne(loc.skipped, old.skipped, nu.skipped);
+  const skipped = mixSkip(loc.skipped, old.skipped, nu.skipped);
   const other = mixOne(loc.other, old.other, nu.other);
   const verdict = mixOne(loc.verdict, old.verdict, nu.verdict);
   const ba = mixOne(loc.ba, old.ba, nu.ba);
@@ -155,6 +171,19 @@ export function mixSheet(
       recording: recording.out,
     },
     changed: [answers, concl, skipped, other, verdict, ba, recording].some((x) => x.changed),
+  };
+}
+
+/** mixSheet with the reader's own levels: whatever was not touched here since `old` follows `nu`. */
+export function mixAll(
+  loc: SheetBase,
+  old: SheetBase,
+  nu: SheetBase,
+): { next: SheetBase; changed: boolean } {
+  const m = mixSheet(loc, old, nu);
+  return {
+    next: { ...m.next, levels: mixMap(loc.levels, old.levels, nu.levels).out },
+    changed: m.changed,
   };
 }
 

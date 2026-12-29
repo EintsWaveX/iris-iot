@@ -3,6 +3,7 @@
  * browser tab's id, check-in, saving an answer, Kumpulkan and the phone
  * hotspot. Reads come from usePoll in the page; these are the writes.
  */
+import type { Value } from "../../../lib/recruitment/exam-types";
 import type { BonusOffer } from "../../../lib/recruitment/bonus";
 import { isFail, recPost } from "../../../lib/recruitment/client";
 import type { SaveBody, SaveResult } from "../../../lib/recruitment/seat-answers";
@@ -35,17 +36,24 @@ export async function postCheckin(
   return isFail(r) ? { ok: false, kode: r.kode } : r;
 }
 
-/** The AnswerSaver's `send`: a lost connection and a server error are retried, a refusal is final */
-export async function sendAnswer(b: SaveBody): Promise<SaveResult> {
-  const r = await recPost<{ ok: true; rev: number; at: number; warn?: "tab_lain" }>(
-    "test-answer",
-    b,
-  );
+/** An AnswerSaver's `send`: a lost connection and a server error are retried; the saver judges a refusal */
+async function simpan<V>(aksi: string, b: object): Promise<SaveResult<V>> {
+  const r = await recPost<{ ok: true; rev: number; at: number; warn?: "tab_lain" }>(aksi, b);
   if (!isFail(r)) return r;
-  if (r.kode === "offline" || r.status >= 500 || r.status === 429)
+  // A reply without the API's own body (a proxy's 403 page) reads as data_salah with another status
+  const bukanApi = r.kode === "data_salah" && r.status !== 400;
+  if (r.kode === "offline" || r.status >= 500 || r.status === 429 || bukanApi)
     return { ok: false, offline: true };
+  if ((r.kode as string) === "basi")
+    return { ok: false, kode: "basi", value: r.value as V, rev: Number(r.rev) };
   return { ok: false, kode: r.kode };
 }
+
+export const sendAnswer = (b: SaveBody) => simpan<Value>("test-answer", b);
+
+/** The code of a Live Coding problem, kept as it is typed; only Submit has it judged */
+export const sendDraft = ({ q, value, rev, tab }: SaveBody<{ code: string }>) =>
+  simpan<{ code: string }>("lcc-draft", { problemId: q, code: value.code, rev, tab });
 
 export async function submitPart(part: string): Promise<{ ok: boolean; kode?: string }> {
   const r = await recPost<{ ok: true; done: number }>("test-submit", { part });
@@ -68,6 +76,12 @@ export async function askBonus(
 /** The seat saw a warning: it stops coming back with the view (9 Nov 2026) */
 export async function ackWarning(id: number): Promise<void> {
   await recPost("test-warning", { id });
+}
+
+/** Panggil Asisten: true when the room was told now, false within the same minute, null when it did not go out */
+export async function callHelp(): Promise<boolean | null> {
+  const r = await recPost<{ ok: true; baru: boolean }>("test-help", {});
+  return isFail(r) ? null : r.baru;
 }
 
 export async function saveHotspot(

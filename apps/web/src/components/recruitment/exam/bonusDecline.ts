@@ -1,16 +1,16 @@
 /**
  * How many times a seat has said No to the bonus offer for one part (8 Nov 2026). The offer is made
- * at most BONUS_ASKS times; a reload must not start it over, so the count is kept in this browser.
+ * as often as the exam settings say; a reload must not start it over, so the count is kept in this browser.
  * Best effort: where storage is blocked the count lives only until the page closes.
  */
-import { BONUS_ASKS } from "../../../lib/recruitment/bonus";
+import { EXAM_BATAS } from "../../../lib/recruitment/exam-config";
 
 const k = (id: string) => `iris.bonusNo.${id}`;
 
 export function readDeclines(id: string): number {
   try {
     const n = Number(localStorage.getItem(k(id)));
-    return Number.isFinite(n) ? Math.max(0, Math.min(BONUS_ASKS, Math.floor(n))) : 0;
+    return Number.isFinite(n) ? Math.max(0, Math.min(EXAM_BATAS.tanya[1], Math.floor(n))) : 0;
   } catch {
     return 0;
   }

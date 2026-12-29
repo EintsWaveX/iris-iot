@@ -5,15 +5,13 @@
  * it offers the jump to the Kode step.
  */
 import { useEffect, useState } from "react";
-import { CheckIcon } from "@phosphor-icons/react";
-import Pill from "../ui/Pill";
 import type { Lang } from "../../lib/kelas";
 import { dict } from "../../lib/app";
 
 const T = dict({
-  id: { done: "Persiapan lengkap. Saatnya menulis kode.", go: "Lanjut ke Kode", reset: "Ulangi" },
-  en: { done: "Setup complete. Time to write the code.", go: "Go to Code", reset: "Reset" },
-  zh: { done: "准备完成。该写代码了。", go: "去代码", reset: "重置" },
+  id: { done: "Persiapan lengkap. Saatnya menulis kode.", go: "Lanjut ke Kode" },
+  en: { done: "Setup complete. Time to write the code.", go: "Go to Code" },
+  zh: { done: "准备完成。该写代码了。", go: "去代码" },
 });
 
 export const setupKey = (modul: number) => `iris-setup-m${modul}`;
@@ -58,36 +56,27 @@ export default function SetupChecklist({
 
   const n = items.filter((_, i) => done.includes(i)).length;
   const all = n === items.length && items.length > 0;
-  // Mockup p-module Setup: the count sits in the card head, each item is a
-  // row with a hairline above it, and a ticked item is struck through.
   return (
-    <section className="panel setupcheck">
-      <div className="panel__head">
-        <h2 className="panel__title">{title}</h2>
-        <Pill tone={all ? "ok" : undefined}>
+    <section className="card modcek">
+      <div className="card__head">
+        <h2>{title}</h2>
+        <b className="mono">
           {n}/{items.length}
-        </Pill>
+        </b>
       </div>
-      <div className="setupcheck__list">
+      <ul className="cek">
         {items.map((it, i) => (
-          <button
-            key={i}
-            type="button"
-            role="checkbox"
-            aria-checked={done.includes(i)}
-            className="checkitem"
-            onClick={() => flip(i)}
-          >
-            <span className="checkitem__box" aria-hidden="true">
-              <CheckIcon size={14} weight="bold" />
-            </span>
-            <span>{it}</span>
-          </button>
+          <li key={it}>
+            <label>
+              <input type="checkbox" checked={done.includes(i)} onChange={() => flip(i)} />
+              <span>{it}</span>
+            </label>
+          </li>
         ))}
-      </div>
+      </ul>
       {all && (
-        <div className="setupcheck__done" role="status">
-          <span className="grow">{t.done}</span>
+        <div className="endrow modcek__beres" role="status">
+          <b>{t.done}</b>{" "}
           <button
             type="button"
             className="btn btn--primary"

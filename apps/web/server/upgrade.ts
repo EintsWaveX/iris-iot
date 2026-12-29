@@ -7,6 +7,8 @@
  */
 import type { IncomingMessage, Server } from "node:http";
 import type { Duplex } from "node:stream";
+import { hostGerbang } from "./gerbang/gerbang.js";
+import type { Jaga } from "./zsh-jaga.js";
 
 export type Penangan = (req: IncomingMessage, socket: Duplex, head: Buffer) => void | Promise<void>;
 
@@ -24,11 +26,12 @@ export function tolakUpgrade(socket: Duplex, status: number, teks: string): void
   socket.destroy();
 }
 
-export function buatPengarah(server: Server): Pengarah {
+export function buatPengarah(server: Server, jaga?: Pick<Jaga, "periksa" | "soket">): Pengarah {
   const daftar: Array<{ cocok: (j: string, h: string | undefined) => boolean; tangani: Penangan }> =
     [];
 
   server.on("upgrade", (req, socket, head) => {
+    if (hostGerbang(req.headers.host)) return tolakUpgrade(socket, 404, "Not Found");
     let jalur = "";
     try {
       jalur = new URL(req.url ?? "/", "http://iris.local").pathname;
@@ -40,7 +43,14 @@ export function buatPengarah(server: Server): Pengarah {
     // A socket that errors before the handler answers must not crash the process.
     socket.on("error", () => socket.destroy());
     Promise.resolve()
-      .then(() => pemilik.tangani(req, socket, head))
+      .then(async () => {
+        const z = await jaga?.periksa(req, jalur);
+        if (z?.tolak) return tolakUpgrade(socket, z.tolak.status, "Closed");
+        // A socket can write; looking at the site as somebody must not.
+        if (z?.lihat) return tolakUpgrade(socket, 403, "Forbidden");
+        jaga?.soket(req, socket);
+        return pemilik.tangani(req, socket, head);
+      })
       .catch((err) => {
         console.error(`[upgrade] ${jalur} failed:`, err);
         tolakUpgrade(socket, 500, "Internal Server Error");

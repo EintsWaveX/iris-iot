@@ -150,6 +150,19 @@ const KNOWN: readonly string[] = [
   // Popover edges and open or current ring: only while a menu is open or an item is current (phase 1.4b)
   'styles/sky.css | :root:not([data-motion-tier="0"]) .sweep-edge::before | aurora-sweep',
   'styles/sky.css | :root:not([data-motion-tier="0"]) .sweep-hover:focus-visible::after, :root:not([data-motion-tier="0"]) .sweep-hover[aria-current="true"]::after, :root:not([data-motion-tier="0"]) .sweep-hover[data-state="open"]::after | aurora-sweep',
+  // v2 backdrop and smoke (DECISIONS 33 and BUILD-PROMPT Phase 1: Arus with Gerak latar Hidup is the default, the smoke drifts).
+  // Removed at Low Detail, still under reduced motion, on a slow machine (data-motion-tier 0), on a still page and with Gerak latar Diam.
+  "styles/v2/backdrop.css | .smoke i:nth-child(1) | smoke-back",
+  "styles/v2/backdrop.css | .smoke i:nth-child(2) | smoke-mid",
+  "styles/v2/backdrop.css | .smoke i:nth-child(2)::after | smoke-hue",
+  "styles/v2/backdrop.css | .smoke i:nth-child(3) | smoke-front",
+  "styles/v2/backdrop.css | .smoke i:nth-child(3)::after | smoke-glit",
+  "styles/v2/backdrop.css | .smoke i:nth-child(3)::after | smoke-hue",
+  'styles/v2/backdrop.css | html[data-bg-motion="live"]:is([data-bg="grid"], [data-bg="dots"], [data-bg="circuit"]) body::before | backdrop-drift',
+  'styles/v2/backdrop.css | html[data-bg-motion="live"][data-bg="current"] body::after | current-glide',
+  'styles/v2/backdrop.css | html[data-bg-motion="live"][data-bg="current"] body::after | current-run',
+  'styles/v2/backdrop.css | html[data-bg-motion="live"][data-bg="current"] body::before | current-glide',
+  'styles/v2/backdrop.css | html[data-bg-motion="live"][data-bg="current"] body::before | current-roam',
 ];
 
 describe("idle loops on the main thread", () => {
@@ -173,9 +186,6 @@ describe("idle loops on the main thread", () => {
       "styles/controls.css",
       "styles/app.css",
       "components/ui/Tabs.css",
-      "components/ui/PersonBadges.css",
-      "components/home/profil/profil.css",
-      "components/shell/AppNav.css",
       "components/console/console.css",
     ];
     const sweeps = found.filter(

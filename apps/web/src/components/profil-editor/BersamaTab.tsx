@@ -1,11 +1,6 @@
-/**
- * Profil Lab › Foto Bersama: one row per kepengurusan year, newest first,
- * each with its photo and caption (the caption is also the photo's alt
- * text). Tambah Kepengurusan opens a row for the year after the newest.
- */
-import { useEffect, useState } from "react";
-import Confirm from "../ui/Confirm";
-import type { Lang } from "../../lib/kelas";
+/** Profil Lab, Foto Bersama: one photo and caption per kepengurusan, newest first. The caption is also what a screen reader says for the photo. */
+import { useState } from "react";
+import { ImageIcon } from "@phosphor-icons/react";
 import {
   TEKS_MAKS,
   bahasaKosong,
@@ -13,195 +8,200 @@ import {
   type Foto,
   type FotoBersama,
   type ProfilData,
-  type TeksTiga,
 } from "../../lib/profil";
+import { hariIni } from "../schedule/v2/tanggal";
+import Confirm from "../v2/Confirm";
+import Field from "../v2/Field";
+import StateView from "../v2/StateView";
+import { useForm } from "./draf";
 import { E } from "./editorStrings";
-import { FotoPilih, TEKS_KOSONG, TriField, toast } from "./fields";
-import { tulis } from "./ProfilEditor";
+import {
+  BARU,
+  Daftar,
+  Gambar,
+  PilihFoto,
+  SaveBar,
+  TEKS_KOSONG,
+  Tri,
+  usePilihan,
+  type TabProps,
+} from "./fields";
+import { tulis } from "./tulis";
 
-/** "2026/2027" -> "2027/2028"; the current year's when there is none. */
+/** The year after the newest one; this year's when there is none. */
 function tahunBerikut(list: FotoBersama[]): string {
-  const m = /^(\d{4})/.exec(list[0]?.tahun ?? "");
-  const a = m ? Number(m[1]) + 1 : new Date().getFullYear();
+  const a = list[0] ? Number(list[0].tahun.slice(0, 4)) + 1 : Number(hariIni().slice(0, 4));
   return `${a}/${a + 1}`;
 }
 
-function Baris({
-  lang,
-  awal,
-  baru,
-  muat,
-  onBatal,
-}: {
-  lang: Lang;
-  awal: FotoBersama | { id: null; tahun: string; foto: Foto | null; keterangan: TeksTiga };
-  baru?: boolean;
-  muat: () => void;
-  onBatal?: () => void;
-}) {
+interface Isi {
+  tahun: string;
+  keterangan: FotoBersama["keterangan"];
+  foto: Foto | null;
+}
+
+function Formulir(
+  p: TabProps & {
+    x: FotoBersama | null;
+    hilang: boolean;
+    tunggu: number | null;
+    usul: string;
+    onBaru: (id: number) => void;
+    onTutup: () => void;
+  },
+) {
+  const { lang, x, jaga, muat } = p;
   const t = E[lang];
-  const [tahun, setTahun] = useState(awal.tahun);
-  const [ket, setKet] = useState(awal.keterangan);
-  const [foto, setFoto] = useState<Foto | null>(awal.foto);
-  const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [hapus, setHapus] = useState(false);
-  const [galat, setGalat] = useState<string | null>(null);
-
-  useEffect(() => {
-    setTahun(awal.tahun);
-    setKet(awal.keterangan);
-    setFoto(awal.foto);
-  }, [JSON.stringify(awal)]);
-
-  const ubah =
-    baru ||
-    tahun !== awal.tahun ||
-    foto?.besar !== awal.foto?.besar ||
-    JSON.stringify(ket) !== JSON.stringify(awal.keterangan);
-
-  async function simpan() {
-    setTried(true);
-    setGalat(null);
-    if (!tahunValid(tahun)) return setGalat(t.tahunSalah);
-    if (!foto) return setGalat(t.fotoWajib);
-    if (bahasaKosong(ket).length) return;
-    setBusy(true);
-    const r = await tulis(lang, "bersama-simpan", {
-      ...(awal.id ? { id: awal.id } : {}),
-      tahun,
-      keterangan: ket,
-      ...(foto.besar !== awal.foto?.besar ? { foto } : {}),
-    });
-    setBusy(false);
-    if (r.ok) {
-      onBatal?.();
+  /** An entry a colleague deleted took its stored photo with it. */
+  const ada = (i: Isi, dasar: Isi) =>
+    p.hilang && i.foto?.besar === dasar.foto?.besar ? null : i.foto;
+  const f = useForm<Isi>({
+    lang,
+    jaga,
+    simpanan: x && { tahun: x.tahun, keterangan: x.keterangan, foto: x.foto },
+    awal: { tahun: p.usul, keterangan: TEKS_KOSONG, foto: null },
+    periksa: (i, dasar) =>
+      !tahunValid(i.tahun.trim())
+        ? t.tahunSalah
+        : !ada(i, dasar)
+          ? t.fotoWajib
+          : bahasaKosong(i.keterangan).length > 0,
+    kirim: async (i, dasar) => {
+      const foto = ada(i, dasar);
+      const r = await tulis(
+        lang,
+        "bersama-simpan",
+        {
+          ...(x || p.tunggu ? { id: x?.id ?? p.tunggu } : {}),
+          tahun: i.tahun,
+          keterangan: i.keterangan,
+          ...(!x || foto?.besar !== dasar.foto?.besar ? { foto } : {}),
+        },
+        undefined,
+        "tahun_ada",
+      );
+      if (r.kode === "tahun_ada") return t.tahunAda;
+      if (r.ok && !x && r.id) p.onBaru(r.id);
       muat();
-    } else if (r.kode === "tahun_ada") setGalat(t.tahunAda);
-    else toast(t.gagal, "danger");
-  }
-
+      return r;
+    },
+  });
+  const { isi, set, dicoba } = f;
+  const foto = ada(isi, f.dasar);
+  const salahTahun = f.galat === t.tahunSalah || f.galat === t.tahunAda ? f.galat : undefined;
   return (
-    <div className="pl-edyear">
-      <FotoPilih
-        lang={lang}
-        foto={foto}
-        label={t.pilihFoto}
-        nama={`bersama-${tahun.replace("/", "-")}`}
-        ratio="16 / 9"
-        onFoto={setFoto}
-      />
-      <div className="stack">
-        <div
-          className="field"
-          data-invalid={galat === t.tahunSalah || galat === t.tahunAda ? "yes" : undefined}
-        >
-          <label className="field__label" htmlFor={`tahun-${awal.id ?? "baru"}`}>
-            {t.tahun}
-          </label>
-          <input
-            id={`tahun-${awal.id ?? "baru"}`}
-            className="field__input mono"
-            value={tahun}
-            inputMode="numeric"
-            maxLength={9}
-            onChange={(e) => setTahun(e.target.value.trim())}
-          />
-          <span className="field__hint">{t.tahunHint}</span>
-        </div>
-        <TriField
-          lang={lang}
-          label={t.keterangan}
-          value={ket}
-          onChange={setKet}
-          maks={TEKS_MAKS.keterangan}
-          long
-          tried={tried}
-        />
-        {galat && <span className="field__error">{galat}</span>}
-        <div className="pl-edfoot">
-          {awal.id ? (
-            <button type="button" className="btn btn--ghost" onClick={() => setHapus(true)}>
-              {t.hapus}
-            </button>
-          ) : (
-            <button type="button" className="btn btn--ghost" onClick={onBatal}>
-              {t.batal}
-            </button>
-          )}
+    <section className="card prof-form" ref={f.ref} aria-labelledby="prof-h">
+      <div className="card__head">
+        <h2 id="prof-h">{x?.tahun ?? t.tahunBaru}</h2>
+        {x && (
           <button
             type="button"
-            className="btn btn--primary"
-            disabled={!ubah || busy}
-            data-loading={busy ? "yes" : undefined}
-            onClick={simpan}
+            className="btn btn--small btn--danger prof-hapus"
+            onClick={() => setHapus(true)}
           >
-            {t.simpan}
+            {t.hapus}
           </button>
+        )}
+      </div>
+      {p.hilang && <p className="gbanner">{t.hilangT}</p>}
+      <div className="prof-dua">
+        <div>
+          <Gambar lang={lang} foto={foto} alt={t.tab.bersama}>
+            <PilihFoto
+              lang={lang}
+              nama={`bersama-${isi.tahun.replace("/", "-")}`}
+              label={foto ? t.gantiFoto : t.pilihFoto}
+              untuk={t.tab.bersama}
+              ikon={<ImageIcon aria-hidden="true" />}
+              onFoto={(b) => set({ foto: b })}
+              onSibuk={f.setNaik}
+            />
+          </Gambar>
+          {f.galat === t.fotoWajib && !foto && (
+            <p className="fld__error" role="alert">
+              {f.galat}
+            </p>
+          )}
+        </div>
+        <div className="prof-teks">
+          <Field label={t.tahun} hint={t.tahunHint} error={salahTahun}>
+            <input
+              className="mono"
+              value={isi.tahun}
+              inputMode="numeric"
+              maxLength={9}
+              onChange={(e) => set({ tahun: e.target.value })}
+            />
+          </Field>
+          <Tri
+            lang={lang}
+            label={t.keterangan}
+            value={isi.keterangan}
+            onChange={(keterangan) => set({ keterangan })}
+            maks={TEKS_MAKS.keterangan}
+            long
+            dicoba={dicoba}
+          />
         </div>
       </div>
-      {awal.id && (
+      <SaveBar lang={lang} form={f} onBatal={x || p.hilang ? undefined : p.onTutup} />
+      {hapus && x && (
         <Confirm
-          open={hapus}
-          onOpenChange={setHapus}
-          title={t.hapusTahunJudul(awal.tahun)}
+          title={t.hapusTahunJudul(x.tahun)}
           body={t.hapusTahunIsi}
-          confirmLabel={t.hapus}
-          cancelLabel={t.batal}
+          no={t.batal}
+          yes={t.hapus}
+          danger
           lang={lang}
-          onConfirm={async () => {
-            const r = await tulis(lang, "bersama-hapus", { id: awal.id }, true);
-            if (!r.ok) {
-              toast(t.gagal, "danger");
-              return false;
-            }
-            toast(t.terhapus);
+          onNo={() => setHapus(false)}
+          onYes={async () => {
+            f.batal();
+            setHapus(false);
+            await tulis(lang, "bersama-hapus", { id: x.id }, t.terhapus);
             muat();
           }}
         />
       )}
-    </div>
+    </section>
   );
 }
 
-export default function BersamaTab({
-  lang,
-  data,
-  muat,
-}: {
-  lang: Lang;
-  data: ProfilData;
-  muat: () => void;
-}) {
-  const t = E[lang];
-  const [draf, setDraf] = useState<string | null>(null);
+export default function BersamaTab({ data, ...p }: TabProps & { data: ProfilData }) {
+  const t = E[p.lang];
+  const { sel, kini, hilang, pilih, tunggu, tersimpan, kunci } = usePilihan(data.bersama, p.jaga);
+  const tambah = () => sel !== BARU && p.pergi(() => pilih(BARU));
+  if (sel === null)
+    return (
+      <StateView
+        kind="empty"
+        title={t.belumBersama}
+        action={
+          <button type="button" className="btn btn--primary" onClick={tambah}>
+            {t.tambahTahun}
+          </button>
+        }
+      />
+    );
   return (
-    <div className="panel stack pl-edcard">
-      <div className="panel__head">
-        <h2 className="panel__title">{t.bersamaJudul}</h2>
-        <button
-          type="button"
-          className="btn btn--inverse btn--sm"
-          disabled={draf !== null}
-          onClick={() => setDraf(tahunBerikut(data.bersama))}
-        >
-          {t.tambahTahun}
-        </button>
-      </div>
-      {draf !== null && (
-        <Baris
-          lang={lang}
-          key="baru"
-          baru
-          awal={{ id: null, tahun: draf, foto: null, keterangan: TEKS_KOSONG }}
-          muat={muat}
-          onBatal={() => setDraf(null)}
-        />
-      )}
-      {data.bersama.map((b) => (
-        <Baris key={b.id} lang={lang} awal={b} muat={muat} />
-      ))}
-      {!data.bersama.length && draf === null && <p className="hint">{t.belumBersama}</p>}
+    <div className="prof-tab">
+      <Daftar
+        label={t.bersamaJudul}
+        items={data.bersama.map((b) => ({ id: b.id, judul: b.tahun }))}
+        sel={sel}
+        onPilih={(x) => x !== sel && p.pergi(() => pilih(x))}
+        tambah={{ label: t.tambahTahun, on: tambah }}
+      />
+      <Formulir
+        key={kunci}
+        {...p}
+        tunggu={tunggu}
+        x={kini}
+        hilang={hilang}
+        usul={tahunBerikut(data.bersama)}
+        onBaru={tersimpan}
+        onTutup={() => pilih(data.bersama[0]?.id ?? null)}
+      />
     </div>
   );
 }

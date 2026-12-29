@@ -16,10 +16,9 @@ import Pill from "../ui/Pill";
 import type { KabarTampil } from "../../lib/tp-kabar";
 import { getJson, localeOf, useDetik, useTick } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
+import { jamServer } from "../../lib/jam";
 import type { Lang } from "../../lib/kelas";
 import {
-  TP_NOMOR,
-  poinNomor,
   blokTeks,
   isiSoal,
   sasaranNomor,
@@ -34,7 +33,6 @@ import {
   type VarianTp,
 } from "../../lib/tp";
 import { TPS } from "./tpStrings";
-import "./tp.css";
 
 /* ------------------------------------------------------------ the data */
 
@@ -178,7 +176,7 @@ export function jam(iso: string): string {
 /** "Sabtu pukul 18:00" (the weekday alone when within the week ahead) */
 export function hariJam(iso: string, lang: Lang): string {
   const t = TPS[lang];
-  const ms = Date.parse(iso) - Date.now();
+  const ms = Date.parse(iso) - jamServer();
   if (Math.abs(ms) > 6 * 86_400_000) return waktuPanjang(iso, lang);
   const hari = new Date(iso).toLocaleDateString(localeOf(lang), { timeZone: WIB, weekday: "long" });
   return t.pukul(hari, jam(iso));
@@ -191,6 +189,17 @@ export function hariJamPendek(iso: string, lang: Lang): string {
     weekday: "short",
   });
   return `${hari} ${jam(iso)}`;
+}
+
+/** "Sab, 28 Nov 18:07" in WIB: a row of a log */
+export function tanggalJamPendek(iso: string, lang: Lang): string {
+  const tgl = new Date(iso).toLocaleDateString(localeOf(lang), {
+    timeZone: WIB,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+  return `${tgl} ${jam(iso)}`;
 }
 
 export function ukuran(b: number, lang: Lang): string {
@@ -208,7 +217,7 @@ const STATUS_ICON: Record<StatusTp, ReactNode> = {
   nilai: <CheckIcon size={14} aria-hidden="true" />,
   kosong: <XIcon size={14} aria-hidden="true" />,
 };
-const STATUS_TONE: Record<StatusTp, "ok" | "warn" | "danger" | "accent" | undefined> = {
+const PILL_TONE: Record<StatusTp, "ok" | "warn" | "danger" | "accent" | undefined> = {
   belum: undefined,
   masuk: "accent",
   panjang: "accent",
@@ -217,23 +226,22 @@ const STATUS_TONE: Record<StatusTp, "ok" | "warn" | "danger" | "accent" | undefi
   kosong: "danger",
 };
 
+/** The same on a v2 badge, which has no accent tone. */
+export const STATUS_TONE: Record<StatusTp, "muted" | "ok" | "warn" | "danger"> = {
+  belum: "muted",
+  masuk: "ok",
+  panjang: "ok",
+  telat: "warn",
+  nilai: "ok",
+  kosong: "danger",
+};
+
 export function StatusPill({ s, lang, extra }: { s: StatusTp; lang: Lang; extra?: string }) {
   return (
-    <Pill tone={STATUS_TONE[s]}>
+    <Pill tone={PILL_TONE[s]}>
       {STATUS_ICON[s]}
       {TPS[lang].status[s]}
       {extra ? ` · ${extra}` : ""}
-    </Pill>
-  );
-}
-
-export function KeadaanPill({ k, lang }: { k: KeadaanJendela | null; lang: Lang }) {
-  const t = TPS[lang];
-  if (!k) return <Pill>{t.tanpaJendela}</Pill>;
-  return (
-    <Pill tone={k === "buka" ? "ok" : k === "belum" ? "accent" : undefined}>
-      {k === "buka" && <span className="dot dot--ok dot--pulse" aria-hidden="true" />}
-      {t.keadaan[k]}
     </Pill>
   );
 }
@@ -266,9 +274,9 @@ export function Countdown({
 }) {
   // The page's shared second, so it turns on the clock's own second and
   // together with the sync timer beside it.
-  const now = useDetik();
+  useDetik();
   const t = TPS[lang];
-  const s = Math.max(0, Math.ceil((Date.parse(to) - now) / 1000));
+  const s = Math.max(0, Math.ceil((Date.parse(to) - jamServer()) / 1000));
   const d = Math.floor(s / 86400);
   const jms = [Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60];
   const mepet = pelangi && keTutup && s < 3 * 3600;
@@ -310,7 +318,7 @@ export function WinTrack({ j, lang, compact }: { j: JendelaTp; lang: Lang; compa
   useTick(60_000);
   const a = Date.parse(j.buka);
   const b = Date.parse(j.tutup);
-  const now = Date.now();
+  const now = jamServer();
   const ws = now < a ? "belum" : now < b ? "buka" : "tutup";
   const p = Math.max(0, Math.min(100, ((now - a) / (b - a)) * 100));
   // The days between, each named in the middle of its own span.
@@ -384,78 +392,6 @@ export function judulJendela(k: KeadaanJendela | null, j: JendelaTp | null, lang
 export function SasaranPill({ no, lang }: { no: number; lang: Lang }) {
   const s = sasaranNomor(no);
   return <Pill tone={s === "semua" ? "accent" : undefined}>{TPS[lang].sasaran[s]}</Pill>;
-}
-
-/** The numbered question list. `mine` dims the others; `kunci` shows the
- *  key under each one; `extra` renders under a question (an answer box). */
-export function SoalList({
-  soal,
-  lang,
-  mine,
-  tampil,
-  kunci,
-  poin,
-  extra,
-}: {
-  soal: SoalTampil[];
-  lang: Lang;
-  mine?: number[];
-  tampil?: number[];
-  kunci?: (KunciTp | null)[] | null;
-  poin?: boolean;
-  extra?: (no: number) => ReactNode;
-}) {
-  const t = TPS[lang];
-  const nomor = tampil ?? soal.map((_, i) => i + 1).slice(0, TP_NOMOR);
-  return (
-    <ol className="tpsoal">
-      {nomor.map((no) => {
-        const q = soal[no - 1];
-        if (!q) return null;
-        const milik = !mine || mine.includes(no);
-        return (
-          <li key={no} className="tpsoal__i" data-mine={milik ? "yes" : "no"}>
-            <span className="tpsoal__no">{no}</span>
-            <div className="stack stack--sm">
-              <div className="row tpsoal__tags">
-                <SasaranPill no={no} lang={lang} />
-                {!milik && <span className="hint">{t.bukanUntukmu}</span>}
-                {poin && (
-                  <span className="hint">
-                    {poinNomor(no)} {t.poin}
-                  </span>
-                )}
-              </div>
-              <p className="tpsoal__t">{q.teks}</p>
-              {q.bagian && (
-                <ol className="tpsoal__parts" type="a">
-                  {q.bagian.map((p) => (
-                    <li key={p}>{p}</li>
-                  ))}
-                </ol>
-              )}
-              {kunci !== undefined && <KunciBox k={kunci?.[no - 1] ?? null} lang={lang} />}
-              {extra?.(no)}
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-export function KunciBox({ k, lang }: { k: KunciTp | null; lang: Lang }) {
-  const t = TPS[lang];
-  return (
-    <div className="tpkey">
-      <span className="label-caps">{t.kunci}</span>
-      {k?.teks.trim() ? (
-        <TeksTp md={k.teks} gambar={k.gambar} lang={lang} />
-      ) : (
-        <p className="hint">{t.kunciKosong}</p>
-      )}
-    </div>
-  );
 }
 
 /** A key's light markup (blokTeks) as the page shows it. */

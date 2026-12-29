@@ -1,13 +1,13 @@
 /**
  * The Asisten token for the scoreboard's Mission Control (2026-11-14), so nobody digs it out of the
  * PC's module log. Two homes like JaringanHunt: a chip in the Konsol's session bar while the hunt
- * runs, and a card on the Server page. Only an Asisten can read it (/api/session/tokenpapan).
+ * runs, and a row on the Server page's Pengaturan. Only an Asisten can read it (/api/session/tokenpapan).
  */
 import { CopyIcon } from "@phosphor-icons/react";
 import { dict, getJson } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
 import type { Lang } from "../../lib/kelas";
-import "../shell/SessionMiniBar.css";
+import "../shell/KodeMasuk.css";
 
 const T = dict({
   id: {
@@ -67,7 +67,7 @@ export default function TokenAsisten({ lang, kartu = false }: { lang: Lang; kart
   const salin = token ? (
     <button
       type="button"
-      className="btn btn--sm btn--ghost"
+      className="btn btn--small btn--ghost"
       onClick={() => {
         void navigator.clipboard?.writeText(token).then(
           () => window.Toast?.show(t.copied, "ok"),
@@ -75,7 +75,7 @@ export default function TokenAsisten({ lang, kartu = false }: { lang: Lang; kart
         );
       }}
     >
-      <CopyIcon size={14} aria-hidden="true" />
+      <CopyIcon aria-hidden="true" />
       {t.copy}
     </button>
   ) : null;
@@ -88,20 +88,19 @@ export default function TokenAsisten({ lang, kartu = false }: { lang: Lang; kart
       </div>
     );
   return (
-    <section className="panel">
-      <div className="stack stack--sm">
-        <h2 className="panel__title">{t.title}</h2>
-        <span className="hint">{t.sub}</span>
-        {token ? (
-          <>
-            {chip}
-            <span>{salin}</span>
-            <span className="hint">{t.warn}</span>
-          </>
-        ) : (
-          <span className="hint">{t.none}</span>
-        )}
-      </div>
-    </section>
+    <div className="opt10">
+      <span>
+        <b>{t.title}</b>
+        <span className="small">{token ? `${t.sub} ${t.warn}` : t.none}</span>
+      </span>
+      {token && (
+        <span className="opt10__token">
+          <b className="mono" aria-label={token.split("").join(" ")}>
+            {token}
+          </b>
+          {salin}
+        </span>
+      )}
+    </div>
   );
 }

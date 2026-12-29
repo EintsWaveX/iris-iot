@@ -20,7 +20,7 @@ import { and, count, desc, eq, inArray, isNotNull, like, notInArray } from "driz
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody, parseCookies } from "./http.js";
 import { getDb } from "../../src/lib/db.js";
-import { readSessionCookie, writeAudit } from "../../src/lib/auth.js";
+import { KUE_SESI, readSessionCookie, writeAudit } from "../../src/lib/auth.js";
 import {
   asisten,
   pengaturan,
@@ -63,10 +63,12 @@ import {
 import { bolehDuduk } from "../../src/lib/recruitment/rights.js";
 import { SETTING_PREFIX } from "../../src/lib/recruitment/settings.js";
 import { muatOrang } from "./hak.js";
+import { pembagiKode } from "./recruitment-akun.js";
 import { pasangBawaanKe } from "./recruitment-bank.js";
 import { kosongkanRuang } from "./recruitment-hapus.js";
 import { jalankanLatihan, konteksLatihan } from "./recruitment-latihan-ctx.js";
 import { bacaSetup, tulisSetup } from "./recruitment-latihan-salin.js";
+import { bacaSetting } from "./recruitment-settings.js";
 import { pastikanHasil } from "./recruitment-latihan-contoh.js";
 
 export { konteksLatihan };
@@ -105,7 +107,7 @@ export async function denganLatihan<T>(req: ApiRequest, fn: () => Promise<T>): P
   const cookies = parseCookies(req);
   const mode = bacaModeLatihan(cookies[LATIHAN_COOKIE]);
   if (!mode) return fn();
-  const s = readSessionCookie(cookies["iris_session"]);
+  const s = readSessionCookie(cookies[KUE_SESI]);
   if (s?.role !== "asisten") return fn();
   const orang = await muatOrang(s.nim);
   if (!orang || !bolehDuduk(orang.status)) return fn();
@@ -130,7 +132,7 @@ async function tulisCaas(
   tahap: StageKey,
 ): Promise<void> {
   if (orang.length === 0) return;
-  // A name for the Cutting and Plotting lists (they join rec_account); no password, so no sign in.
+  // A name for the Cutting and Plotting lists (they join rec_account).
   await tx
     .insert(recAccount)
     .values(orang.map((o) => ({ nim: o.nim, nama: o.nama })))
@@ -145,11 +147,14 @@ async function tulisCaas(
   );
   const baru = orang.filter((o) => !ada.has(o.nim));
   if (baru.length === 0) return;
+  const beri = await pembagiKode(tx, edisiId, await bacaSetting(tx, "kodeCaas"));
+  const berisi = baru.map((o) => ({ nim: o.nim, biodata: contohBiodata(o.nim, o.nama) }));
   await tx.insert(recCandidate).values(
-    baru.map((o) => ({
+    berisi.map((o) => ({
       editionId: edisiId,
       nim: o.nim,
-      biodata: contohBiodata(o.nim, o.nama),
+      biodata: o.biodata,
+      kode: beri(o.biodata.prodi),
       status: "approved" as const,
       currentStage: tahap,
       reviewedBy: nim,
@@ -342,7 +347,7 @@ export async function handleLatihan(
   if (!aksi.startsWith("latihan")) return false;
   const db = getDb();
   const cookies = parseCookies(req);
-  const s = readSessionCookie(cookies["iris_session"]);
+  const s = readSessionCookie(cookies[KUE_SESI]);
   if (s?.role !== "asisten") {
     tolak(res, "belum_masuk", 401);
     return true;

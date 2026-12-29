@@ -1,0 +1,182 @@
+/* IRIS web v2: smaller controls shared by many pages (HoldButton, Stepper, Card, Toast, vertical Tabs). Ported from docs/design/v2/console.css, panitia.css, grading.css, server.css and zsh.css; every rule sits under .v2 (DECISIONS 42). */
+
+.v2 {
+  /* HoldButton: a destructive act fills while held (1.2 s), so a slip of the finger does nothing. */
+  .btn--hold {
+    @apply relative overflow-hidden border-danger text-danger;
+  }
+  .btn--hold i {
+    @apply absolute inset-y-0 left-0 w-0 bg-danger-soft;
+  }
+  .btn--hold span {
+    @apply relative;
+  }
+  .btn--hold-utama {
+    @apply border-accent bg-accent-soft text-text;
+  }
+  .btn--hold-biasa {
+    @apply border-hairline-strong text-text;
+  }
+  .btn--hold-biasa i {
+    @apply bg-surface-2;
+  }
+  .btn--hold-utama i {
+    @apply bg-accent;
+  }
+  .btn--hold-utama.holding {
+    @apply text-accent-ink;
+  }
+  .btn--hold.holding i {
+    @apply w-full transition-[width] duration-[1200ms] ease-linear;
+  }
+
+  /* Stepper: minus, the number, plus. */
+  .stepper {
+    @apply inline-flex items-center gap-2;
+  }
+  .stepper b {
+    @apply min-w-14 text-center;
+  }
+  .stepper button:is(:disabled, [aria-disabled="true"]) {
+    @apply opacity-40 cursor-not-allowed;
+  }
+
+  /* Card: one framed group of content. */
+  .card {
+    @apply grid content-start gap-4 p-5 rounded-card border border-hairline bg-surface-1 max-tablet:p-4;
+  }
+
+  /* Toast: one line of feedback near the bottom, above the phone tab bar; a few stack, the newest last (Toast.tsx). */
+  .toast-host {
+    @apply fixed z-50 left-1/2 -translate-x-1/2 bottom-6 max-desktop:bottom-24 grid gap-2 justify-items-center w-max max-w-[calc(100vw-24px)] pointer-events-none;
+  }
+  .toast {
+    @apply flex items-center gap-3 py-3 pl-4 pr-2 rounded-ctl bg-elevated border border-hairline shadow-panel pointer-events-auto
+                  opacity-0 translate-y-2 transition-[opacity,translate] duration-300 motion-reduce:transition-opacity;
+  }
+  .toast[data-shown] {
+    @apply opacity-100 translate-y-0;
+  }
+  .toast__icon {
+    @apply size-5 flex-none text-accent-bright;
+  }
+  .toast[data-tone="ok"] .toast__icon {
+    @apply text-ok;
+  }
+  .toast[data-tone="warn"] .toast__icon {
+    @apply text-warn;
+  }
+  .toast[data-tone="danger"] .toast__icon {
+    @apply text-danger;
+  }
+  .toast__msg {
+    @apply m-0;
+  }
+
+  /* Vertical tabs: the house tab stood up, for a settings rail (the ZSH panel); a row that scrolls sideways on the phone. */
+  .tabs[aria-orientation="vertical"] {
+    @apply flex flex-col gap-1 p-3 border-b-0 border-r border-hairline overflow-y-auto
+    max-tablet:flex-row max-tablet:overflow-x-auto max-tablet:border-r-0 max-tablet:border-b max-tablet:p-2;
+  }
+  .tabs[aria-orientation="vertical"] [role="tab"] {
+    @apply flex-none justify-start gap-2.5 w-full h-11 rounded-ctl px-3 max-tablet:w-auto max-tablet:shrink-0
+    tablet:mb-0 tablet:border-b-0 tablet:border-l-3;
+  } /* the house tab, stood up: no stretch, its marker on the left */
+  .tabs[aria-orientation="vertical"] [role="tab"][aria-selected="true"] {
+    @apply bg-surface-2;
+  }
+
+  /* Small shared pieces: a quiet note, the small icon button. */
+  .small {
+    @apply text-[0.85rem] text-muted;
+  }
+  .icon-btn--sm {
+    @apply size-10;
+  }
+
+  /* Field (.fld, the mockups' form field): label over the control, then a hint or an error. */
+  .fld {
+    @apply grid gap-1.5 font-semibold;
+  }
+  .fld > .small {
+    @apply m-0 font-normal;
+  }
+  .fld textarea,
+  .fld input {
+    font: inherit;
+    @apply w-full py-2.5 px-3 rounded-ctl border border-hairline-strong bg-page text-text font-normal resize-y focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-70 aria-invalid:border-danger;
+  }
+  .fld input {
+    @apply h-11 py-0;
+  }
+  .fld__error {
+    @apply m-0 text-danger font-normal text-[0.9rem];
+  }
+  /* A password: the eye inside the field, and how strong a new one is */
+  .sandi {
+    @apply relative block;
+  }
+  .sandi input {
+    @apply pr-12;
+  }
+  .sandi__mata {
+    @apply absolute right-0 top-0 grid place-items-center size-11 p-0 border-0 bg-transparent text-muted cursor-pointer rounded-ctl aria-pressed:text-accent-bright focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus;
+  }
+  .sandi__mata svg {
+    @apply size-5 fill-current;
+  }
+  .sandi__kuat {
+    @apply flex items-center gap-3 text-danger font-normal;
+  }
+  .sandi__kuat[data-level="2"] {
+    @apply text-warn;
+  }
+  .sandi__kuat[data-level="3"] {
+    @apply text-ok;
+  }
+  .sandi__kuat[data-level="4"] {
+    @apply text-accent;
+  }
+  .sandi__kuat > :first-child {
+    @apply grid grid-cols-4 gap-1 flex-1;
+  }
+  .sandi__kuat i {
+    @apply h-1.5 rounded-full bg-surface-2 data-on:bg-current;
+  }
+  .sandi__kuat .small {
+    @apply m-0 min-w-28 text-right text-muted;
+  }
+
+  /* Stat: one figure under its label (the shape of Laporan's and Tim's big numbers). */
+  .stat {
+    @apply grid gap-1;
+  }
+  .stat > span {
+    @apply t-label text-muted;
+  }
+  .stat > b {
+    @apply font-display font-bold text-[2rem] leading-none tabular-nums;
+  }
+  .stat[data-tone="ok"] > b {
+    @apply text-ok;
+  }
+  .stat[data-tone="warn"] > b {
+    @apply text-warn;
+  }
+  .stat[data-tone="danger"] > b {
+    @apply text-danger;
+  }
+
+  /* Chip as a toggle (aria-pressed), as the grading chips are with aria-selected. */
+  .chip[aria-pressed="true"] {
+    @apply border-accent bg-accent-soft;
+  }
+
+  /* Drawer on a native modal dialog: the browser's own dialog box is undone, its backdrop is the scrim. */
+  dialog.drawer {
+    @apply m-0 p-0 inset-y-0 right-0 left-auto max-w-none max-h-none border-y-0 border-r-0 text-text backdrop:bg-[rgb(var(--rgb-0-0-0)/0.45)];
+  }
+  dialog.drawer:not([open]) {
+    @apply hidden;
+  }
+}

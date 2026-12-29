@@ -56,7 +56,7 @@
     } catch (e) {
       ctx = null;
     }
-    H.set({ sound: true, vib: true });
+    H.set({ sound: true });
     settleGeiger();
     tick();
     if (navigator.vibrate) navigator.vibrate(30);

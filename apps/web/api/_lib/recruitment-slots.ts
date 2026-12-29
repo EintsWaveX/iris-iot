@@ -10,7 +10,7 @@
  * A candidate only ever receives seat counts, never another candidate's name
  * or number.
  */
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody, pgErrorCode } from "./http.js";
 import { writeAudit, type SessionPayload } from "../../src/lib/auth.js";
@@ -18,6 +18,7 @@ import { getDb } from "../../src/lib/db.js";
 import {
   praktikan,
   recAccount,
+  recAttendance,
   recCandidate,
   recEvent,
   recEventLog,
@@ -31,6 +32,7 @@ import { addDays } from "../../src/lib/recruitment/calendar.js";
 import { tanggalWib } from "../../src/lib/recruitment/gates.js";
 import {
   autoFill,
+  bisaDipilih,
   canChange,
   changeCutoff,
   judgeChange,
@@ -39,9 +41,11 @@ import {
   pickEvent,
   pickOpen,
   pickWindow,
+  slotAcara,
+  slotSusulan,
   type SlotInfo,
 } from "../../src/lib/recruitment/slots.js";
-import { pickEligible, standing } from "../../src/lib/recruitment/standing.js";
+import { pickEligible, reached, standing } from "../../src/lib/recruitment/standing.js";
 import {
   STAGES,
   type BoardRequest,
@@ -57,12 +61,14 @@ import {
   muatEvents,
   muatHasilBanyak,
   muatKandidat,
+  muatKolam,
   tolak,
   wajibEdisi,
   type Db,
 } from "./recruitment-data.js";
 import { muatPelaku, wajibHak } from "./recruitment-rights.js";
-import { namaKandidat } from "./recruitment-akun.js";
+import { antre, namaKandidat } from "./recruitment-akun.js";
+import { bacaSetting } from "./recruitment-settings.js";
 import { sinkronKursi } from "./recruitment-room.js";
 import { kosongkanRuang, type RuangDb } from "./recruitment-hapus.js";
 
@@ -84,6 +90,10 @@ const waktu = (v: unknown): Date | null => {
   const t = new Date(v);
   return Number.isNaN(t.getTime()) ? null : t;
 };
+
+/** Everything the committee writes in one stage's Plotting stands in one queue; a CaAs who picks waits only for the room's row. */
+export const antrePlotting = (tx: Pick<Db, "execute">, edisiId: number, stage: StageKey) =>
+  antre(tx, `rec-plotting|${edisiId}|${stage}`);
 
 /** The slots of a stage, each with its seat count. */
 async function muatKursi(db: Db, edisiId: number, stage: StageKey): Promise<SlotSeat[]> {
@@ -117,7 +127,7 @@ function jendela(events: RecEvent[], stage: StageKey, now: Date): PickWindowInfo
   };
 }
 
-/** A candidate's standing as the server sees it (a revealed result counts). */
+/** Where a candidate stands as far as they know: nothing in an answer may tell what a closed envelope holds. */
 async function posisi(
   db: Db,
   events: RecEvent[],
@@ -125,7 +135,7 @@ async function posisi(
   now: Date,
 ) {
   const hasil = await muatHasilBanyak(db, [k.id]);
-  return standing(k, hasil.get(k.id) ?? [], events, now);
+  return standing(k, hasil.get(k.id) ?? [], events, now, { seen: true });
 }
 
 /* ------------------------------------------------------------------ GET */
@@ -142,30 +152,45 @@ export async function handleSlot(req: ApiRequest, res: ApiResponse, s: SessionPa
     const k = await muatKandidat(db, edisi.id, s.nim);
     if (!k) return void res.status(200).json({ ok: true, stages: [], now: now.toISOString() });
     const st = await posisi(db, events, k, now);
-    const [kursi, minta] = await Promise.all([
+    const [kursi, datang, minta] = await Promise.all([
       db.select().from(recSlotAssignment).where(eq(recSlotAssignment.candidateId, k.id)),
+      db
+        .select({ stage: recEvent.stage })
+        .from(recAttendance)
+        .innerJoin(recEvent, eq(recEvent.id, recAttendance.eventId))
+        .where(and(eq(recAttendance.candidateId, k.id), ne(recAttendance.via, "uji"))),
       db
         .select()
         .from(recSlotChange)
         .where(eq(recSlotChange.candidateId, k.id))
         .orderBy(desc(recSlotChange.createdAt)),
     ]);
+    const { ubahHari, alasanMin } = await bacaSetting(db, "plotting");
+    const { ajar, late, excuse } = await bacaSetting(db, "mengajar");
+    const tata = { datang: ajar!.datang, late, excuse, bukti: ajar!.bukti };
     const stages: CandidateSlotsStage[] = [];
-    for (const e of events.filter((v) => v.kind === "pick" && v.stage)) {
-      const stage = e.stage!;
+    for (const stage of STAGES) {
       const punya = kursi.find((a) => a.stage === stage) ?? null;
-      // Someone not in the stage and with no seat there sees nothing of it.
-      if (!punya && !pickEligible(st, stage)) continue;
-      const w = jendela(events, stage, now)!;
+      const w = jendela(events, stage, now);
+      // Someone not in the stage and with no seat there sees nothing of it; a seat in a stage they do not know they reached waits too.
+      if (punya ? !reached(st, stage) : !w || !pickEligible(st, stage)) continue;
       const slots = await muatKursi(db, edisi.id, stage);
       const milik = punya ? slots.find((x) => x.id === punya.slotId) : undefined;
       const terakhir = minta.find((m) => m.stage === stage) ?? null;
       stages.push({
+        stage,
         window: w,
-        slots,
+        // The room of a request still waiting is named on their page, also once it began.
+        slots: slots.filter(
+          (x) =>
+            x === milik ||
+            bisaDipilih(x, events, now) ||
+            (terakhir?.status === "open" && x.id === terakhir.toSlot),
+        ),
         mine: punya ? { slotId: punya.slotId, via: punya.via, at: punya.at.toISOString() } : null,
-        changeUntil: milik ? changeCutoff(milik).toISOString() : null,
-        canChange: !!milik && canChange(milik, now),
+        changeUntil: milik ? changeCutoff(milik, ubahHari).toISOString() : null,
+        canChange: !!milik && canChange(milik, now, ubahHari),
+        alasanMin,
         change: terakhir
           ? {
               id: terakhir.id,
@@ -176,6 +201,8 @@ export async function handleSlot(req: ApiRequest, res: ApiResponse, s: SessionPa
               decidedAt: terakhir.decidedAt ? terakhir.decidedAt.toISOString() : null,
             }
           : null,
+        hadir: datang.some((x) => x.stage === stage),
+        ...(stage === "mengajar" && milik && { tata }),
       });
     }
     return void res.status(200).json({ ok: true, stages, now: now.toISOString() });
@@ -192,6 +219,7 @@ export async function handleSlot(req: ApiRequest, res: ApiResponse, s: SessionPa
           candidateId: recSlotAssignment.candidateId,
           via: recSlotAssignment.via,
           nim: recCandidate.nim,
+          kode: recCandidate.kode,
           nama: namaKandidat,
         })
         .from(recSlotAssignment)
@@ -212,6 +240,7 @@ export async function handleSlot(req: ApiRequest, res: ApiResponse, s: SessionPa
     .select({
       m: recSlotChange,
       nim: recCandidate.nim,
+      kode: recCandidate.kode,
       nama: namaKandidat,
     })
     .from(recSlotChange)
@@ -219,12 +248,15 @@ export async function handleSlot(req: ApiRequest, res: ApiResponse, s: SessionPa
     .leftJoin(recAccount, eq(recAccount.nim, recCandidate.nim))
     .leftJoin(praktikan, eq(praktikan.nim, recCandidate.nim))
     .where(and(eq(recCandidate.editionId, edisi.id), eq(recSlotChange.stage, stage)))
-    .orderBy(desc(recSlotChange.createdAt))
+    // The open ones first: however many were decided, none that waits is left out.
+    .orderBy(sql`${recSlotChange.status} = 'open' desc`, desc(recSlotChange.createdAt))
     .limit(80);
-  const requests: BoardRequest[] = minta.map(({ m, nim, nama }) => ({
+  const kolam = new Map((await muatKolam(db)).map((a) => [a.nim, a.kode]));
+  const requests: BoardRequest[] = minta.map(({ m, nim, nama, kode }) => ({
     id: m.id,
     candidateId: m.candidateId,
     nim,
+    kode,
     nama: nama ?? "",
     fromSlot: m.fromSlot,
     toSlot: m.toSlot,
@@ -232,7 +264,7 @@ export async function handleSlot(req: ApiRequest, res: ApiResponse, s: SessionPa
     status: m.status,
     note: m.note,
     createdAt: m.createdAt.toISOString(),
-    decidedBy: m.decidedBy,
+    decidedBy: m.decidedBy && (kolam.get(m.decidedBy) ?? null),
     decidedAt: m.decidedAt ? m.decidedAt.toISOString() : null,
   }));
   // Someone with two slots at once (this stage or another) is marked in the board, as the mockup does.
@@ -281,11 +313,13 @@ export async function handleSlot(req: ApiRequest, res: ApiResponse, s: SessionPa
     window: jendela(events, stage, now),
     slots: slots.map((x) => ({
       ...x,
+      susulan: slotSusulan(x, events),
       seats: duduk
         .filter((d) => d.slotId === x.id)
         .map((d) => ({
           candidateId: d.candidateId,
           nim: d.nim,
+          kode: d.kode,
           nama: d.nama ?? "",
           via: d.via as SlotVia,
           clash: bentrok(d, x),
@@ -293,22 +327,24 @@ export async function handleSlot(req: ApiRequest, res: ApiResponse, s: SessionPa
     })),
     unplaced: peserta.filter((c) => !ditempatkan.has(c.candidateId)),
     requests,
+    aturan: await bacaSetting(db, "plotting"),
     now: now.toISOString(),
   });
 }
 
 /** Everyone in a stage who may pick its slots (the server's standing). */
-async function muatPeserta(
+export async function muatPeserta(
   db: Db,
   edisiId: number,
   stage: StageKey,
   events: RecEvent[],
   now: Date,
-): Promise<{ candidateId: number; nim: string; nama: string }[]> {
+): Promise<{ candidateId: number; nim: string; kode: string | null; nama: string }[]> {
   const kand = await db
     .select({
       id: recCandidate.id,
       nim: recCandidate.nim,
+      kode: recCandidate.kode,
       nama: namaKandidat,
       status: recCandidate.status,
       stage: recCandidate.currentStage,
@@ -329,7 +365,7 @@ async function muatPeserta(
         stage,
       ),
     )
-    .map((k) => ({ candidateId: k.id, nim: k.nim, nama: k.nama ?? "" }));
+    .map((k) => ({ candidateId: k.id, nim: k.nim, kode: k.kode, nama: k.nama ?? "" }));
 }
 
 /* ----------------------------------------------------------- candidate */
@@ -382,11 +418,12 @@ export async function handlePilih(req: ApiRequest, res: ApiResponse, s: SessionP
             .limit(1)
         : [];
       const stage = slot?.stage ?? "tes_tulis";
+      const milih = slot && info(slot);
       kode = judgePick({
         open: pickOpen(events, stage, now),
         eligible: pickEligible(st, stage),
         hasPick: !!punya,
-        slot: slot ? info(slot) : null,
+        slot: milih && bisaDipilih(milih, events, now) ? milih : null,
         stage,
         taken: n,
       });
@@ -413,7 +450,7 @@ export async function handlePilih(req: ApiRequest, res: ApiResponse, s: SessionP
   res.status(200).json({ ok: true, slotId, stage: slot?.stage ?? null });
 }
 
-/** POST slot-change { toSlot, reason } or { withdraw: true }: one open request at a time. */
+/** POST slot-change { toSlot, reason } or { withdraw: true, stage? }: one open request at a time per stage. */
 export async function handleUbah(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const b = jsonBody(req);
   const db = getDb();
@@ -424,16 +461,20 @@ export async function handleUbah(req: ApiRequest, res: ApiResponse, s: SessionPa
   const now = new Date();
 
   if (b.withdraw === true) {
-    const [buka] = await db
-      .select()
-      .from(recSlotChange)
-      .where(and(eq(recSlotChange.candidateId, k.id), eq(recSlotChange.status, "open")))
-      .limit(1);
+    const punyaku = and(
+      eq(recSlotChange.candidateId, k.id),
+      eq(recSlotChange.status, "open"),
+      b.stage === undefined ? undefined : eq(recSlotChange.stage, tahap(b.stage) ?? "berkas"),
+    );
+    const [buka] = await db.select().from(recSlotChange).where(punyaku).limit(1);
     if (!buka) return void tolak(res, "tidak_ditemukan", 404);
-    await db
+    // Still open when it is written: the Panitia may have decided it a moment ago.
+    const [u] = await db
       .update(recSlotChange)
       .set({ status: "withdrawn", decidedAt: now })
-      .where(eq(recSlotChange.id, buka.id));
+      .where(and(eq(recSlotChange.id, buka.id), punyaku))
+      .returning({ id: recSlotChange.id });
+    if (!u) return void tolak(res, "sudah_diputus", 409);
     return void res.status(200).json({ ok: true, status: "withdrawn" });
   }
 
@@ -441,7 +482,8 @@ export async function handleUbah(req: ApiRequest, res: ApiResponse, s: SessionPa
   if (!Number.isInteger(toId) || toId <= 0)
     return void tolak(res, "data_salah", 400, { field: "toSlot" });
   const alasan = typeof b.reason === "string" ? b.reason.trim() : "";
-  if (alasan.length < 10 || alasan.length > 200)
+  const { ubahHari, alasanMin } = await bacaSetting(db, "plotting");
+  if (alasan.length < alasanMin || alasan.length > 200)
     return void tolak(res, "data_salah", 400, { field: "reason" });
 
   const [ke] = await db
@@ -449,6 +491,9 @@ export async function handleUbah(req: ApiRequest, res: ApiResponse, s: SessionPa
     .from(recSlot)
     .where(and(eq(recSlot.id, toId), eq(recSlot.editionId, edisi.id)))
     .limit(1);
+  const events = await muatEvents(db, edisi.id);
+  const st = await posisi(db, events, k, now);
+  if (ke && !pickEligible(st, ke.stage)) return void tolak(res, "bukan_peserta", 403);
   const [punya] = ke
     ? await db
         .select({ a: recSlotAssignment, slot: recSlot })
@@ -479,9 +524,10 @@ export async function handleUbah(req: ApiRequest, res: ApiResponse, s: SessionPa
   const kode = judgeChange({
     now,
     from: punya ? info(punya.slot) : null,
-    to: ke ? info(ke) : null,
+    to: ke && bisaDipilih(info(ke), events, now) ? info(ke) : null,
     hasOpen: !!buka,
     takenTo: n,
+    ubahHari,
   });
   if (kode !== "ok") return void tolak(res, kode, kode === "slot_salah" ? 404 : 409);
   // Free mode (Mode Latihan): with no pick to change, the request simply takes the seat.
@@ -543,15 +589,24 @@ export async function handleKeputusan(req: ApiRequest, res: ApiResponse, s: Sess
 
   let kode = "ok";
   const kursiTetap: number[] = [];
+  const [asal] = await db
+    .select({ stage: recSlotChange.stage })
+    .from(recSlotChange)
+    .where(eq(recSlotChange.id, id))
+    .limit(1);
+  if (!asal) return void tolak(res, "tidak_ditemukan", 404);
   await db.transaction(async (tx) => {
+    await antrePlotting(tx, edisi.id, asal.stage);
     const [m] = await tx
       .select({ m: recSlotChange, edisi: recCandidate.editionId })
       .from(recSlotChange)
       .innerJoin(recCandidate, eq(recCandidate.id, recSlotChange.candidateId))
       .where(eq(recSlotChange.id, id))
-      .limit(1);
+      .limit(1)
+      // The CaAs may be taking it back right now.
+      .for("update", { of: recSlotChange });
     if (!m || m.edisi !== edisi.id) return void (kode = "tidak_ditemukan");
-    if (m.m.status !== "open" || !m.m.toSlot) return void (kode = "status_salah");
+    if (m.m.status !== "open") return void (kode = "status_salah");
     if (b.approve === false) {
       await tx
         .update(recSlotChange)
@@ -559,6 +614,8 @@ export async function handleKeputusan(req: ApiRequest, res: ApiResponse, s: Sess
         .where(eq(recSlotChange.id, id));
       return;
     }
+    // Its room was deleted since: only declining is left.
+    if (!m.m.toSlot) return void (kode = "status_salah");
     const [ke] = await tx.select().from(recSlot).where(eq(recSlot.id, m.m.toSlot)).for("update");
     const [{ n }] = await tx
       .select({ n: sql<number>`count(*)::int` })
@@ -576,6 +633,8 @@ export async function handleKeputusan(req: ApiRequest, res: ApiResponse, s: Sess
       .limit(1);
     // Moved by Panitia since they asked: the request no longer says where they are.
     if (!ke || !punya || punya.slotId !== m.m.fromSlot) return void (kode = "status_salah");
+    // The evening they asked for began while the request waited.
+    if (ke.startsAt <= now && !bebas()) return void (kode = "lewat_batas");
     const j = judgeDecision({
       approve: true,
       capacity: ke.capacity,
@@ -632,7 +691,7 @@ function cekSlot(b: Record<string, unknown>, penuh: boolean) {
   return out;
 }
 
-async function hitungKursi(db: Db, slotId: number): Promise<number> {
+async function hitungKursi(db: Pick<Db, "select">, slotId: number): Promise<number> {
   const [{ n }] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(recSlotAssignment)
@@ -657,16 +716,14 @@ export async function handleAtur(req: ApiRequest, res: ApiResponse, s: SessionPa
     if (!stage || !nilai) return void tolak(res, "data_salah", 400);
     if (nilai.endsAt! <= nilai.startsAt!)
       return void tolak(res, "data_salah", 400, { field: "endsAt" });
-    // The evening belongs to the stage's test, interview or teaching event, unless one is named.
+    // The evening belongs to the stage's event of that day, unless one is named.
     let eventId: number | null = null;
     if (b.eventId !== undefined && b.eventId !== null) {
       eventId = Number(b.eventId);
       if (!events.some((e) => e.id === eventId))
         return void tolak(res, "data_salah", 400, { field: "eventId" });
     } else {
-      eventId =
-        events.find((e) => e.stage === stage && ["test", "interview", "teaching"].includes(e.kind))
-          ?.id ?? null;
+      eventId = slotAcara(stage, nilai.startsAt!, events);
     }
     const [r] = await db
       .insert(recSlot)
@@ -688,35 +745,47 @@ export async function handleAtur(req: ApiRequest, res: ApiResponse, s: SessionPa
     const id = Number(b.id);
     if (!Number.isInteger(id) || id <= 0)
       return void tolak(res, "data_salah", 400, { field: "id" });
-    const [r] = await db
-      .select()
+    const nilai = b.op === "edit" ? cekSlot(b, false) : {};
+    if (!nilai) return void tolak(res, "data_salah", 400);
+    type Hasil = {
+      salah?: [kode: string, status: number, lain?: Record<string, unknown>];
+      slot?: SlotSeat;
+    };
+    const [asal] = await db
+      .select({ stage: recSlot.stage })
       .from(recSlot)
       .where(and(eq(recSlot.id, id), eq(recSlot.editionId, edisi.id)))
       .limit(1);
-    if (!r) return void tolak(res, "tidak_ditemukan", 404);
-    const terisi = await hitungKursi(db, r.id);
-    if (b.op === "delete") {
-      if (terisi > 0 && !bebas()) return void tolak(res, "slot_terisi", 409);
-      // A room made from this slot goes with it (cascade), but what hangs off the room does not: clear it first,
-      // or a strike or a judge job in the room makes the delete fail (Latihan's free mode skips the seats check above).
-      await db.transaction(async (tx) => {
+    if (!asal) return void tolak(res, "tidak_ditemukan", 404);
+    const { salah, slot } = await db.transaction(async (tx): Promise<Hasil> => {
+      await antrePlotting(tx, edisi.id, asal.stage);
+      // Under the room's row lock, so a CaAs who picks it in this moment is counted or finds it gone.
+      const [r] = await tx
+        .select()
+        .from(recSlot)
+        .where(and(eq(recSlot.id, id), eq(recSlot.editionId, edisi.id)))
+        .for("update");
+      if (!r) return { salah: ["tidak_ditemukan", 404] };
+      const terisi = await hitungKursi(tx, r.id);
+      if (b.op === "delete") {
+        if (terisi > 0 && !bebas()) return { salah: ["slot_terisi", 409] };
+        // A room made from this slot goes with it (cascade), but what hangs off the room does not: clear it first,
+        // or a strike or a judge job in the room makes the delete fail (Latihan's free mode skips the seats check above).
         await kosongkanRuang(tx as unknown as RuangDb, { slotIds: [r.id] });
         await tx.delete(recSlot).where(eq(recSlot.id, r.id));
-      });
-      await writeAudit(s.nim, "rec_slot_hapus", { id: r.id });
-      return void res.status(200).json({ ok: true });
-    }
-    const nilai = cekSlot(b, false);
-    if (!nilai) return void tolak(res, "data_salah", 400);
-    // The Stepper never goes below the seats taken.
-    if (nilai.capacity !== undefined && nilai.capacity < terisi && !bebas())
-      return void tolak(res, "slot_terisi", 409, { taken: terisi });
-    const mulai = nilai.startsAt ?? r.startsAt;
-    const selesai = nilai.endsAt ?? r.endsAt;
-    if (selesai <= mulai) return void tolak(res, "data_salah", 400, { field: "endsAt" });
-    const [baru] = await db.update(recSlot).set(nilai).where(eq(recSlot.id, r.id)).returning();
-    await writeAudit(s.nim, "rec_slot_ubah", { id: r.id });
-    return void res.status(200).json({ ok: true, slot: { ...info(baru), taken: terisi } });
+        return {};
+      }
+      // The Stepper never goes below the seats taken.
+      if (nilai.capacity !== undefined && nilai.capacity < terisi && !bebas())
+        return { salah: ["slot_terisi", 409, { taken: terisi }] };
+      if ((nilai.endsAt ?? r.endsAt) <= (nilai.startsAt ?? r.startsAt))
+        return { salah: ["data_salah", 400, { field: "endsAt" }] };
+      const [baru] = await tx.update(recSlot).set(nilai).where(eq(recSlot.id, r.id)).returning();
+      return { slot: { ...info(baru), taken: terisi } };
+    });
+    if (salah) return void tolak(res, ...salah);
+    await writeAudit(s.nim, b.op === "delete" ? "rec_slot_hapus" : "rec_slot_ubah", { id });
+    return void res.status(200).json({ ok: true, ...(slot && { slot }) });
   }
 
   if (b.op === "move") {
@@ -727,6 +796,8 @@ export async function handleAtur(req: ApiRequest, res: ApiResponse, s: SessionPa
       return void tolak(res, "data_salah", 400);
     if (tujuan !== null && (!Number.isInteger(tujuan) || tujuan <= 0))
       return void tolak(res, "data_salah", 400, { field: "toSlot" });
+    // Where the screen showed them: elsewhere by now means a colleague, or the CaAs, was first.
+    const dari = b.from === undefined || b.from === null ? b.from : Number(b.from);
     const [k] = await db
       .select({ id: recCandidate.id })
       .from(recCandidate)
@@ -735,59 +806,76 @@ export async function handleAtur(req: ApiRequest, res: ApiResponse, s: SessionPa
     if (!k) return void tolak(res, "tidak_ditemukan", 404);
     let kode = "ok";
     const kursiTetap: number[] = [];
-    await db.transaction(async (tx) => {
-      if (tujuan === null) {
-        await tx
-          .delete(recSlotAssignment)
-          .where(and(eq(recSlotAssignment.candidateId, k.id), eq(recSlotAssignment.stage, stage)));
-      } else {
-        const [ke] = await tx
-          .select()
-          .from(recSlot)
-          .where(and(eq(recSlot.id, tujuan), eq(recSlot.editionId, edisi.id)))
-          .for("update");
-        if (!ke || ke.stage !== stage) return void (kode = "slot_salah");
-        const [{ n }] = await tx
-          .select({ n: sql<number>`count(*)::int` })
-          .from(recSlotAssignment)
-          .where(eq(recSlotAssignment.slotId, ke.id));
+    try {
+      await db.transaction(async (tx) => {
+        await antrePlotting(tx, edisi.id, stage);
         const [punya] = await tx
           .select({ id: recSlotAssignment.id, slotId: recSlotAssignment.slotId })
           .from(recSlotAssignment)
           .where(and(eq(recSlotAssignment.candidateId, k.id), eq(recSlotAssignment.stage, stage)))
           .limit(1);
-        if (punya?.slotId === ke.id) return;
-        // Panitia may go over a full slot, but they say so first.
-        if (n >= ke.capacity && b.over !== true && !bebas()) return void (kode = "penuh");
-        if (punya)
+        if (dari !== undefined && dari !== (punya?.slotId ?? null)) return void (kode = "berubah");
+        if (tujuan === null) {
           await tx
-            .update(recSlotAssignment)
-            .set({ slotId: ke.id, via: "panitia", by: s.nim, at: now })
-            .where(eq(recSlotAssignment.id, punya.id));
-        else
-          await tx.insert(recSlotAssignment).values({
-            slotId: ke.id,
-            candidateId: k.id,
-            stage,
-            via: "panitia",
-            by: s.nim,
-            at: now,
-          });
-      }
-      if (stage === "tes_tulis" && (await sinkronKursi(tx, k.id, tujuan)).tetap)
-        kursiTetap.push(k.id);
-      // Whatever they asked for no longer applies once Panitia placed them.
-      await tx
-        .update(recSlotChange)
-        .set({ status: "withdrawn", decidedBy: s.nim, decidedAt: now, note: "Dipindah Panitia" })
-        .where(
-          and(
-            eq(recSlotChange.candidateId, k.id),
-            eq(recSlotChange.stage, stage),
-            eq(recSlotChange.status, "open"),
-          ),
-        );
-    });
+            .delete(recSlotAssignment)
+            .where(
+              and(eq(recSlotAssignment.candidateId, k.id), eq(recSlotAssignment.stage, stage)),
+            );
+        } else {
+          const [ke] = await tx
+            .select()
+            .from(recSlot)
+            .where(and(eq(recSlot.id, tujuan), eq(recSlot.editionId, edisi.id)))
+            .for("update");
+          if (!ke || ke.stage !== stage) return void (kode = "slot_salah");
+          const [{ n }] = await tx
+            .select({ n: sql<number>`count(*)::int` })
+            .from(recSlotAssignment)
+            .where(eq(recSlotAssignment.slotId, ke.id));
+          if (punya?.slotId === ke.id) return;
+          // Panitia may go over a full slot, but they say so first.
+          if (n >= ke.capacity && b.over !== true && !bebas()) return void (kode = "penuh");
+          if (punya)
+            await tx
+              .update(recSlotAssignment)
+              .set({
+                slotId: ke.id,
+                via: "panitia",
+                by: s.nim,
+                at: now,
+                // Two CaAs of one session never teach with the same code variant.
+                varian: sql`case when exists (select 1 from rec_slot_assignment x where x.slot_id = ${ke.id} and x.varian = rec_slot_assignment.varian) then null else varian end`,
+              })
+              .where(eq(recSlotAssignment.id, punya.id));
+          else
+            await tx.insert(recSlotAssignment).values({
+              slotId: ke.id,
+              candidateId: k.id,
+              stage,
+              via: "panitia",
+              by: s.nim,
+              at: now,
+            });
+        }
+        if (stage === "tes_tulis" && (await sinkronKursi(tx, k.id, tujuan)).tetap)
+          kursiTetap.push(k.id);
+        // Whatever they asked for no longer applies once Panitia placed them.
+        await tx
+          .update(recSlotChange)
+          .set({ status: "withdrawn", decidedBy: s.nim, decidedAt: now, note: "Dipindah Panitia" })
+          .where(
+            and(
+              eq(recSlotChange.candidateId, k.id),
+              eq(recSlotChange.stage, stage),
+              eq(recSlotChange.status, "open"),
+            ),
+          );
+      });
+    } catch (e) {
+      // The CaAs picked a seat in the same moment.
+      if (pgErrorCode(e) !== "23505") throw e;
+      kode = "berubah";
+    }
     if (kode !== "ok") return void tolak(res, kode, kode === "slot_salah" ? 404 : 409);
     await writeAudit(s.nim, "rec_slot_pindah", {
       candidateId: k.id,
@@ -866,6 +954,7 @@ export async function handleIsiOtomatis(req: ApiRequest, res: ApiResponse, s: Se
         eq(recSlotAssignment.at, at),
       );
       await db.transaction(async (tx) => {
+        await antrePlotting(tx, edisi.id, stage);
         const dicabut = await tx
           .select({ c: recSlotAssignment.candidateId })
           .from(recSlotAssignment)
@@ -892,24 +981,28 @@ export async function handleIsiOtomatis(req: ApiRequest, res: ApiResponse, s: Se
   const events = await muatEvents(db, edisi.id);
   let hasil = { placed: [] as { candidateId: number; slotId: number }[], left: [] as number[] };
   await db.transaction(async (tx) => {
+    await antrePlotting(tx, edisi.id, stage);
     // Lock the stage's slots in id order so two runs (or a pick) cannot interleave their counts.
-    const kunci = await tx
-      .select()
-      .from(recSlot)
-      .where(and(eq(recSlot.editionId, edisi.id), eq(recSlot.stage, stage)))
-      .orderBy(asc(recSlot.id))
-      .for("update");
-    if (!kunci.length) return;
-    const hitung = await tx
-      .select({ slotId: recSlotAssignment.slotId, n: sql<number>`count(*)::int` })
-      .from(recSlotAssignment)
-      .where(
-        inArray(
-          recSlotAssignment.slotId,
-          kunci.map((x) => x.id),
-        ),
-      )
-      .groupBy(recSlotAssignment.slotId);
+    const kunci = (
+      await tx
+        .select()
+        .from(recSlot)
+        .where(and(eq(recSlot.editionId, edisi.id), eq(recSlot.stage, stage)))
+        .orderBy(asc(recSlot.id))
+        .for("update")
+    ).filter((x) => bisaDipilih(info(x), events, now));
+    const hitung = !kunci.length
+      ? []
+      : await tx
+          .select({ slotId: recSlotAssignment.slotId, n: sql<number>`count(*)::int` })
+          .from(recSlotAssignment)
+          .where(
+            inArray(
+              recSlotAssignment.slotId,
+              kunci.map((x) => x.id),
+            ),
+          )
+          .groupBy(recSlotAssignment.slotId);
     const peta = new Map(hitung.map((h) => [h.slotId, h.n]));
     // Through tx, so the slot rows locked above never wait on a second pool connection.
     const peserta = await muatPeserta(tx as unknown as Db, edisi.id, stage, events, now);

@@ -51,7 +51,6 @@ import argparse
 import hashlib
 import importlib.util
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -59,7 +58,7 @@ from pathlib import Path
 WEB_ROOT = Path(__file__).resolve().parent.parent  # apps/web/
 SKETCHES_DIR = WEB_ROOT / "src" / "content" / "sketches"
 
-DEFAULT_IRIS_ASO = Path(os.path.expanduser("~/Downloads/IRIS ASO"))
+DEFAULT_IRIS_ASO = Path(__file__).resolve().parents[3] / "aso"  # the IRIS ASO checkout, its own repo inside this one
 LANGUAGES = ("id", "en")
 
 # (source relative to kode_praktikum/{lang}/, destination filename)

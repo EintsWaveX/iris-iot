@@ -13,6 +13,7 @@ import {
   penaltyOf,
   upgradeConfig,
   validateConfig,
+  withTotal,
 } from "../recruitment/exam-config";
 
 const fresh = (): ExamConfig => structuredClone(DEFAULT_EXAM_CONFIG);
@@ -209,6 +210,36 @@ describe("the failed Submit penalty and the Total row (8 Nov 2026)", () => {
     expect(up.livecode.minutes).toBe(45);
   });
 
+  it("the test's total can be another number, and the Live Coding points follow", () => {
+    const seribu = withTotal(fresh(), 1000);
+    expect(capsOf(seribu)).toEqual({
+      parts: { logika: 160, fitb: 160, kodingan: 80 },
+      written: 400,
+      livecode: 600,
+      total: 1000,
+    });
+    expect(seribu.livecode.points).toEqual({ easy: 75, medium: 125, hard: 200 });
+    // 60% of 4500 is 2700: 2 x 338 + 2 x 563 = 1802, and the one hard problem takes what is left.
+    const lebih = withTotal(fresh(), 4500);
+    expect(lebih.livecode.points).toEqual({ easy: 338, medium: 563, hard: 898 });
+    for (const n of [500, 1000, 1500, 2500, 7500, 10000])
+      expect(validateConfig(withTotal(fresh(), n))).toEqual([]);
+    expect(fields({ ...fresh(), total: 100 })).toContain("total:total_salah");
+    expect(upgradeConfig(JSON.parse(JSON.stringify(seribu)))).toEqual(seribu);
+    const { total: _, ...lama } = fresh();
+    expect(upgradeConfig(lama).total).toBe(4000);
+  });
+
+  it("unsent code is handed in by itself unless it was switched off", () => {
+    const old = fresh() as unknown as { livecode: Record<string, unknown> };
+    delete old.livecode.autoSubmit;
+    expect(upgradeConfig(old).livecode.autoSubmit).toBe(true);
+    old.livecode.autoSubmit = false;
+    expect(upgradeConfig(old).livecode.autoSubmit).toBe(false);
+    old.livecode.autoSubmit = "ya";
+    expect(upgradeConfig(old).livecode.autoSubmit).toBe(true);
+  });
+
   it("reads a stored penalty back and ignores nonsense", () => {
     const c = fresh();
     c.livecode.penaltyStep = 10;
@@ -294,5 +325,39 @@ describe("the violation rules in the config (9 Nov 2026)", () => {
     const d = fresh();
     d.violations.capPerPart = 5;
     expect(fields(d)).toContain("violations:pelanggaran_salah");
+  });
+});
+
+describe("the bonus round and the clock's colours", () => {
+  it("an older config reads as what was fixed in the code", () => {
+    const { bonus: _b, jam: _j, ...lama } = fresh();
+    const c = upgradeConfig(lama);
+    expect([c.bonus, c.jam]).toEqual([
+      { nilaiPersen: 50, tanya: 2 },
+      { emasDetik: 120, merahDetik: 30 },
+    ]);
+    expect(validateConfig(c)).toEqual([]);
+  });
+  it("keeps what is stored, and refuses what makes no sense", () => {
+    const c = fresh();
+    c.bonus = { nilaiPersen: 25, tanya: 3 };
+    c.jam = { emasDetik: 300, merahDetik: 60 };
+    expect(upgradeConfig(c)).toEqual(c);
+    c.jam.merahDetik = 300;
+    c.bonus.nilaiPersen = 5;
+    expect(fields(c)).toEqual(["bonus:bonus_salah", "jam:jam_salah"]);
+    expect(upgradeConfig(c).jam).toEqual({ emasDetik: 120, merahDetik: 30 });
+  });
+  it("a form from before they existed is refused, not stored without them", () => {
+    const { bonus: _b, jam: _j, ...lama } = fresh();
+    expect(fields(lama as ExamConfig)).toEqual(["bonus:bonus_salah", "jam:jam_salah"]);
+  });
+  it("the bonus worth moves the highest score, not the base", () => {
+    const c = fresh();
+    const setengah = maxWithBonus(c);
+    c.bonus.nilaiPersen = 100;
+    const penuh = maxWithBonus(c);
+    expect(penuh.parts.logika - 640).toBe(2 * (setengah.parts.logika - 640) + 1);
+    expect(capsOf(c)).toEqual(capsOf(fresh()));
   });
 });

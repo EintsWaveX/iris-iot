@@ -2,7 +2,9 @@
  * Where the Module 4 quiz game lives, for the Konsol and the module page
  * (the game itself is components/kuis, the socket is server/kuis.ts).
  */
-export const HOST_KUIS = "games.irisiotlab.com";
+import { HOST_QUIZ as HOST_KUIS } from "./hosts.js";
+
+export { HOST_KUIS };
 
 /** The game's address. Only a Module 4 session has a game, so callers gate on `modul === 4`. */
 export function tautanKuis(): string {

@@ -6,16 +6,20 @@
  *
  * Wawancara follows the Wawancara_CaAs_IRIS workbook (22 Nov 2026): the weights,
  * the 52 and 38 decision lines, the red flag, the 33 question cards with their
- * priority, and the Catatan Khusus checklists. Mengajar and Tubes follow the
- * mockup (rec6-data.js, rec5-data.js) and their rubric rows are examples until
- * the Akademik edits them. A template saved before a field existed keeps working:
+ * priority, and the Catatan Khusus checklists. Mengajar starts from the
+ * committee's Laporan Teaching (mengajar-bawaan.ts) and has more to it
+ * (mengajar.ts); the rows of Tubes are examples until the Akademik edits them. A template saved before a field existed keeps working:
  * every newer field has a default that leaves the old behaviour as it was.
  */
 
 import { isObj } from "../guards.js";
+import { MENGAJAR } from "./mengajar-bawaan.js";
+import type { Ajar } from "./mengajar.js";
 
 export const IV_STAGES = ["wawancara", "mengajar", "tubes"] as const;
 export type IvStage = (typeof IV_STAGES)[number];
+/** The stages held as an interview, with a sheet per CaAs */
+export type LembarStage = Exclude<IvStage, "tubes">;
 export const isIvStage = (v: unknown): v is IvStage =>
   typeof v === "string" && (IV_STAGES as readonly string[]).includes(v);
 
@@ -36,6 +40,8 @@ export interface IvParam {
   weight: number;
   /** A placeholder row the Akademik has not replaced yet */
   example?: boolean;
+  /** Mengajar: the rubric group this row stands under (`ajar.rubrik`) */
+  g?: string;
 }
 
 export interface IvQuestion {
@@ -59,7 +65,20 @@ export interface IvQuestion {
 export interface IvGroup {
   key: string;
   label: Bi;
+  /** Mengajar: how many of its questions a sheet owes */
+  aturan?: IvAturan;
+  /** Only for the CaAs this applies to */
+  only?: IvOnly;
+  /** What the examiner should know, above the questions */
+  catatan?: Bi;
+  /** What to watch for while they teach */
+  amati?: Bi[];
+  /** The placeholder of the answer */
+  contoh?: Bi;
 }
+
+/** At least so many, all of them, or watched for while they teach and then all of them. */
+export type IvAturan = number | "semua" | "diamati";
 
 export const IV_PRIOS = ["wajib", "penting", "lewat"] as const;
 export type IvPrio = (typeof IV_PRIOS)[number];
@@ -137,6 +156,16 @@ export interface IvTemplate {
   flag: IvFlag | null;
   /** The Catatan Khusus checklists, or null for none */
   tags: IvTags | null;
+  /** What an examiner prepares before the hour, and what the PJ outside and inside the room do */
+  siap: Bi[];
+  tugasLuar: Bi[];
+  tugasDalam: Bi[];
+  /** Ready lines for the berita acara */
+  baChips: Bi[];
+  /** The commitment video is due this many minutes after the hour ends; null: not asked for */
+  video: number | null;
+  /** Mengajar only: everything its sheet has beyond an interview's */
+  ajar?: Ajar;
   /** Which edition of the defaults this template came from; a saved one older than the default gets a banner */
   rev: number;
 }
@@ -244,79 +273,6 @@ const WAW_PARAMS: IvParam[] = [
   ),
 ];
 
-const MENG_PARAMS: IvParam[] = [
-  P(
-    "materi",
-    b("Penguasaan materi", "Command of the material"),
-    [
-      b("Isi materi benar", "The content is correct"),
-      b("Urutan masuk akal", "A sensible order"),
-      b("Menjawab pertanyaan dengan tepat", "Answers questions correctly"),
-    ],
-    b(
-      "Contoh: materi MQTT runtut, paham bedanya QoS 0 dan 1.",
-      "E.g. the MQTT lesson is in order, and knows QoS 0 from 1.",
-    ),
-    true,
-  ),
-  P(
-    "jelas",
-    b("Cara menjelaskan", "How they explain"),
-    [
-      b("Bahasa jelas dan tidak berbelit", "Clear language, no waffle"),
-      b("Memakai contoh atau analogi", "Uses examples or analogies"),
-      b("Alat bantu: papan, slide, kode", "Aids: board, slides, code"),
-    ],
-    b(
-      "Contoh: memakai analogi kurir untuk menjelaskan broker.",
-      "E.g. uses a courier analogy to explain the broker.",
-    ),
-    true,
-  ),
-  P(
-    "interaksi",
-    b("Interaksi dengan Praktikan", "Interaction with Praktikan"),
-    [
-      b("Bertanya balik", "Asks back"),
-      b("Memberi kesempatan bertanya", "Leaves room for questions"),
-      b("Menjaga perhatian", "Keeps attention"),
-    ],
-    b(
-      "Contoh: berhenti dua kali untuk bertanya apakah sudah paham.",
-      "E.g. paused twice to ask whether it made sense.",
-    ),
-    true,
-  ),
-  P(
-    "waktu",
-    b("Penggunaan waktu", "Use of time"),
-    [
-      b("Selesai dalam waktu", "Finishes in time"),
-      b("Pembuka, inti, penutup seimbang", "Opening, body and close are balanced"),
-    ],
-    b(
-      "Contoh: selesai dengan sisa 30 detik, penutupnya ringkas.",
-      "E.g. finished with 30 seconds left, with a short close.",
-    ),
-    true,
-  ),
-  P(
-    "sikap",
-    b("Sikap", "Attitude"),
-    [
-      b("Percaya diri", "Confident"),
-      b("Sopan dan ramah", "Polite and friendly"),
-      b("Antusias", "Enthusiastic"),
-    ],
-    b(
-      "Contoh: tenang, tersenyum, dan menerima masukan dengan baik.",
-      "E.g. calm, smiling, and takes feedback well.",
-    ),
-    true,
-  ),
-];
-
-/** The Presentasi of Tubes: the rubric rows are examples until the Akademik replaces them (mockup rec5-data.js). */
 const TUBES_PARAMS: IvParam[] = [
   P(
     "masalah",
@@ -727,6 +683,60 @@ const WAW_TAGS: IvTags = {
   jago: 3,
 };
 
+/** Scoring parameters of a form; Mengajar starts with eleven rows */
+export const PARAMS_MAX = 20;
+
+/** The lists of Wawancara; the other stages have none. */
+export const IV_LISTS = ["siap", "tugasLuar", "tugasDalam", "baChips"] as const;
+export const LIST_MAX = 20;
+export const LIST_TEXT_MAX = 160;
+const WAW_LISTS = {
+  siap: [
+    b(
+      "Datang 15 menit sebelum mulai, briefing 30 menit sebelumnya",
+      "Arrive 15 minutes early, briefing 30 minutes before",
+    ),
+    b(
+      "Buka berkas CaAs: form, foto, surat lamaran, CV, KHS, tes tulis",
+      "Open the CaAs's files: form, photo, letter, CV, grades, written test",
+    ),
+    b("Baca CV-nya lebih dulu", "Read their CV first"),
+    b("Bawa laptop untuk mencatat semua jawaban", "Bring a laptop to note every answer"),
+    b("Siapkan perekam suara (wajib)", "Get the voice recorder ready (required)"),
+  ],
+  tugasLuar: [
+    b(
+      "Pastikan semua asisten siap 30 menit sebelum mulai",
+      "Make sure every assistant is ready 30 minutes before",
+    ),
+    b(
+      "Presensi asisten dan CaAs sebelum masuk bilik",
+      "Take attendance of assistants and CaAs before they enter",
+    ),
+    b(
+      "Pimpin briefing singkat dan pastikan ruangan siap",
+      "Lead a short briefing and make sure the room is ready",
+    ),
+    b("Jadi kontak ke PJ Wawancara", "Be the link to PJ Wawancara"),
+  ],
+  tugasDalam: [
+    b("Ikut briefing 30 menit sebelum mulai", "Join the briefing 30 minutes before"),
+    b("Jaga dan awasi wawancara, dokumentasikan", "Watch the interviews and document them"),
+    b(
+      "Siap menggantikan pewawancara yang mendadak tidak hadir",
+      "Ready to stand in for an interviewer who suddenly cannot come",
+    ),
+  ],
+  baChips: [
+    b("Tidak membawa nametag", "No name tag"),
+    b("Terlambat dalam toleransi", "Late, within the grace period"),
+    b("Rekaman suara tidak ada, catatan sudah lengkap", "No recording, notes are complete"),
+    b("Berkas ada yang kurang, sudah ditanyakan", "A file was missing, asked about it"),
+  ],
+  video: 60,
+} satisfies Pick<IvTemplate, (typeof IV_LISTS)[number] | "video">;
+const NO_LISTS = { siap: [], tugasLuar: [], tugasDalam: [], baChips: [], video: null };
+
 export const IV_DEFAULT: Record<IvStage, IvTemplate> = {
   wawancara: {
     mode: "booth",
@@ -750,32 +760,10 @@ export const IV_DEFAULT: Record<IvStage, IvTemplate> = {
     floor: "zero",
     flag: { keys: ["attitude", "komitmen"], max: 2 },
     tags: WAW_TAGS,
+    ...WAW_LISTS,
     rev: 2,
   },
-  mengajar: {
-    mode: "panel",
-    params: MENG_PARAMS,
-    levels: LEVELS_DEFAULT,
-    cut: [52, 38],
-    wide: 20,
-    groups: [],
-    questions: [],
-    per: 3,
-    pjOut: 0,
-    pjIn: 2,
-    minutes: 15,
-    maxMinutes: 18,
-    gap: 3,
-    late: 10,
-    excuse: 30,
-    makeupDays: 1,
-    makeupHour: 12,
-    hideLevels: true,
-    floor: "min",
-    flag: null,
-    tags: null,
-    rev: 0,
-  },
+  mengajar: MENGAJAR,
   // Presentasi: a table of two examiners sits every turn of its team (20 minutes: 5 present, 15 demo and Q&A; 22 with overtime); no Susulan, the Ketua decides in the Cutting.
   tubes: {
     mode: "panel",
@@ -799,24 +787,32 @@ export const IV_DEFAULT: Record<IvStage, IvTemplate> = {
     floor: "min",
     flag: null,
     tags: null,
+    ...NO_LISTS,
     rev: 1,
   },
 };
 
 /* ------------------------------------------------------------ the check of a saved template */
 
-const str = (v: unknown, max: number): string | null =>
+export const str = (v: unknown, max: number): string | null =>
   typeof v === "string" && v.trim().length > 0 && v.length <= max ? v.trim() : null;
 const num = (v: unknown, lo: number, hi: number): number | null =>
   typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null;
-const int = (v: unknown, lo: number, hi: number): number | null =>
+export const int = (v: unknown, lo: number, hi: number): number | null =>
   typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi ? v : null;
-const bi = (v: unknown, max: number): Bi | null => {
+export const bi = (v: unknown, max: number): Bi | null => {
   if (!isObj(v)) return null;
   const id = str(v.id, max);
   const en = str(v.en, max);
   return id && en ? { id, en } : null;
 };
+
+/** A list of texts, each in both languages; null when one of them is not. */
+export function daftarBi(v: unknown, banyak: number, max: number): Bi[] | null {
+  if (!Array.isArray(v) || v.length > banyak) return null;
+  const list = v.map((x) => bi(x, max));
+  return list.includes(null) ? null : (list as Bi[]);
+}
 
 /** How many sections (groups) a template may have. */
 export const MAX_GROUPS = 16;
@@ -877,12 +873,38 @@ export function setReveal(t: IvTemplate, id: string, on: boolean): IvTemplate {
   };
 }
 
+/** What a group of Mengajar has beyond its name; null when something in it cannot be used. */
+function checkGroup(raw: Record<string, unknown>): Omit<IvGroup, "key" | "label"> | null {
+  const out: Omit<IvGroup, "key" | "label"> = {};
+  if (raw.aturan !== undefined) {
+    const n = int(raw.aturan, 1, 20);
+    if (n === null && raw.aturan !== "semua" && raw.aturan !== "diamati") return null;
+    out.aturan = n ?? (raw.aturan as "semua" | "diamati");
+  }
+  if (raw.only !== undefined) {
+    if (!(IV_ONLY as readonly unknown[]).includes(raw.only)) return null;
+    out.only = raw.only as IvOnly;
+  }
+  for (const k of ["catatan", "contoh"] as const) {
+    if (raw[k] === undefined) continue;
+    const x = bi(raw[k], 1000);
+    if (!x) return null;
+    out[k] = x;
+  }
+  if (raw.amati !== undefined) {
+    const list = daftarBi(raw.amati, LIST_MAX, 400);
+    if (!list) return null;
+    out.amati = list;
+  }
+  return out;
+}
+
 /** The cleaned template, or null when something in it cannot be used. */
 export function checkTemplate(v: unknown): IvTemplate | null {
   if (!isObj(v)) return null;
   const mode = v.mode === "booth" || v.mode === "panel" ? v.mode : null;
   if (!mode) return null;
-  if (!Array.isArray(v.params) || v.params.length < 1 || v.params.length > 12) return null;
+  if (!Array.isArray(v.params) || v.params.length < 1 || v.params.length > PARAMS_MAX) return null;
   const keys = new Set<string>();
   const params: IvParam[] = [];
   for (const raw of v.params) {
@@ -890,13 +912,17 @@ export function checkTemplate(v: unknown): IvTemplate | null {
     const key =
       typeof raw.key === "string" && /^[a-z][a-z0-9_]{1,23}$/.test(raw.key) ? raw.key : null;
     const label = bi(raw.label, 80);
-    const eg = bi(raw.eg, 240);
+    // The example is a hint only: it may be left empty.
+    const eg =
+      isObj(raw.eg) && raw.eg.id === "" && raw.eg.en === "" ? { id: "", en: "" } : bi(raw.eg, 240);
     const min = int(raw.min, 0, 9);
     const max = int(raw.max, 1, 10);
     const weight = num(raw.weight, 0.1, 100);
     if (!key || !label || !eg || min === null || max === null || max <= min || weight === null)
       return null;
     if (keys.has(key)) return null;
+    const g = raw.g === undefined ? undefined : str(raw.g, 24);
+    if (g === null) return null;
     keys.add(key);
     const ind: Bi[] = [];
     for (const i of Array.isArray(raw.ind) ? raw.ind : []) {
@@ -913,6 +939,7 @@ export function checkTemplate(v: unknown): IvTemplate | null {
       max,
       weight,
       ...(raw.example === true ? { example: true } : {}),
+      ...(g ? { g } : {}),
     });
   }
   const levels: Bi[] = [];
@@ -932,7 +959,9 @@ export function checkTemplate(v: unknown): IvTemplate | null {
       typeof raw.key === "string" && /^[a-z][a-z0-9_]{0,23}$/.test(raw.key) ? raw.key : null;
     const label = bi(raw.label, 60);
     if (!key || !label || groups.some((x) => x.key === key)) return null;
-    groups.push({ key, label });
+    const lain = checkGroup(raw);
+    if (!lain) return null;
+    groups.push({ key, label, ...lain });
   }
   if (groups.length > MAX_GROUPS) return null;
   const questions: IvQuestion[] = [];
@@ -940,7 +969,7 @@ export function checkTemplate(v: unknown): IvTemplate | null {
   for (const raw of Array.isArray(v.questions) ? v.questions : []) {
     if (!isObj(raw)) return null;
     const id = typeof raw.id === "string" && /^[a-z0-9_-]{1,24}$/i.test(raw.id) ? raw.id : null;
-    const t = bi(raw.t, 300);
+    const t = bi(raw.t, 600);
     const g = typeof raw.g === "string" && groups.some((x) => x.key === raw.g) ? raw.g : null;
     const m = num(raw.m, 0, 60);
     const p = typeof raw.p === "string" && keys.has(raw.p) ? raw.p : null;
@@ -1003,6 +1032,18 @@ export function checkTemplate(v: unknown): IvTemplate | null {
   const tags = checkTags(v.tags);
   const rev = v.rev === undefined ? 0 : int(v.rev, 0, 99);
   if (floor === null || flag === undefined || tags === undefined || rev === null) return null;
+  // Saved before the lists could be edited: the ones built in for the stage (only the interview has any).
+  const bawaan = mode === "booth" ? WAW_LISTS : NO_LISTS;
+  const lists = {} as Pick<IvTemplate, (typeof IV_LISTS)[number]>;
+  for (const k of IV_LISTS) {
+    const raw = v[k] === undefined ? bawaan[k] : v[k];
+    const list = daftarBi(raw, LIST_MAX, LIST_TEXT_MAX);
+    if (!list) return null;
+    lists[k] = list;
+  }
+  const video =
+    v.video === undefined ? bawaan.video : v.video === null ? null : int(v.video, 0, 1440);
+  if (video === null && v.video !== null && v.video !== undefined) return null;
   return {
     mode,
     params,
@@ -1025,8 +1066,31 @@ export function checkTemplate(v: unknown): IvTemplate | null {
     floor,
     flag,
     tags,
+    ...lists,
+    video,
     rev,
   };
+}
+
+/** Without a parameter: its questions stay and count for the first one left, and the red flag loses it. Null: it is the last. */
+export function hapusParameter(t: IvTemplate, key: string): IvTemplate | null {
+  const params = t.params.filter((p) => p.key !== key);
+  if (!params.length) return null;
+  const keys = t.flag?.keys.filter((k) => k !== key) ?? [];
+  return {
+    ...t,
+    params,
+    questions: t.questions.map((q) => (q.p === key ? { ...q, p: params[0].key } : q)),
+    flag: t.flag && keys.length ? { ...t.flag, keys } : null,
+  };
+}
+
+/** A key nothing had before, so an old sheet's answer or level never shows under something new. */
+export function idBaru(awalan: string, ada: readonly string[]): string {
+  for (let n = Date.now(); ; n++) {
+    const id = awalan + n.toString(36);
+    if (!ada.includes(id)) return id;
+  }
 }
 
 /** The red-flag rule: null when none, undefined when what was saved cannot be used. */
@@ -1227,79 +1291,61 @@ export function labelOf(
 
 /* ------------------------------------------------------------ who sits with whom */
 
-/**
- * How many examiners sit with the CaAs at `index`: the slot's own size for that booth when someone set one
- * (a shift short of Asisten seats one examiner instead of two), otherwise the template's `per`.
- */
-export function boothSize(
-  sizes: readonly number[] | null | undefined,
-  index: number,
-  per: number,
-): number {
-  const n = sizes?.[index];
-  return typeof n === "number" && Number.isInteger(n) && n >= 1 ? n : per;
-}
+/** Who examines one CaAs: their own pair (booth), or everyone of the slot (panel). */
+export const crewOf = (
+  slot: { penguji: readonly string[] },
+  booth: { pair: readonly string[] },
+  t: Pick<IvTemplate, "mode">,
+): string[] => [...(t.mode === "panel" ? slot.penguji : booth.pair)];
 
-/**
- * The examiners of the CaAs at `index` in a slot. Booth mode splits the crew into groups in booth order
- * (positions 0 and 1 take the first CaAs when the group is two); each group is `per` strong unless the slot
- * sets its own size for that booth. Panel mode is the whole crew.
- */
-export function crewFor(
-  roster: readonly string[],
-  index: number,
-  t: Pick<IvTemplate, "mode" | "per">,
-  sizes?: readonly number[] | null,
-): string[] {
-  if (t.mode === "panel") return [...roster];
-  let from = 0;
-  for (let i = 0; i < index; i++) from += boothSize(sizes, i, t.per);
-  return roster.slice(from, from + boothSize(sizes, index, t.per));
-}
+/** Everyone who examines somebody in this slot. In booth mode the slot's own list is who stands by. */
+export const examinersOf = (
+  slot: { penguji: readonly string[]; booths: readonly { pair: readonly string[] }[] },
+  t: Pick<IvTemplate, "mode">,
+): string[] =>
+  t.mode === "panel" ? [...slot.penguji] : [...new Set(slot.booths.flatMap((b) => b.pair))];
 
-/** Examiners needed for `n` CaAs in a slot. */
-export function crewNeed(
-  n: number,
-  t: Pick<IvTemplate, "mode" | "per">,
-  sizes?: readonly number[] | null,
-): number {
-  if (t.mode === "panel") return n > 0 ? t.per : 0;
-  let sum = 0;
-  for (let i = 0; i < n; i++) sum += boothSize(sizes, i, t.per);
-  return sum;
-}
+/** The part of the template a sheet is written on. It is kept with the sheet from the start of the interview. */
+export type IvForm = Pick<
+  IvTemplate,
+  "params" | "levels" | "groups" | "questions" | "floor" | "flag" | "ajar"
+>;
+export const formDari = (t: IvTemplate): IvForm => ({
+  params: t.params,
+  levels: t.levels,
+  groups: t.groups,
+  questions: t.questions,
+  floor: t.floor,
+  flag: t.flag,
+  ...(t.ajar && { ajar: t.ajar }),
+});
+/** The template for one CaAs: the form they were interviewed on, everything else as it is today. */
+export const formOf = (t: IvTemplate, form: IvForm | null | undefined): IvTemplate =>
+  form ? { ...t, ...form } : t;
 
-/**
- * The sizes to store for a slot: whole numbers 1 to 8, cut to the booths there are, with the template's
- * size left out at the end (those booths follow the template). Null when nothing differs, so a slot
- * nobody touched keeps following the template.
- */
-export function cleanSizes(v: unknown, booths: number, per: number): number[] | null | undefined {
-  if (v === null) return null;
-  if (!Array.isArray(v) || v.length > 100) return undefined;
-  const out: number[] = [];
-  for (const x of v.slice(0, Math.max(0, booths))) {
-    if (typeof x !== "number" || !Number.isInteger(x) || x < 1 || x > 8) return undefined;
-    out.push(x);
-  }
-  while (out.length && out[out.length - 1] === per) out.pop();
-  return out.length ? out : null;
-}
-
-export type SlotRole = "penguji" | "pj_luar" | "pj_dalam";
+/** penguji, siaga, pj_luar, pj_dalam, or another job of the Mengajar template by its key */
+export type SlotRole = string;
 
 /**
  * Every role this person has in one slot, the examiner first. One person may examine and also be PJ inside
  * and/or outside the same shift, which is how the crew often works, so a slot can give them several cards.
  */
 export function rolesIn(
-  s: { penguji: readonly string[]; pjOut: readonly string[]; pjIn: readonly string[] },
+  s: {
+    penguji: readonly string[];
+    siaga?: readonly string[];
+    pjOut: readonly string[];
+    pjIn: readonly string[];
+    lain?: Readonly<Record<string, readonly string[]>>;
+  },
   nim: string,
 ): SlotRole[] {
   const out: SlotRole[] = [];
   if (s.penguji.includes(nim)) out.push("penguji");
+  if (s.siaga?.includes(nim)) out.push("siaga");
   if (s.pjIn.includes(nim)) out.push("pj_dalam");
   if (s.pjOut.includes(nim)) out.push("pj_luar");
+  for (const [key, nims] of Object.entries(s.lain ?? {})) if (nims.includes(nim)) out.push(key);
   return out;
 }
 
@@ -1312,26 +1358,6 @@ export const examinerClash = (
   x: { penguji: readonly string[] },
   nim: string,
 ): boolean => role === "penguji" && x.penguji.includes(nim);
-
-/**
- * One CaAs's seats lowered to `size`: the roster after it, and who stepped out. The roster is in booth order
- * (each booth takes its `before[i]` examiners in turn), so only the tail of this CaAs's own seats leaves and
- * everyone seated for the CaAs after keeps the same booth.
- */
-export function seatShrink(
-  roster: readonly string[],
-  before: readonly number[],
-  index: number,
-  size: number,
-): { nims: string[]; out: string[] } {
-  const at = before.slice(0, index).reduce((a, x) => a + x, 0);
-  const seated = Math.max(0, Math.min(before[index] ?? 0, roster.length - at));
-  const out = roster.slice(at + size, at + seated);
-  return {
-    nims: out.length ? [...roster.slice(0, at + size), ...roster.slice(at + seated)] : [...roster],
-    out: [...out],
-  };
-}
 
 /** Turns that fit in a window of `window` minutes (panel mode): n turns and n-1 changeovers. */
 export const turnsFit = (window: number, t: Pick<IvTemplate, "minutes" | "gap">): number =>
@@ -1384,11 +1410,12 @@ export interface CaseOutcome {
 }
 
 /** The default rules of the interview template; Panitia confirms Gugur before it is final. */
-export function caseOutcome(c: CaseInput, t: Pick<IvTemplate, "late">): CaseOutcome {
+export function caseOutcome(c: CaseInput, t: Pick<IvTemplate, "late" | "ajar">): CaseOutcome {
   if (c.kind === "telat") {
     const min = Math.max(0, Math.floor(c.minutes ?? 0));
     if (min <= t.late) return { status: null, end: false, code: "grace" };
-    return c.why === "lain"
+    // Mengajar has no second chance for coming late.
+    return c.why === "lain" || t.ajar
       ? { status: "gugur", end: true, code: "late_gugur" }
       : { status: "susulan", end: true, code: "late_susulan" };
   }

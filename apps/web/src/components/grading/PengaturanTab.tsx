@@ -1,156 +1,147 @@
 /**
- * Penilaian › Pengaturan TP (2026-10-21): the TP settings the LMS screens
- * used to hold, now that TP lives only in IRIS. Who counts in TP (Peserta
- * TP: the IRIS roster less the exclusions), the semester's default window,
- * and the IRIS and SeeLabs cross-check. Every Asisten reads it; the
- * exclusions are the TP right's, the default window the Pencipta's and
- * Admins'.
+ * Kelola TP › Pengaturan TP: what needs a look, who counts in TP (the IRIS roster less the exclusions), the extensions, the semester's default window, the Module 4 quiz, and the IRIS and
+ * SeeLabs cross-check. Every Asisten reads it; the exclusions and extensions are the TP right's, the default window the Jadwal right's.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react";
-import Dialog from "../ui/Dialog";
-import Disclose from "../ui/Disclose";
-import Dropdown from "../ui/Dropdown";
-import Pill from "../ui/Pill";
-import { TimeField } from "../ui/Controls";
-import PerpanjangDialog from "./PerpanjangDialog";
 import { getJson, href, postJson, useTick } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
+import { jamServer } from "../../lib/jam";
 import type { Lang } from "../../lib/kelas";
+import type { AturanKuis } from "../../lib/kuis/aturan";
+import type { IsiBank } from "../../lib/kuis/bank";
 import type { PolaJendela } from "../../lib/tp";
-import { TPS } from "../tp/tpStrings";
 import { waktuPanjang } from "../tp/shared";
+import { TPS } from "../tp/tpStrings";
+import Badge from "../v2/Badge";
+import Beberapa from "../v2/Beberapa";
+import Confirm from "../v2/Confirm";
+import Dialog from "../v2/Dialog";
+import Field from "../v2/Field";
+import { KT } from "./kelolaStrings";
+import KuisAturan from "./KuisAturan";
+import Memuat from "./Memuat";
 import { PT } from "./pengaturanStrings";
+import PerpanjangDialog from "./PerpanjangDialog";
 
-interface Kecuali {
+interface Orang {
   nim: string;
   nama: string;
-  alasan: string;
+}
+type Kecuali = Orang & { alasan: string; oleh: string; pada: string };
+type Perpanjang = Orang & {
+  modul: number;
+  sampai: string;
+  alasan: string | null;
   oleh: string;
   pada: string;
-}
-
-export interface SilangInfo {
-  iris: number;
-  seelabs: {
-    pada: string;
-    total: number;
-    klp: number;
-    bukanIris: { nim: string; nama: string }[];
-    tanpaSeelabs: { nim: string; nama: string; kelas: string }[];
-  } | null;
-  asisten: { nim: string; nama: string; kode: string; kelas: string }[];
-}
-
-interface Pengaturan {
-  ok: boolean;
-  /** The default window: Pencipta and Admins. */
-  bolehPola: boolean;
-  /** The exclusions: the TP right. */
-  bolehKecuali: boolean;
-  peserta: { terdaftar: number; kecuali: Kecuali[] };
-  pola: PolaJendela;
-  silang: SilangInfo;
-  /** Changes anyone's extension here: the TP right, or an Admin. */
-  bolehPerpanjang: boolean;
-  cek: Cek[];
-  perpanjang: Perpanjang[];
-}
-
+};
 type Cek =
   | { k: "jendela"; modul: number }
   | { k: "pemegang" | "nilai"; modul: number; n: number }
   | { k: "tanpaSeelabs" | "bukanIris" | "perpanjang"; n: number };
 
-interface Perpanjang {
-  modul: number;
-  nim: string;
-  nama: string;
-  sampai: string;
-  alasan: string | null;
-  oleh: string;
-  pada: string;
+interface Silang {
+  iris: number;
+  seelabs: {
+    pada: string;
+    total: number;
+    klp: number;
+    bukanIris: Orang[];
+    tanpaSeelabs: (Orang & { kelas: string })[];
+  } | null;
+  asisten: (Orang & { kode: string; kelas: string })[];
 }
 
-/** Scrolls to a panel of this tab. */
-const ke = (id: string) =>
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+interface Pengaturan {
+  bolehPola: boolean;
+  bolehKecuali: boolean;
+  bolehPerpanjang: boolean;
+  peserta: { terdaftar: number; dihitung: number; kecuali: Kecuali[] };
+  pola: PolaJendela;
+  kuis: AturanKuis;
+  kuisIsi: IsiBank;
+  silang: Silang;
+  cek: Cek[];
+  perpanjang: Perpanjang[];
+}
+
+const kirimTp = (aksi: string, body: unknown) =>
+  postJson<{ ok: boolean; kode?: string }>(`/api/tp/${aksi}`, body).catch(
+    (): { ok: boolean; kode?: string } => ({ ok: false }),
+  );
 
 export default function PengaturanTab({ lang }: { lang: Lang }) {
-  const t = TPS[lang];
-  const poll = usePoll(
-    () => getJson<Pengaturan>("/api/tp/pengaturan").then((d) => (d.ok ? d : null)),
-    120_000,
-    true,
-    ["tp"],
-  );
+  const poll = usePoll(() => getJson<Pengaturan>("/api/tp/pengaturan"), 120_000, true, ["tp"]);
   const d = poll.data;
-  const [bawaan, setBawaan] = useState(false);
-  if (!d) return <span className="skeleton" style={{ height: 420 }} />;
+  if (!d) return <Memuat lang={lang} gagal={poll.errors > 0} ulang={poll.refresh} />;
   return (
-    <div className="stack stack--lg">
-      <CekPanel lang={lang} cek={d.cek} />
-      <div className="tppengaturan__grid">
-        <div className="stack stack--lg">
-          <PesertaPanel
-            lang={lang}
-            peserta={d.peserta}
-            boleh={d.bolehKecuali}
-            onDone={poll.refresh}
-          />
-          <PerpanjangPanel
+    <>
+      {d.cek.length > 0 && <PerluDicek lang={lang} cek={d.cek} />}
+      <div className="ktp18__set">
+        <div>
+          <Peserta lang={lang} peserta={d.peserta} boleh={d.bolehKecuali} onDone={poll.refresh} />
+          <Perpanjangan
             lang={lang}
             daftar={d.perpanjang}
             boleh={d.bolehPerpanjang}
             onDone={poll.refresh}
           />
         </div>
-        <div className="stack stack--lg">
-          <section className="panel">
-            <h2 className="panel__title">{t.jendelaBawaan}</h2>
-            <dl className="tpdl tpdl--one">
-              <div>
-                <dt>{t.jendelaBawaan}</dt>
-                <dd>
-                  {t.polaTeks(
-                    t.hari[d.pola.hariBuka],
-                    d.pola.jamBuka,
-                    t.hari[d.pola.hariTutup],
-                    d.pola.jamTutup,
-                  )}
-                </dd>
-              </div>
-            </dl>
-            <p className="hint">{t.bawaanHint}</p>
-            {d.bolehPola && (
-              <div className="panel__actions">
-                <button type="button" className="btn" onClick={() => setBawaan(true)}>
-                  {t.ubahBawaan}
-                </button>
-              </div>
-            )}
-          </section>
-          <SilangPanel lang={lang} silang={d.silang} />
+        <div>
+          <Bawaan lang={lang} pola={d.pola} boleh={d.bolehPola} onDone={poll.refresh} />
+          <KuisAturan
+            lang={lang}
+            kuis={d.kuis}
+            isi={d.kuisIsi}
+            boleh={d.bolehKecuali}
+            onDone={poll.refresh}
+          />
+          <SilangData lang={lang} silang={d.silang} />
         </div>
-        <BawaanDialog
-          open={bawaan}
-          onOpenChange={setBawaan}
-          lang={lang}
-          pola={d.pola}
-          onDone={poll.refresh}
-        />
       </div>
-    </div>
+    </>
   );
 }
 
-/* ======================================================= Perlu Dicek */
+/** One person in a list: the name, a line under it, and what stands at the right. */
+function Baris({ nama, sub, children }: { nama: string; sub: ReactNode; children?: ReactNode }) {
+  return (
+    <li>
+      <span>
+        <b>{nama}</b>
+        <span className="small">{sub}</span>
+      </span>
+      {children}
+    </li>
+  );
+}
 
-/** What needs a look, each with the way to it; the LMS Ringkasan's
- *  checklist on IRIS's own facts (2026-10-21). */
-function CekPanel({ lang, cek }: { lang: Lang; cek: Cek[] }) {
+const nimLalu = (nim: string, ...lain: (string | null)[]) => (
+  <>
+    <span className="mono">{nim}</span>
+    {lain.filter(Boolean).map((x) => ` · ${x}`)}
+  </>
+);
+
+function Lipat({ judul, children }: { judul: string; children: ReactNode }) {
+  return (
+    <details className="ktp18__fold">
+      <summary>
+        {judul}
+        <CaretRightIcon aria-hidden="true" />
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+/** What needs a look, each with the way to it. */
+function PerluDicek({ lang, cek }: { lang: Lang; cek: Cek[] }) {
   const t = PT[lang];
-  const baris = cek.map((c) => {
+  const isi = (
+    c: Cek,
+  ): { judul: string; hint: string; tombol: string; url?: string; ke?: string } => {
     switch (c.k) {
       case "jendela":
         return {
@@ -183,136 +174,37 @@ function CekPanel({ lang, cek }: { lang: Lang; cek: Cek[] }) {
           ke: "tp-perpanjangan",
         };
     }
-  });
+  };
   return (
-    <section className="panel">
-      <div className="panel__head">
-        <h2 className="panel__title">{t.cekH}</h2>
-      </div>
-      {baris.length ? (
-        <ul className="tpcek">
-          {baris.map((b) => (
-            <li key={b.judul}>
-              <span className="stack" style={{ gap: 0, minWidth: 0 }}>
-                <b>{b.judul}</b>
-                <span className="hint">{b.hint}</span>
-              </span>
+    <section className="card ktp18-cek" aria-labelledby="ktp-cek">
+      <h2 id="ktp-cek">{t.cekH}</h2>
+      <ul className="ktp18__rows">
+        {cek.map((c) => {
+          const b = isi(c);
+          return (
+            <Baris key={b.judul} nama={b.judul} sub={b.hint}>
               {b.url ? (
-                <a className="btn btn--ghost btn--sm" href={b.url}>
+                <a className="btn btn--small" href={b.url}>
                   {b.tombol}
-                  <CaretRightIcon size={16} weight="bold" className="btn__go" aria-hidden="true" />
                 </a>
               ) : (
-                <button type="button" className="btn btn--ghost btn--sm" onClick={() => ke(b.ke!)}>
+                <button
+                  type="button"
+                  className="btn btn--small"
+                  onClick={() => document.getElementById(b.ke!)?.scrollIntoView({ block: "start" })}
+                >
                   {b.tombol}
-                  <CaretRightIcon size={16} weight="bold" className="btn__go" aria-hidden="true" />
                 </button>
               )}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="hint">{t.cekKosong}</p>
-      )}
+            </Baris>
+          );
+        })}
+      </ul>
     </section>
   );
 }
 
-/* ====================================================== extensions */
-
-/** Every extension this semester: the running ones, then the ended ones
- *  folded; each opens the Grader's own extension dialog. */
-function PerpanjangPanel({
-  lang,
-  daftar,
-  boleh,
-  onDone,
-}: {
-  lang: Lang;
-  daftar: Perpanjang[];
-  boleh: boolean;
-  onDone: () => void;
-}) {
-  const t = PT[lang];
-  useTick(60_000);
-  const [ubah, setUbah] = useState<Perpanjang | null>(null);
-  const [semua, setSemua] = useState(false);
-  const now = Date.now();
-  const jalan = daftar.filter((p) => Date.parse(p.sampai) > now).reverse();
-  const lewat = daftar.filter((p) => Date.parse(p.sampai) <= now);
-  const baris = (p: Perpanjang, aktif: boolean) => (
-    <li key={`${p.modul}-${p.nim}`}>
-      <span className="grow stack" style={{ gap: 0 }}>
-        <b>{p.nama}</b>
-        <span className="hint">
-          <span className="mono">{p.nim}</span>
-          {p.alasan ? ` · ${p.alasan}` : ""} · {t.oleh(p.oleh, waktuPanjang(p.pada, lang))}
-        </span>
-      </span>
-      <span className="stack tpcek__sisi">
-        <Pill modul={p.modul}>{t.pjModul(p.modul)}</Pill>
-        <span className="hint">{t.pjSampai(waktuPanjang(p.sampai, lang))}</span>
-      </span>
-      {boleh && aktif && (
-        <button type="button" className="btn btn--sm" onClick={() => setUbah(p)}>
-          {t.ubah}
-        </button>
-      )}
-    </li>
-  );
-  return (
-    <section className="panel" id="tp-perpanjangan">
-      <div className="panel__head">
-        <h2 className="panel__title">{t.pjH}</h2>
-        <span className="hint">{t.pjLede}</span>
-        {boleh && (
-          <button type="button" className="btn btn--sm" onClick={() => setSemua(true)}>
-            {TPS[lang].semuaTombol}
-          </button>
-        )}
-      </div>
-      {jalan.length ? (
-        <ul className="tppeserta__list">{jalan.map((p) => baris(p, true))}</ul>
-      ) : (
-        <p className="hint">{t.pjKosong}</p>
-      )}
-      {lewat.length > 0 && (
-        <Disclose head={t.pjLewat(lewat.length)}>
-          <ul className="tppeserta__list">{lewat.map((p) => baris(p, false))}</ul>
-        </Disclose>
-      )}
-      {semua && (
-        <PerpanjangDialog
-          open
-          semua
-          onOpenChange={(v) => !v && setSemua(false)}
-          lang={lang}
-          modul={1}
-          nim=""
-          nama=""
-          ada={null}
-          onSaved={onDone}
-        />
-      )}
-      {ubah && (
-        <PerpanjangDialog
-          open
-          onOpenChange={(v) => !v && setUbah(null)}
-          lang={lang}
-          modul={ubah.modul}
-          nim={ubah.nim}
-          nama={ubah.nama}
-          ada={{ sampai: ubah.sampai, alasan: ubah.alasan }}
-          onSaved={onDone}
-        />
-      )}
-    </section>
-  );
-}
-
-/* ======================================================== Peserta TP */
-
-function PesertaPanel({
+function Peserta({
   lang,
   peserta,
   boleh,
@@ -326,102 +218,89 @@ function PesertaPanel({
   const t = PT[lang];
   const [nim, setNim] = useState("");
   const [alasan, setAlasan] = useState("");
-  const [sibuk, setSibuk] = useState<string | null>(null);
+  const [sibuk, setSibuk] = useState(false);
 
-  const kirim = async (n: string, hapus: boolean, why = "") => {
-    setSibuk(n);
-    const r = await postJson<{ ok: boolean; kode?: string }>(
-      "/api/tp/kecuali",
-      hapus ? { nim: n, hapus: true } : { nim: n, alasan: why },
-    ).catch(() => ({ ok: false, kode: "" }));
-    setSibuk(null);
-    window.Toast?.show(
-      r.ok ? (hapus ? t.ikutkanOk : t.kecualiOk) : t.gagalDengan(r.kode ?? "", t.galat),
-      r.ok ? "ok" : "warn",
-    );
-    if (r.ok && !hapus && n === nim.trim()) {
+  async function kirim(body: { nim: string; alasan: string } | { nim: string; hapus: true }) {
+    setSibuk(true);
+    const r = await kirimTp("kecuali", body);
+    setSibuk(false);
+    if (!r.ok)
+      return window.Toast?.show(r.kode ? t.gagalDengan(r.kode, t.galat) : TPS[lang].gagal, "warn");
+    if ("alasan" in body) {
       setNim("");
       setAlasan("");
     }
-    if (r.ok) onDone();
-  };
+    window.Toast?.show("alasan" in body ? t.kecualiOk : t.ikutkanOk, "ok");
+    onDone();
+  }
 
   return (
-    <section className="panel">
-      <div className="panel__head">
-        <h2 className="panel__title">{t.pesertaH}</h2>
-        <span className="hint">{t.pesertaLede}</span>
+    <section className="card ktp18-peserta" aria-labelledby="ktp-ps">
+      <div className="card__head">
+        <div>
+          <h2 id="ktp-ps">{t.pesertaH}</h2>
+          <p className="small">{t.pesertaLede}</p>
+        </div>
       </div>
-      <dl className="tpdl tppeserta__n">
-        <div>
-          <dt>{t.terdaftar}</dt>
-          <dd className="mono">{peserta.terdaftar}</dd>
-        </div>
-        <div>
-          <dt>{t.dihitung}</dt>
-          <dd className="mono">{peserta.terdaftar - peserta.kecuali.length}</dd>
-        </div>
-        <div>
-          <dt>{t.dikecualikan}</dt>
-          <dd className="mono">{peserta.kecuali.length}</dd>
-        </div>
+      <dl className="figs">
+        {(
+          [
+            [t.terdaftar, peserta.terdaftar],
+            [t.dihitung, peserta.dihitung],
+            [t.dikecualikan, peserta.kecuali.length],
+          ] as const
+        ).map(([k, n]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd className="mono">{n}</dd>
+          </div>
+        ))}
       </dl>
-      <p className="hint">{t.kecualiHint}</p>
-      {peserta.kecuali.length ? (
-        <ul className="tppeserta__list">
-          {peserta.kecuali.map((k) => (
-            <li key={k.nim}>
-              <span className="grow stack" style={{ gap: 0 }}>
-                <b>{k.nama}</b>
-                <span className="hint">
-                  <span className="mono">{k.nim}</span>
-                  {k.alasan ? ` · ${k.alasan}` : ""} · {t.oleh(k.oleh, waktuPanjang(k.pada, lang))}
-                </span>
-              </span>
+      <p className="small">{t.kecualiHint}</p>
+      {peserta.kecuali.length > 0 && (
+        <Beberapa className="ktp18__rows" lang={lang}>
+          {peserta.kecuali.map((x) => (
+            <Baris
+              key={x.nim}
+              nama={x.nama}
+              sub={nimLalu(x.nim, x.alasan, t.oleh(x.oleh, waktuPanjang(x.pada, lang)))}
+            >
               {boleh && (
                 <button
                   type="button"
-                  className="btn btn--sm"
-                  disabled={sibuk !== null}
-                  onClick={() => void kirim(k.nim, true)}
+                  className="btn btn--small"
+                  aria-label={`${t.ikutkan}: ${x.nama}`}
+                  disabled={sibuk}
+                  onClick={() => void kirim({ nim: x.nim, hapus: true })}
                 >
                   {t.ikutkan}
                 </button>
               )}
-            </li>
+            </Baris>
           ))}
-        </ul>
-      ) : (
-        <p className="hint">{t.kosong}</p>
+        </Beberapa>
       )}
       {boleh && (
         <form
-          className="tppeserta__form"
+          className="ktp18__ex"
           onSubmit={(e) => {
             e.preventDefault();
-            if (nim.trim()) void kirim(nim.trim(), false, alasan);
+            void kirim({ nim, alasan });
           }}
         >
-          <label className="field">
-            <span className="field__label">{t.kecualiNim}</span>
+          <Field label={t.kecualiNim}>
             <input
-              className="field__input mono"
+              className="mono"
               inputMode="numeric"
               autoComplete="off"
               value={nim}
               onChange={(e) => setNim(e.target.value.replace(/\D/g, ""))}
             />
-          </label>
-          <label className="field">
-            <span className="field__label">{t.kecualiAlasan}</span>
-            <input
-              className="field__input"
-              value={alasan}
-              maxLength={200}
-              onChange={(e) => setAlasan(e.target.value)}
-            />
-          </label>
-          <button type="submit" className="btn" disabled={!nim.trim() || sibuk !== null}>
+          </Field>
+          <Field label={t.kecualiAlasan}>
+            <input value={alasan} maxLength={200} onChange={(e) => setAlasan(e.target.value)} />
+          </Field>
+          <button type="submit" className="btn" disabled={!nim || sibuk}>
             {t.kecualikan}
           </button>
         </form>
@@ -430,172 +309,286 @@ function PesertaPanel({
   );
 }
 
-/* ========================================================= Silang Data */
-
-function SilangPanel({ lang, silang }: { lang: Lang; silang: SilangInfo }) {
+/** Every extension this semester: the running ones, the next to end first, then those that ended. */
+function Perpanjangan({
+  lang,
+  daftar,
+  boleh,
+  onDone,
+}: {
+  lang: Lang;
+  daftar: Perpanjang[];
+  boleh: boolean;
+  onDone: () => void;
+}) {
   const t = PT[lang];
-  const s = silang.seelabs;
-  const tile = (label: string, n: number | string) => (
-    <div className="tpsilang__tile">
-      <dt>{label}</dt>
-      <dd className="mono">{n}</dd>
-    </div>
+  const k = KT[lang];
+  useTick(60_000);
+  const [ubah, setUbah] = useState<Perpanjang | null>(null);
+  const [hapus, setHapus] = useState<Perpanjang | null>(null);
+  const [semua, setSemua] = useState(false);
+  const [sibuk, setSibuk] = useState(false);
+  const jalan = daftar.filter((p) => Date.parse(p.sampai) > jamServer()).reverse();
+  const lewat = daftar.filter((p) => !jalan.includes(p));
+
+  async function buang(p: Perpanjang) {
+    setSibuk(true);
+    const r = await kirimTp("perpanjang", { modul: p.modul, nim: p.nim, sampai: null, alasan: "" });
+    setSibuk(false);
+    setHapus(null);
+    window.Toast?.show(r.ok ? TPS[lang].perpanjangDihapus : TPS[lang].gagal, r.ok ? "ok" : "warn");
+    if (r.ok) onDone();
+  }
+  const baris = (p: Perpanjang, aktif: boolean) => (
+    <Baris
+      key={`${p.modul}-${p.nim}`}
+      nama={p.nama}
+      sub={nimLalu(p.nim, p.alasan, t.oleh(p.oleh, waktuPanjang(p.pada, lang)))}
+    >
+      <span className="ktp18__kapan">
+        <Badge tone="muted">{t.pjModul(p.modul)}</Badge>
+        <span className="small">{t.pjSampai(waktuPanjang(p.sampai, lang))}</span>
+      </span>
+      {boleh && aktif && (
+        <span className="acts">
+          <button
+            type="button"
+            className="btn btn--small"
+            aria-label={`${t.ubah}: ${p.nama}`}
+            onClick={() => setUbah(p)}
+          >
+            {t.ubah}
+          </button>
+          <button
+            type="button"
+            className="btn btn--ghost btn--small"
+            aria-label={`${k.hapus}: ${p.nama}`}
+            onClick={() => setHapus(p)}
+          >
+            {k.hapus}
+          </button>
+        </span>
+      )}
+    </Baris>
   );
-  const daftar = (rows: { nim: string; nama: string; sub?: string }[]) =>
-    rows.length ? (
-      <ul className="tppeserta__list">
-        {rows.map((p) => (
-          <li key={p.nim}>
-            <span className="grow stack" style={{ gap: 0 }}>
-              <b>{p.nama}</b>
-              <span className="hint mono">{p.sub ? `${p.nim} · ${p.sub}` : p.nim}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    ) : (
-      <p className="hint">{t.kosong}</p>
-    );
+
   return (
-    <section className="panel tpsilang" id="tp-silang">
-      <div className="panel__head">
-        <h2 className="panel__title">{t.silangH}</h2>
-        <span className="hint">{t.silangLede}</span>
-      </div>
-      <dl className="tpsilang__tiles">
-        {tile(t.sIris, silang.iris)}
-        {tile(t.sSeelabs, s ? s.total : "…")}
-        {tile(t.sAsisten, silang.asisten.length)}
-      </dl>
-      <p className="hint tpsilang__pada">
-        {s ? t.sSeelabsPada(waktuPanjang(s.pada, lang).split(" · ")[0], s.klp) : t.sSeelabsBelum}
-      </p>
-      <div className="tpsilang__isi">
-        <Disclose head={`${t.asistenH} (${silang.asisten.length})`}>
-          <p className="hint">{t.asistenHint}</p>
-          {silang.asisten.length ? (
-            <ul className="tppeserta__list tpsilang__list">
-              {silang.asisten.map((a) => (
-                <li key={a.nim}>
-                  <span className="grow stack" style={{ gap: 0 }}>
-                    <b>{a.nama}</b>
-                    <span className="hint mono">
-                      {a.nim} · {a.kode}
-                    </span>
-                  </span>
-                  <span className="stack tpsilang__kelas">
-                    <b>{t.sebagaiAsisten}</b>
-                    <span className="hint">{t.kelasIris[a.kelas] ?? a.kelas}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="hint">{t.kosong}</p>
-          )}
-        </Disclose>
-        {s && (
-          <>
-            <Disclose head={t.bukanIrisH(s.bukanIris.length)}>{daftar(s.bukanIris)}</Disclose>
-            <Disclose head={t.tanpaSeelabsH(s.tanpaSeelabs.length)}>
-              {daftar(s.tanpaSeelabs.map((p) => ({ ...p, sub: t.kelasIris[p.kelas] ?? p.kelas })))}
-            </Disclose>
-          </>
+    <section className="card" id="tp-perpanjangan" aria-labelledby="ktp-pj">
+      <div className="card__head">
+        <div>
+          <h2 id="ktp-pj">{t.pjH}</h2>
+          <p className="small">{jalan.length ? t.pjLede : t.pjKosong}</p>
+        </div>
+        {boleh && (
+          <button type="button" className="btn" onClick={() => setSemua(true)}>
+            {TPS[lang].semuaTombol}
+          </button>
         )}
       </div>
+      {jalan.length > 0 && (
+        <Beberapa className="ktp18__rows" lang={lang}>
+          {jalan.map((p) => baris(p, true))}
+        </Beberapa>
+      )}
+      {lewat.length > 0 && (
+        <Lipat judul={t.pjLewat(lewat.length)}>
+          <Beberapa className="ktp18__rows" lang={lang}>
+            {lewat.map((p) => baris(p, false))}
+          </Beberapa>
+        </Lipat>
+      )}
+      {(semua || ubah) && (
+        <PerpanjangDialog
+          open
+          semua={semua}
+          onOpenChange={() => {
+            setSemua(false);
+            setUbah(null);
+          }}
+          lang={lang}
+          modul={ubah?.modul ?? 1}
+          nim={ubah?.nim ?? ""}
+          nama={ubah?.nama ?? ""}
+          ada={ubah}
+          onSaved={onDone}
+        />
+      )}
+      {hapus && (
+        <Confirm
+          title={k.hapusPjH(hapus.nama)}
+          body={k.hapusPjBody}
+          no={TPS[lang].batal}
+          yes={k.hapus}
+          danger
+          busy={sibuk}
+          lang={lang}
+          onNo={() => setHapus(null)}
+          onYes={() => void buang(hapus)}
+        />
+      )}
     </section>
   );
 }
 
-/* ===================================================== default window */
-
-function BawaanDialog({
-  open,
-  onOpenChange,
+function Bawaan({
   lang,
   pola,
+  boleh,
   onDone,
 }: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
   lang: Lang;
   pola: PolaJendela;
+  boleh: boolean;
+  onDone: () => void;
+}) {
+  const t = TPS[lang];
+  const [ubah, setUbah] = useState(false);
+  return (
+    <section className="card" aria-labelledby="ktp-jb">
+      <h2 id="ktp-jb">{t.jendelaBawaan}</h2>
+      <p className="ktp18__big">
+        {t.polaTeks(t.hari[pola.hariBuka]!, pola.jamBuka, t.hari[pola.hariTutup]!, pola.jamTutup)}
+      </p>
+      <p className="small">{t.bawaanHint}</p>
+      {boleh && (
+        <button type="button" className="btn" onClick={() => setUbah(true)}>
+          {t.ubahBawaan}
+        </button>
+      )}
+      {ubah && (
+        <BawaanDialog lang={lang} pola={pola} onClose={() => setUbah(false)} onDone={onDone} />
+      )}
+    </section>
+  );
+}
+
+function BawaanDialog({
+  lang,
+  pola,
+  onClose,
+  onDone,
+}: {
+  lang: Lang;
+  pola: PolaJendela;
+  onClose: () => void;
   onDone: () => void;
 }) {
   const t = TPS[lang];
   const [p, setP] = useState(pola);
-  const hari = [1, 2, 3, 4, 5, 6, 7].map((h) => ({ value: String(h), label: t.hari[h] }));
-  const kirim = async () => {
-    const r = await postJson<{ ok: boolean }>("/api/tp/jendela", { pola: p }).catch(() => ({
-      ok: false,
-    }));
+  const [sibuk, setSibuk] = useState(false);
+  async function simpan() {
+    setSibuk(true);
+    const r = await kirimTp("jendela", { pola: p });
+    setSibuk(false);
     window.Toast?.show(r.ok ? t.bawaanDisimpan : t.gagal, r.ok ? "ok" : "warn");
-    if (r.ok) {
-      onOpenChange(false);
-      onDone();
-    }
-  };
+    if (!r.ok) return;
+    onClose();
+    onDone();
+  }
+  const pilihHari = (k: "hariBuka" | "hariTutup") => (
+    <Field label={t[k]}>
+      <select value={p[k]} onChange={(e) => setP({ ...p, [k]: Number(e.target.value) })}>
+        {t.hari.slice(1).map((h, i) => (
+          <option key={h} value={i + 1}>
+            {h}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+  const pilihJam = (k: "jamBuka" | "jamTutup") => (
+    <Field label={t[k]}>
+      <input type="time" value={p[k]} onChange={(e) => setP({ ...p, [k]: e.target.value })} />
+    </Field>
+  );
   return (
     <Dialog
-      open={open}
-      onOpenChange={(v) => {
-        if (v) setP(pola);
-        onOpenChange(v);
-      }}
+      open
+      onClose={onClose}
       title={t.bawaanJudul}
+      sub={t.bawaanHint}
       lang={lang}
       actions={
         <>
-          <button type="button" className="btn btn--ghost" onClick={() => onOpenChange(false)}>
+          <button type="button" className="btn dlg__left" onClick={onClose}>
             {t.batal}
           </button>
-          <button type="button" className="btn btn--primary" onClick={() => void kirim()}>
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={sibuk || !p.jamBuka || !p.jamTutup}
+            aria-busy={sibuk || undefined}
+            onClick={() => void simpan()}
+          >
             {t.simpan}
           </button>
         </>
       }
     >
-      <div className="tpwinform">
-        <div className="field">
-          <span className="field__label">{t.dibuka}</span>
-          <div className="tpwinform__row">
-            <Dropdown
-              id="tp-hari-buka"
-              label={t.hariBuka}
-              hideLabel
-              options={hari}
-              value={String(p.hariBuka)}
-              onChange={(v) => setP({ ...p, hariBuka: Number(v) })}
-            />
-            <TimeField
-              value={p.jamBuka}
-              onChange={(v) => setP({ ...p, jamBuka: v })}
-              label={t.jamBuka}
-              lang={lang}
-            />
-          </div>
-        </div>
-        <div className="field">
-          <span className="field__label">{t.ditutup}</span>
-          <div className="tpwinform__row">
-            <Dropdown
-              id="tp-hari-tutup"
-              label={t.hariTutup}
-              hideLabel
-              options={hari}
-              value={String(p.hariTutup)}
-              onChange={(v) => setP({ ...p, hariTutup: Number(v) })}
-            />
-            <TimeField
-              value={p.jamTutup}
-              onChange={(v) => setP({ ...p, jamTutup: v })}
-              label={t.jamTutup}
-              lang={lang}
-            />
-          </div>
-        </div>
-        <p className="hint">{t.bawaanHint}</p>
+      <div className="ktp18__two">
+        {pilihHari("hariBuka")}
+        {pilihJam("jamBuka")}
+        {pilihHari("hariTutup")}
+        {pilihJam("jamTutup")}
       </div>
     </Dialog>
+  );
+}
+
+function SilangData({ lang, silang }: { lang: Lang; silang: Silang }) {
+  const t = PT[lang];
+  const s = silang.seelabs;
+  const daftar = (rows: (Orang & { sub?: string })[]) => (
+    <Beberapa className="ktp18__rows" lang={lang}>
+      {rows.map((p) => (
+        <Baris key={p.nim} nama={p.nama} sub={nimLalu(p.nim, p.sub ?? null)} />
+      ))}
+    </Beberapa>
+  );
+  return (
+    <section className="card" id="tp-silang" aria-labelledby="ktp-sd">
+      <div className="card__head">
+        <div>
+          <h2 id="ktp-sd">{t.silangH}</h2>
+          <p className="small">{t.silangLede}</p>
+        </div>
+      </div>
+      <dl className="figs">
+        {(
+          [
+            [t.sIris, silang.iris],
+            [t.sSeelabs, s ? s.total : "–"],
+            [t.sAsisten, silang.asisten.length],
+          ] as const
+        ).map(([k, n]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd className="mono">{n}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="small">
+        {s ? t.sSeelabsPada(waktuPanjang(s.pada, lang).split(" · ")[0]!, s.klp) : t.sSeelabsBelum}
+      </p>
+      {silang.asisten.length > 0 && (
+        <Lipat judul={`${t.asistenH} (${silang.asisten.length})`}>
+          <p className="small">{t.asistenHint}</p>
+          {daftar(
+            silang.asisten.map((a) => ({
+              ...a,
+              sub: `${a.kode} · ${t.kelasIris[a.kelas] ?? a.kelas}`,
+            })),
+          )}
+        </Lipat>
+      )}
+      {!!s?.bukanIris.length && (
+        <Lipat judul={t.bukanIrisH(s.bukanIris.length)}>{daftar(s.bukanIris)}</Lipat>
+      )}
+      {!!s?.tanpaSeelabs.length && (
+        <Lipat judul={t.tanpaSeelabsH(s.tanpaSeelabs.length)}>
+          {daftar(s.tanpaSeelabs.map((p) => ({ ...p, sub: t.kelasIris[p.kelas] ?? p.kelas })))}
+        </Lipat>
+      )}
+    </section>
   );
 }

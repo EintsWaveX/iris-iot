@@ -87,6 +87,8 @@ export interface AnggotaHadir {
   nama: string;
   masukPada: string | null;
   manual: boolean;
+  /** Seconds this NIM stays locked after wrong session codes; absent when it is not. */
+  terkunci?: number;
 }
 
 export interface KelompokHadir {
@@ -194,6 +196,16 @@ export async function handleHadirGet(_req: ApiRequest, res: ApiResponse, session
       // A malformed audit line just isn't a move.
     }
   }
+  // NIMs locked out by wrong session codes, for Buka Kunci NIM.
+  const salahKode = await db
+    .selectDistinct({ nim: percobaanMasuk.nim })
+    .from(percobaanMasuk)
+    .where(and(eq(percobaanMasuk.sesiId, running.id), eq(percobaanMasuk.jenis, "kode")));
+  const kunciOf = new Map(
+    await Promise.all(
+      salahKode.map(async (x) => [x.nim, (await statusKode(x.nim, running.id)).sisaDetik] as const),
+    ),
+  );
   const kelompokOut: KelompokHadir[] = groups
     .filter((g) => dalamRentang(g.nomor, running))
     .map((g) => ({
@@ -210,6 +222,7 @@ export async function handleHadirGet(_req: ApiRequest, res: ApiResponse, session
             nama: m.nama,
             masukPada: x ? x.pada.toISOString() : null,
             manual: x?.manual ?? false,
+            ...(kunciOf.get(m.nim) ? { terkunci: kunciOf.get(m.nim) } : {}),
             ...(asalOf.has(m.nim) && asalOf.get(m.nim) !== g.nomor
               ? { asal: asalOf.get(m.nim) }
               : {}),

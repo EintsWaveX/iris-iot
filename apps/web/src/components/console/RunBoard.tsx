@@ -4,33 +4,21 @@
  * - useMatriks: every group against every blank (GET /api/modul/matriks).
  * - SessionTrack: start to end with the now line, the extension zone and a
  *   mark for each moment (start, first right blank, the announcement).
- * - Counters: here, blanks right, stuck blanks, data, scores sent;
- *   each one goes to its answer.
- * - Rail: the groups, neediest first, with All, Mine and Attention.
- * - Feed: the room's moments, newest first, each with its way in, and a
- *   blank stuck in several groups called out with Announce.
- * - Matrix: groups against blanks, a count per blank and per group.
  */
-import { useMemo, useState, type CSSProperties } from "react";
-import { ArrowRightIcon, KeyIcon, WifiSlashIcon } from "@phosphor-icons/react";
-import Pill from "../ui/Pill";
-import Tooltip from "../ui/Tooltip";
-import IconButton from "../ui/IconButton";
-import SegmentedControl from "../ui/SegmentedControl";
-import { Switch } from "../ui/Controls";
-import { getJson, namaKelompok } from "../../lib/app";
+import { getJson } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import { AngkaGulir, Sorot } from "../ui/Sorot";
 import { useAliran } from "../../lib/aliran-ruang";
 import { useSiaran } from "../../lib/siaran";
 import { kelompokLabel } from "../../lib/labels";
 import type { Lang } from "../../lib/kelas";
+import type { Part } from "../../lib/konsol-tugas";
 import { jamLab } from "../shared/Instruments";
-import { R, type Rx } from "./runStrings";
-import type { NilaiLive } from "./data";
-import type { AsistenRef, GroupRow, SesiRunning, Stuck } from "./types";
-import { tampil } from "../../lib/nomor-tampil";
-import KlpBadge from "./KlpBadge";
+import { timeline, type Mark } from "../../lib/konsol-band";
+import { SESI_CAP_MENIT } from "../../lib/jadwal";
+import { BAND } from "./bandStrings";
+import { selisihJam } from "../../lib/jam";
+import { R } from "./runStrings";
+import type { GroupRow, SesiRunning } from "./types";
 
 /* ------------------------------------------------------------ the data */
 
@@ -55,22 +43,23 @@ export interface Matriks {
   sel: Record<string, Record<string, SelMatriks>>;
 }
 
-export function useMatriks(on: boolean, lang: Lang, sesiId: number | null = null) {
+/** `ended`: the answers of an ended session, by its id, with no live feed. */
+export function useMatriks(on: boolean, lang: Lang, sesiId: number | null = null, ended = false) {
   const poll = usePoll(
     () =>
-      getJson<{ ok: boolean } & Matriks>(`/api/modul/matriks?lang=${lang}`).then((d) =>
-        d.ok ? d : null,
-      ),
+      getJson<{ ok: boolean } & Matriks>(
+        `/api/modul/matriks?lang=${lang}${ended ? `&sesiId=${sesiId}` : ""}`,
+      ).then((d) => (d.ok ? d : null)),
     60_000,
     on,
     ["sesi"],
     0,
-    lang,
+    `${lang}:${sesiId}`,
   );
   // Phase 12: a checked blank lands in its cell straight from the session
   // room; a first try (no cell yet, so no key on screen) asks again.
   const status = useAliran(
-    { ruang: "sesi", sesiId, aktif: on && sesiId !== null },
+    { ruang: "sesi", sesiId, aktif: on && sesiId !== null && !ended },
     ["jawaban"],
     (m) => {
       const d = m.d as Partial<JawabanAliran> | null;
@@ -101,7 +90,7 @@ export function useMatriks(on: boolean, lang: Lang, sesiId: number | null = null
     },
     () => poll.refresh(),
   );
-  useSiaran(["jawaban"], poll.refresh, on && status !== "live");
+  useSiaran(["jawaban"], poll.refresh, on && !ended && status !== "live");
   return poll;
 }
 
@@ -136,9 +125,7 @@ export function kolomDari(m: Matriks | null): Kolom[] {
       soal: x.soal,
       slug: b.slug,
       kode: x.kode,
-      label: many
-        ? `${unik ? huruf[i] : i + 1}${unik ? "" : "."}${tampil(x.nomor)}`
-        : String(tampil(x.nomor)),
+      label: many ? `${unik ? huruf[i] : i + 1}${unik ? "" : "."}${x.nomor}` : String(x.nomor),
     })),
   );
 }
@@ -149,32 +136,10 @@ export const cellOf = (s: SelMatriks | undefined): CellState =>
 
 /** Where a click goes: a view, a group, its tab, one blank. */
 export interface GoTo {
-  view?: "board" | "matrix" | "table" | "prep";
+  view?: "board" | "matrix" | "table";
   g?: number;
-  tab?: WorkTab;
+  tab?: Part;
   b?: string;
-}
-export type WorkTab = "ringkasan" | "blank" | "nilai" | "anggota";
-
-/** A blank stuck in the most groups (wrong and not right), if 2 or more. */
-export function blankMacet(
-  m: Matriks | null,
-  kolom: Kolom[],
-): { k: Kolom; w: number; a: number; n: number } | null {
-  if (!m) return null;
-  const groups = Object.keys(m.sel);
-  let best: { k: Kolom; w: number; a: number; n: number } | null = null;
-  for (const k of kolom) {
-    let w = 0;
-    let a = 0;
-    for (const g of groups) {
-      const c = cellOf(m.sel[g]?.[k.soal]);
-      if (c === "w") w++;
-      if (c === "b") a++;
-    }
-    if (w >= 2 && (!best || w > best.w)) best = { k, w, a, n: groups.length };
-  }
-  return best;
 }
 
 /* ---------------------------------------------------- the session track */
@@ -195,632 +160,64 @@ export function SessionTrack({
   lang: Lang;
 }) {
   const r = R[lang];
-  const a = sesi.mulaiPada ? Date.parse(sesi.mulaiPada) : now;
-  const z = a + durasi * 60_000;
-  const span = z + 30 * 60_000 - a;
-  const pct = (t: number) => Math.max(0, Math.min(100, ((t - a) / span) * 100));
+  const kini = now + selisihJam(); // the server's clock
+  const a = sesi.mulaiPada ? Date.parse(sesi.mulaiPada) : kini;
   const nomor = (id: number | string) =>
     kelompokLabel(groups.find((g) => String(g.id) === String(id))?.nomor ?? 0, lang);
-  const marks: { t: number; k: string; l: string }[] = [];
-  if (sesi.mulaiPada) marks.push({ t: a, k: "sesi", l: r.mark.sesi });
+  const marks: Mark[] = [];
+  if (sesi.mulaiPada) marks.push({ t: a, label: r.mark.sesi });
   if (mtx) {
     let first: { t: number; g: string } | null = null;
     for (const [g, cells] of Object.entries(mtx.sel))
       for (const c of Object.values(cells))
         if (c.benar && c.pada && (!first || Date.parse(c.pada) < first.t))
           first = { t: Date.parse(c.pada), g };
-    if (first) marks.push({ t: first.t, k: "blank", l: r.mark.blank(nomor(first.g)) });
+    if (first) marks.push({ t: first.t, label: r.mark.blank(nomor(first.g)) });
   }
-  if (sesi.pengumumanPada)
-    marks.push({ t: Date.parse(sesi.pengumumanPada), k: "info", l: r.mark.info });
+  if (sesi.pengumumanPada) marks.push({ t: Date.parse(sesi.pengumumanPada), label: r.mark.info });
+  const tl = timeline(a, durasi, marks, kini);
+  const ext = SESI_CAP_MENIT - durasi;
   const hhmm = (t: number) => jamLab(new Date(t).toISOString());
   return (
-    <div className="strack" aria-label={r.trackAria} role="group">
-      <div className="strack__bar" style={{ "--m": `var(--mod-${sesi.modul})` } as CSSProperties}>
-        <span className="strack__done" style={{ width: `${pct(now)}%` }} />
-        <Tooltip label={r.extZone}>
-          <span className="strack__ext" style={{ left: `${pct(z)}%` }} tabIndex={0} />
-        </Tooltip>
-        {marks.map((m, i) => (
-          <Tooltip key={`${m.k}${i}`} label={`${hhmm(m.t)} · ${m.l}`}>
-            <span
-              className="strack__mark"
-              data-k={m.k}
-              style={{ left: `${pct(m.t)}%` }}
-              tabIndex={0}
-            />
-          </Tooltip>
+    <div className="tl" role="group" aria-label={r.trackAria}>
+      <div className="tl__track">
+        <span className="tl__done" style={{ width: `${tl.nowPct}%` }} />
+        {ext > 0 && (
+          <span className="tl__ext" style={{ left: `${tl.end}%`, width: `${100 - tl.end}%` }} />
+        )}
+        {tl.marks.map((m, i) => (
+          <span
+            key={i}
+            className={m.warn ? "tl__mk tl__mk--warn" : "tl__mk"}
+            style={{ left: `${m.pct}%` }}
+            tabIndex={0}
+          >
+            <i />
+            <span>
+              {m.label} <b className="mono">{hhmm(m.t)}</b>
+            </span>
+          </span>
         ))}
-        <span className="strack__now" style={{ left: `${pct(now)}%` }}>
-          <b className="mono">{hhmm(now)}</b>
+        <span className="tl__now" style={{ left: `${tl.nowPct}%` }}>
+          <b className="mono">{hhmm(kini)}</b>
         </span>
       </div>
-      <div className="strack__ends mono">
-        <span>{hhmm(a)}</span>
-        <span>{r.ends(hhmm(z))}</span>
+      <div className="tl__axis">
+        <span className="mono">{hhmm(a)}</span>
+        {ext > 0 ? (
+          <>
+            <span className="tl__end mono" style={{ left: `${tl.end}%` }}>
+              {hhmm(a + durasi * 60_000)}
+            </span>
+            <span className="tl__extl" style={{ left: `${(tl.end + 100) / 2}%` }}>
+              {BAND[lang].extLabel(ext)}
+            </span>
+            <span className="mono">{hhmm(a + SESI_CAP_MENIT * 60_000)}</span>
+          </>
+        ) : (
+          <span className="mono">{hhmm(a + durasi * 60_000)}</span>
+        )}
       </div>
     </div>
-  );
-}
-
-/* --------------------------------------------------------------- counters */
-
-export function Counters({
-  groups,
-  stuck,
-  mtx,
-  kolom,
-  nilai,
-  go,
-  lang,
-}: {
-  groups: GroupRow[];
-  stuck: Stuck[];
-  mtx: Matriks | null;
-  kolom: Kolom[];
-  nilai: NilaiLive;
-  go: (o: GoTo) => void;
-  lang: Lang;
-}) {
-  const r = R[lang];
-  const k = r.kpi;
-  const aktif = groups.filter((g) => g.sesiAktif);
-  const hadir = aktif.reduce((a, g) => a + g.hadir, 0);
-  const total = aktif.reduce((a, g) => a + g.anggotaTotal, 0);
-  const missing = aktif.find((g) => g.hadir < g.anggotaTotal);
-  const benar = aktif.reduce((a, g) => a + g.benar, 0);
-  const semua = aktif.reduce((a, g) => a + g.total, 0);
-  const avg = aktif.length ? benar / aktif.length : 0;
-  const macet = blankMacet(mtx, kolom);
-  const pesan = aktif.reduce((a, g) => a + (g.telemetri?.count ?? 0), 0);
-  const sunyi = aktif.filter((g) => (g.telemetri?.count ?? 0) === 0);
-  const sent = Object.keys(nilai.data?.terkirim ?? {}).length;
-  const tiles: {
-    key: string;
-    v: string;
-    l: string;
-    sub: string;
-    tone?: "warn";
-    /** A plain count ticks to its new value */
-    n?: number;
-    act: () => void;
-  }[] = [
-    {
-      key: "hadir",
-      v: `${hadir}/${total}`,
-      l: k.hadir,
-      sub: k.notIn(total - hadir),
-      act: () => go(missing ? { g: missing.id, tab: "anggota" } : { view: "prep" }),
-    },
-    {
-      key: "blank",
-      v: `${benar}/${semua}`,
-      l: k.blank,
-      sub: k.perGroup(
-        avg.toLocaleString(lang === "en" ? "en-GB" : "id-ID", { maximumFractionDigits: 1 }),
-      ),
-      act: () => go({ view: "matrix" }),
-    },
-    {
-      key: "stuck",
-      v: String(stuck.length),
-      n: stuck.length,
-      l: k.stuck,
-      sub: macet
-        ? k.stuckSub(macet.k.label, macet.w)
-        : stuck.length
-          ? k.stuckIn(new Set(stuck.map((s) => s.kelompokId)).size)
-          : k.stuckNone,
-      tone: stuck.length ? "warn" : undefined,
-      act: () => go({ view: "matrix" }),
-    },
-    {
-      key: "data",
-      v: pesan.toLocaleString("id-ID"),
-      n: pesan,
-      l: k.data,
-      sub: k.dataSub(sunyi.length),
-      tone: sunyi.length && pesan > 0 ? "warn" : undefined,
-      act: () => go(sunyi[0] ? { g: sunyi[0].id, tab: "ringkasan" } : { view: "board" }),
-    },
-    {
-      key: "sent",
-      v: `${sent}/${aktif.length}`,
-      l: k.sent,
-      sub: k.sentSub,
-      act: () => go({ view: "table" }),
-    },
-  ];
-  return (
-    <div className="kpis">
-      {tiles.map((x) => (
-        <button
-          key={x.key}
-          type="button"
-          className="kpi sweep-hover"
-          data-tone={x.tone}
-          onClick={x.act}
-        >
-          <b className="mono">
-            {x.n !== undefined ? (
-              <AngkaGulir value={x.n} format={(v) => Math.round(v).toLocaleString("id-ID")} />
-            ) : (
-              <Sorot value={x.v}>{x.v}</Sorot>
-            )}
-          </b>
-          <span className="kpi__l">{x.l}</span>
-          <span className="kpi__sub">{x.sub}</span>
-          <span className="kpi__go" aria-hidden="true">
-            <ArrowRightIcon size={14} />
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ rail */
-
-export function attentionOf(g: GroupRow, stuckBy: Map<number, number>): number {
-  if (stuckBy.get(g.id)) return 0;
-  if (g.sesiAktif && (g.telemetri?.count ?? 0) === 0) return 1;
-  return 2;
-}
-
-export function Rail({
-  groups,
-  stuck,
-  pemilik,
-  asisten,
-  meNim,
-  mtx,
-  kolom,
-  terkirim,
-  sel,
-  onPick,
-  lang,
-}: {
-  groups: GroupRow[];
-  stuck: Stuck[];
-  pemilik: Record<string, string>;
-  asisten: Map<string, AsistenRef>;
-  meNim: string;
-  mtx: Matriks | null;
-  kolom: Kolom[];
-  terkirim: Record<string, unknown>;
-  sel: number | null;
-  onPick: (id: number) => void;
-  lang: Lang;
-}) {
-  const r = R[lang];
-  const [f, setF] = useState<"semua" | "mine" | "help">("semua");
-  const stuckBy = useMemo(() => {
-    const m = new Map<number, number>();
-    for (const s of stuck) m.set(s.kelompokId, (m.get(s.kelompokId) ?? 0) + 1);
-    return m;
-  }, [stuck]);
-  let gs = [...groups].sort(
-    (a, b) => attentionOf(a, stuckBy) - attentionOf(b, stuckBy) || a.nomor - b.nomor,
-  );
-  // When every running group is silent, say it once instead of on each card.
-  const aktif = groups.filter((g) => g.sesiAktif);
-  const semuaDiam = aktif.length > 0 && aktif.every((g) => (g.telemetri?.count ?? 0) === 0);
-  if (f === "mine") gs = gs.filter((g) => pemilik[g.id] === meNim);
-  if (f === "help") gs = gs.filter((g) => attentionOf(g, stuckBy) < 2);
-  return (
-    <section className="panel rail" data-area="rail">
-      <div className="panel__head">
-        <h2 className="panel__title">{r.groups}</h2>
-        <span className="hint">{r.neediest}</span>
-      </div>
-      {semuaDiam && (
-        <span className="rail__note">
-          <WifiSlashIcon size={14} aria-hidden="true" />
-          {r.noDataAll}
-        </span>
-      )}
-      <SegmentedControl
-        fill
-        value={f}
-        onValueChange={(v) => setF(v as typeof f)}
-        aria-label={r.groups}
-        options={[
-          { value: "semua", label: r.fAll },
-          { value: "mine", label: r.fMine },
-          { value: "help", label: r.fHelp },
-        ]}
-      />
-      <div className="rail__list" role="list">
-        {gs.map((g) => {
-          const owner = pemilik[g.id] ?? null;
-          const kode = owner ? (asisten.get(owner)?.kode ?? "?").toUpperCase() : "";
-          const cells = mtx?.sel[g.id] ?? {};
-          const nStuck = stuckBy.get(g.id) ?? 0;
-          const quiet = !semuaDiam && g.sesiAktif && (g.telemetri?.count ?? 0) === 0;
-          const hadir = g.anggota.filter((m) => m.hadir).length;
-          return (
-            <button
-              key={g.id}
-              type="button"
-              role="listitem"
-              className="grow-row rrow"
-              style={
-                {
-                  "--g": `var(--group-${tampil(g.nomor)})`,
-                  "--p": g.total ? g.benar / g.total : 0,
-                } as CSSProperties
-              }
-              aria-current={sel === g.id}
-              data-idle={g.sesiAktif ? undefined : "yes"}
-              onClick={() => onPick(g.id)}
-            >
-              <span className="gstar" aria-hidden="true">
-                <i />
-              </span>
-              <span className="rrow__main">
-                <span className="rrow__top">
-                  <b>
-                    {kelompokLabel(g.nomor, lang)} · {namaKelompok(g.nomor, g.nama)}
-                  </b>
-                  <KlpBadge klp={g.klp} />
-                  {tampil(g.nomor) <= 10 && <kbd className="kbd">{tampil(g.nomor) % 10}</kbd>}
-                  {nStuck > 0 && <Pill tone="warn">{r.stuckN(nStuck)}</Pill>}
-                  {quiet && (
-                    <Pill tone="warn">
-                      <WifiSlashIcon size={12} aria-hidden="true" />
-                      {r.noData}
-                    </Pill>
-                  )}
-                  {terkirim[g.nomor] !== undefined && <Pill tone="ok">{r.sent}</Pill>}
-                </span>
-                <span className="rrow__meta">
-                  {kode && (
-                    <span className={`acode${owner === meNim ? " acode--me" : ""}`}>{kode}</span>
-                  )}
-                  <span className="rrow__dots" aria-label={r.attendance}>
-                    {g.anggota.map((m) => (
-                      <i key={m.nim} data-on={m.hadir ? "yes" : "no"} title={m.nama} />
-                    ))}
-                  </span>
-                  <Sorot value={hadir} className="num hint">
-                    {r.hereOf(hadir, g.anggota.length)}
-                  </Sorot>
-                  <span className="grow" />
-                  <Sorot value={g.benar} className="num hint">
-                    {r.blankOf(g.benar, g.total)}
-                  </Sorot>
-                </span>
-                <span className="cells__row" style={{ "--c": "var(--g)" } as CSSProperties}>
-                  {(kolom.length ? kolom : Array.from({ length: g.total }, () => null)).map(
-                    (k, i) => {
-                      const s = k ? cellOf(cells[k.soal]) : i < g.benar ? "b" : "e";
-                      return (
-                        <i
-                          key={k?.soal ?? i}
-                          data-on={s === "b" ? "yes" : "no"}
-                          data-w={s === "w" ? "yes" : undefined}
-                        />
-                      );
-                    },
-                  )}
-                </span>
-              </span>
-            </button>
-          );
-        })}
-        {gs.length === 0 && <span className="hint">{r.noneHere}</span>}
-        {gs.some((g) => g.klp?.length) && <span className="hint">{r.klpNote}</span>}
-      </div>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ feed */
-
-interface FeedRow {
-  t: string;
-  k: "salah" | "blank";
-  g: GroupRow;
-  text: string;
-  label: string;
-  to: GoTo;
-}
-
-export function feedRows(
-  groups: GroupRow[],
-  mtx: Matriks | null,
-  kolom: Kolom[],
-  r: Rx,
-): FeedRow[] {
-  const out: FeedRow[] = [];
-  const byId = new Map(groups.map((g) => [String(g.id), g]));
-  const lbl = (soal: string) => kolom.find((k) => k.soal === soal)?.label ?? soal;
-  for (const [id, cells] of Object.entries(mtx?.sel ?? {})) {
-    const g = byId.get(id);
-    if (!g) continue;
-    let last = "";
-    let right = 0;
-    for (const [soal, c] of Object.entries(cells)) {
-      if (c.benar) {
-        right++;
-        if (c.pada && c.pada > last) last = c.pada;
-      } else if (c.salah >= 2 && c.pada)
-        out.push({
-          t: c.pada,
-          k: "salah",
-          g,
-          text: r.feed.wrong(lbl(soal), c.salah, c.isi),
-          label: r.go.see,
-          to: { g: g.id, tab: "blank", b: soal },
-        });
-    }
-    if (kolom.length && right === kolom.length && last)
-      out.push({
-        t: last,
-        k: "blank",
-        g,
-        text: r.feed.done(right, kolom.length),
-        label: r.go.score,
-        to: { g: g.id, tab: "nilai" },
-      });
-  }
-  return out.sort((a, b) => b.t.localeCompare(a.t));
-}
-
-export function Feed({
-  rows,
-  macet,
-  onAnnounce,
-  go,
-  lang,
-}: {
-  rows: FeedRow[];
-  macet: ReturnType<typeof blankMacet>;
-  onAnnounce?: () => void;
-  go: (o: GoTo) => void;
-  lang: Lang;
-}) {
-  const r = R[lang];
-  const tone = { salah: "warn", blank: "ok" } as const;
-  const rest = rows.slice(0, 40);
-  const list = (items: FeedRow[]) => (
-    <ol className="elog">
-      {items.map((i, n) => (
-        <li
-          key={`${i.k}${i.t}${n}`}
-          className="elog__row feed__row"
-          style={{ "--g": `var(--group-${tampil(i.g.nomor)})` } as CSSProperties}
-        >
-          <time className="mono" dateTime={i.t}>
-            {jamLab(i.t)}
-          </time>
-          <span className="elog__tag mono" data-tone={tone[i.k]}>
-            {r.tag[i.k]}
-          </span>
-          <span className="elog__text">
-            <b className="feed__g">{kelompokLabel(i.g.nomor, lang)}</b> {i.text}
-          </span>
-          <IconButton
-            icon={ArrowRightIcon}
-            sm
-            label={`${i.label}: ${kelompokLabel(i.g.nomor, lang)}`}
-            onClick={() => go(i.to)}
-          />
-        </li>
-      ))}
-    </ol>
-  );
-  return (
-    <section className="panel feed" data-area="feed">
-      <div className="panel__head">
-        <h2 className="panel__title">{r.room}</h2>
-        <span className="dot dot--ok dot--pulse" aria-hidden="true" />
-      </div>
-      {rows.length === 0 ? (
-        <p className="hint feed__empty">{r.roomEmpty}</p>
-      ) : (
-        <div className="feed__scroll">{rest.length > 0 && list(rest)}</div>
-      )}
-      {macet && (
-        <div className="feed__note">
-          <span className="stack" style={{ gap: 2 }}>
-            <b>{r.classNote(macet.k.label, macet.w)}</b>
-            <span className="hint">{r.classNoteSub}</span>
-          </span>
-          {onAnnounce && (
-            <button type="button" className="btn btn--sm" onClick={onAnnounce}>
-              {r.announce}
-            </button>
-          )}
-        </div>
-      )}
-    </section>
-  );
-}
-
-/* ---------------------------------------------------------------- matrix */
-
-export function Matrix({
-  groups,
-  mtx,
-  kolom,
-  showKey,
-  setShowKey,
-  onAnnounce,
-  go,
-  lang,
-}: {
-  groups: GroupRow[];
-  mtx: Matriks | null;
-  kolom: Kolom[];
-  showKey: boolean;
-  setShowKey: (v: boolean) => void;
-  onAnnounce?: () => void;
-  go: (o: GoTo) => void;
-  lang: Lang;
-}) {
-  const r = R[lang];
-  const gs = groups.filter((g) => g.sesiAktif);
-  const col = (k: Kolom) => gs.filter((g) => cellOf(mtx?.sel[g.id]?.[k.soal]) === "b").length;
-  const wrongIn = (k: Kolom) => gs.filter((g) => cellOf(mtx?.sel[g.id]?.[k.soal]) === "w").length;
-  const macet = blankMacet(mtx, kolom);
-  const files = mtx?.berkas ?? [];
-  const keyFor = (k: Kolom) => {
-    for (const g of gs) {
-      const c = mtx?.sel[g.id]?.[k.soal];
-      if (c?.kunci) return c.kunci;
-    }
-    return "";
-  };
-  return (
-    <section className="panel mtx">
-      <div className="panel__head">
-        <div className="stack" style={{ gap: 2 }}>
-          <h2 className="panel__title">{r.mtxTitle}</h2>
-          <span className="hint">{r.mtxSub}</span>
-        </div>
-        <Tooltip label={r.keysWarn}>
-          <label className="mtx__keys">
-            <KeyIcon size={16} aria-hidden="true" />
-            <span className="hint">{r.keys}</span>
-            <Switch on={showKey} onChange={setShowKey} label={r.keys} />
-          </label>
-        </Tooltip>
-      </div>
-      {!mtx ? (
-        <span className="skeleton" style={{ height: 240 }} />
-      ) : kolom.length === 0 ? (
-        <p className="hint">{r.mtxEmpty}</p>
-      ) : (
-        <div className="mtx__wrap">
-          <table className="mtx__t">
-            <thead>
-              {files.length > 1 && (
-                <tr>
-                  <th />
-                  {files.map((f) => (
-                    <th key={f.slug} colSpan={f.blank.length} className="mtx__file">
-                      {f.path.split("/").pop()}
-                    </th>
-                  ))}
-                  <th />
-                </tr>
-              )}
-              <tr>
-                <th />
-                {kolom.map((k) => (
-                  <th key={k.soal} scope="col">
-                    <Tooltip
-                      label={`${k.kode.replace(/_{4,}/, "____")}${showKey ? `  →  ${keyFor(k)}` : ""}`}
-                    >
-                      <span
-                        className="mtx__h"
-                        data-hot={col(k) <= 2 && wrongIn(k) > 0 ? "yes" : undefined}
-                        tabIndex={0}
-                        style={{ display: "grid", placeItems: "center" }}
-                      >
-                        {k.label}
-                      </span>
-                    </Tooltip>
-                  </th>
-                ))}
-                <th className="mono">Σ</th>
-              </tr>
-            </thead>
-            <tbody>
-              {gs.map((g) => {
-                const cells = mtx.sel[g.id] ?? {};
-                return (
-                  <tr
-                    key={g.id}
-                    style={{ "--g": `var(--group-${tampil(g.nomor)})` } as CSSProperties}
-                  >
-                    <th scope="row">
-                      <button
-                        type="button"
-                        className="mtx__g"
-                        onClick={() => go({ view: "board", g: g.id, tab: "blank" })}
-                      >
-                        <i />
-                        {kelompokLabel(g.nomor, lang)} · {namaKelompok(g.nomor, g.nama)}
-                      </button>
-                    </th>
-                    {kolom.map((k) => {
-                      const c = cells[k.soal];
-                      const s = cellOf(c);
-                      return (
-                        <td key={k.soal}>
-                          <Tooltip
-                            label={
-                              s === "w"
-                                ? r.cellWrong(c!.isi, c!.salah || c!.percobaan)
-                                : s === "b"
-                                  ? `${r.right}${c?.oleh ? ` · ${c.oleh}` : ""}${c?.pada ? ` · ${jamLab(c.pada)}` : ""}`
-                                  : r.cellEmpty
-                            }
-                          >
-                            <button
-                              type="button"
-                              className="mtx__c"
-                              data-s={s}
-                              data-hot={s === "w" && (c?.salah ?? 0) >= 2 ? "yes" : undefined}
-                              aria-label={`${kelompokLabel(g.nomor, lang)} ${k.label}`}
-                              onClick={() =>
-                                go({ view: "board", g: g.id, tab: "blank", b: k.soal })
-                              }
-                            >
-                              {s === "w" ? c!.salah || c!.percobaan : ""}
-                            </button>
-                          </Tooltip>
-                        </td>
-                      );
-                    })}
-                    <td className="mono num">{g.benar}</td>
-                  </tr>
-                );
-              })}
-              <tr className="mtx__sum">
-                <th scope="row" className="hint">
-                  {r.right}
-                </th>
-                {kolom.map((k) => (
-                  <td key={k.soal} className="mono num">
-                    {r.rightOf(col(k), gs.length)}
-                  </td>
-                ))}
-                <td />
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      )}
-      <div className="mtx__legend">
-        <span>
-          <i data-s="b" />
-          {r.legendRight}
-        </span>
-        <span>
-          <i data-s="w" />
-          {r.legendWrong}
-        </span>
-        <span>
-          <i data-s="e" />
-          {r.legendEmpty}
-        </span>
-      </div>
-      {macet && (
-        <div className="feed__note">
-          <span className="stack" style={{ gap: 2 }}>
-            <b>{r.mtxNote(macet.k.label, macet.a, macet.n, macet.w)}</b>
-            <span className="hint">{r.mtxNoteSub}</span>
-          </span>
-          {onAnnounce && (
-            <button type="button" className="btn btn--sm" onClick={onAnnounce}>
-              {r.announceHint}
-            </button>
-          )}
-        </div>
-      )}
-    </section>
   );
 }

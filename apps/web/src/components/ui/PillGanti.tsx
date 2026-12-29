@@ -51,6 +51,9 @@ const S = {
 } as const;
 
 /** `nomor`: name the group too, for a slot with several of mine. */
+/** A cover's words alone ("Sukarela LAD"), for a v2 badge. */
+export const gantiLabel = (ganti: GantiKursi, lang: Lang) => S[lang][ganti.jenis](ganti.untuk);
+
 export function PillGanti({
   ganti,
   lang,
@@ -75,6 +78,13 @@ export function PillGanti({
 
 /** A "my slots" entry's badge: a cover, or my own seat handed over.
  *  `sebut`: name the group, when the slot has several of mine. */
+/** A seat of mine that is not the usual one, in words: a cover I give, or mine held by somebody else. */
+export function kursiLabel(k: KursiSaya, lang: Lang): string | null {
+  const t = S[lang];
+  if (k.ganti) return gantiLabel(k.ganti, lang);
+  return k.lepas ? (k.lepas.kode ? t.lepas(k.lepas.kode) : t.izin) : null;
+}
+
 export function PillKursi({ k, lang, sebut }: { k: KursiSaya; lang: Lang; sebut?: boolean }) {
   const t = S[lang];
   const nomor = sebut ? k.nomor : undefined;

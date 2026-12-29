@@ -517,7 +517,8 @@ async function handleKunci(req: ApiRequest, res: ApiResponse) {
     return;
   }
   const k = Number(req.query.kelompok ?? 1);
-  const nomorKelompok = Number.isInteger(k) && k >= 1 && k <= 10 ? k : 1;
+  // Stored numbers: a parallel session's groups go on past the first one's (lib/sesi-paralel.ts).
+  const nomorKelompok = Number.isInteger(k) && k >= 1 && k <= 99 ? k : 1;
   const total = jumlahCelah(parsed.kode, parsed.berkas);
   const kunci: Record<string, string> = {};
   for (let n = 1; n <= total; n++) {

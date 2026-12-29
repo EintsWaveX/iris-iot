@@ -1,5 +1,6 @@
 /** Shapes the console reads from the API (api/session/[aksi].ts, api/_lib/phase8.ts, api/server). */
 import type { Kelas } from "../../lib/kelas";
+import type { Denyut } from "../server/data"; // the same /api/server/:id heartbeat the Server page reads
 
 export interface SesiRunning {
   id: number;
@@ -76,6 +77,10 @@ export interface GroupRow {
     delayMaxMs: number | null;
     delayRataMs?: number | null;
     hilangPct?: number | null;
+    /** When its newest message was logged (ISO). */
+    terakhir?: string | null;
+    /** When its first message arrived (ISO). */
+    pertama?: string | null;
   };
 }
 
@@ -86,20 +91,22 @@ export interface Stuck {
   percobaan: number;
 }
 
+/** A session as its report gives it. `kendali` here: may I resume it once it has ended. */
+export interface SesiSelesai extends SesiRunning {
+  status: string;
+  durasiDetik: number;
+  selesaiPada?: string | null;
+  /** How it ended; null while it runs, or when another start replaced it. */
+  akhir?: { cara: "asisten"; nim: string } | { cara: "waktu" } | null;
+}
+
 export interface Laporan {
   ok: boolean;
-  sesi: {
-    id: number;
-    modul: number;
-    tanggal: string;
-    mulai: string;
-    status: string;
-    kelas?: Kelas;
-    durasiDetik: number;
-    kit?: { kembali: number; rusak: number; total: number } | null;
-  } | null;
+  sesi: SesiSelesai | null;
   kelompok: GroupRow[];
   stuck: Stuck[];
+  /** Set by useLaporan on an ended session's report: the id it was asked by. */
+  untuk?: number | null;
   pemilik?: Record<string, string>;
 }
 
@@ -156,9 +163,11 @@ export interface Perintah {
 
 export interface ServerDetail {
   server: ServerRow;
-  denyutTerakhir: Heartbeat | null;
+  denyutTerakhir: Denyut | null;
   batasLuringDetik: number;
   perintah: Perintah[];
+  /** Each diagnostic's newest finished run. */
+  terakhir: Perintah[];
 }
 
 export interface NilaiAnggota {
@@ -179,6 +188,8 @@ export interface NilaiKelompok {
   nama: string;
   /** The group's automatic L1 (rubric): shown for a member with no stored L1. */
   l1: number;
+  /** Right blanks over the module's blanks (the L1 source); absent from the live poll's patches. */
+  blank?: { benar: number; total: number };
   anggota: NilaiAnggota[];
 }
 
@@ -194,7 +205,7 @@ export interface NilaiData {
   bolehAlih?: boolean;
 }
 
-export type View = "prep" | "board" | "table" | "matrix";
+export type View = "board" | "table" | "matrix";
 
 export interface FeedItem {
   id: string;

@@ -13,6 +13,8 @@
  *   iris-keyhints   on | off                shortcut keys shown on buttons (off)
  *   iris-sound      on | off                sound, for now the envelope's chime (on)
  *   iris-bg-blur    0 to 100                how much the painted background blurs while signed in (60)
+ *   iris-bg         plain | current | grid | dots | circuit | mist   v2 Latar: Polos, Arus (default), Grid, Titik, Sirkuit, Kabut
+ *   iris-bg-motion  still | live            v2 Gerak latar: Diam, Hidup (default)
  *
  * A change fires "iris-prefs" on window so open islands follow along.
  */
@@ -26,6 +28,13 @@ export type DetailPref = "auto" | "ldm" | "normal" | "hd";
 export type DetailLevel = "ldm" | "normal" | "hd";
 export type ClockPref = "auto" | "on" | "off";
 export type ZhWeight = "700" | "500";
+/** v2 Latar: Polos, Arus, Grid, Titik, Sirkuit, Kabut. Stored as iris-bg, stamped as html[data-bg]. */
+export type BackgroundPref = "plain" | "current" | "grid" | "dots" | "circuit" | "mist";
+/** v2 Gerak latar: Diam, Hidup. Stored as iris-bg-motion, stamped as html[data-bg-motion]. */
+export type BackgroundMotionPref = "still" | "live";
+export const BACKGROUND_DEFAULT: BackgroundPref = "current";
+export const BACKGROUND_MOTION_DEFAULT: BackgroundMotionPref = "live";
+const BACKGROUNDS: readonly string[] = ["plain", "current", "grid", "dots", "circuit", "mist"];
 
 function read(key: string): string | null {
   try {
@@ -66,6 +75,8 @@ export interface Prefs {
   clock: ClockPref;
   zhWeight: ZhWeight;
   sound: boolean;
+  background: BackgroundPref;
+  backgroundMotion: BackgroundMotionPref;
 }
 
 export function readPrefs(): Prefs {
@@ -82,6 +93,11 @@ export function readPrefs(): Prefs {
     zhWeight: read("iris-zh-weight") === "500" ? "500" : "700",
     sound: read("iris-sound") !== "off",
     bgBlur: parseBgBlur(read("iris-bg-blur")),
+    background: ((v) =>
+      v !== null && BACKGROUNDS.includes(v) ? (v as BackgroundPref) : BACKGROUND_DEFAULT)(
+      read("iris-bg"),
+    ),
+    backgroundMotion: read("iris-bg-motion") === "still" ? "still" : BACKGROUND_MOTION_DEFAULT,
   };
 }
 
@@ -108,6 +124,8 @@ export function soundOn(): boolean {
 export const setBgBlur = (n: number) => write("iris-bg-blur", String(parseBgBlur(String(n))));
 export const setClock = (v: ClockPref) => write("iris-clock", v);
 export const setZhWeight = (v: ZhWeight) => write("iris-zh-weight", v);
+export const setBackground = (v: BackgroundPref) => write("iris-bg", v);
+export const setBackgroundMotion = (v: BackgroundMotionPref) => write("iris-bg-motion", v);
 export function setDetail(v: DetailPref) {
   if (window.CosmosRouter) window.CosmosRouter.setDetail(v);
   else write("iris-detail", v);
@@ -125,6 +143,8 @@ export function usePrefs(): Prefs {
     zhWeight: "700",
     sound: true,
     bgBlur: BG_BLUR_DEFAULT,
+    background: BACKGROUND_DEFAULT,
+    backgroundMotion: BACKGROUND_MOTION_DEFAULT,
   });
   useEffect(() => {
     const on = () => setP(readPrefs());

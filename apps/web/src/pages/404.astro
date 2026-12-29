@@ -1,14 +1,14 @@
 ---
 /**
- * The 404 page (Phase 8). Vercel serves this one file for every missing
- * path; NotFound.tsx switches to English under /en/.
+ * The 404 page: the server sends this one file for every missing path;
+ * NotFound.tsx reads the language from the address.
  */
 import Base from "../layouts/Base.astro";
 import NotFound from "../components/notfound/NotFound";
 ---
 
 <Base title="404 · IRIS IoT" cosmosScene="beranda" langFromUrl>
-  <main id="main" class="page-regular page-main">
+  <main id="main" class="page-main">
     <NotFound client:load />
   </main>
 </Base>

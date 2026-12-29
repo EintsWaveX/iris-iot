@@ -26,9 +26,25 @@ function Pribadi({ t }: { t: BStrings }) {
 }
 
 /** One average rate across the units shown, for the labels. */
-function persenDari(us: BayarData["units"], dflt: number): string {
+export function persenDari(us: BayarData["units"], dflt: number): string {
   const s = [...new Set(us.map((u) => u.kasPersen))];
   return s.length === 0 ? `${dflt}%` : s.map((x) => `${x}%`).join(", ");
+}
+
+/** A cut's name and its line: a Potongan Telat, or a session whose groups went unpaid. */
+export function teksPotongan(
+  t: BStrings,
+  lang: Lang,
+  c: PotonganRow,
+): { judul: string; hint: string } {
+  const kapan = tanggalPanjang(c.tanggal, lang);
+  const sesi = t.sessionN(c.slot);
+  const mm = c.status === "mm";
+  if (c.nolkan)
+    return { judul: mm ? t.zeroMm : t.zeroMangkir, hint: t.zeroLine(kapan, sesi, c.unitHilang) };
+  return mm
+    ? { judul: t.cutMm, hint: t.cutMmLine(kapan, sesi, c.menit) }
+    : { judul: t.cutTitle, hint: t.cutLine(kapan, sesi, c.menit) };
 }
 
 /** The month's cut lines: a Potongan Telat each, and a struck line for a session whose groups went unpaid. */
@@ -37,21 +53,8 @@ export function PotonganLines({ t, lang, rows }: { t: BStrings; lang: Lang; rows
   return (
     <div className="paylines">
       {rows.map((c) => {
-        const kapan = tanggalPanjang(c.tanggal, lang);
-        const sesi = t.sessionN(c.slot);
         const nol = c.nolkan;
-        const judul = nol
-          ? c.status === "mm"
-            ? t.zeroMm
-            : t.zeroMangkir
-          : c.status === "mm"
-            ? t.cutMm
-            : t.cutTitle;
-        const hint = nol
-          ? t.zeroLine(kapan, sesi, c.unitHilang)
-          : c.status === "mm"
-            ? t.cutMmLine(kapan, sesi, c.menit)
-            : t.cutLine(kapan, sesi, c.menit);
+        const { judul, hint } = teksPotongan(t, lang, c);
         return (
           <div key={`${c.sesiId}${c.nim}`} className="payline">
             <span className="stack stack--sm payline__t">

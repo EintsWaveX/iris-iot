@@ -7,9 +7,10 @@
  */
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useMemo, type ReactNode } from "react";
-import Dialog from "../ui/Dialog";
+import Dialog from "../v2/Dialog";
 import ZoomChart, { useZoom, type Panel, type Titik } from "../server/ZoomChart";
 import { localeOf } from "../../lib/app";
+import { unduhCsv } from "../../lib/csv";
 import type { Lang } from "../../lib/kelas";
 import { jamMs, type LiveRecord } from "../../lib/live-records";
 import { LV } from "./liveStrings";
@@ -229,53 +230,42 @@ export default function DataModal({
   function unduh() {
     const head = [t.received, ...ukur.map((m) => `${m.label} (${m.unit})`)];
     const rows = baris.map((r) => [r.rx ?? r.tx ?? "", ...ukur.map((m) => num(m.get(r)) ?? "")]);
-    const csv = [head, ...rows]
-      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = `modul${modul}-${kind}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    unduhCsv(`modul${modul}-${kind}.csv`, head, rows);
   }
 
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onClose={() => onOpenChange(false)}
       title={judul}
-      description={sub}
-      size="xl"
+      sub={sub}
+      size="wide"
       lang={lang}
-      alt={
-        <button type="button" className="btn btn--ghost" onClick={unduh} disabled={!baris.length}>
-          <DownloadSimpleIcon size={16} weight="bold" aria-hidden="true" />
-          {t.csv}
-        </button>
-      }
       actions={
-        <button type="button" className="btn btn--primary" onClick={() => onOpenChange(false)}>
-          {t.done}
+        <button type="button" className="btn dlg__left" onClick={unduh} disabled={!baris.length}>
+          <DownloadSimpleIcon aria-hidden="true" />
+          {t.csv}
         </button>
       }
     >
       <div className="dmodal">
-        <p className="hint">{t.window(records.length)}</p>
+        <p className="small">{t.window(records.length)}</p>
         {statBlocks.map(
           (b) =>
             b && (
-              <div key={b.m.k} className="dmodal__stats">
-                {ukur.length > 1 && <b className="dmodal__cap">{b.m.label}</b>}
-                <div className="stats">
+              <div key={b.m.k}>
+                {ukur.length > 1 && <h3 className="h3">{b.m.label}</h3>}
+                <dl className="figs">
                   {b.items.map(([l, v]) => (
-                    <div key={l} className="stat">
-                      <b className="num">
-                        {fmt(v, b.m.dp)} {v !== null && <small className="hint">{b.m.unit}</small>}
-                      </b>
-                      <span>{l}</span>
+                    <div key={l}>
+                      <dt>{l}</dt>
+                      <dd className="mono">
+                        {fmt(v, b.m.dp)}
+                        <small> {b.m.unit}</small>
+                      </dd>
                     </div>
                   ))}
-                </div>
+                </dl>
               </div>
             ),
         )}
@@ -289,32 +279,32 @@ export default function DataModal({
           label={`${t.timeline}: ${judul}`}
           empty={t.noChart}
         />
-        {ukur.length > 1 && <p className="hint">{t.oneTimeline}</p>}
+        {ukur.length > 1 && <p className="small">{t.oneTimeline}</p>}
         {lambat.length > 0 && (
-          <div className="dmodal__slow">
-            <h3 className="dmodal__cap">{t.slowest}</h3>
-            <ul>
+          <div>
+            <h3 className="h3">{t.slowest}</h3>
+            <ul className="dslow">
               {lambat.map((r) => (
                 <li key={`${r.run}:${r.seq}`}>
-                  <span className="dmodal__ms num">{fmt(num(ukur[0].get(r)), 0)} ms</span>
-                  <span className="hint mono">
+                  <b className="mono">{fmt(num(ukur[0].get(r)), 0)} ms</b>
+                  <span className="small mono">
                     {r.rx ?? r.tx} · #{r.seq}
                   </span>
                 </li>
               ))}
             </ul>
-            <span className="hint">{t.slowHint}</span>
+            <p className="small">{t.slowHint}</p>
           </div>
         )}
         {terbaru.length > 0 && (
-          <div className="readings">
-            <table>
+          <div className="tscroll">
+            <table className="ttab">
               <thead>
                 <tr>
                   <th>{t.received}</th>
                   <th>#</th>
                   {ukur.map((m) => (
-                    <th key={m.k} className="num">
+                    <th key={m.k}>
                       {m.label} ({m.unit})
                     </th>
                   ))}
@@ -324,9 +314,9 @@ export default function DataModal({
                 {terbaru.map((r) => (
                   <tr key={`${r.run}:${r.seq}`}>
                     <td className="mono">{r.rx ?? r.tx ?? <Nil dot />}</td>
-                    <td className="num">{r.seq}</td>
+                    <td className="mono">{r.seq}</td>
                     {ukur.map((m) => (
-                      <td key={m.k} className="num">
+                      <td key={m.k} className="mono">
                         {fmt(num(m.get(r)), m.dp)}
                       </td>
                     ))}

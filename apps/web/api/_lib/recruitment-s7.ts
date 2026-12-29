@@ -9,17 +9,19 @@
  *   GET  tubes                waiting, or the team, its topic and submission
  *   POST tubes-file-ticket    { part, name, size, sha256 }  where to PUT one file
  *   POST tubes-file-save      { part, ticket } or { part, link }
- *   POST tubes-file-delete    { part }
- *   GET  tubes-file           ?team=&part=  a read link (the team's members, or Panitia)
+ *   POST tubes-file-delete    { part, at? }  at: the submission time of the file they saw
+ *   GET  tubes-file           ?team=&part=  a read link (the team's members and examiners, or Panitia)
  */
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { SessionPayload } from "../../src/lib/auth.js";
 import { writeAudit } from "../../src/lib/auth.js";
 import { getDb } from "../../src/lib/db.js";
 import {
+  asisten,
   recSlot,
   recSlotAssignment,
   recTeam,
+  recTeamExaminer,
   recTubesFile,
   recTubesState,
   recTubesTopic,
@@ -51,12 +53,28 @@ import type {
 import type { RecEvent } from "../../src/lib/recruitment/types.js";
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
-import { muatEvents, muatKandidat, tolak, wajibEdisi, type Db } from "./recruitment-data.js";
-import { muatPelaku } from "./recruitment-rights.js";
+import {
+  muatEvents,
+  muatKandidat,
+  muatKolam,
+  tahuSampai,
+  tolak,
+  wajibEdisi,
+  type Db,
+} from "./recruitment-data.js";
+import { anggotaPanitia, muatPelaku } from "./recruitment-rights.js";
 import { bacaSetting } from "./recruitment-settings.js";
 import { depNyata } from "./recruitment-unggah.js";
 import { SimpanGalat, simpanSiap, tiketUnggah, urlBaca } from "./tp-simpan.js";
-import { joined, muatKelayakan, muatTim, namaTim, type Tim } from "./recruitment-tim.js";
+import {
+  joined,
+  mentori,
+  muatKelayakan,
+  muatPj,
+  muatTim,
+  namaTim,
+  type Tim,
+} from "./recruitment-tim.js";
 import { bebas } from "../../src/lib/recruitment/bebas.js";
 import { pastikanTim } from "./recruitment-latihan-contoh.js";
 
@@ -127,7 +145,7 @@ export const overrideDari = (t: Tim) =>
       }
     : null;
 
-/** The Presentasi turn of a team: its table, the start of its turn and the room the calendar gives the Presentasi. */
+/** The Presentasi turn of a team (`menit` from one turn to the next): its table, the start of its turn and the room the calendar gives the Presentasi. */
 export async function giliranTim(
   db: Db,
   edisiId: number,
@@ -225,12 +243,26 @@ async function wajibLayak(res: ApiResponse, s: SessionPayload): Promise<Dalam | 
   const k = await muatKandidat(c.db, c.edisiId, s.nim);
   if (!k) return (void tolak(res, "tidak_ditemukan", 404), null);
   const layak = await muatKelayakan(c.db, c.edisiId, c.events, c.now);
-  if (!layak.some((x) => x.id === k.id)) return (void tolak(res, "bukan_tahap", 403), null);
+  if (!layak.some((x) => x.id === k.id) || !(await tahuSampai(c.db, c.events, k, "tubes", c.now)))
+    return (void tolak(res, "bukan_tahap", 403), null);
   return { c, k, tims: await muatTim(c.db, c.edisiId) };
 }
 
 const milikKu = (tims: readonly Tim[], id: number) =>
   tims.find((t) => t.members.some((m) => m.id === id && m.status === "joined")) ?? null;
+
+/** "WAS, BAR": the examiners of a group, in order. */
+const kodePenguji = async (db: Db, teamId: number) =>
+  (
+    await db
+      .select({ kode: asisten.kode })
+      .from(recTeamExaminer)
+      .innerJoin(asisten, eq(asisten.nim, recTeamExaminer.asistenNim))
+      .where(eq(recTeamExaminer.teamId, teamId))
+      .orderBy(asc(recTeamExaminer.pos))
+  )
+    .map((x) => x.kode)
+    .join(", ");
 
 /** Until Panitia lock the groups a CaAs gets no team, only the news that they are waiting. */
 async function handleMine(_req: ApiRequest, res: ApiResponse, s: SessionPayload) {
@@ -246,7 +278,8 @@ async function handleMine(_req: ApiRequest, res: ApiResponse, s: SessionPayload)
   });
   if (!k) return void res.status(200).json(kosong(false));
   const layak = await muatKelayakan(c.db, c.edisiId, c.events, c.now);
-  if (!layak.some((x) => x.id === k.id)) return void res.status(200).json(kosong(false));
+  if (!layak.some((x) => x.id === k.id) || !(await tahuSampai(c.db, c.events, k, "tubes", c.now)))
+    return void res.status(200).json(kosong(false));
   if (!teamsLocked(c.state?.teamsLock)) return void res.status(200).json(kosong(true));
 
   let tims = await muatTim(c.db, c.edisiId);
@@ -267,18 +300,19 @@ async function handleMine(_req: ApiRequest, res: ApiResponse, s: SessionPayload)
     : [];
   // The roulette reveals a topic by setting drawnAt: before that the team knows nothing of it.
   const tampil = !!tp && !!t.team.drawnAt;
-  const tmpl = await bacaSetting(c.db, "tubes");
+  const { minutes, jeda } = await bacaSetting(c.db, "tubesNilai");
   const turn = await giliranTim(
     c.db,
     c.edisiId,
     t.team.leaderId,
-    tmpl.minutes,
+    minutes + jeda,
     presentasiEvent(c.events)?.place ?? "",
   );
   const team: TubesTeamView = {
     id: t.team.id,
     name: namaTim(t),
-    mentor: t.team.mentor,
+    mentor: t.team.mentor || (c.state?.plotLockedAt ? await kodePenguji(c.db, t.team.id) : ""),
+    deskripsi: tampil ? t.team.deskripsi : null,
     members: joined(t).map((m) => ({
       candidateId: m.id,
       nim: m.nim,
@@ -501,11 +535,23 @@ async function handleSimpanFile(req: ApiRequest, res: ApiResponse, s: SessionPay
 async function handleHapusFile(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const w = await wajibKirim(res, s);
   if (!w) return;
-  const part = w.part(jsonBody(req).part);
+  const b = jsonBody(req);
+  const part = w.part(b.part);
   if (!part) return void tolak(res, "bagian_salah", 400);
-  await w.d.c.db
+  const at = typeof b.at === "string" && !Number.isNaN(Date.parse(b.at)) ? b.at : null;
+  const hapus = await w.d.c.db
     .delete(recTubesFile)
-    .where(and(eq(recTubesFile.teamId, w.t.team.id), eq(recTubesFile.part, part.key)));
+    .where(
+      and(
+        eq(recTubesFile.teamId, w.t.team.id),
+        eq(recTubesFile.part, part.key),
+        // The page's time has milliseconds, the column microseconds
+        at ? sql`date_trunc('milliseconds', ${recTubesFile.at}) = ${at}::timestamptz` : undefined,
+      ),
+    )
+    .returning({ id: recTubesFile.id });
+  // A teammate replaced or deleted it while this person was being asked
+  if (at && !hapus.length) return void tolak(res, "sudah_diganti", 409);
   await writeAudit(s.nim, "rec_tubes_file_hapus", { team: w.t.team.id, part: part.key });
   res.status(200).json({ ok: true });
 }
@@ -520,7 +566,21 @@ export async function handleBacaFile(req: ApiRequest, res: ApiResponse, s: Sessi
   if (!c) return;
   if (s.role === "asisten") {
     const p = await muatPelaku(c.db, c.edisiId, s.nim);
-    if (!p || (!p.penuh && !p.kursi)) return void tolak(res, "tanpa_hak", 403);
+    // Panitia read every group's files; who examines, mentors or is PJ of the evening those they are shown.
+    if (!anggotaPanitia(p)) {
+      const [[uji], pj, tims, kolam] = await Promise.all([
+        c.db
+          .select({ id: recTeamExaminer.teamId })
+          .from(recTeamExaminer)
+          .where(and(eq(recTeamExaminer.teamId, teamId), eq(recTeamExaminer.asistenNim, s.nim))),
+        muatPj(c.db, c.edisiId),
+        muatTim(c.db, c.edisiId),
+        muatKolam(c.db),
+      ]);
+      const [t, aku] = [tims.find((x) => x.team.id === teamId), kolam.find((x) => x.nim === s.nim)];
+      if (!uji && !pj.includes(s.nim) && !(t && mentori(t, aku)))
+        return void tolak(res, "tanpa_hak", 403);
+    }
   } else {
     const k = await muatKandidat(c.db, c.edisiId, s.nim);
     const tims = await muatTim(c.db, c.edisiId);

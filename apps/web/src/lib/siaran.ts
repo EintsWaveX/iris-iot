@@ -21,6 +21,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { catatJam, keMs, pada, periksaBatas } from "./jam";
 import type { Topik } from "./siaran-topik";
+import { HOST_RELAY, isSiteHost } from "./hosts";
 
 export type { Topik };
 
@@ -90,11 +91,11 @@ function hitungStatus() {
 export function alamatRelay(h: string): string {
   // The rig runs the relay with `wrangler dev` on :8788.
   if (h === "localhost" || h === "127.0.0.1") return "ws://127.0.0.1:8788/siaran";
-  return "wss://konsol.irisiotlab.com/siaran";
+  return `wss://${HOST_RELAY}/siaran`;
 }
 
 /**
- * Where a page listens (15 Nov 2026): on irisiotlab.com, the hub inside the server itself (same origin,
+ * Where a page listens (15 Nov 2026): on one of the site's hosts (hosts.ts), the hub inside the server itself (same origin,
  * /siaran), which takes no detour through Cloudflare's Worker; elsewhere, or after the hub failed to
  * connect three times in a row, the Worker relay. A reconnection to the hub says the last message it
  * saw (`sejak`) and which server run that was (`e`), so it is told only what it missed.
@@ -107,7 +108,7 @@ export function alamatSiaran(
   sejak: number | null,
   epoch: string | null,
 ): string {
-  if (pakaiWorker || !/(^|\.)irisiotlab\.com$/.test(h)) return alamatRelay(h);
+  if (pakaiWorker || !isSiteHost(h)) return alamatRelay(h);
   const dasar = `${protokol === "https:" ? "wss" : "ws"}://${hostPenuh}/siaran`;
   return sejak !== null && epoch ? `${dasar}?sejak=${sejak}&e=${encodeURIComponent(epoch)}` : dasar;
 }

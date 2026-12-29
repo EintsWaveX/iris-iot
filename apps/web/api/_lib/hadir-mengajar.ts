@@ -579,7 +579,7 @@ export async function modulHari(db: Db, tanggal: string): Promise<number | null>
 }
 
 /** The lab clock's refusal for a slot that never started (api/_lib/jam-lab.ts), if any. */
-async function tolakOtomatis(
+export async function tolakOtomatis(
   db: Db,
   kunci: string,
   tanggal: string,

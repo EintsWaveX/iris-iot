@@ -69,7 +69,9 @@ async function run() {
       window.IrisPrefs?.demote();
       window.IrisMotionTier?.reapply();
       window.dispatchEvent(new Event("iris-prefs"));
-      if (await toastReady()) window.Toast?.show(DEMOTED_TOAST[lang()], "info", { duration: 9000 });
+      // Not on a full-screen page (the Kuis): there it lies over the buttons that run the game.
+      if (html.dataset.footer !== "off" && (await toastReady()))
+        window.Toast?.show(DEMOTED_TOAST[lang()], "info", { duration: 9000 });
       return;
     }
   }

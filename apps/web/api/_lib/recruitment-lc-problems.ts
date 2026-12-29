@@ -21,6 +21,8 @@ import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
 import { recCProblem, recCSubmission, type RecCProblemRow } from "../../src/lib/schema.js";
 import {
+  breaksDealt,
+  judgedPart,
   parseProblemDraft,
   validateProblem,
   type CProblemDraft,
@@ -33,7 +35,8 @@ import {
   type ProblemFileItem,
 } from "../../src/lib/recruitment/problem-io.js";
 import { tolak, type Db } from "./recruitment-data.js";
-import { kirimKode } from "./recruitment-lc-judge.js";
+import { batalkanCek, kirimKode } from "./recruitment-lc-judge.js";
+import { ruangBerjalan } from "./recruitment-bank.js";
 
 export interface KonteksMasalah {
   req: ApiRequest;
@@ -50,6 +53,7 @@ const STATUS: Record<string, number> = {
   versi_lama: 409,
   struktur_terkunci: 409,
   sudah_tampil: 409,
+  ruang_berjalan: 409,
   belum_dicek: 409,
   kode_kosong: 400,
   kode_terlalu_besar: 413,
@@ -85,19 +89,6 @@ const draftOf = (r: RecCProblemRow): CProblemDraft => ({
   tests: r.tests,
   reference: r.reference,
 });
-
-/** What counts as the problem's judged content: changing any of it means the key must be checked again. */
-const judged = (d: CProblemDraft) =>
-  JSON.stringify([
-    d.tier,
-    // Named one by one: Postgres jsonb hands object keys back shortest first ({ memKb, timeMs }),
-    // the parsed draft has { timeMs, memKb }, and a plain stringify of the two never matches.
-    // That made every save look "changed", wiped the check and refused Siap (6 Nov 2026).
-    [d.limits.timeMs, d.limits.memKb],
-    d.samples.map((s) => [s.input, s.output]),
-    d.tests.map((t) => [t.input, t.output]),
-    d.reference,
-  ]);
 
 export async function daftarMasalah(k: KonteksMasalah) {
   const rows = await k.db
@@ -188,30 +179,38 @@ export async function simpanMasalah(k: KonteksMasalah) {
     .limit(1);
   if (!r) return galat(k.res, "tidak_ada");
   if (Number(b.version) !== r.version) return galat(k.res, "versi_lama");
-  const changedJudged = judged(draft) !== judged(draftOf(r));
-  if (r.shownAt && changedJudged) return galat(k.res, "struktur_terkunci");
+  const changedJudged = judgedPart(draft) !== judgedPart(draftOf(r));
+  if (r.shownAt && breaksDealt(draftOf(r), draft)) return galat(k.res, "struktur_terkunci");
+  // Saving takes a ready problem out of the pool or changes it: not while a test draws from it.
+  if (r.status === "ready" && (await ruangBerjalan(k.db, k.edisiId)))
+    return galat(k.res, "ruang_berjalan");
   // A changed test, limit or reference must be checked again before the problem can be dealt.
   const checkOk = changedJudged ? null : r.checkOk;
   if (wantReady && checkOk !== true) return galat(k.res, "belum_dicek");
-  const [row] = await k.db
-    .update(recCProblem)
-    .set({
-      title: draft.title.trim(),
-      tier: draft.tier,
-      body: draft.body,
-      limits: draft.limits,
-      samples: draft.samples,
-      tests: draft.tests,
-      reference: draft.reference,
-      status: wantReady ? "ready" : "draft",
-      checkOk,
-      checkedAt: changedJudged ? null : r.checkedAt,
-      version: r.version + 1,
-      updatedBy: k.nim,
-      updatedAt: new Date(),
-    })
-    .where(and(eq(recCProblem.id, id), eq(recCProblem.version, r.version)))
-    .returning();
+  // Together: a check that ends in between would pass the new version with the old tests.
+  const row = await k.db.transaction(async (tx) => {
+    const [baru] = await tx
+      .update(recCProblem)
+      .set({
+        title: draft.title.trim(),
+        tier: draft.tier,
+        body: draft.body,
+        limits: draft.limits,
+        samples: draft.samples,
+        tests: draft.tests,
+        reference: draft.reference,
+        status: wantReady ? "ready" : "draft",
+        checkOk,
+        checkedAt: changedJudged ? null : r.checkedAt,
+        version: r.version + 1,
+        updatedBy: k.nim,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(recCProblem.id, id), eq(recCProblem.version, r.version)))
+      .returning();
+    if (baru && changedJudged) await batalkanCek(tx, id);
+    return baru;
+  });
   if (!row) return galat(k.res, "versi_lama");
   await writeAudit(k.nim, "rec_masalah_ubah", { id, version: row.version });
   k.res.status(200).json({ ok: true, problem: { ...summary(row), draft: draftOf(row) } });
@@ -248,6 +247,8 @@ export async function hapusMasalah(k: KonteksMasalah) {
     .limit(1);
   if (!r) return galat(k.res, "tidak_ada");
   if (r.shownAt) return galat(k.res, "sudah_tampil");
+  if (r.status === "ready" && (await ruangBerjalan(k.db, k.edisiId)))
+    return galat(k.res, "ruang_berjalan");
   await k.db.delete(recCProblem).where(eq(recCProblem.id, id));
   await writeAudit(k.nim, "rec_masalah_hapus", { id, title: r.title });
   k.res.status(200).json({ ok: true });
@@ -293,6 +294,7 @@ export async function imporMasalah(k: KonteksMasalah) {
   if (parsed.length > MAX_ITEMS) return galat(k.res, "terlalu_besar");
   const stored = await k.db.select().from(recCProblem).where(eq(recCProblem.editionId, k.edisiId));
   const byId = new Map(stored.map((r) => [r.id, r]));
+  const berjalan = await ruangBerjalan(k.db, k.edisiId);
   const items: ImportItemMasalah[] = [];
   for (const it of parsed) {
     const base = { index: it.index, line: it.line, title: it.title };
@@ -342,8 +344,8 @@ export async function imporMasalah(k: KonteksMasalah) {
       } else items.push({ ...base, action: "create", errors: [] });
       continue;
     }
-    const changedJudged = judged(d) !== judged(draftOf(old));
-    if (old.shownAt && changedJudged) {
+    const changedJudged = judgedPart(d) !== judgedPart(draftOf(old));
+    if (old.shownAt && breaksDealt(draftOf(old), d)) {
       items.push({
         ...base,
         action: "error",
@@ -362,26 +364,34 @@ export async function imporMasalah(k: KonteksMasalah) {
       items.push({ ...base, action: "same", id: old.id, errors: [] });
       continue;
     }
+    if (berjalan && old.status === "ready") {
+      items.push({ ...base, action: "error", errors: [{ line: it.line, kode: "ruang_berjalan" }] });
+      continue;
+    }
     if (!dry) {
-      const [row] = await k.db
-        .update(recCProblem)
-        .set({
-          title: d.title.trim(),
-          tier: d.tier,
-          body: d.body,
-          limits: d.limits,
-          samples: d.samples,
-          tests: d.tests,
-          reference: d.reference,
-          status,
-          checkOk,
-          checkedAt: changedJudged ? null : old.checkedAt,
-          version: old.version + 1,
-          updatedBy: k.nim,
-          updatedAt: new Date(),
-        })
-        .where(and(eq(recCProblem.id, old.id), eq(recCProblem.version, old.version)))
-        .returning();
+      const row = await k.db.transaction(async (tx) => {
+        const [baru] = await tx
+          .update(recCProblem)
+          .set({
+            title: d.title.trim(),
+            tier: d.tier,
+            body: d.body,
+            limits: d.limits,
+            samples: d.samples,
+            tests: d.tests,
+            reference: d.reference,
+            status,
+            checkOk,
+            checkedAt: changedJudged ? null : old.checkedAt,
+            version: old.version + 1,
+            updatedBy: k.nim,
+            updatedAt: new Date(),
+          })
+          .where(and(eq(recCProblem.id, old.id), eq(recCProblem.version, old.version)))
+          .returning();
+        if (baru && changedJudged) await batalkanCek(tx, old.id);
+        return baru;
+      });
       if (!row) {
         items.push({
           ...base,

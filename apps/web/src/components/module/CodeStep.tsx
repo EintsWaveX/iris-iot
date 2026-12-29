@@ -1,11 +1,9 @@
 /**
  * The module page's Code step (Phase 9 Stage 7d, mockup p-module › Code).
  * One sketch at a time behind the file switch; both stay mounted so a
- * blank being typed in survives switching files. Pin dan Skema is one row
- * (Phase 21, f6) beside the code from 1280 wide and under it below that;
- * Lihat opens it as a sheet. From 1280 the editor can widen over the side
- * column (remembered). An Asisten gets Show Answers on top, and picks
- * whose file to read: each group's file carries its own identity lines
+ * blank being typed in survives switching files. Pin dan Skema opens as a
+ * sheet. From 1280 the editor can widen over the side column (remembered).
+ * An Asisten gets Tampilkan Jawaban on top, and picks whose file to read: each group's file carries its own identity lines
  * (GROUP_ID, Module 4's sync word) and per-group answers.
  *
  * Mounted client:only (through ModuleSteps), so the first render already
@@ -20,14 +18,13 @@
  * same, since a pin line never holds a blank.
  */
 import { useEffect, useMemo, useState } from "react";
-import { CaretRightIcon, EyeIcon } from "@phosphor-icons/react";
+import { EyeIcon } from "@phosphor-icons/react";
 import Dialog from "../ui/Dialog";
-import { Switch } from "../ui/Controls";
-import SegmentedControl from "../ui/SegmentedControl";
 import PinSchematic, { type PinData } from "./PinSchematic";
-import BlankFile, { type BerkasEntry, type CodeMode } from "./BlankFile";
+import BlankFile, { KODE_PROGRES, type BerkasEntry, type CodeMode } from "./BlankFile";
 import { useMinWidth } from "../../lib/hooks";
-import { getJson } from "../../lib/app";
+import { getJson, useSessionNow } from "../../lib/app";
+import { KELOMPOK_DEFAULT } from "../../lib/jadwal";
 import { parseBlanks } from "../../lib/blanks";
 import { useSiaran } from "../../lib/siaran";
 import { gabungPin, gantiPinTeks } from "../../lib/pin-kode";
@@ -35,7 +32,6 @@ import { usePinGrup } from "../../lib/pin-grup";
 import { usePin } from "./usePin";
 import type { Lang } from "../../lib/kelas";
 import { C } from "./codeStrings";
-import "./code.css";
 
 const LEBAR_KEY = "iris-code-lebar";
 
@@ -60,7 +56,6 @@ interface Props {
   mode: CodeMode;
   pin: PinData;
   mcu: string;
-  skema: string;
   code: CodeProps;
   /** Lihat Sebagai Praktikan: the group an Asisten acts for. */
   wakil?: { nomor: number; own: boolean; pemegang?: string | null };
@@ -94,7 +89,7 @@ function useBerkasTerbit(code: CodeProps): BerkasEntry[] {
   return berkas;
 }
 
-export default function CodeStep({ lang, mode, pin, mcu, skema, code: baked, wakil }: Props) {
+export default function CodeStep({ lang, mode, pin, mcu, code: baked, wakil }: Props) {
   const t = C[lang];
   const terbit = useBerkasTerbit(baked);
   // The group's own wiring over the module's pins
@@ -122,7 +117,26 @@ export default function CodeStep({ lang, mode, pin, mcu, skema, code: baked, wak
       : (code.berkas[0]?.slug ?? ""),
   );
   const [showKeys, setShowKeys] = useState(false);
-  const [grupLihat, setGrupLihat] = useState(1);
+  // An Asisten reads any group of this module's running session, else the usual five.
+  const { data: kini } = useSessionNow(mode === "asisten");
+  const berjalan = kini?.modul === baked.modul ? kini : null;
+  const dari = berjalan?.kelompokDari ?? 0;
+  const daftarGrup = Array.from(
+    { length: berjalan?.jumlahKelompok ?? KELOMPOK_DEFAULT },
+    (_, i) => dari + i + 1,
+  );
+  const [pilihGrup, setPilihGrup] = useState<number | null>(null);
+  const grupLihat =
+    pilihGrup !== null && daftarGrup.includes(pilihGrup) ? pilihGrup : daftarGrup[0];
+  const [progres, setProgres] = useState<Record<string, number>>({});
+  useEffect(() => {
+    const on = (e: Event) => {
+      const { slug, benar } = (e as CustomEvent<{ slug: string; benar: number }>).detail;
+      setProgres((x) => (x[slug] === benar ? x : { ...x, [slug]: benar }));
+    };
+    window.addEventListener(KODE_PROGRES, on);
+    return () => window.removeEventListener(KODE_PROGRES, on);
+  }, []);
   const [lebar, setLebar] = useState(() => {
     try {
       return localStorage.getItem(LEBAR_KEY) === "1";
@@ -144,53 +158,51 @@ export default function CodeStep({ lang, mode, pin, mcu, skema, code: baked, wak
   }
 
   const panel = (
-    <PinSchematic lang={lang} modul={code.modul} pin={pin} mcu={mcu} skema={skema} variant="dock" />
+    // Not the v2 Dialog: the card opens the schematic viewer and Atur Pin, which would land under a native dialog.
+    <div className="v2">
+      <div className="modalat modalat--satu">
+        <PinSchematic lang={lang} modul={code.modul} pin={pin} mcu={mcu} />
+      </div>
+    </div>
   );
-  // The board's pins at a glance, e.g. "3V3 · GPIO16 · GND".
-  const ringkas = [...new Set(pin.baris.map((r) => r[1]).filter(Boolean))].slice(0, 4).join(" · ");
-  const side = (
-    <section className="panel pinrow">
-      <span className="stack stack--sm grow">
-        <b>{t.pins}</b>
-        {ringkas && <span className="hint mono">{ringkas}</span>}
-      </span>
-      <button type="button" className="btn btn--sm btn--ghost" onClick={() => setSheet(true)}>
-        {t.view}
-        <CaretRightIcon size={14} weight="bold" aria-hidden="true" />
-      </button>
-    </section>
-  );
-
   return (
-    <div className="stack codestep">
+    <div className="kode7">
       {mode === "asisten" && (
-        <div className="banner codestep__keys">
-          <Switch on={showKeys} onChange={setShowKeys} label={t.showKeys} />
-          <b>{t.showKeys}</b>
-          <span className="hint codestep__keys-hint">{t.keysOnly}</span>
-          <span className="grow" />
-          <span className="codestep__grup">
-            <span className="field__label">{t.groupPick}</span>
-            <SegmentedControl
-              value={String(grupLihat)}
-              onValueChange={(v) => setGrupLihat(Number(v))}
-              aria-label={t.groupPick}
-              options={[1, 2, 3, 4, 5].map((n) => ({
-                value: String(n),
-                label: <span title={t.groupN(n)}>{n}</span>,
-              }))}
+        <div className="gbanner kkunci">
+          <label className="switch">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={showKeys}
+              onChange={(e) => setShowKeys(e.target.checked)}
             />
-          </span>
+            <span>{t.showKeys}</span>
+          </label>
+          <span className="small">{t.keysOnly}</span>
+          <span className="lbl">{t.groupPick}</span>
+          <div className="seg" role="group" aria-label={t.groupPick}>
+            {daftarGrup.map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={n === grupLihat}
+                title={t.groupN(n)}
+                onClick={() => setPilihGrup(n)}
+              >
+                {n - dari}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       {wakil && !wakil.own && (
-        <div className="banner banner--lock">
+        <div className="gbanner" role="status">
           <EyeIcon aria-hidden="true" />
-          <span>{wakil.pemegang ? t.viewOnly : t.viewOnlyFree}</span>
+          <p>{wakil.pemegang ? t.viewOnly : t.viewOnlyFree}</p>
         </div>
       )}
       {code.berkas.map((f) => (
-        <div key={f.slug} hidden={f.slug !== active}>
+        <div key={f.slug} className="kode7__file" hidden={f.slug !== active}>
           <BlankFile
             lang={lang}
             mode={mode}
@@ -199,11 +211,11 @@ export default function CodeStep({ lang, mode, pin, mcu, skema, code: baked, wak
             file={f}
             files={code.berkas}
             onPick={setActive}
+            progres={mode === "asisten" ? undefined : progres}
             showKeys={showKeys}
-            lebar={lebar}
-            onLebar={toggleLebar}
-            wide={wide}
-            side={f.slug === active ? side : undefined}
+            samping={wide && !lebar}
+            onLebar={wide ? toggleLebar : undefined}
+            onPins={() => setSheet(true)}
             wakil={wakil}
             grupLihat={grupLihat}
             awal={awal?.slug === f.slug ? awal.nomor : undefined}

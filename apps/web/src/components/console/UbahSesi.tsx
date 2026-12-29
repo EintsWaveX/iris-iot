@@ -6,8 +6,7 @@
  * sent. A closed module can't be picked, except in a TOT session.
  */
 import { useEffect, useState } from "react";
-import { WarningIcon } from "@phosphor-icons/react";
-import Dialog from "../ui/Dialog";
+import Dialog from "../v2/Dialog";
 import { dict, getJson, MODUL_NAMA, postJson } from "../../lib/app";
 import { useSegar } from "../../lib/siaran";
 import { kelasLabel, modulLabel } from "../../lib/labels";
@@ -171,14 +170,13 @@ export default function UbahSesi({
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onClose={() => onOpenChange(false)}
       title={t.title}
-      description={t.desc}
-      size="sm"
+      sub={t.desc}
       lang={lang}
       actions={
         <>
-          <button type="button" className="btn btn--ghost" onClick={() => onOpenChange(false)}>
+          <button type="button" className="btn" onClick={() => onOpenChange(false)}>
             {t.cancel}
           </button>
           <button
@@ -193,52 +191,48 @@ export default function UbahSesi({
         </>
       }
     >
-      <div className="stack">
-        <div className="field">
-          <span className="field__label">{t.modul}</span>
-          <div className="seg" role="group" aria-label={t.modul}>
-            {[1, 2, 3, 4].map((m) => {
-              const tutup = !tot && terbuka !== null && !terbuka.includes(m) && m !== sesi.modul;
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={modul === m}
-                  disabled={benar > 0 || tutup}
-                  title={`${modulLabel(m, lang)} · ${MODUL_NAMA[m]}${tutup ? ` (${t.closed})` : ""}`}
-                  onClick={() => setModul(m)}
-                >
-                  {modulLabel(m, lang)}
-                </button>
-              );
-            })}
-          </div>
-          {benar > 0 ? (
-            <div className="banner banner--warn" role="status">
-              <WarningIcon size={18} aria-hidden="true" />
-              <span>{t.lockedModul(benar)}</span>
-            </div>
-          ) : (
-            gantiModul && <span className="hint">{t.wipe(salah)}</span>
-          )}
-        </div>
-        <div className="field">
-          <span className="field__label">{t.kelas}</span>
-          <div className="seg" role="group" aria-label={t.kelas}>
-            {KELAS.map((k) => (
-              <button key={k} type="button" aria-pressed={kelas === k} onClick={() => setKelas(k)}>
-                {kelasLabel(k, lang)}
+      <div className="fld">
+        <span className="lbl">{t.modul}</span>
+        <div className="seg" role="group" aria-label={t.modul}>
+          {[1, 2, 3, 4].map((m) => {
+            const tutup = !tot && terbuka !== null && !terbuka.includes(m) && m !== sesi.modul;
+            return (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={modul === m}
+                disabled={benar > 0 || tutup}
+                title={`${modulLabel(m, lang)} · ${MODUL_NAMA[m]}${tutup ? ` (${t.closed})` : ""}`}
+                onClick={() => setModul(m)}
+              >
+                {modulLabel(m, lang)}
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
-        {err && (
-          <div className="banner banner--danger" role="alert">
-            <WarningIcon size={18} aria-hidden="true" />
-            <span>{err}</span>
-          </div>
+        {benar > 0 ? (
+          <p className="note note--warn" role="status">
+            {t.lockedModul(benar)}
+          </p>
+        ) : (
+          gantiModul && <p className="small">{t.wipe(salah)}</p>
         )}
       </div>
+      <div className="fld">
+        <span className="lbl">{t.kelas}</span>
+        <div className="seg" role="group" aria-label={t.kelas}>
+          {KELAS.map((k) => (
+            <button key={k} type="button" aria-pressed={kelas === k} onClick={() => setKelas(k)}>
+              {kelasLabel(k, lang)}
+            </button>
+          ))}
+        </div>
+      </div>
+      {err && (
+        <p className="note note--warn" role="alert">
+          {err}
+        </p>
+      )}
     </Dialog>
   );
 }

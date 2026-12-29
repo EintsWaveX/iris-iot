@@ -6,6 +6,7 @@ import {
   nearLine,
   reasonsOf,
   type ReasonRow,
+  usulanPenguji,
 } from "../recruitment/cutting";
 
 const row = (over: Partial<ReasonRow> = {}): ReasonRow => ({
@@ -48,6 +49,27 @@ describe("the order of the board", () => {
       row({ id: 3, nama: "Citra", total: null, berkas: { status: "applied", score: null } }),
     ]);
     expect(out.map((r) => r.id)).toEqual([2, 1, 3]);
+  });
+
+  it("orders Mengajar by the verdict, then by the interview", () => {
+    const iv = (verdict: "lolos" | "ragu" | "cut" | null, waw: number | null, gugur = false) => ({
+      wide: false,
+      verdict,
+      waw,
+      sheets: 2,
+      expected: 2,
+      case: gugur ? { status: "gugur" as const } : null,
+    });
+    const out = boardOrder([
+      row({ id: 1, nama: "Ayu", total: null, iv: iv("cut", 95) }),
+      row({ id: 2, nama: "Budi", total: null, iv: iv("lolos", 60) }),
+      // Out for coming late: what was written before does not lift them.
+      row({ id: 3, nama: "Citra", total: null, iv: iv("lolos", 99, true) }),
+      row({ id: 4, nama: "Dewi", total: null, iv: iv("lolos", 80) }),
+      row({ id: 5, nama: "Eka", total: null, iv: iv("ragu", null) }),
+      row({ id: 6, nama: "Fajar", total: null, iv: null }),
+    ]);
+    expect(out.map((r) => r.id)).toEqual([4, 2, 5, 1, 3, 6]);
   });
 
   it("does not change the list it was given", () => {
@@ -161,5 +183,27 @@ describe("the extra filters", () => {
   it("does not call a far candidate near", () => {
     const r = row();
     expect(matchesReason("dekat", reasonsOf(r, { ...tes, rank: 40 }), r)).toBe(false);
+  });
+});
+
+describe("what the examiners' decision proposes", () => {
+  const iv = (
+    verdict: "lolos" | "ragu" | "cut" | null,
+    status: "gugur" | "susulan" | null = null,
+  ) => ({
+    verdict,
+    case: { status },
+  });
+  it("follows the verdict, and who is out fails whatever was written", () => {
+    expect([iv("lolos"), iv("ragu"), iv("cut")].map(usulanPenguji)).toEqual([
+      "lolos",
+      "tahan",
+      "gagal",
+    ]);
+    expect(usulanPenguji(iv("lolos", "gugur"))).toBe("gagal");
+    expect(usulanPenguji(iv(null, "gugur"))).toBe("gagal");
+  });
+  it("says nothing of who has no verdict or still sits a Susulan", () => {
+    expect([iv(null), iv("lolos", "susulan"), null].map(usulanPenguji)).toEqual([null, null, null]);
   });
 });

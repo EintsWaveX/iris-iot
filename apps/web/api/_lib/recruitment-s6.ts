@@ -9,8 +9,8 @@
  * GET  /api/recruitment/ms-list?stage=     who needs the Susulan, their standing, the Susulan slots
  * POST /api/recruitment/ms-offer           { id, stage }  Konfirmasi dan Tawarkan
  * POST /api/recruitment/ms-record          { id, stage, ans, via, note? }  Catat, Ubah, Pulihkan
- * POST /api/recruitment/ms-release         { id, stage }  Lepas: back to the slot they came from
- * POST /api/recruitment/ms-retract         { id, stage }  Tarik Tawaran: the offer was a mistake; the CaAs is as before it
+ * POST /api/recruitment/ms-release         { id, stage, from? }  Lepas: back to the slot they came from
+ * POST /api/recruitment/ms-retract         { id, stage, from? }  Tarik Tawaran: the offer was a mistake; the CaAs is as before it
  *
  * A CaAs (oprec account):
  * GET  /api/recruitment/ms-mine            the offers made to me
@@ -41,7 +41,15 @@ import {
 } from "../../src/lib/recruitment/makeup.js";
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
-import { muatKandidat, muatKolam, tolak, wajibEdisi, type Db } from "./recruitment-data.js";
+import {
+  muatEvents,
+  muatKandidat,
+  muatKolam,
+  tahuSampai,
+  tolak,
+  wajibEdisi,
+  type Db,
+} from "./recruitment-data.js";
 import {
   diHariSusulan,
   muatBarisMakeup,
@@ -51,13 +59,15 @@ import {
 } from "./recruitment-makeup.js";
 import { muatPelaku, wajibHak } from "./recruitment-rights.js";
 import { namaKandidat } from "./recruitment-akun.js";
+import { antrePlotting } from "./recruitment-slots.js";
+import { sinkronKursi } from "./recruitment-room.js";
 import { bebas } from "../../src/lib/recruitment/bebas.js";
 import { pastikanTawaran } from "./recruitment-latihan-contoh.js";
 
 type Handler = (req: ApiRequest, res: ApiResponse, s: SessionPayload) => unknown;
 
 /** The slot a CaAs holds for a stage, if any. */
-async function kursiKandidat(db: Db, kandidatId: number, stage: MakeupStage) {
+async function kursiKandidat(db: Pick<Db, "select">, kandidatId: number, stage: MakeupStage) {
   const [r] = await db
     .select({
       id: recSlotAssignment.id,
@@ -99,6 +109,31 @@ async function kembalikanKursi(
       .set({ slotId: asal.id })
       .where(eq(recSlotAssignment.id, kursi.id));
   else await tx.delete(recSlotAssignment).where(eq(recSlotAssignment.id, kursi.id));
+}
+
+type Lepas = "ok" | "tanpa_kursi" | "berubah";
+
+/**
+ * Take somebody out of their Susulan seat, in Plotting's own queue. `dari` is the seat the screen showed (left out: whichever
+ * they hold); elsewhere by now means a colleague moved them, and that stays.
+ */
+async function lepasSusulan(
+  tx: Tx,
+  a: { edisiId: number; stage: MakeupStage; kandidatId: number },
+  ctx: Awaited<ReturnType<typeof muatMakeupCtx>>,
+  row: { fromSlotId: number | null },
+  dari: unknown,
+): Promise<Lepas> {
+  await antrePlotting(tx, a.edisiId, a.stage);
+  const kursi = await kursiKandidat(tx, a.kandidatId, a.stage);
+  if (dari !== undefined && dari !== (kursi?.slotId ?? null)) return "berubah";
+  if (!kursi || !diHariSusulan(ctx, kursi.startsAt)) return "tanpa_kursi";
+  await kembalikanKursi(tx, row, kursi, a.stage);
+  if (a.stage === "tes_tulis") {
+    const kini = await kursiKandidat(tx, a.kandidatId, a.stage);
+    await sinkronKursi(tx, a.kandidatId, kini?.slotId ?? null, Date.now(), true);
+  }
+  return "ok";
 }
 
 /* ---------------------------------------------------------------- Panitia */
@@ -305,7 +340,10 @@ async function handleRecord(req: ApiRequest, res: ApiResponse, s: SessionPayload
   const st = posisiMakeup(ctx, row, kursi?.startsAt ?? null, now);
   const cek = checkRecord({ ans: b.ans as never, state: st.state, via: b.via, note: b.note });
   if (!cek.ok) return void tolak(res, "data_salah", 400, { field: cek.field });
-  await db.transaction(async (tx) => {
+  const lepas = await db.transaction(async (tx): Promise<Lepas> => {
+    // Someone who can no longer come gives their Susulan seat back.
+    const x = cek.status === "mundur" ? await lepasSusulan(tx, a, ctx, row, b.from) : "ok";
+    if (x === "berubah") return x;
     await tx
       .update(recMakeup)
       .set({
@@ -317,10 +355,9 @@ async function handleRecord(req: ApiRequest, res: ApiResponse, s: SessionPayload
         ...(b.ans === "pulihkan" ? { reinstatedAt: now } : {}),
       })
       .where(eq(recMakeup.id, row.id));
-    // Someone who can no longer come gives their Susulan seat back.
-    if (cek.status === "mundur" && kursi && diHariSusulan(ctx, kursi.startsAt))
-      await kembalikanKursi(tx, row, kursi, stage);
+    return x;
   });
+  if (lepas === "berubah") return void tolak(res, lepas, 409);
   await writeAudit(s.nim, "rec_susulan_jawab", {
     stage,
     candidateId: kandidatId,
@@ -331,7 +368,8 @@ async function handleRecord(req: ApiRequest, res: ApiResponse, s: SessionPayload
 }
 
 async function handleRelease(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const a = await bukaKasus(res, s, jsonBody(req));
+  const b = jsonBody(req);
+  const a = await bukaKasus(res, s, b);
   if (!a) return;
   const { db, stage, kandidatId } = a;
   const [row] = await db
@@ -341,15 +379,15 @@ async function handleRelease(req: ApiRequest, res: ApiResponse, s: SessionPayloa
     .limit(1);
   if (!row) return void tolak(res, "belum_ditawari", 409);
   const ctx = await muatMakeupCtx(db, a.edisiId, stage);
-  const kursi = await kursiKandidat(db, kandidatId, stage);
-  if (!kursi || !diHariSusulan(ctx, kursi.startsAt)) return void tolak(res, "tanpa_kursi", 409);
-  await db.transaction((tx) => kembalikanKursi(tx, row, kursi, stage));
+  const lepas = await db.transaction((tx) => lepasSusulan(tx, a, ctx, row, b.from));
+  if (lepas !== "ok") return void tolak(res, lepas, 409);
   await writeAudit(s.nim, "rec_susulan_lepas", { stage, candidateId: kandidatId });
   return void res.status(200).json({ ok: true });
 }
 
 async function handleRetract(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const a = await bukaKasus(res, s, jsonBody(req));
+  const b = jsonBody(req);
+  const a = await bukaKasus(res, s, b);
   if (!a) return;
   const { db, stage, kandidatId } = a;
   const [row] = await db
@@ -359,12 +397,13 @@ async function handleRetract(req: ApiRequest, res: ApiResponse, s: SessionPayloa
     .limit(1);
   if (!row) return void tolak(res, "belum_ditawari", 409);
   const ctx = await muatMakeupCtx(db, a.edisiId, stage);
-  const kursi = await kursiKandidat(db, kandidatId, stage);
-  await db.transaction(async (tx) => {
+  const lepas = await db.transaction(async (tx) => {
     // A seat in the Susulan goes back to the slot of the offer, then the offer itself goes.
-    if (kursi && diHariSusulan(ctx, kursi.startsAt)) await kembalikanKursi(tx, row, kursi, stage);
-    await tx.delete(recMakeup).where(eq(recMakeup.id, row.id));
+    const x = await lepasSusulan(tx, a, ctx, row, b.from);
+    if (x !== "berubah") await tx.delete(recMakeup).where(eq(recMakeup.id, row.id));
+    return x;
   });
+  if (lepas === "berubah") return void tolak(res, lepas, 409);
   await writeAudit(s.nim, "rec_susulan_tarik", { stage, candidateId: kandidatId });
   return void res.status(200).json({ ok: true });
 }
@@ -391,10 +430,11 @@ async function handleMine(_req: ApiRequest, res: ApiResponse, s: SessionPayload)
   const k = await muatKandidat(db, edisi.id, s.nim);
   if (!k) return void res.status(200).json({ ok: true, offers: [] });
   const now = new Date();
+  const events = await muatEvents(db, edisi.id);
   const offers: TawaranView[] = [];
   for (const stage of ["wawancara", "mengajar", "tes_tulis"] as const) {
     const baris = (await muatBarisMakeup(db, stage, [k.id])).get(k.id);
-    if (!baris) continue;
+    if (!baris || !(await tahuSampai(db, events, k, stage, now))) continue;
     const ctx = await muatMakeupCtx(db, edisi.id, stage);
     const kursi = await kursiKandidat(db, k.id, stage);
     const st = posisiMakeup(ctx, baris, kursi?.startsAt ?? null, now);
@@ -438,7 +478,9 @@ async function handleAnswer(req: ApiRequest, res: ApiResponse, s: SessionPayload
     .from(recMakeup)
     .where(and(eq(recMakeup.candidateId, k.id), eq(recMakeup.stage, b.stage)))
     .limit(1);
-  if (!row) return void tolak(res, "belum_ditawari", 409);
+  const events = await muatEvents(db, edisi.id);
+  if (!row || !(await tahuSampai(db, events, k, b.stage, new Date())))
+    return void tolak(res, "belum_ditawari", 409);
   const ctx = await muatMakeupCtx(db, edisi.id, b.stage);
   const kursi = await kursiKandidat(db, k.id, b.stage);
   const st = posisiMakeup(ctx, row, kursi?.startsAt ?? null, new Date());

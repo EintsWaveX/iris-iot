@@ -10,28 +10,22 @@ const mb = (b: number, dec: string) => {
 
 export const K = dict({
   id: {
-    tab: "Konsol PC Server",
-    badgePencipta: "Pencipta",
     busyTitle: "PC Server ini sedang dipakai",
     busyBody: (k: string) =>
       `Ada permintaan konsol dari ${k} yang sedang menunggu jawaban. Satu PC Server satu konsol; tunggu sampai dijawab.`,
     steps: ["Ajukan", "Disetujui", "Terbuka", "Selesai"],
-    stepsPencipta: ["Ajukan", "Yang Lain Dikabari", "Terbuka", "Selesai"],
+    stepsPencipta: ["Ajukan", "Yang lain dikabari", "Terbuka", "Selesai"],
     stepsLabel: "Tahap konsol",
     left: (m: number) => `Sisa ${m} menit`,
     end: "Akhiri",
     endTitle: "Akhiri konsol ini?",
     endBody: "Terminal atau layarnya langsung ditutup di PC Server. Catatannya masuk Audit.",
-    // ask
     askTitle: "Buka Konsol PC Server",
     what: "Yang dibuka",
-    terminal: "Terminal (SSH)",
-    screen0: "Layar PC Server (HDMI)",
-    screen1: "Desktop Virtual",
     // The picker: name, then who sees it.
     pick: {
-      terminal: ["Terminal", "SSH, Privat"],
-      ":0": ["Layar PC Server", "HDMI, Semua"],
+      terminal: ["Terminal", "SSH, privat"],
+      ":0": ["Layar PC Server", "HDMI, semua melihat"],
       ":1": ["Desktop Virtual", "Privat"],
     } as Record<string, [string, string]>,
     layarNo: {
@@ -46,11 +40,14 @@ export const K = dict({
     reasonHint: "Masuk Audit bersama jam mulai, jam selesai dan catatan terminal.",
     password: "Ketik kata sandimu lagi",
     passwordHint: "Untuk memastikan ini memang kamu.",
-    rulePencipta:
-      "Kamu Pencipta, Inti atau DEV: langsung terbuka. Yang lain dari mereka dikabari dan bisa bertanya atau menolak.",
+    role: { pencipta: "Pencipta", dev: "DEV", inti: "Inti" },
+    rulePencipta: (r: string) =>
+      `Kamu ${r}: langsung terbuka. Yang lain dikabari dan bisa bertanya atau menolak.`,
     ruleApprove: "Perlu disetujui Pencipta, Inti atau DEV",
     ruleIdle: "Diam 10 menit, putus sendiri. Paling lama 60 menit.",
     ruleSession: "Tidak bisa dibuka saat sesi berjalan, kecuali dipaksa dengan alasan",
+    passwordFirst: "Ketik kata sandimu dulu.",
+    min5: "Paling tidak 5 huruf.",
     openNow: "Buka Sekarang",
     sentPencipta: "Konsol PC Server terbuka. Pencipta, Inti dan DEV lain dikabari.",
     sent: "Permintaan terkirim ke Pencipta, Inti dan DEV.",
@@ -63,7 +60,6 @@ export const K = dict({
     waitBody:
       "Permintaanmu masuk ke Pencipta, Inti dan DEV. Hangus sendiri dalam 10 menit kalau tidak ada yang menjawab.",
     cancel: "Batalkan",
-    notified: "Dikabari",
     // approve
     reqTitle: "Permintaan Konsol PC Server",
     needsYou: "Perlu jawabanmu",
@@ -137,13 +133,11 @@ export const K = dict({
     noClip: "Browser tidak memberi akses papan klip.",
     termHint: "Shell login di PC Server, tanpa port terbuka",
     // screen
-    takeControl: "Ambil Kendali",
     viewOnly: "Hanya melihat",
     waitPicture: "Menunggu gambar dari PC Server",
     waitPictureHint: "Biasanya hanya beberapa detik.",
     waitPictureKde: "Layar yang tertidur dibangunkan dulu, biasanya beberapa detik.",
     phoneView: "Di HP hanya bisa melihat",
-    cad: "Kirim Ctrl+Alt+Del",
     keys: "Kirim tombol ke PC Server",
     keysTitle: "Kirim Tombol",
     keysHint:
@@ -173,6 +167,7 @@ export const K = dict({
     kept: "Konsol tetap terbuka.",
     // done
     doneTitle: "Konsol ditutup",
+    notOpened: "Konsol tidak jadi dibuka",
     openedAt: "Dibuka",
     closedAt: "Ditutup",
     length: "Lama",
@@ -193,6 +188,7 @@ export const K = dict({
       keluar: "Shell ditutup (exit)",
       gagal_sambung: "PC Server tidak bisa menyambung ke relay",
     } as Record<string, string>,
+    declinedBy: (k: string) => `Ditolak oleh ${k}`,
     cutBy: (k: string) => `Diputus oleh ${k}`,
     seeAudit: "Lihat Catatan di Audit",
     again: "Ajukan Lagi",
@@ -215,6 +211,7 @@ export const K = dict({
       "Tidak ada kunci SSH atau kata sandi PC Server di web.",
     ],
     codes: {
+      ada_sesi: "Ada sesi yang baru dimulai.",
       sudah_di_dalam: "Kamu sudah di dalam konsol ini.",
       sudah_diminta: "Kamu sudah minta gabung. Tunggu jawabannya.",
       tanpa_hak: "Kamu tidak punya hak untuk ini.",
@@ -233,6 +230,19 @@ export const K = dict({
       sudah_selesai: "Konsol ini sudah ditutup.",
     } as Record<string, string>,
     codeFallback: "Tidak bisa menghubungi server. Coba lagi.",
+    // the head and the side
+    openedBy: (jam: string, who: string) => `Terbuka ${jam} oleh ${who}`,
+    loading: "Memuat konsol",
+    told: "Yang dikabari",
+    toldSub: "Pencipta, Inti dan DEV tahu saat konsol dibuka.",
+    toldNone: "Belum ada yang perlu dikabari.",
+    last: "Konsol terakhir",
+    lastNone: "Belum ada konsol yang ditutup.",
+    toAudit: "Lihat di Audit",
+    ended: { ditolak: "Ditolak", diputus: "Diputus", kedaluwarsa: "Hangus" } as Record<
+      string,
+      string
+    >,
     // rooms (2026-10-05): joining, and one controller at a time
     joinTitle: "Konsol PC Server Sedang Terbuka",
     joinBody: (who: string, what: string) =>
@@ -273,26 +283,21 @@ export const K = dict({
     leave: "Keluar",
   },
   en: {
-    tab: "PC Server Console",
-    badgePencipta: "Creator",
     busyTitle: "This PC Server is in use",
     busyBody: (k: string) =>
       `A console request from ${k} is waiting for an answer. One console per PC Server; wait until it is answered.`,
     steps: ["Ask", "Approved", "Open", "Done"],
-    stepsPencipta: ["Ask", "The Others Told", "Open", "Done"],
+    stepsPencipta: ["Ask", "The others are told", "Open", "Done"],
     stepsLabel: "Console steps",
-    left: (m: number) => `${m} minutes left`,
+    left: (m: number) => `${m} ${m === 1 ? "minute" : "minutes"} left`,
     end: "End",
     endTitle: "End this console?",
     endBody: "The terminal or screen closes on the PC Server at once. Its record goes into Audit.",
     askTitle: "Open the PC Server Console",
     what: "What to open",
-    terminal: "Terminal (SSH)",
-    screen0: "PC Server Screen (HDMI)",
-    screen1: "Virtual Desktop",
     pick: {
-      terminal: ["Terminal", "SSH, Private"],
-      ":0": ["PC Server Screen", "HDMI, All"],
+      terminal: ["Terminal", "SSH, private"],
+      ":0": ["PC Server Screen", "HDMI, everyone sees it"],
       ":1": ["Virtual Desktop", "Private"],
     } as Record<string, [string, string]>,
     layarNo: {
@@ -307,11 +312,14 @@ export const K = dict({
     reasonHint: "Goes into Audit with the start time, the end time and the terminal record.",
     password: "Type your password again",
     passwordHint: "To make sure it's really you.",
-    rulePencipta:
-      "You're the Creator, Core or a DEV: it opens at once. The others of them are told and can ask or reject.",
+    role: { pencipta: "the Creator", dev: "a DEV", inti: "Core" },
+    rulePencipta: (r: string) =>
+      `You're ${r}: it opens at once. The others are told and can ask or reject.`,
     ruleApprove: "Needs the Creator, Core or a DEV to approve",
     ruleIdle: "Idle 10 minutes and it closes. 60 minutes at most.",
     ruleSession: "Can't be opened while a session runs, unless forced with a reason",
+    passwordFirst: "Type your password first.",
+    min5: "At least 5 letters.",
     openNow: "Open Now",
     sentPencipta: "PC Server Console open. The Creator, Core and the other DEVs are told.",
     sent: "Request sent to the Creator, Core and the DEVs.",
@@ -323,7 +331,6 @@ export const K = dict({
     waitBody:
       "Your request went to the Creator, Core and the DEVs. It runs out in 10 minutes if nobody answers.",
     cancel: "Cancel",
-    notified: "Notified",
     reqTitle: "PC Server Console Request",
     needsYou: "Needs your answer",
     who: "Who",
@@ -392,13 +399,11 @@ export const K = dict({
     paste: "Paste",
     noClip: "The browser didn't allow clipboard access.",
     termHint: "A login shell on the PC Server, no open port",
-    takeControl: "Take Control",
     viewOnly: "View only",
     waitPicture: "Waiting for the PC Server's picture",
     waitPictureHint: "This usually takes a few seconds.",
     waitPictureKde: "A sleeping monitor is woken first, usually a few seconds.",
     phoneView: "View only on phones",
-    cad: "Send Ctrl+Alt+Del",
     keys: "Send keys to the PC Server",
     keysTitle: "Send Keys",
     keysHint:
@@ -427,6 +432,7 @@ export const K = dict({
     stillHere: "Still Here",
     kept: "The console stays open.",
     doneTitle: "Console closed",
+    notOpened: "The console was not opened",
     openedAt: "Opened",
     closedAt: "Closed",
     length: "Length",
@@ -447,12 +453,13 @@ export const K = dict({
       keluar: "The shell exited",
       gagal_sambung: "The PC Server couldn't reach the relay",
     } as Record<string, string>,
+    declinedBy: (k: string) => `Declined by ${k}`,
     cutBy: (k: string) => `Cut off by ${k}`,
     seeAudit: "See the Record in Audit",
     again: "Ask Again",
     mb: (b: number) => mb(b, "."),
     banner: (who: string, by: string | null, m: number, n = 0) =>
-      `PC Server Console opened by ${who}${by ? ` · approved by ${by}` : ""}${n ? ` · ${n} joined` : ""} · ${m} minutes left`,
+      `PC Server Console opened by ${who}${by ? ` · approved by ${by}` : ""}${n ? ` · ${n} joined` : ""} · ${m} ${m === 1 ? "minute" : "minutes"} left`,
     cutOff: "Cut Off",
     cutTitle: "Cut off the PC Server Console?",
     cutDesc:
@@ -467,6 +474,7 @@ export const K = dict({
       "No SSH key or PC Server password lives on the web.",
     ],
     codes: {
+      ada_sesi: "A session has just started.",
       sudah_di_dalam: "You're already in this console.",
       sudah_diminta: "You already asked to join. Wait for the answer.",
       tanpa_hak: "You don't have the right for this.",
@@ -485,6 +493,19 @@ export const K = dict({
       sudah_selesai: "This console is already closed.",
     } as Record<string, string>,
     codeFallback: "Couldn't reach the server. Try again.",
+    // the head and the side
+    openedBy: (jam: string, who: string) => `Opened ${jam} by ${who}`,
+    loading: "Loading the console",
+    told: "Who is told",
+    toldSub: "The Creator, Core and the DEVs know when a console opens.",
+    toldNone: "Nobody to tell yet.",
+    last: "Last consoles",
+    lastNone: "No console has been closed yet.",
+    toAudit: "See in Audit",
+    ended: { ditolak: "Declined", diputus: "Cut off", kedaluwarsa: "Expired" } as Record<
+      string,
+      string
+    >,
     // rooms (2026-10-05): joining, and one controller at a time
     joinTitle: "A PC Server Console Is Open",
     joinBody: (who: string, what: string) =>
@@ -525,8 +546,6 @@ export const K = dict({
     leave: "Leave",
   },
   zh: {
-    tab: "PC 服务器控制台",
-    badgePencipta: "创建者",
     busyTitle: "这台 PC 服务器正在使用中",
     busyBody: (k: string) =>
       `${k} 的控制台申请正在等待回复。每台 PC 服务器只能有一个控制台，请等它被回复。`,
@@ -539,12 +558,9 @@ export const K = dict({
     endBody: "终端或屏幕会在 PC 服务器上立即关闭。记录会进入审计。",
     askTitle: "打开 PC 服务器控制台",
     what: "要打开的内容",
-    terminal: "终端（SSH）",
-    screen0: "PC 服务器屏幕（HDMI）",
-    screen1: "虚拟桌面",
     pick: {
       terminal: ["终端", "SSH，私人"],
-      ":0": ["PC 服务器屏幕", "HDMI，所有人"],
+      ":0": ["PC 服务器屏幕", "HDMI，所有人可见"],
       ":1": ["虚拟桌面", "私人"],
     } as Record<string, [string, string]>,
     layarNo: {
@@ -559,10 +575,13 @@ export const K = dict({
     reasonHint: "会和开始时间、结束时间以及终端记录一起进入审计。",
     password: "请再次输入密码",
     passwordHint: "用来确认确实是你本人。",
-    rulePencipta: "你是创建者、核心成员或 DEV：会直接打开。其他人会收到通知，可以提问或拒绝。",
+    role: { pencipta: "创建者", dev: "DEV", inti: "核心成员" },
+    rulePencipta: (r: string) => `你是${r}：会直接打开。其他人会收到通知，可以提问或拒绝。`,
     ruleApprove: "需要创建者、核心成员或 DEV 批准",
     ruleIdle: "闲置 10 分钟会自动断开。最长 60 分钟。",
     ruleSession: "上课期间不能打开，除非写明理由强制打开",
+    passwordFirst: "请先输入密码。",
+    min5: "至少 5 个字。",
     openNow: "立即打开",
     sentPencipta: "PC 服务器控制台已打开。创建者、核心成员和其他 DEV 已收到通知。",
     sent: "申请已发送给创建者、核心成员和 DEV。",
@@ -572,7 +591,6 @@ export const K = dict({
     waitTitle: "等待批准",
     waitBody: "你的申请已发给创建者、核心成员和 DEV。10 分钟内没人回复就会失效。",
     cancel: "取消",
-    notified: "已通知",
     reqTitle: "PC 服务器控制台申请",
     needsYou: "需要你回复",
     who: "申请人",
@@ -638,13 +656,11 @@ export const K = dict({
     paste: "粘贴",
     noClip: "浏览器不允许访问剪贴板。",
     termHint: "PC 服务器上的登录 shell，不开放端口",
-    takeControl: "接管控制",
     viewOnly: "仅查看",
     waitPicture: "正在等待 PC 服务器的画面",
     waitPictureHint: "通常只需几秒钟。",
     waitPictureKde: "需要先唤醒休眠的显示器，通常只需几秒钟。",
     phoneView: "手机上只能查看",
-    cad: "发送 Ctrl+Alt+Del",
     keys: "向 PC 服务器发送按键",
     keysTitle: "发送按键",
     keysHint: "通常会被浏览器或 Windows 截住的组合键，直接发送到 PC 服务器。",
@@ -670,6 +686,7 @@ export const K = dict({
     stillHere: "我还在",
     kept: "控制台保持打开。",
     doneTitle: "控制台已关闭",
+    notOpened: "控制台没有打开",
     openedAt: "打开",
     closedAt: "关闭",
     length: "时长",
@@ -690,6 +707,7 @@ export const K = dict({
       keluar: "shell 已退出",
       gagal_sambung: "PC 服务器无法连接中继",
     } as Record<string, string>,
+    declinedBy: (k: string) => `由 ${k} 拒绝`,
     cutBy: (k: string) => `由 ${k} 断开`,
     seeAudit: "在审计中查看记录",
     again: "重新申请",
@@ -709,6 +727,7 @@ export const K = dict({
       "网站上不保存任何 SSH 密钥或 PC 服务器密码。",
     ],
     codes: {
+      ada_sesi: "有课刚刚开始。",
       sudah_di_dalam: "你已经在这个控制台里了。",
       sudah_diminta: "你已经申请加入了，请等回复。",
       tanpa_hak: "你没有这个权限。",
@@ -727,6 +746,19 @@ export const K = dict({
       sudah_selesai: "这个控制台已经关闭。",
     } as Record<string, string>,
     codeFallback: "无法连接服务器。请再试一次。",
+    // the head and the side
+    openedBy: (jam: string, who: string) => `${jam} 由 ${who} 打开`,
+    loading: "正在加载控制台",
+    told: "会通知的人",
+    toldSub: "控制台打开时，创建者、核心成员和 DEV 会知道。",
+    toldNone: "还没有需要通知的人。",
+    last: "最近的控制台",
+    lastNone: "还没有关闭过的控制台。",
+    toAudit: "在审计中查看",
+    ended: { ditolak: "已拒绝", diputus: "已断开", kedaluwarsa: "已失效" } as Record<
+      string,
+      string
+    >,
     // rooms (2026-10-05): joining, and one controller at a time
     joinTitle: "PC 服务器控制台已打开",
     joinBody: (who: string, what: string) =>

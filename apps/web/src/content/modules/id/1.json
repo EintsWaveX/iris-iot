@@ -45,7 +45,6 @@
       "jumlah": "disesuaikan"
     }
   ],
-  "skema": "/schematics/Module 1.png",
   "pin": {
     "judul": "Central/Client dan Peripheral/Server",
     "kolom": ["Komponen (Central)", "Pin", "Komponen (Peripheral)", "Pin"],

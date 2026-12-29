@@ -7,18 +7,19 @@
  * Rights (no new ones): topics and the roulette follow `bank` (Ketua, Akademik),
  * teams and the order follow `plotting` (Ketua, Akademik, Admin), the
  * override is the Ketua's (`cuttingLock`). Anyone on the committee reads the
- * board. Examiners of the Presentasi tables are set with iv-crew-set (stage
- * "tubes"), the rubric in the Template tab, the scores through the interview
- * engine.
+ * board. Who examines a group is in recruitment-tubes-plot.ts.
  */
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import type { SessionPayload } from "../../src/lib/auth.js";
 import { writeAudit } from "../../src/lib/auth.js";
 import {
+  recAttendance,
   recSlot,
   recSlotAssignment,
   recTeam,
+  recTeamExaminer,
   recTeamMember,
+  recTeamSheet,
   recTubesState,
   recTubesTopic,
 } from "../../src/lib/schema.js";
@@ -31,31 +32,37 @@ import {
   submissionStatus,
   teamSizeProblem,
 } from "../../src/lib/recruitment/tubes.js";
+import { jamGiliran, masalahPlot, type Hadir } from "../../src/lib/recruitment/tubes-nilai.js";
 import type {
   TubesBoard,
   TubesBoardTable,
   TubesBoardTeam,
+  TubesGalat,
 } from "../../src/lib/recruitment/tubes-api.js";
+import type { RecError, RecEvent } from "../../src/lib/recruitment/types.js";
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
-import { tolak } from "./recruitment-data.js";
+import { muatKolam, tolak, type Db } from "./recruitment-data.js";
 import { bebas } from "../../src/lib/recruitment/bebas.js";
 import { konteksLatihan } from "./recruitment-latihan-ctx.js";
 import { lepasTimLama } from "./recruitment-latihan-contoh.js";
 import { muatPelaku, wajibHak, anggotaPanitia } from "./recruitment-rights.js";
+import { isObj } from "../../src/lib/guards.js";
+import { antreTahap, bolehNilai, tahapTerkirim } from "./recruitment-s4.js";
 import { bacaSetting } from "./recruitment-settings.js";
-import { joined, muatKelayakan, muatTim, namaTim, type Tim } from "./recruitment-tim.js";
+import { joined, muatKelayakan, muatPj, muatTim, namaTim, type Tim } from "./recruitment-tim.js";
 import {
   handleBacaFile,
   muatFile,
   muatKonteks,
+  muatState,
   overrideDari,
   waktu,
   type H,
   type Konteks,
 } from "./recruitment-s7.js";
 
-const nomor = (v: unknown): number | null => {
+export const nomor = (v: unknown): number | null => {
   const n = Number(v);
   return Number.isInteger(n) && n > 0 ? n : null;
 };
@@ -72,15 +79,15 @@ const teks = (v: unknown, max: number): string | null =>
   typeof v === "string" && v.trim().length > 0 && v.trim().length <= max ? v.trim() : null;
 
 /** The Presentasi tables: the slots of stage tubes (the presentation event's), each with its teams in order. */
-async function muatMeja(
+export async function muatMeja(
   c: Konteks,
   tims: readonly Tim[],
-): Promise<(TubesBoardTable & { ids: number[] })[]> {
+): Promise<(Omit<TubesBoardTable, "lewat"> & { ids: number[] })[]> {
   const slots = await c.db
     .select()
     .from(recSlot)
     .where(and(eq(recSlot.editionId, c.edisiId), eq(recSlot.stage, "tubes")))
-    .orderBy(asc(recSlot.room), asc(recSlot.id));
+    .orderBy(asc(recSlot.id));
   if (!slots.length) return [];
   const asg = await c.db
     .select()
@@ -113,30 +120,129 @@ async function muatMeja(
   });
 }
 
+/** The hours of the Presentasi, and how many turns of a table fit in them. */
+async function waktuMeja(db: Db, pres: Omit<RecEvent, "id" | "sort" | "versi">) {
+  const { minutes, jeda } = await bacaSetting(db, "tubesNilai");
+  const mulai = eventStart(pres);
+  const akhir = new Date(`${pres.startsOn}T${pres.dayEnd ?? "21:00"}:00+07:00`);
+  const menit = (akhir.getTime() - mulai.getTime()) / 60_000;
+  const giliran = Math.max(1, Math.floor((menit + jeda) / (minutes + jeda)));
+  return {
+    giliran,
+    mulai,
+    akhir: new Date(mulai.getTime() + (giliran * (minutes + jeda) - jeda) * 60_000),
+  };
+}
+
+/** The Presentasi moved in the Kalender: its tables, and so every turn, move along. */
+export async function geserMeja(db: Db, edisiId: number, pres: Parameters<typeof waktuMeja>[1]) {
+  const { giliran, mulai, akhir } = await waktuMeja(db, pres);
+  await db
+    .update(recSlot)
+    .set({ startsAt: mulai, endsAt: akhir, capacity: giliran })
+    .where(and(eq(recSlot.editionId, edisiId), eq(recSlot.stage, "tubes")));
+}
+
+/** Every write on groups, topics and the order: one after the other, each on what is there by then. */
+export const tulis = <X>(c: Konteks, f: (tx: Db) => Promise<X>): Promise<X> =>
+  c.db.transaction(async (tx) => {
+    await antreTahap(tx, c.edisiId, "tubes");
+    return f(tx as unknown as Db);
+  });
+
+/** Why a write was refused; `tolakan` answers it. */
+export class Tolak {
+  constructor(
+    readonly kode: RecError | TubesGalat,
+    readonly status = 409,
+    readonly extra: Record<string, unknown> = {},
+  ) {}
+}
+export const tidakAda = () => new Tolak("tidak_ada", 404);
+export const dataSalah = (field: string) => new Tolak("data_salah", 400, { field });
+export const jawabTolak = (res: ApiResponse, t: Tolak) => tolak(res, t.kode, t.status, t.extra);
+
+/** Everything about the evening: whose turn is when, who examines whom, who came, and what is still wrong with it. */
+export async function muatPlot(c: Konteks, tims: readonly Tim[]) {
+  const pres = presentasiEvent(c.events);
+  const [meja, aturan, penguji, scan, state] = await Promise.all([
+    muatMeja(c, tims),
+    bacaSetting(c.db, "tubesNilai"),
+    tims.length
+      ? c.db
+          .select()
+          .from(recTeamExaminer)
+          .where(
+            inArray(
+              recTeamExaminer.teamId,
+              tims.map((t) => t.team.id),
+            ),
+          )
+          .orderBy(asc(recTeamExaminer.pos))
+      : [],
+    pres
+      ? c.db
+          .select({ id: recAttendance.candidateId })
+          .from(recAttendance)
+          .where(and(eq(recAttendance.eventId, pres.id), ne(recAttendance.via, "uji")))
+      : [],
+    muatState(c.db, c.edisiId),
+  ]);
+  const datang = new Set(scan.map((x) => x.id));
+  const grup = new Map(
+    tims.map((t) => {
+      const m = meja.find((x) => x.teamIds.includes(t.team.id));
+      const pos = m ? m.teamIds.indexOf(t.team.id) : 0;
+      return [
+        t.team.id,
+        {
+          penguji: penguji.filter((x) => x.teamId === t.team.id).map((x) => x.asistenNim),
+          meja: m ? { slotId: m.slotId, pos, room: m.room } : null,
+          giliran: m ? jamGiliran(new Date(m.startsAt), pos, aturan) : null,
+        },
+      ] as const;
+    }),
+  );
+  return {
+    meja,
+    aturan,
+    grup,
+    hadir: (m: { id: number; hadir: Hadir | null }): Hadir | null =>
+      m.hadir ?? (datang.has(m.id) ? "hadir" : null),
+    kunci: state?.plotLockedAt ? { at: state.plotLockedAt, by: state.plotLockedBy ?? "" } : null,
+    masalah: masalahPlot(
+      tims.filter((t) => joined(t).length).map((t) => ({ id: t.team.id, ...grup.get(t.team.id)! })),
+      aturan.penguji,
+    ),
+  };
+}
+
+/** The order and the examiners stand still once the plotting is locked. */
+const plotTerkunci = async (tx: Db, edisiId: number) =>
+  (await muatState(tx, edisiId))?.plotLockedAt ? new Tolak("terkunci") : null;
+
 async function handleBoard(_req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const c = await muatKonteks(res);
   if (!c) return;
   const p = await muatPelaku(c.db, c.edisiId, s.nim);
   if (!anggotaPanitia(p)) return void tolak(res, "tanpa_hak", 403);
-  const [layak, tims, topik] = await Promise.all([
+  const [layak, tims, topik, asisten, pj] = await Promise.all([
     muatKelayakan(c.db, c.edisiId, c.events, c.now),
     muatTim(c.db, c.edisiId),
-    c.db
-      .select()
-      .from(recTubesTopic)
-      .where(eq(recTubesTopic.editionId, c.edisiId))
-      .orderBy(asc(recTubesTopic.sort), asc(recTubesTopic.id)),
+    muatTopik(c.db, c.edisiId),
+    muatKolam(c.db),
+    muatPj(c.db, c.edisiId),
   ]);
   const files = await muatFile(
     c.db,
     tims.map((t) => t.team.id),
   );
-  const meja = await muatMeja(c, tims);
-  const letak = new Map<number, { slotId: number; pos: number }>();
-  for (const m of meja) m.ids.forEach((id, pos) => letak.set(id, { slotId: m.slotId, pos }));
+  const plot = await muatPlot(c, tims);
+  const kode = new Map(asisten.map((a) => [a.nim, a.kode]));
   const teamsBoard: TubesBoardTeam[] = tims.map((t) => {
     const berkas = files.filter((f) => f.teamId === t.team.id);
     const ov = overrideDari(t);
+    const { meja, giliran, penguji } = plot.grup.get(t.team.id)!;
     const times = waktu(c, ov ? { until: ov.until ? new Date(ov.until) : null } : null);
     return {
       id: t.team.id,
@@ -147,6 +253,7 @@ async function handleBoard(_req: ApiRequest, res: ApiResponse, s: SessionPayload
         nim: m.nim,
         nama: m.nama,
         leader: m.id === t.team.leaderId,
+        hadir: plot.hadir(m),
       })),
       size: joined(t).length,
       target: t.team.size,
@@ -163,13 +270,16 @@ async function handleBoard(_req: ApiRequest, res: ApiResponse, s: SessionPayload
         by: f.by,
       })),
       status: submissionStatus(new Set(berkas.map((f) => f.part)), c.setting, times.submit, !!ov),
-      override: ov,
-      table: letak.get(t.team.id) ?? null,
+      override: ov && { ...ov, by: kode.get(ov.by) ?? ov.by },
+      table: meja && { slotId: meja.slotId, pos: meja.pos },
+      giliran: giliran && [giliran[0].toISOString(), giliran[1].toISOString()],
+      penguji,
     };
   });
   const dalamTim = new Map<number, number>();
   for (const t of tims) for (const m of joined(t)) dalamTim.set(m.id, t.team.id);
   const pres = presentasiEvent(c.events);
+  const muat = pres ? (await waktuMeja(c.db, pres)).giliran : 0;
   const body: TubesBoard = {
     ok: true,
     setting: c.setting,
@@ -181,6 +291,8 @@ async function handleBoard(_req: ApiRequest, res: ApiResponse, s: SessionPayload
       override: !!p?.hak.cuttingLock,
       config: !!p && (p.penuh || ["ketua", "akademik"].includes(p.kursi?.division ?? "")),
       order: !!p?.hak.plotting,
+      penguji: !!p?.hak.plotPengawas,
+      recap: bolehNilai(p),
     },
     candidates: layak.map((x) => ({
       id: x.id,
@@ -197,9 +309,20 @@ async function handleBoard(_req: ApiRequest, res: ApiResponse, s: SessionPayload
       cap: x.cap,
       used: tims.filter((t) => t.team.topicId === x.id).length,
     })),
-    tables: meja.map(({ ids: _ids, ...m }) => m),
+    tables: plot.meja.map(({ ids: _ids, ...m }) => ({
+      ...m,
+      lewat: Math.max(0, m.teamIds.length - muat),
+    })),
+    asisten,
+    pj,
+    plot: plot.kunci && {
+      at: plot.kunci.at.toISOString(),
+      by: kode.get(plot.kunci.by) ?? plot.kunci.by,
+    },
+    masalah: plot.masalah,
     presentasiEventId: pres?.id ?? null,
-    turnMinutes: (await bacaSetting(c.db, "tubes")).minutes,
+    turnMinutes: plot.aturan.minutes,
+    jeda: plot.aturan.jeda,
     practice: !!konteksLatihan(),
   };
   res.status(200).json(body);
@@ -215,136 +338,141 @@ async function wajibHakPlot(res: ApiResponse, s: SessionPayload) {
   return c;
 }
 
+/** The lowest number no group of the edition is called by. */
+const nomorBaru = (nama: readonly string[]) => {
+  let n = 1;
+  while (nama.includes(`Kelompok ${n}`)) n++;
+  return `Kelompok ${n}`;
+};
+
+/** Whether a sheet that was sent scores this group (or, with `id`, this member). */
+const adaNilai = async (tx: Db, teamId: number, id?: number) =>
+  (
+    await tx
+      .select({ isi: recTeamSheet.isi })
+      .from(recTeamSheet)
+      .where(and(eq(recTeamSheet.teamId, teamId), isNotNull(recTeamSheet.sentAt)))
+  ).some((r) => id === undefined || Object.keys(r.isi.m[id] ?? {}).length > 0);
+
+const sudahDikirim = (tx: Db, c: Konteks) => tahapTerkirim(tx, c.edisiId, "tubes");
+
 async function handleTimAdmin(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const b = jsonBody(req);
   const op = String(b.op ?? "");
   const c = await wajibHakPlot(res, s);
   if (!c) return;
-  const tims = await muatTim(c.db, c.edisiId);
+  const size = ukuran(b.size);
+  if (size === undefined && (op === "make" || op === "size"))
+    return void jawabTolak(res, dataSalah("size"));
   const layak = await muatKelayakan(c.db, c.edisiId, c.events, c.now);
-  const orang = (id: unknown) => layak.find((x) => x.id === nomor(id));
-  const tim = (id: unknown) => tims.find((t) => t.team.id === nomor(id));
-  const sudah = (id: number) =>
-    tims.find((t) => t.members.some((m) => m.id === id && m.status === "joined"));
-  const diurutkan = async (leaderId: number) => {
-    const [a] = await c.db
-      .select({ id: recSlotAssignment.id })
-      .from(recSlotAssignment)
-      .where(and(eq(recSlotAssignment.candidateId, leaderId), eq(recSlotAssignment.stage, "tubes")))
-      .limit(1);
-    return !!a;
-  };
-
-  if (op === "make") {
-    const o = orang(b.candidateId);
-    if (!o) return void tolak(res, "tidak_ada", 404);
-    const size = ukuran(b.size);
-    if (size === undefined) return void tolak(res, "data_salah", 400, { field: "size" });
-    // Free mode (Mode Latihan): a CaAs with a team leaves it to lead a new one.
-    if (bebas()) await lepasTimLama(c.db, o.id);
-    else if (sudah(o.id)) return void tolak(res, "sudah_punya_tim", 409);
-    const id = await c.db.transaction(async (tx) => {
-      const [t] = await tx
-        .insert(recTeam)
-        .values({ editionId: c.edisiId, leaderId: o.id, size })
-        .returning({ id: recTeam.id });
+  const orang = layak.find((x) => x.id === nomor(b.candidateId));
+  const r = await tulis(c, async (tx): Promise<Tolak | number> => {
+    // Who is in which group carries a score once the recap is with the Cutting.
+    if (["make", "add", "remove", "disband"].includes(op) && (await sudahDikirim(tx, c)))
+      return new Tolak("tahap_terkirim");
+    const tims = await muatTim(tx, c.edisiId);
+    const satuTim = (id: number) => tims.some((t) => joined(t).some((m) => m.id === id));
+    /** Puts a CaAs without a group into one. Free mode (Mode Latihan) takes them out of theirs first. */
+    const masuk = async (id: number, teamId: () => Promise<number>) => {
+      if (bebas()) await lepasTimLama(tx, id);
+      else if (satuTim(id)) return new Tolak("sudah_punya_tim");
+      const tim = await teamId();
       await tx
         .delete(recTeamMember)
-        .where(and(eq(recTeamMember.candidateId, o.id), eq(recTeamMember.status, "invited")));
+        .where(and(eq(recTeamMember.candidateId, id), eq(recTeamMember.status, "invited")));
       await tx
         .insert(recTeamMember)
-        .values({ teamId: t.id, candidateId: o.id, status: "joined", by: s.nim });
-      return t.id;
-    });
-    await writeAudit(s.nim, "rec_tim_admin", { op, team: id, id: o.id });
-    return void res.status(200).json({ ok: true, teamId: id });
-  }
-  const t = tim(b.teamId);
-  if (!t) return void tolak(res, "tidak_ada", 404);
-  if (op === "rename") {
-    const nama = typeof b.name === "string" ? b.name.trim() : null;
-    if (nama === null || nama.length > 40)
-      return void tolak(res, "data_salah", 400, { field: "name" });
-    await c.db.update(recTeam).set({ name: nama }).where(eq(recTeam.id, t.team.id));
-  } else if (op === "mentor") {
-    const mentor = typeof b.mentor === "string" ? b.mentor.trim() : null;
-    if (mentor === null || mentor.length > 24)
-      return void tolak(res, "data_salah", 400, { field: "mentor" });
-    await c.db.update(recTeam).set({ mentor }).where(eq(recTeam.id, t.team.id));
-  } else if (op === "size") {
-    const size = ukuran(b.size);
-    if (size === undefined) return void tolak(res, "data_salah", 400, { field: "size" });
-    await c.db.update(recTeam).set({ size }).where(eq(recTeam.id, t.team.id));
-  } else if (op === "add") {
-    const o = orang(b.candidateId);
-    if (!o) return void tolak(res, "tidak_ada", 404);
-    // Free mode: adding someone who has a team moves them.
-    if (bebas()) await lepasTimLama(c.db, o.id);
-    else if (sudah(o.id)) return void tolak(res, "sudah_punya_tim", 409);
-    // Panitia may go past the size the Akademik set (the board warns); never past what a table of this size can seat.
-    if (joined(t).length >= 8) return void tolak(res, "penuh", 409);
-    await c.db.transaction(async (tx) => {
+        .values({ teamId: tim, candidateId: id, status: "joined", by: s.nim });
+      return tim;
+    };
+    if (op === "make") {
+      if (!orang) return tidakAda();
+      const name = nomorBaru(tims.map((t) => t.team.name));
+      return masuk(orang.id, async () => {
+        const [t] = await tx
+          .insert(recTeam)
+          .values({ editionId: c.edisiId, leaderId: orang.id, size, name })
+          .returning({ id: recTeam.id });
+        return t.id;
+      });
+    }
+    const t = tims.find((x) => x.team.id === nomor(b.teamId));
+    if (!t) return tidakAda();
+    const id = nomor(b.candidateId);
+    const ubah = (v: Partial<typeof recTeam.$inferInsert>) =>
+      tx.update(recTeam).set(v).where(eq(recTeam.id, t.team.id));
+    if (op === "rename") {
+      const nama = typeof b.name === "string" ? b.name.trim() : null;
+      if (nama === null || nama.length > 40) return dataSalah("name");
+      await ubah({ name: nama });
+    } else if (op === "mentor") {
+      const mentor = typeof b.mentor === "string" ? b.mentor.trim() : null;
+      if (mentor === null || mentor.length > 24) return dataSalah("mentor");
+      await ubah({ mentor });
+    } else if (op === "size") {
+      await ubah({ size });
+    } else if (op === "add") {
+      if (!orang) return tidakAda();
+      // Panitia may go past the size the Akademik set (the board warns); never past what a table of this size can seat.
+      if (joined(t).length >= 8) return new Tolak("penuh");
+      return masuk(orang.id, () => Promise.resolve(t.team.id));
+    } else if (op === "remove") {
+      if (!id || !t.members.some((m) => m.id === id)) return tidakAda();
+      if (id === t.team.leaderId) return new Tolak("bukan_pemimpin");
+      if (await adaNilai(tx, t.team.id, id)) return new Tolak("ada_nilai");
       await tx
         .delete(recTeamMember)
-        .where(and(eq(recTeamMember.candidateId, o.id), eq(recTeamMember.status, "invited")));
+        .where(and(eq(recTeamMember.teamId, t.team.id), eq(recTeamMember.candidateId, id)));
+    } else if (op === "leader") {
+      if (!id || !joined(t).some((m) => m.id === id)) return tidakAda();
+      // The turn is kept under the leader's id: it goes to the new one, in its place.
       await tx
-        .insert(recTeamMember)
-        .values({ teamId: t.team.id, candidateId: o.id, status: "joined", by: s.nim });
-    });
-  } else if (op === "remove") {
-    const id = nomor(b.candidateId);
-    if (!id || !t.members.some((m) => m.id === id)) return void tolak(res, "tidak_ada", 404);
-    if (id === t.team.leaderId) return void tolak(res, "bukan_pemimpin", 409);
-    await c.db
-      .delete(recTeamMember)
-      .where(and(eq(recTeamMember.teamId, t.team.id), eq(recTeamMember.candidateId, id)));
-  } else if (op === "leader") {
-    const id = nomor(b.candidateId);
-    if (!id || !joined(t).some((m) => m.id === id)) return void tolak(res, "tidak_ada", 404);
-    // The sheets and the table are kept under the leader's id; once a table is dealt the leader stays.
-    if ((await diurutkan(t.team.leaderId)) && !bebas())
-      return void tolak(res, "sudah_diurutkan", 409);
-    await c.db.update(recTeam).set({ leaderId: id }).where(eq(recTeam.id, t.team.id));
-  } else if (op === "disband") {
-    await c.db
-      .delete(recSlotAssignment)
-      .where(
-        and(
-          eq(recSlotAssignment.candidateId, t.team.leaderId),
-          eq(recSlotAssignment.stage, "tubes"),
-        ),
-      );
-    await c.db.delete(recTeam).where(eq(recTeam.id, t.team.id));
-  } else return void tolak(res, "data_salah", 400, { field: "op" });
-  await writeAudit(s.nim, "rec_tim_admin", { op, team: t.team.id, id: b.candidateId ?? null });
-  res.status(200).json({ ok: true });
+        .update(recSlotAssignment)
+        .set({ candidateId: id })
+        .where(
+          and(
+            eq(recSlotAssignment.candidateId, t.team.leaderId),
+            eq(recSlotAssignment.stage, "tubes"),
+          ),
+        );
+      await ubah({ leaderId: id });
+    } else if (op === "disband") {
+      if (await adaNilai(tx, t.team.id)) return new Tolak("ada_nilai");
+      await tx
+        .delete(recSlotAssignment)
+        .where(
+          and(
+            eq(recSlotAssignment.candidateId, t.team.leaderId),
+            eq(recSlotAssignment.stage, "tubes"),
+          ),
+        );
+      await tx.delete(recTeam).where(eq(recTeam.id, t.team.id));
+    } else return dataSalah("op");
+    return t.team.id;
+  });
+  if (r instanceof Tolak) return void jawabTolak(res, r);
+  await writeAudit(s.nim, "rec_tim_admin", { op, team: r, id: b.candidateId ?? null });
+  res.status(200).json({ ok: true, teamId: r });
 }
 
 /** Everyone in Tubes without a team is grouped into teams of the size the Akademik set (each group keeps the size it got). */
 async function handleTimOtomatis(_req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const c = await wajibHakPlot(res, s);
   if (!c) return;
-  const tims = await muatTim(c.db, c.edisiId);
   const layak = await muatKelayakan(c.db, c.edisiId, c.events, c.now);
-  const punya = new Set(tims.flatMap((t) => joined(t).map((m) => m.id)));
-  const bebas = layak.filter((x) => !punya.has(x.id)).sort((a, b) => (a.nim < b.nim ? -1 : 1));
-  if (!bebas.length) return void res.status(200).json({ ok: true, made: 0 });
-  const rnd = () => Math.random();
-  const urut = bebas.slice();
-  for (let i = urut.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    [urut[i], urut[j]] = [urut[j], urut[i]];
-  }
-  const grup = groupLeftovers(
-    urut.map((x) => x.id),
-    c.setting.teamMin,
-    c.setting.teamMax,
-  );
-  await c.db.transaction(async (tx) => {
+  const r = await tulis(c, async (tx) => {
+    if (await sudahDikirim(tx, c)) return new Tolak("tahap_terkirim");
+    const tims = await muatTim(tx, c.edisiId);
+    const punya = new Set(tims.flatMap((t) => joined(t).map((m) => m.id)));
+    const sisa = layak.filter((x) => !punya.has(x.id)).map((x) => x.id);
+    const [urut] = dealTeams(sisa, 1, Math.random);
+    const grup = groupLeftovers(urut, c.setting.teamMin, c.setting.teamMax);
+    const nama = tims.map((t) => t.team.name);
     for (const g of grup) {
+      nama.push(nomorBaru(nama));
       const [t] = await tx
         .insert(recTeam)
-        .values({ editionId: c.edisiId, leaderId: g[0], size: g.length })
+        .values({ editionId: c.edisiId, leaderId: g[0], size: g.length, name: nama.at(-1) })
         .returning({ id: recTeam.id });
       await tx
         .delete(recTeamMember)
@@ -355,9 +483,11 @@ async function handleTimOtomatis(_req: ApiRequest, res: ApiResponse, s: SessionP
           g.map((id) => ({ teamId: t.id, candidateId: id, status: "joined" as const, by: s.nim })),
         );
     }
+    return { teams: grup.length, people: sisa.length };
   });
-  await writeAudit(s.nim, "rec_tim_otomatis", { teams: grup.length, people: bebas.length });
-  res.status(200).json({ ok: true, made: grup.length });
+  if (r instanceof Tolak) return void jawabTolak(res, r);
+  if (r.teams) await writeAudit(s.nim, "rec_tim_otomatis", r);
+  res.status(200).json({ ok: true, made: r.teams });
 }
 
 /** Lock (closed) the groups so every CaAs sees theirs, or open them again (open) / hand the choice back (null). */
@@ -399,12 +529,27 @@ async function handleTopikSimpan(req: ApiRequest, res: ApiResponse, s: SessionPa
   if (!c) return;
   const id = b.id === undefined ? null : nomor(b.id);
   if (id) {
+    const ini = and(eq(recTubesTopic.id, id), eq(recTubesTopic.editionId, c.edisiId));
+    // `dari`: the topic as the form opened it. A colleague's newer text is not written over.
+    const dari = isObj(b.dari) ? b.dari : null;
     const r = await c.db
       .update(recTubesTopic)
       .set({ title, brief, cap })
-      .where(and(eq(recTubesTopic.id, id), eq(recTubesTopic.editionId, c.edisiId)))
+      .where(
+        dari
+          ? and(
+              ini,
+              eq(recTubesTopic.title, String(dari.title)),
+              eq(recTubesTopic.brief, String(dari.brief)),
+              eq(recTubesTopic.cap, nomor(dari.cap) ?? 0),
+            )
+          : ini,
+      )
       .returning({ id: recTubesTopic.id });
-    if (!r.length) return void tolak(res, "tidak_ada", 404);
+    if (!r.length) {
+      const ada = await c.db.select({ id: recTubesTopic.id }).from(recTubesTopic).where(ini);
+      return void (ada.length ? tolak(res, "berubah", 409) : tolak(res, "tidak_ada", 404));
+    }
   } else {
     const [m] = await c.db
       .select({ n: sql<number>`coalesce(max(${recTubesTopic.sort}), 0)::int` })
@@ -423,9 +568,16 @@ async function handleTopikHapus(req: ApiRequest, res: ApiResponse, s: SessionPay
   if (!id) return void tolak(res, "data_salah", 400, { field: "id" });
   const c = await wajibHakTopik(res, s);
   if (!c) return;
-  await c.db
-    .delete(recTubesTopic)
-    .where(and(eq(recTubesTopic.id, id), eq(recTubesTopic.editionId, c.edisiId)));
+  await tulis(c, async (tx) => {
+    // Its groups wait for the wheel again: without this they would have no topic and never be drawn.
+    await tx
+      .update(recTeam)
+      .set({ topicId: null, drawnAt: null })
+      .where(and(eq(recTeam.topicId, id), eq(recTeam.editionId, c.edisiId)));
+    await tx
+      .delete(recTubesTopic)
+      .where(and(eq(recTubesTopic.id, id), eq(recTubesTopic.editionId, c.edisiId)));
+  });
   await writeAudit(s.nim, "rec_tubes_topik_hapus", { id });
   res.status(200).json({ ok: true });
 }
@@ -437,23 +589,34 @@ async function handleTopikAtur(req: ApiRequest, res: ApiResponse, s: SessionPayl
   if (!teamId || (b.topicId !== null && !topicId)) return void tolak(res, "data_salah", 400);
   const c = await wajibHakTopik(res, s);
   if (!c) return;
-  if (topicId) {
-    const [x] = await c.db
-      .select({ id: recTubesTopic.id })
-      .from(recTubesTopic)
-      .where(and(eq(recTubesTopic.id, topicId), eq(recTubesTopic.editionId, c.edisiId)));
-    if (!x) return void tolak(res, "tidak_ada", 404);
-  }
-  const r = await c.db
-    .update(recTeam)
-    // Panitia's own hand shows at once: it is an exception to the roulette, so nothing waits for a reveal.
-    .set({ topicId, drawnAt: topicId ? new Date() : null })
-    .where(and(eq(recTeam.id, teamId), eq(recTeam.editionId, c.edisiId)))
-    .returning({ id: recTeam.id });
+  const r = await tulis(c, async (tx) => {
+    if (topicId) {
+      const [x] = await tx
+        .select({ id: recTubesTopic.id })
+        .from(recTubesTopic)
+        .where(and(eq(recTubesTopic.id, topicId), eq(recTubesTopic.editionId, c.edisiId)));
+      if (!x) return [];
+    }
+    return (
+      tx
+        .update(recTeam)
+        // Panitia's own hand shows at once: it is an exception to the roulette, so nothing waits for a reveal.
+        .set({ topicId, drawnAt: topicId ? new Date() : null })
+        .where(and(eq(recTeam.id, teamId), eq(recTeam.editionId, c.edisiId)))
+        .returning({ id: recTeam.id })
+    );
+  });
   if (!r.length) return void tolak(res, "tidak_ada", 404);
   await writeAudit(s.nim, "rec_tubes_topik_atur", { teamId, topicId });
   res.status(200).json({ ok: true });
 }
+
+const muatTopik = (db: Db, edisiId: number) =>
+  db
+    .select()
+    .from(recTubesTopic)
+    .where(eq(recTubesTopic.editionId, edisiId))
+    .orderBy(asc(recTubesTopic.sort), asc(recTubesTopic.id));
 
 /** Teams per topic, counting the ones the roulette picked but did not reveal yet (they hold a seat too). */
 const dipakaiTopik = (tims: readonly Tim[]) => {
@@ -471,35 +634,21 @@ const dipakaiTopik = (tims: readonly Tim[]) => {
 async function handleRoulette(_req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const c = await wajibHakTopik(res, s);
   if (!c) return;
-  const [tims, topik] = await Promise.all([
-    muatTim(c.db, c.edisiId),
-    c.db
-      .select()
-      .from(recTubesTopic)
-      .where(eq(recTubesTopic.editionId, c.edisiId))
-      .orderBy(asc(recTubesTopic.sort)),
-  ]);
-  if (!topik.length) return void tolak(res, "tidak_ada", 404);
-  const ada = new Set(tims.filter((t) => joined(t).length > 0).map((t) => t.team.id));
-  const pick = await c.db.transaction(async (tx) => {
-    // The lock on the rows makes two panels spinning at once get the same pick.
-    const baris = (
-      await tx
-        .select()
-        .from(recTeam)
-        .where(and(eq(recTeam.editionId, c.edisiId), isNull(recTeam.drawnAt)))
-        .orderBy(asc(recTeam.id))
-        .for("update")
-    ).filter((t) => ada.has(t.id));
-    if (!baris.length) return null;
-    const tertunda = baris.find((t) => t.topicId);
-    if (tertunda) return { teamId: tertunda.id, topicId: tertunda.topicId!, left: baris.length };
-    const t = baris[Math.floor(Math.random() * baris.length)];
-    const topicId = drawTopic(topik, dipakaiTopik(tims), Math.random());
-    if (topicId === null) return null;
-    await tx.update(recTeam).set({ topicId }).where(eq(recTeam.id, t.id));
-    return { teamId: t.id, topicId, left: baris.length };
+  const pick = await tulis(c, async (tx) => {
+    const [tims, topik] = [await muatTim(tx, c.edisiId), await muatTopik(tx, c.edisiId)];
+    if (!topik.length) return tidakAda();
+    // Two panels spinning at once get the same pick: the second finds the first one's, not revealed yet.
+    const tunggu = tims.filter((t) => !t.team.drawnAt && joined(t).length > 0);
+    if (!tunggu.length) return null;
+    const left = tunggu.length;
+    const tertunda = tunggu.find((t) => t.team.topicId);
+    if (tertunda) return { teamId: tertunda.team.id, topicId: tertunda.team.topicId!, left };
+    const { id } = tunggu[Math.floor(Math.random() * left)].team;
+    const topicId = drawTopic(topik, dipakaiTopik(tims), Math.random())!;
+    await tx.update(recTeam).set({ topicId }).where(eq(recTeam.id, id));
+    return { teamId: id, topicId, left };
   });
+  if (pick instanceof Tolak) return void jawabTolak(res, pick);
   if (pick) await writeAudit(s.nim, "rec_tubes_roulette", pick);
   res.status(200).json({ ok: true, pick });
 }
@@ -531,31 +680,20 @@ async function handleRouletteReveal(req: ApiRequest, res: ApiResponse, s: Sessio
 async function handleUndi(_req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const c = await wajibHakTopik(res, s);
   if (!c) return;
-  const [tims, topik] = await Promise.all([
-    muatTim(c.db, c.edisiId),
-    c.db
-      .select()
-      .from(recTubesTopic)
-      .where(eq(recTubesTopic.editionId, c.edisiId))
-      .orderBy(asc(recTubesTopic.sort)),
-  ]);
-  if (!topik.length) return void tolak(res, "tidak_ada", 404);
-  const target = tims.filter((t) => !t.team.drawnAt && joined(t).length > 0);
-  const dipakai = dipakaiTopik(tims);
-  const hasil: { teamId: number; topicId: number }[] = [];
-  for (const t of target) {
-    const id = t.team.topicId ?? drawTopic(topik, dipakai, Math.random());
-    if (id === null) continue;
-    if (!t.team.topicId) dipakai.set(id, (dipakai.get(id) ?? 0) + 1);
-    hasil.push({ teamId: t.team.id, topicId: id });
-  }
-  await c.db.transaction(async (tx) => {
-    for (const h of hasil)
-      await tx
-        .update(recTeam)
-        .set({ topicId: h.topicId, drawnAt: new Date() })
-        .where(eq(recTeam.id, h.teamId));
+  const hasil = await tulis(c, async (tx) => {
+    const [tims, topik] = [await muatTim(tx, c.edisiId), await muatTopik(tx, c.edisiId)];
+    if (!topik.length) return tidakAda();
+    const dipakai = dipakaiTopik(tims);
+    const out: { teamId: number; topicId: number }[] = [];
+    for (const { team } of tims.filter((t) => !t.team.drawnAt && joined(t).length > 0)) {
+      const topicId = team.topicId ?? drawTopic(topik, dipakai, Math.random())!;
+      if (!team.topicId) dipakai.set(topicId, (dipakai.get(topicId) ?? 0) + 1);
+      await tx.update(recTeam).set({ topicId, drawnAt: new Date() }).where(eq(recTeam.id, team.id));
+      out.push({ teamId: team.id, topicId });
+    }
+    return out;
   });
+  if (hasil instanceof Tolak) return void jawabTolak(res, hasil);
   await writeAudit(s.nim, "rec_tubes_undi", { count: hasil.length });
   res.status(200).json({ ok: true, drawn: hasil });
 }
@@ -563,10 +701,12 @@ async function handleUndi(_req: ApiRequest, res: ApiResponse, s: SessionPayload)
 async function handleUndiUlang(_req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const c = await wajibHakTopik(res, s);
   if (!c) return;
-  await c.db
-    .update(recTeam)
-    .set({ topicId: null, drawnAt: null })
-    .where(eq(recTeam.editionId, c.edisiId));
+  await tulis(c, (tx) =>
+    tx
+      .update(recTeam)
+      .set({ topicId: null, drawnAt: null })
+      .where(eq(recTeam.editionId, c.edisiId)),
+  );
   await writeAudit(s.nim, "rec_tubes_undi_ulang", {});
   res.status(200).json({ ok: true });
 }
@@ -620,45 +760,72 @@ async function handleOverrideHapus(req: ApiRequest, res: ApiResponse, s: Session
 
 /* ------------------------------------------------------------ the Presentasi order */
 
-/** Makes the tables (slots of stage tubes) from the Presentasi event and the turn length. */
+const muatSlotMeja = (db: Db, edisiId: number) =>
+  db
+    .select()
+    .from(recSlot)
+    .where(and(eq(recSlot.editionId, edisiId), eq(recSlot.stage, "tubes")))
+    .orderBy(asc(recSlot.id));
+
+/** Seats groups at a table in this order, taking them away from any other. */
+async function dudukkan(tx: Db, slotId: number, leaders: number[], nim: string) {
+  await tx
+    .delete(recSlotAssignment)
+    .where(
+      and(
+        eq(recSlotAssignment.stage, "tubes"),
+        or(
+          eq(recSlotAssignment.slotId, slotId),
+          leaders.length ? inArray(recSlotAssignment.candidateId, leaders) : undefined,
+        ),
+      ),
+    );
+  // One by one: the turn is the order of the ids.
+  for (const candidateId of leaders)
+    await tx
+      .insert(recSlotAssignment)
+      .values({ slotId, candidateId, stage: "tubes", via: "panitia", by: nim });
+}
+
+/** Sets how many tables there are (slots of stage tubes) and their hours; what stands at the others stays. */
 async function handleMejaBuat(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const b = jsonBody(req);
-  const n = Number(b.tables);
+  const n = Number(jsonBody(req).tables);
   if (!Number.isInteger(n) || n < 1 || n > 12)
     return void tolak(res, "data_salah", 400, { field: "tables" });
   const c = await wajibHakPlot(res, s);
   if (!c) return;
   const pres = presentasiEvent(c.events);
   if (!pres) return void tolak(res, "tidak_ada", 404);
-  const t = await bacaSetting(c.db, "tubes");
-  const mulai = eventStart(pres);
-  const akhir = new Date(`${pres.startsOn}T${pres.dayEnd ?? "21:00"}:00+07:00`);
-  const giliran = Math.max(1, Math.floor((akhir.getTime() - mulai.getTime()) / 60_000 / t.minutes));
-  const ada = await c.db
-    .select({ id: recSlot.id })
-    .from(recSlot)
-    .where(and(eq(recSlot.editionId, c.edisiId), eq(recSlot.stage, "tubes")));
-  if (ada.length && b.force !== true) return void tolak(res, "sudah_ada", 409, { n: ada.length });
-  await c.db.transaction(async (tx) => {
+  const { giliran, mulai, akhir } = await waktuMeja(c.db, pres);
+  const isi = { eventId: pres.id, startsAt: mulai, endsAt: akhir, capacity: giliran };
+  const r = await tulis(c, async (tx) => {
+    const kunci = await plotTerkunci(tx, c.edisiId);
+    if (kunci) return kunci;
+    const ada = await muatSlotMeja(tx, c.edisiId);
+    const lebih = ada.slice(n).map((x) => x.id);
+    if (lebih.length) {
+      const terisi = await tx
+        .selectDistinct({ id: recSlotAssignment.slotId })
+        .from(recSlotAssignment)
+        .where(inArray(recSlotAssignment.slotId, lebih));
+      if (terisi.length)
+        return new Tolak("meja_terisi", 409, {
+          meja: ada.filter((x) => terisi.some((y) => y.id === x.id)).map((x) => x.room),
+        });
+      await tx.delete(recSlot).where(inArray(recSlot.id, lebih));
+    }
     if (ada.length)
-      await tx.delete(recSlot).where(
-        inArray(
-          recSlot.id,
-          ada.map((x) => x.id),
-        ),
-      );
-    await tx.insert(recSlot).values(
-      Array.from({ length: n }, (_, i) => ({
-        editionId: c.edisiId,
-        stage: "tubes" as const,
-        eventId: pres.id,
-        room: `Meja ${i + 1}`,
-        startsAt: mulai,
-        endsAt: new Date(mulai.getTime() + giliran * t.minutes * 60_000),
-        capacity: giliran,
-      })),
-    );
+      await tx
+        .update(recSlot)
+        .set(isi)
+        .where(and(eq(recSlot.editionId, c.edisiId), eq(recSlot.stage, "tubes")));
+    for (let i = ada.length; i < n; i++)
+      await tx
+        .insert(recSlot)
+        .values({ ...isi, editionId: c.edisiId, stage: "tubes", room: `Meja ${i + 1}` });
+    return null;
   });
+  if (r) return void jawabTolak(res, r);
   await writeAudit(s.nim, "rec_tubes_meja", { tables: n, turns: giliran });
   res.status(200).json({ ok: true, turns: giliran });
 }
@@ -667,73 +834,50 @@ async function handleMejaBuat(req: ApiRequest, res: ApiResponse, s: SessionPaylo
 async function handleUrutanBagi(_req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const c = await wajibHakPlot(res, s);
   if (!c) return;
-  const slots = await c.db
-    .select()
-    .from(recSlot)
-    .where(and(eq(recSlot.editionId, c.edisiId), eq(recSlot.stage, "tubes")))
-    .orderBy(asc(recSlot.room), asc(recSlot.id));
-  if (!slots.length) return void tolak(res, "tidak_ada", 404);
-  const tims = (await muatTim(c.db, c.edisiId)).filter((t) => joined(t).length > 0);
-  const bagi = dealTeams(
-    tims.map((t) => t.team.leaderId),
-    slots.length,
-    Math.random,
-  );
-  await c.db.transaction(async (tx) => {
-    await tx.delete(recSlotAssignment).where(
-      inArray(
-        recSlotAssignment.slotId,
-        slots.map((x) => x.id),
-      ),
+  const r = await tulis(c, async (tx) => {
+    const kunci = await plotTerkunci(tx, c.edisiId);
+    if (kunci) return kunci;
+    const slots = await muatSlotMeja(tx, c.edisiId);
+    if (!slots.length) return tidakAda();
+    const tims = (await muatTim(tx, c.edisiId)).filter((t) => joined(t).length > 0);
+    const bagi = dealTeams(
+      tims.map((t) => t.team.leaderId),
+      slots.length,
+      Math.random,
     );
-    for (let i = 0; i < slots.length; i++)
-      for (const leaderId of bagi[i])
-        await tx.insert(recSlotAssignment).values({
-          slotId: slots[i].id,
-          candidateId: leaderId,
-          stage: "tubes",
-          via: "panitia",
-          by: s.nim,
-        });
+    for (const [i, x] of slots.entries()) await dudukkan(tx, x.id, bagi[i], s.nim);
+    return { teams: tims.length, tables: slots.length };
   });
-  await writeAudit(s.nim, "rec_tubes_urutan_bagi", { teams: tims.length, tables: slots.length });
+  if (r instanceof Tolak) return void jawabTolak(res, r);
+  await writeAudit(s.nim, "rec_tubes_urutan_bagi", r);
   res.status(200).json({ ok: true });
 }
 
-/** Sets one table's order: the teams in turn. A team named here leaves any other table. */
+/** Sets one table's order: the teams in turn. A team named here leaves any other table. `dari` is the order the page showed. */
 async function handleUrutanAtur(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const b = jsonBody(req);
   const slotId = nomor(b.slotId);
-  const ids = Array.isArray(b.teamIds) ? b.teamIds.map(nomor) : null;
-  if (!slotId || !ids || ids.some((x) => !x) || new Set(ids).size !== ids.length)
-    return void tolak(res, "data_salah", 400);
+  const daftar = (v: unknown) => {
+    const ids = Array.isArray(v) ? v.map(nomor) : [null];
+    return ids.some((x) => !x) || new Set(ids).size !== ids.length ? null : (ids as number[]);
+  };
+  const [ids, dari] = [daftar(b.teamIds), daftar(b.dari)];
+  if (!slotId || !ids || !dari) return void tolak(res, "data_salah", 400);
   const c = await wajibHakPlot(res, s);
   if (!c) return;
-  const [slot] = await c.db
-    .select()
-    .from(recSlot)
-    .where(
-      and(eq(recSlot.id, slotId), eq(recSlot.editionId, c.edisiId), eq(recSlot.stage, "tubes")),
-    );
-  if (!slot) return void tolak(res, "tidak_ada", 404);
-  const tims = await muatTim(c.db, c.edisiId);
-  const pemimpin = (ids as number[]).map((id) => tims.find((t) => t.team.id === id)?.team.leaderId);
-  if (pemimpin.some((x) => x === undefined)) return void tolak(res, "tidak_ada", 404);
-  const lead = pemimpin as number[];
-  await c.db.transaction(async (tx) => {
-    if (lead.length)
-      await tx
-        .delete(recSlotAssignment)
-        .where(
-          and(inArray(recSlotAssignment.candidateId, lead), eq(recSlotAssignment.stage, "tubes")),
-        );
-    await tx.delete(recSlotAssignment).where(eq(recSlotAssignment.slotId, slotId));
-    for (const leaderId of lead)
-      await tx
-        .insert(recSlotAssignment)
-        .values({ slotId, candidateId: leaderId, stage: "tubes", via: "panitia", by: s.nim });
+  const r = await tulis(c, async (tx) => {
+    const kunci = await plotTerkunci(tx, c.edisiId);
+    if (kunci) return kunci;
+    const tims = await muatTim(tx, c.edisiId);
+    const meja = (await muatMeja({ ...c, db: tx }, tims)).find((m) => m.slotId === slotId);
+    const lead = ids.map((id) => tims.find((t) => t.team.id === id)?.team.leaderId);
+    if (!meja || lead.some((x) => x === undefined)) return tidakAda();
+    if (meja.teamIds.join() !== dari.join()) return new Tolak("berubah");
+    await dudukkan(tx, slotId, lead as number[], s.nim);
+    return null;
   });
-  await writeAudit(s.nim, "rec_tubes_urutan", { slotId, teams: lead.length });
+  if (r) return void jawabTolak(res, r);
+  await writeAudit(s.nim, "rec_tubes_urutan", { slotId, teams: ids.length });
   res.status(200).json({ ok: true });
 }
 

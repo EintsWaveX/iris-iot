@@ -1,17 +1,16 @@
 /**
- * Lihat Sebagai Praktikan (Phase 9, mockup c-run): pick a group, see
- * whether it is mine (full control: ports, captures and answers, logged
- * under my name and shown to the group as "diisi asisten") or someone
- * else's (view only), then open the module page as that group.
+ * Buka POV Praktikan (mockup 04 d-pov; v1's Lihat Sebagai Praktikan and Proyektor in one): pick a group and open the
+ * Praktikan page in a new tab. A group I hold opens in Projector mode (?proyektor=N: ports, captures and answers work,
+ * logged under my name); another group opens view only (?lihat=N).
  */
 import { useState } from "react";
-import { CheckCircleIcon, EyeIcon, WarningIcon } from "@phosphor-icons/react";
-import Dialog from "../ui/Dialog";
-import Dropdown from "../ui/Dropdown";
-import { href, namaKelompok } from "../../lib/app";
+import Dialog from "../v2/Dialog";
+import { href } from "../../lib/app";
+import { kelompokLabel } from "../../lib/labels";
 import type { Lang } from "../../lib/kelas";
 import type { Strings } from "./strings";
-import type { AsistenRef, GroupRow } from "./types";
+import type { GroupRow } from "./types";
+import { BAND } from "./bandStrings";
 
 export default function ViewAsDialog({
   t,
@@ -19,7 +18,6 @@ export default function ViewAsDialog({
   modul,
   groups,
   pemilik,
-  asisten,
   meNim,
   initial,
   onClose,
@@ -29,89 +27,72 @@ export default function ViewAsDialog({
   modul: number;
   groups: GroupRow[];
   pemilik: Record<string, string>;
-  asisten: Map<string, AsistenRef>;
   meNim: string;
   initial: number;
   onClose: () => void;
 }) {
-  const [id, setId] = useState(initial);
-  const g = groups.find((x) => x.id === id) ?? groups[0];
-  // A session whose live roster is empty (a susulan started before its
-  // roster was filled) has no group to view as. The button used to do
-  // nothing then; it says why and still offers the module page.
-  if (!g)
-    return (
-      <Dialog
-        open
-        onOpenChange={(o) => !o && onClose()}
-        title={t.viewAs}
-        description={t.viewAsDesc}
-        size="sm"
-        lang={lang}
-        actions={
-          <>
-            <button type="button" className="btn btn--ghost" onClick={onClose}>
-              {t.cancel}
-            </button>
-            <a className="btn btn--primary" href={href(lang, `/modules/${modul}`)}>
-              {t.viewAsModule}
-            </a>
-          </>
-        }
-      >
-        <div className="banner banner--warn">
-          <WarningIcon size={20} aria-hidden="true" />
-          <span>{t.viewAsEmpty}</span>
-        </div>
-      </Dialog>
-    );
-  const mine = pemilik[g.id] === meNim;
+  const b = BAND[lang];
+  const mine = (g: GroupRow) => pemilik[g.id] === meNim;
+  const list = [...groups.filter(mine), ...groups.filter((g) => !mine(g))];
+  const [id, setId] = useState(() =>
+    groups.some((g) => g.id === initial) ? initial : list[0]?.id,
+  );
+  const g = list.find((x) => x.id === id);
+  const url = !g
+    ? href(lang, `/modules/${modul}`)
+    : mine(g)
+      ? href(lang, `/dashboard?proyektor=${g.nomor}`)
+      : href(lang, `/modules/${modul}?lihat=${g.nomor}`);
+  const firstOther = list.find((x) => !mine(x));
   return (
     <Dialog
       open
-      onOpenChange={(o) => !o && onClose()}
-      title={t.viewAs}
-      description={t.viewAsDesc}
-      size="sm"
+      onClose={onClose}
+      title={b.povTitle}
       lang={lang}
       actions={
         <>
-          <button type="button" className="btn btn--ghost" onClick={onClose}>
-            {t.cancel}
+          <button type="button" className="btn" onClick={onClose}>
+            {b.batal}
           </button>
-          <a className="btn btn--primary" href={href(lang, `/modules/${modul}?lihat=${g.nomor}`)}>
-            {t.open}
-          </a>
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => {
+              window.open(url, "_blank", "noopener");
+              onClose();
+            }}
+          >
+            {g ? b.povOpen : t.viewAsModule}
+          </button>
         </>
       }
     >
-      <div className="stack">
-        <Dropdown
-          id="viewas-group"
-          label={t.viewAsGroup}
-          value={String(g.id)}
-          onChange={(v) => setId(Number(v))}
-          options={groups.map((x) => ({
-            value: String(x.id),
-            label: `${t.group(x.nomor)} · ${namaKelompok(x.nomor, x.nama)}${
-              pemilik[x.id] && asisten.get(pemilik[x.id])?.kode
-                ? ` (${asisten.get(pemilik[x.id])!.kode!.toUpperCase()})`
-                : ""
-            }`,
-          }))}
-        />
-        {mine ? (
-          <div className="banner banner--ok">
-            <CheckCircleIcon size={20} aria-hidden="true" />
-            <span>{t.viewAsOwn}</span>
-          </div>
-        ) : (
-          <div className="banner banner--lock">
-            <EyeIcon size={20} aria-hidden="true" />
-            <span>{t.viewAsOther}</span>
-          </div>
-        )}
-      </div>
+      <p>{b.povHelp}</p>
+      {list.length === 0 ? (
+        <p className="note note--warn">{t.viewAsEmpty}</p>
+      ) : (
+        <fieldset className="pick">
+          <legend>{b.povLegend}</legend>
+          {list.map((x, i) => (
+            <label key={x.id}>
+              <input type="radio" name="pov" checked={x.id === id} onChange={() => setId(x.id)} />
+              <span>
+                <b>{kelompokLabel(x.nomor, lang)}</b>{" "}
+                <span className="small">
+                  {mine(x)
+                    ? i === 0
+                      ? b.povMine
+                      : b.povMineShort
+                    : x === firstOther
+                      ? b.povView
+                      : b.povViewShort}
+                </span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
     </Dialog>
   );
 }

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_VIOLATION_RULES as R,
   countedPoints,
+  perluKeputusan,
   seatViolations,
   strikeWeight,
   suggestedCut,
@@ -118,5 +119,18 @@ describe("the kinds added on 9 Nov 2026", () => {
       expect(strikeWeight([k], R)).toBe(0);
     }
     expect(countedPoints([s(["salin"]), s(["putus"]), s(["salin", "tab"])], 0, R)).toBe(1);
+  });
+});
+
+describe("perluKeputusan", () => {
+  it("asks until someone decided, and again when the suggestion grew", () => {
+    expect(perluKeputusan(0, undefined)).toBe(false);
+    expect(perluKeputusan(10, undefined)).toBe(true);
+    expect(perluKeputusan(10, { saran: 10 })).toBe(false);
+    expect(perluKeputusan(5, { saran: 10 })).toBe(false);
+    expect(perluKeputusan(25, { saran: 10 })).toBe(true);
+  });
+  it("leaves a decision from before the suggestion was stored alone", () => {
+    expect(perluKeputusan(25, { saran: null })).toBe(false);
   });
 });

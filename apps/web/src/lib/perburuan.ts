@@ -7,6 +7,7 @@
  */
 
 import { isObj } from "./guards.js";
+import { HOST_HUNT as HOST_PERBURUAN } from "./hosts.js";
 import { ALAMAT_IRIS_IOT, PORT_IRIS_IOT, SSID_IRIS_IOT, type Jaringan } from "./jaringan.js";
 
 /** "belum": the Asisten hasn't pressed Mulai Perburuan yet (2026-10-08). */
@@ -193,7 +194,7 @@ export function saringHotspot(raw: unknown): { ssid: string; sandi: string | nul
  * Cloudflare Tunnel, so phones stay on their own mobile data and can be
  * carried anywhere. The PC makes no hotspot at all any more.
  */
-export const HOST_PERBURUAN = "hunt.irisiotlab.com";
+export { HOST_PERBURUAN };
 
 /** The hotspot one group's phone turns on for its Beacon and Hunter. The
  *  name is per group so the sketches (grupN/) can hold it as a constant; the

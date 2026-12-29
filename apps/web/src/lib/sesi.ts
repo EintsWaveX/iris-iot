@@ -34,6 +34,7 @@ import { namaKelompok } from "./kelompok-nama.js";
 import { bacaPerburuanSesi, perburuanBerjalan } from "./perburuan.js";
 import { cacheTunggal } from "./cache-tunggal.js";
 import { konteksSesi } from "./sesi-konteks.js";
+import { bacaModeTot } from "./mode-tot.js";
 import {
   dalamRentang,
   dalamSaring,
@@ -254,7 +255,18 @@ export async function sesiUntukNim(nim: string): Promise<SesiRow | null> {
 export async function resolvePraktikanTanpaSesi(
   nim: string,
 ): Promise<Omit<ResolvedPraktikan, "sesiId"> | null> {
-  return (await dariRosterHidup(nim)) ?? (await dariRosterSlot(nim));
+  return (
+    (await dariRosterHidup(nim)) ?? (await dariRosterSlot(nim)) ?? (await dariCadanganTot(nim))
+  );
+}
+
+/** While TOT holds the group list, whoever was only in that one (added by hand, a Susulan) is found in what it put away. */
+async function dariCadanganTot(nim: string): Promise<Omit<ResolvedPraktikan, "sesiId"> | null> {
+  const { cadangan } = await bacaModeTot();
+  const a = cadangan?.anggota.find((x) => x.nim === nim);
+  const k = a && cadangan?.kelompok.find((x) => x.id === a.kelompokId);
+  if (!a || !k?.aktif) return null;
+  return { nim, nama: a.nama, kelompokId: k.id, kelompokNomor: k.nomor, kelompokNama: k.nama };
 }
 
 async function dariRosterSlot(nim: string): Promise<Omit<ResolvedPraktikan, "sesiId"> | null> {

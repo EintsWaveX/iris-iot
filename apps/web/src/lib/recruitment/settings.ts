@@ -1,25 +1,53 @@
 /**
  * Editable oprec settings (user, 2026-10-28: anything that can reasonably be
  * edited is editable by the right Panitia role). One registry: each key has a
- * default, a checker that returns the cleaned value or null, and the committee
- * divisions that may change it. The values live in `pengaturan` (no
+ * default, a checker that returns the cleaned value or null, and the right (Hak
+ * Akses) its editors hold. The values live in `pengaturan` (no
  * migration); no row means the default. Pure, so the API and the pages share
  * the checks. The API (api/_lib/recruitment-settings.ts) writes an audit line
  * with the before and after of every change.
  *
- * Events (Kalender), slots (Plotting), the exam parts config and the bank
+ * Events (Kalender), rooms (Plotting), the exam parts config and the bank
  * already have their own edit surfaces; this registry holds the rest.
  */
+import { EXAM_BATAS } from "./exam-config.js";
+import { TOTAL_SCORE } from "./exam-types.js";
+import { NEAR_LINE } from "./cutting.js";
+import { AKHIR_MENIT } from "./gates.js";
 import { IV_DEFAULT, checkTemplate, type IvTemplate } from "./interview.js";
+import { TUBES_NILAI } from "./tubes-bawaan.js";
+import { cekTubesNilai, type AturTubes } from "./tubes-nilai.js";
 import { TUBES_DEFAULT, checkTubes, type TubesSetting } from "./tubes.js";
 import { QR_DEFAULT, cekQrMap, type QrMap } from "./qr-luar.js";
-import type { CommitteeDivision, DocKind } from "./types.js";
+import { KODE_CAAS_DEF, cekKodeCaas, type KodeCaas } from "./kode-caas.js";
+import { cekMengajar, cekVarian, type VarianSetting } from "./mengajar.js";
+import { KONSOL_DEFAULT, checkKonsol, type KonsolSetting } from "./konsol.js";
+import { PENILAIAN_DEFAULT, checkPenilaian, type PenilaianSetting } from "./penilaian.js";
+import { PENDAFTARAN_DEF, cekPendaftaran, type PendaftaranSetting } from "./pendaftaran.js";
+import { PLOTTING_DEFAULT, checkPlotting, type PlottingSetting } from "./slots.js";
+import type { DocKind, RecRights } from "./types.js";
 import { isObj } from "../guards.js";
 
 export const SETTING_PREFIX = "rec_cfg_";
 
 export type SettingKey =
-  "docs" | "words" | "cutting" | "wawancara" | "mengajar" | "tubes" | "tim" | "penerimaan" | "qr";
+  | "docs"
+  | "words"
+  | "cutting"
+  | "wawancara"
+  | "mengajar"
+  | "varian"
+  | "tubes"
+  | "tubesNilai"
+  | "tim"
+  | "penerimaan"
+  | "qr"
+  | "kodeCaas"
+  | "plotting"
+  | "konsol"
+  | "penilaian"
+  | "pendaftaran"
+  | "kehadiran";
 
 export interface DocSetting {
   /** One of DOC_KINDS; the `kind` stored with an upload. The keys never change once stored. */
@@ -65,6 +93,8 @@ export interface CuttingSetting {
   minScore: number;
   targetMin: number;
   targetMax: number;
+  /** How many places either side of the line are told as near it */
+  near: number;
 }
 
 export const ENVELOPE_KEYS = [
@@ -80,19 +110,39 @@ export const CUTTING_STAGES = ["berkas", "tes_tulis", "wawancara", "tubes", "men
 export type CuttingStageKey = (typeof CUTTING_STAGES)[number];
 
 export interface SettingMap {
+  /** The letters and the number of digits of a Kode CaAs, and with them the list of jurusan */
+  kodeCaas: KodeCaas;
   docs: DocSetting[];
   words: Partial<Record<EnvelopeKey, WordSetting>>;
   cutting: Record<string, CuttingSetting>;
   wawancara: IvTemplate;
   mengajar: IvTemplate;
+  /** What is different in the code of each variant letter of Mengajar: an answer key */
+  varian: VarianSetting;
   /** The Presentasi rubric (the interview engine's template for the Tubes stage) */
   tubes: IvTemplate;
+  /** How Tubes is scored: weights, levels, rubric, questions, the length of a turn */
+  tubesNilai: AturTubes;
   /** Tubes teams, the topic mode and the submission's parts */
   tim: TubesSetting;
   penerimaan: AcceptSetting;
   /** Which QR each event shows: the IRIS one or one made from a pasted link (qr-luar.ts) */
   qr: QrMap;
+  /** What a new room starts from, and until when a CaAs may ask or answer */
+  plotting: PlottingSetting;
+  konsol: KonsolSetting;
+  penilaian: PenilaianSetting;
+  pendaftaran: PendaftaranSetting;
+  /** How many minutes before its end a gathering starts to take attendance */
+  kehadiran: { menit: number };
 }
+
+/** The fewest and the most minutes of `kehadiran`. */
+export const HADIR_MENIT = [5, 240] as const;
+
+/** How long an edition's data may be kept, in either unit: five years. */
+export const KEEP_MAX = { hari: 1825, bulan: 60 } as const;
+export type KeepUnit = keyof typeof KEEP_MAX;
 
 /** Penerimaan: the target number of new Asisten, when the edition closes by itself, and how long the data is kept. */
 export interface AcceptSetting {
@@ -100,40 +150,51 @@ export interface AcceptSetting {
   quota: number;
   /** The edition closes by itself this many days after the final reveal */
   closeDays: number;
-  /** Documents and answers are kept this many months after it closed */
-  retentionMonths: number;
+  /** Documents and answers are kept this long after it closed */
+  keep: number;
+  keepUnit: KeepUnit;
   /** Whether the edition closes by itself closeDays after the reveal (the Ketua can always close it sooner) */
   autoClose: boolean;
+  /** How many days after the reveal a new Asisten may propose another code; 0 offers none */
+  proposeDays: number;
 }
 
 export const ACCEPT_DEFAULT: AcceptSetting = {
   quota: 24,
   closeDays: 14,
-  retentionMonths: 6,
+  keep: 6,
+  keepUnit: "bulan",
   autoClose: true,
+  proposeDays: 7,
 };
 
 function checkAccept(v: unknown): AcceptSetting | null {
   if (!isObj(v)) return null;
   const quota = int(v.quota, 1, 200);
   const closeDays = int(v.closeDays, 0, 365);
-  const retentionMonths = int(v.retentionMonths, 1, 60);
-  if (quota === null || closeDays === null || retentionMonths === null) return null;
-  // Rows saved before the switch existed have none: they keep closing by themselves.
+  // Rows saved before the unit existed count in months.
+  const keepUnit = (v.keepUnit ?? "bulan") as KeepUnit;
+  if (keepUnit !== "hari" && keepUnit !== "bulan") return null;
+  const keep = int(v.keep ?? v.retentionMonths, 1, KEEP_MAX[keepUnit]);
+  // Rows saved before the last two existed have none: they close by themselves and take proposals for a week.
+  const proposeDays = int(v.proposeDays ?? ACCEPT_DEFAULT.proposeDays, 0, 60);
+  if (quota === null || closeDays === null || keep === null || proposeDays === null) return null;
   if (v.autoClose !== undefined && typeof v.autoClose !== "boolean") return null;
-  return { quota, closeDays, retentionMonths, autoClose: v.autoClose ?? true };
+  return { quota, closeDays, keep, keepUnit, autoClose: v.autoClose ?? true, proposeDays };
 }
 
 export interface SettingDef<K extends SettingKey> {
   key: K;
   /** Short name for the audit line and the edit surface. */
   label: { id: string; en: string };
-  /** Divisions that may change it (hakPenuh always may). */
-  roles: readonly CommitteeDivision[];
+  /** The right that lets somebody change it, so Hak Akses decides this too. */
+  hak: keyof RecRights;
   /** The value used while no row exists. */
   def: SettingMap[K];
   /** The cleaned value, or null when the input is not acceptable. */
   check: (v: unknown) => SettingMap[K] | null;
+  /** An answer key: only who may change it reads it, and the audit names no value. */
+  rahasia?: true;
 }
 
 const txt = (v: unknown, max: number): string | null => {
@@ -242,12 +303,12 @@ export const isiNama = (line: string, nama: string): string => line.replaceAll("
 
 /** The built-in start of each Cutting (the 2026 numbers, PRD 3 Targets). */
 export const CUTTING_DEFAULT: Record<(typeof CUTTING_STAGES)[number], CuttingSetting> = {
-  berkas: { top: 90, minScore: 0, targetMin: 80, targetMax: 100 },
-  tes_tulis: { top: 60, minScore: 2000, targetMin: 60, targetMax: 80 },
+  berkas: { top: 90, minScore: 0, targetMin: 80, targetMax: 100, near: NEAR_LINE },
+  tes_tulis: { top: 60, minScore: 2000, targetMin: 60, targetMax: 80, near: NEAR_LINE },
   // Wawancara and Mengajar score out of 100 (the examiners' sheets); the Mengajar start is the top 24 (user, 2026-10-28).
-  wawancara: { top: 40, minScore: 50, targetMin: 40, targetMax: 50 },
-  tubes: { top: 35, minScore: 0, targetMin: 30, targetMax: 40 },
-  mengajar: { top: 24, minScore: 52, targetMin: 20, targetMax: 23 },
+  wawancara: { top: 40, minScore: 50, targetMin: 40, targetMax: 50, near: NEAR_LINE },
+  tubes: { top: 35, minScore: 0, targetMin: 30, targetMax: 40, near: NEAR_LINE },
+  mengajar: { top: 24, minScore: 52, targetMin: 20, targetMax: 23, near: NEAR_LINE },
 };
 
 function checkCutting(v: unknown): SettingMap["cutting"] | null {
@@ -256,89 +317,164 @@ function checkCutting(v: unknown): SettingMap["cutting"] | null {
   for (const [stage, c] of Object.entries(v)) {
     if (!(CUTTING_STAGES as readonly string[]).includes(stage) || !isObj(c)) return null;
     const top = int(c.top, 1, 500);
-    const minScore = int(c.minScore, 0, 4000);
+    const minScore = int(c.minScore, 0, EXAM_BATAS.total[1]);
     const targetMin = int(c.targetMin, 1, 500);
     const targetMax = int(c.targetMax, 1, 500);
-    if (top === null || minScore === null || targetMin === null || targetMax === null) return null;
+    const near = int(c.near ?? NEAR_LINE, 0, 50);
+    if (
+      top === null ||
+      minScore === null ||
+      targetMin === null ||
+      targetMax === null ||
+      near === null
+    )
+      return null;
     if (targetMin > targetMax) return null;
-    out[stage] = { top, minScore, targetMin, targetMax };
+    out[stage] = { top, minScore, targetMin, targetMax, near };
   }
   return out;
 }
 
-/** The start of one Cutting: what the editors set, or the built-in numbers; null where a stage has none. */
+/**
+ * The start of one Cutting: what the editors set, or the built-in numbers; null where a stage has none.
+ * `total`: what the test is out of, which the built-in line of Tes Tulis is a half of.
+ */
 export function cuttingFor(
   map: SettingMap["cutting"] | undefined,
   stage: string,
+  total: number = TOTAL_SCORE,
 ): CuttingSetting | null {
   if (!(CUTTING_STAGES as readonly string[]).includes(stage)) return null;
   const k = stage as (typeof CUTTING_STAGES)[number];
-  return map?.[k] ?? CUTTING_DEFAULT[k];
+  // A setting saved before `near` existed has none.
+  const bawaan = { ...CUTTING_DEFAULT[k] };
+  if (k === "tes_tulis") bawaan.minScore = Math.round((bawaan.minScore * total) / TOTAL_SCORE);
+  return { ...bawaan, ...map?.[k] };
 }
 
 export const SETTINGS: { [K in SettingKey]: SettingDef<K> } = {
   docs: {
     key: "docs",
     label: { id: "Dokumen yang dikirim CaAs", en: "Documents a CaAs sends" },
-    roles: ["ketua", "admin"],
+    hak: "approve",
     def: DOCS_DEFAULT,
     check: checkDocs,
   },
   words: {
     key: "words",
     label: { id: "Teks amplop", en: "Envelope wording" },
-    roles: ["ketua", "akademik"],
+    hak: "bank",
     def: {},
     check: checkWords,
   },
   cutting: {
     key: "cutting",
     label: { id: "Titik awal Cutting", en: "Cutting starting point" },
-    roles: ["ketua", "akademik"],
+    hak: "bank",
     def: {},
     check: checkCutting,
   },
   wawancara: {
     key: "wawancara",
     label: { id: "Template wawancara", en: "Interview template" },
-    roles: ["ketua", "akademik"],
+    hak: "bank",
     def: IV_DEFAULT.wawancara,
     check: checkTemplate,
   },
   mengajar: {
     key: "mengajar",
     label: { id: "Template mengajar", en: "Teaching template" },
-    roles: ["ketua", "akademik"],
+    hak: "bank",
     def: IV_DEFAULT.mengajar,
-    check: checkTemplate,
+    check: cekMengajar,
+  },
+  varian: {
+    key: "varian",
+    label: { id: "Konfigurasi varian mengajar", en: "Teaching variant configuration" },
+    hak: "bank",
+    def: { isi: {} },
+    check: cekVarian,
+    rahasia: true,
   },
   tubes: {
     key: "tubes",
     label: { id: "Rubrik presentasi Tubes", en: "Tubes presentation rubric" },
-    roles: ["ketua", "akademik"],
+    hak: "bank",
     def: IV_DEFAULT.tubes,
     check: checkTemplate,
+  },
+  tubesNilai: {
+    key: "tubesNilai",
+    label: { id: "Penilaian Tubes", en: "Tubes scoring" },
+    hak: "bank",
+    def: TUBES_NILAI,
+    check: cekTubesNilai,
   },
   tim: {
     key: "tim",
     label: { id: "Tim dan pengumpulan Tubes", en: "Tubes teams and submission" },
-    roles: ["ketua", "akademik"],
+    hak: "bank",
     def: TUBES_DEFAULT,
     check: checkTubes,
   },
   penerimaan: {
     key: "penerimaan",
     label: { id: "Penerimaan dan penutupan edisi", en: "Acceptance and closing the edition" },
-    roles: ["ketua", "akademik", "admin"],
+    hak: "accept",
     def: ACCEPT_DEFAULT,
     check: checkAccept,
   },
   qr: {
     key: "qr",
     label: { id: "QR absensi per acara", en: "Attendance QR per event" },
-    roles: ["ketua", "acara", "admin"],
+    hak: "attendance",
     def: QR_DEFAULT,
     check: cekQrMap,
+  },
+  kodeCaas: {
+    key: "kodeCaas",
+    label: { id: "Kode CaAs dan jurusan", en: "CaAs codes and programmes" },
+    hak: "approve",
+    def: KODE_CAAS_DEF,
+    check: cekKodeCaas,
+  },
+  plotting: {
+    key: "plotting",
+    label: { id: "Aturan Plotting", en: "Plotting rules" },
+    hak: "plotting",
+    def: PLOTTING_DEFAULT,
+    check: checkPlotting,
+  },
+  konsol: {
+    key: "konsol",
+    label: { id: "Pilihan cepat Konsol tes", en: "Quick choices of the test console" },
+    hak: "plotting",
+    def: KONSOL_DEFAULT,
+    check: checkKonsol,
+  },
+  penilaian: {
+    key: "penilaian",
+    label: { id: "Aturan Penilaian", en: "Scoring rules" },
+    hak: "bank",
+    def: PENILAIAN_DEFAULT,
+    check: checkPenilaian,
+  },
+  pendaftaran: {
+    key: "pendaftaran",
+    label: { id: "Formulir pendaftaran", en: "Registration form" },
+    hak: "approve",
+    def: PENDAFTARAN_DEF,
+    check: cekPendaftaran,
+  },
+  kehadiran: {
+    key: "kehadiran",
+    label: { id: "Aturan Kehadiran", en: "Attendance rules" },
+    hak: "attendance",
+    def: { menit: AKHIR_MENIT },
+    check: (v) => {
+      const menit = isObj(v) ? int(v.menit, ...HADIR_MENIT) : null;
+      return menit === null ? null : { menit };
+    },
   },
 };
 
@@ -347,10 +483,6 @@ export const isSettingKey = (k: unknown): k is SettingKey =>
   typeof k === "string" && (SETTING_KEYS as string[]).includes(k);
 export const settingRow = (k: SettingKey) => `${SETTING_PREFIX}${k}`;
 
-/** Whether a division (or hakPenuh) may change this setting. */
-export const bolehUbah = (
-  k: SettingKey,
-  p: { penuh: boolean; kursi: { division: string } | null } | null,
-): boolean =>
-  !!p &&
-  (p.penuh || (!!p.kursi && (SETTINGS[k].roles as readonly string[]).includes(p.kursi.division)));
+/** Whether somebody with these rights may change this setting. */
+export const bolehUbah = (k: SettingKey, p: { hak: RecRights } | null): boolean =>
+  !!p && p.hak[SETTINGS[k].hak];

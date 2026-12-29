@@ -13,6 +13,7 @@ const row = (o: Partial<SubRow> & { id: number }): SubRow => ({
   total: 8,
   kode: null,
   requestedAt: new Date(o.id * 1000),
+  otomatis: false,
   outcome: null,
   ...o,
 });

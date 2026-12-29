@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { homedir } from "node:os";
 import path from "node:path";
 import { parseBlanks } from "../../../src/lib/blanks";
 import { kanonik, kodeBawaan } from "../kode-aktif";
@@ -21,12 +20,9 @@ import { personalize } from "../../../src/lib/group-identity";
  */
 
 const SKETCHES_DIR = fileURLToPath(new URL("../../../src/content/sketches/", import.meta.url));
-// Same default IRIS ASO location this app's own sync/build scripts assume
-// (sync_sketches.py, pc/build_bundle.py) -- this repo has no other
-// record of where a sibling checkout lives, since the two are separate
-// repositories. Absent in CI, which is exactly what the skip guard below
-// is for.
-const IRIS_ASO = path.join(homedir(), "Downloads", "IRIS ASO");
+// The IRIS ASO checkout sits in aso/ at this repo's root (its own git repo, ignored here),
+// the same default the sync/build scripts use. Absent in CI, which is what the skip guard below is for.
+const IRIS_ASO = fileURLToPath(new URL("../../../../../aso/", import.meta.url));
 
 function reconstruct(
   berkas: string,

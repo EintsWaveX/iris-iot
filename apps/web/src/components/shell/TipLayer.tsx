@@ -71,6 +71,7 @@ export default function TipLayer() {
     panel.setAttribute("role", "tooltip");
     panel.id = "iris-tip";
     panel.hidden = true;
+    panel.popover = "manual"; // the top layer: an open <dialog> would cover it
     let target: HTMLElement | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let lastHide = 0;
@@ -105,6 +106,10 @@ export default function TipLayer() {
       if (segera) panel.dataset.instant = "";
       else delete panel.dataset.instant;
       panel.hidden = false;
+      if ("showPopover" in panel) {
+        if (panel.matches(":popover-open")) panel.hidePopover(); // again, so it goes over a dialog opened since
+        panel.showPopover();
+      }
       panel.style.left = "0px";
       panel.style.top = "0px";
       const r = el.getBoundingClientRect();

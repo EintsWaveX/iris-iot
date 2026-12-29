@@ -1,81 +1,63 @@
 /**
- * The Module 4 quiz game (games.irisiotlab.com). One island: it checks who
- * is here and whether a Module 4 session is running, opens the socket, and
- * shows the host's projector screens or the player's phone screens.
- *
- * Reference look: the Tes Tulis exam (a fixed full-screen page with a top
- * bar, big mono timer, option rows), turned up: drifting colour, twinkling
- * stars, chunky answer tiles, springy entrances, confetti. Motion follows the
- * site's levels (useRevealMotion): reduced motion gets the same screens still.
+ * The Module 4 quiz game (games.irisiotlab.com). One island: it checks who is here and whether a Module 4 session is running, opens the
+ * socket, and shows the projector's screens or the phone's.
  */
-import { useEffect, useState } from "react";
-import "./kuis.css";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  ClockIcon,
+  ConfettiIcon,
+  CornersOutIcon,
+  GearSixIcon,
+  HandPalmIcon,
+  SpeakerHighIcon,
+  SpeakerSlashIcon,
+  WifiSlashIcon,
+  WarningIcon,
+  type Icon,
+} from "@phosphor-icons/react";
 import { useMe, useSessionNow } from "../../lib/app";
 import { readLangPref, saveLangPref } from "../../lib/hooks";
-import { bahasaKonten, resolveLang, type Lang } from "../../lib/kelas";
+import { bahasaKonten, langTag, resolveLang, type Lang } from "../../lib/kelas";
 import { tiketDariAlamat } from "../../lib/kuis";
-import { setSound, soundOn } from "../../lib/prefs";
+import { setSound, usePrefs } from "../../lib/prefs";
 import { useRevealMotion } from "../recruitment/reveal/fx";
+import Menu from "../reports/home/Menu";
 import Fade from "../ui/Fade";
+import DisplayRows, { LANGS } from "../v2/shell/DisplayRows";
 import { bunyi } from "./fx";
 import HostLayar from "./Host";
 import { K, type KuisTeks } from "./kuisStrings";
-import { Latar, Selimut } from "./parts";
 import PemainLayar from "./Pemain";
-import { useKuis } from "./useKuis";
+import { useKuis, type StatusSambung } from "./useKuis";
+
+/** The main site, from the games host: games.irisiotlab.com lives under the site it belongs to. */
+const situs = (jalan: string) =>
+  `${location.protocol}//${location.host.replace(/^games\./, "")}${jalan}`;
 
 function Info({
+  ikon: Ikon,
   judul,
   sub,
-  aksi,
-  ikon = "bintang",
+  children,
 }: {
+  ikon: Icon;
   judul: string;
   sub?: string;
-  aksi?: { label: string; jalan: () => void; tip?: string };
-  ikon?: string;
+  children?: ReactNode;
 }) {
   return (
-    <main className="kz__tubuh kz__tubuh--info">
-      <div className="kz__info">
-        <span className="kz__info-ikon" data-ikon={ikon} aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-        <h2 className="kz__judul-besar">{judul}</h2>
-        {sub && <p>{sub}</p>}
-        {aksi && (
-          <button
-            type="button"
-            className="btn btn--primary btn--lg"
-            data-tip={aksi.tip}
-            onClick={aksi.jalan}
-          >
-            {aksi.label}
-          </button>
-        )}
-      </div>
-    </main>
+    <section className="kz-inf">
+      <span className="kz-inf__i">
+        <Ikon aria-hidden="true" />
+      </span>
+      <h1>{judul}</h1>
+      {sub && <p>{sub}</p>}
+      {children}
+    </section>
   );
 }
 
-function useBahasa(
-  kelas: "reguler" | "internasional" | null | undefined,
-): [Lang, (l: Lang) => void] {
-  const [pref, setPref] = useState<Lang | null>(null);
-  useEffect(() => setPref(readLangPref()), []);
-  const lang = resolveLang(pref, kelas ?? null);
-  return [
-    lang,
-    (l) => {
-      saveLangPref(l);
-      setPref(l);
-    },
-  ];
-}
-
-function Atas({
+function Bar({
   t,
   lang,
   ganti,
@@ -83,242 +65,244 @@ function Atas({
 }: {
   t: KuisTeks;
   lang: Lang;
-  ganti: (l: Lang) => void;
-  status: string;
+  ganti(l: Lang): void;
+  status: StatusSambung | null;
 }) {
-  const [bunyiNyala, setBunyi] = useState(false);
+  const { sound } = usePrefs();
   const [penuh, setPenuh] = useState(false);
   useEffect(() => {
-    setBunyi(soundOn());
     const f = () => setPenuh(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", f);
     return () => document.removeEventListener("fullscreenchange", f);
   }, []);
+  const Suara = sound ? SpeakerHighIcon : SpeakerSlashIcon;
   return (
-    <header className="kz__atas">
-      <div className="kz__atas-id">
-        <img src="/brand/iris-logo-mark.png" alt="IRIS" width="62" height="28" />
-        <div>
+    <header className="kz-bar">
+      <a className="kz-bar__id" href={situs("/")}>
+        <img src="/brand/iris-logo-mark.webp" alt="IRIS Laboratory" width="62" height="28" />
+        <span>
           <b>{t.nama}</b>
-          <small>{t.sub}</small>
-        </div>
-      </div>
-      <div className="kz__atas-kanan">
-        <span className="kz__status" data-status={status} aria-hidden="true" />
+          <span className="small">{t.sub}</span>
+        </span>
+      </a>
+      <div className="kz-bar__r">
+        {status && (
+          <span className="kz-net" role="status" data-off={status !== "terhubung" || undefined}>
+            <i aria-hidden="true" />
+            <span>{status === "terhubung" ? t.tersambung : t.menyambung}</span>
+          </span>
+        )}
         <button
           type="button"
-          className="kz__ikon"
-          aria-pressed={bunyiNyala}
-          title={bunyiNyala ? t.bunyiOn : t.bunyiOff}
-          aria-label={bunyiNyala ? t.bunyiOn : t.bunyiOff}
+          className="icon-btn"
+          aria-pressed={sound}
+          aria-label={t.suara}
+          title={t.suara}
           onClick={() => {
-            setSound(!bunyiNyala);
-            setBunyi(!bunyiNyala);
-            if (!bunyiNyala) window.setTimeout(() => bunyi("masuk"), 30);
+            setSound(!sound);
+            if (!sound) window.setTimeout(() => bunyi("masuk"), 30);
           }}
         >
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
-            {bunyiNyala ? (
-              <path
-                d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            ) : (
-              <path
-                d="M16 9.5l5 5M21 9.5l-5 5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            )}
-          </svg>
+          <Suara aria-hidden="true" />
         </button>
         <button
           type="button"
-          className="kz__ikon"
-          title={t.layarPenuh}
-          aria-label={t.layarPenuh}
+          className="icon-btn kz-bar__fs"
           aria-pressed={penuh}
+          aria-label={t.layarPenuh}
+          title={t.layarPenuh}
           onClick={() =>
-            document.fullscreenElement
-              ? void document.exitFullscreen()
-              : void document.documentElement.requestFullscreen?.()
+            void (document.fullscreenElement
+              ? document.exitFullscreen()
+              : document.documentElement.requestFullscreen?.())
           }
         >
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <path
-              d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <CornersOutIcon aria-hidden="true" />
         </button>
-        <button
-          type="button"
-          className="kz__ikon kz__ikon--teks"
-          aria-label="Language"
-          onClick={() => ganti(bahasaKonten(lang) === "id" ? "en" : "id")}
+        <Menu
+          label={t.tampilan}
+          align="end"
+          lebar
+          pemicu={
+            <button type="button" className="icon-btn" aria-label={t.tampilan} title={t.tampilan}>
+              <GearSixIcon aria-hidden="true" />
+            </button>
+          }
         >
-          {bahasaKonten(lang) === "id" ? "EN" : "ID"}
-        </button>
+          {() => <DisplayRows lang={lang} onLang={ganti} ringkas />}
+        </Menu>
+        <div className="seg seg--xs" role="group" aria-label={t.bahasa}>
+          {LANGS.map(([l, teks]) => (
+            <button
+              key={l}
+              type="button"
+              aria-pressed={l === lang}
+              lang={l === "zh" ? "zh" : undefined}
+              onClick={() => ganti(l)}
+            >
+              {teks}
+            </button>
+          ))}
+        </div>
       </div>
     </header>
   );
 }
 
-export default function KuisApp({ lang: bahasaHalaman = "id" }: { lang?: Lang }) {
+export default function KuisApp() {
   const me = useMe();
   const masuk = me !== undefined && me !== null;
   const sesiPoll = useSessionNow(masuk);
   const sesi = sesiPoll.data;
-  const [lang, ganti] = useBahasa(sesi?.kelas);
+  const [pref, setPref] = useState<Lang | null>(readLangPref);
+  const lang = resolveLang(pref, sesi?.kelas ?? null);
   const t = K[lang];
   const m = useRevealMotion();
-
   useEffect(() => {
-    document.documentElement.lang = lang === "zh" ? "zh-Hans" : lang;
+    document.documentElement.lang = langTag(lang);
   }, [lang]);
 
-  // Arrived from the main site's "Open Game": trade the ticket in the link for this host's own cookie.
-  const [tukar, setTukar] = useState<"cek" | "tukar" | "selesai">("cek");
+  // Arrived from the main site's "Buka Kuis": trade the ticket in the link for this host's own cookie.
+  const [tukar, setTukar] = useState(true);
   useEffect(() => {
     const tiket = tiketDariAlamat(location.hash);
     history.replaceState(null, "", location.pathname + location.search);
-    if (!tiket) return setTukar("selesai");
-    setTukar("tukar");
+    if (!tiket) return setTukar(false);
     void fetch("/api/auth/kuis-masuk", {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ tiket }),
     })
-      .then((r) => (r.ok ? location.reload() : setTukar("selesai")))
-      .catch(() => setTukar("selesai"));
+      .then((r) => (r.ok ? location.reload() : setTukar(false)))
+      .catch(() => setTukar(false));
   }, []);
 
   // Signed out: the site's own sign-in, then back here.
   useEffect(() => {
-    if (me === null && tukar === "selesai")
-      location.replace(`/login?next=${encodeURIComponent("/")}`);
+    if (me === null && !tukar) location.replace("/login?next=%2F");
   }, [me, tukar]);
 
   const adaSesi = !!sesi && sesi.modul === 4;
   const asisten = me?.role === "asisten";
-  const boleh = adaSesi && (asisten || (sesi?.milikSaya !== false && !sesi?.lihatSaja));
-  const kuis = useKuis(!!me && boleh, bahasaKonten(lang));
-  const { lihat, aku, status } = kuis;
+  const boleh = adaSesi && (asisten || (sesi.milikSaya !== false && !sesi.lihatSaja));
+  const kuis = useKuis(masuk && boleh, bahasaKonten(lang));
+  const { lihat, aku, status, alasan } = kuis;
 
-  // A pop of sound when a game reaches the player's screen.
+  // A pop of sound when a game reaches this screen.
   useEffect(() => {
     if (status === "terhubung") bunyi("masuk");
   }, [status]);
 
-  const [pesan, setPesan] = useState<string | null>(null);
   useEffect(() => {
-    if (!kuis.galat) return;
-    setPesan(t.galat[kuis.galat.kode] ?? kuis.galat.kode);
-    const id = window.setTimeout(() => setPesan(null), 3200);
-    return () => window.clearTimeout(id);
-  }, [kuis.galat, t]);
+    if (kuis.galat) window.Toast?.show(t.galat[kuis.galat.kode] ?? t.galat.gagal, "warn");
+    // Only a new refusal, not the same one again in another language.
+  }, [kuis.galat]);
 
-  // Which kind of screen is up: when it changes the old one fades out and the new one fades in.
-  let kunciLayar = "info";
-  let isi;
-  if (
-    tukar !== "selesai" ||
-    me === undefined ||
-    (masuk && sesiPoll.updatedAt === null && !sesiPoll.ditolak)
-  ) {
-    isi = <Info judul={t.memuat} />;
-  } else if (me === null) {
-    isi = (
+  const lagi = (
+    <button type="button" className="btn" onClick={kuis.sambungUlang}>
+      {t.coba}
+    </button>
+  );
+  const masukLagi = (
+    <a className="btn btn--primary" href="/login?next=%2F&ulang=1">
+      {t.masukBtn}
+    </a>
+  );
+  // Which kind of screen is up: when it changes the old one fades out and the new one in.
+  let layar: string;
+  let isi: ReactNode;
+  if (tukar || me === undefined || (masuk && sesiPoll.updatedAt === null && !sesiPoll.ditolak))
+    [layar, isi] = ["muat", <Info ikon={ClockIcon} judul={t.memuat} />];
+  else if (me === null)
+    [layar, isi] = [
+      "masuk",
+      <Info ikon={HandPalmIcon} judul={t.masukDulu}>
+        {masukLagi}
+      </Info>,
+    ];
+  // Over: the server said so, or the session went away while a game was on this screen.
+  else if ((status === "ditutup" && alasan === "sesi-selesai") || (!adaSesi && lihat))
+    [layar, isi] = [
+      "selesai",
       <Info
-        judul={t.masukDulu}
-        aksi={{ label: t.masukBtn, jalan: () => location.assign("/login?next=%2F") }}
-      />
-    );
-  } else if (!adaSesi) {
-    isi = <Info ikon="jam" judul={t.belumAdaTitle} sub={t.belumAdaSub} />;
-  } else if (!asisten && sesi?.lihatSaja) {
-    isi = (
-      <Info
-        judul={t.lihatSajaTitle}
-        sub={t.lihatSajaSub}
-        aksi={{ label: t.masukBtn, jalan: () => location.assign("/login?next=%2F&ulang=1") }}
-      />
-    );
-  } else if (!asisten && sesi?.milikSaya === false) {
-    isi = (
-      <Info
-        judul={t.bukanSesimuTitle}
-        sub={t.bukanSesimuSub}
-        aksi={{ label: t.masukBtn, jalan: () => location.assign("/login?next=%2F&ulang=1") }}
-      />
-    );
-  } else if (status === "ditutup") {
-    const a = kuis.alasan;
-    isi = (
-      <Info
-        ikon={a === "sesi-selesai" ? "bintang" : "jam"}
-        judul={
-          a === "sesi-selesai"
-            ? t.sesiSelesai
-            : a === "dikeluarkan"
-              ? t.dikeluarkan
-              : a === "penuh"
-                ? t.penuh
-                : t.terputus
+        ikon={ConfettiIcon}
+        judul={t.selesaiTitle}
+        sub={
+          lihat?.peran === "pemain" && lihat.taMasuk !== null
+            ? `${t.makasih} ${lihat.taMasuk ? t.taTersimpan : t.taSudahAda}`
+            : t.makasih
         }
-        aksi={
-          a === "sesi-selesai"
-            ? undefined
-            : { label: t.coba, tip: t.tip.coba, jalan: kuis.sambungUlang }
-        }
-      />
-    );
-  } else if (!lihat || !aku) {
-    isi = <Info judul={t.menyambung} />;
-  } else if (lihat.peran === "host") {
-    kunciLayar = "host";
-    isi = <HostLayar v={lihat} k={kuis} aku={aku} t={t} m={m} kodeSesi={sesi?.kodeMasuk} />;
-  } else {
-    kunciLayar = "pemain";
-    isi = <PemainLayar v={lihat} k={kuis} aku={aku} t={t} m={m} />;
-  }
-  // Loading, signed out, waiting and closed are one calm "info" family: they swap without a flash between them.
-  if (kunciLayar === "info" && isi.props?.judul) kunciLayar = `info-${isi.props.judul}`;
-
-  return (
-    <div
-      className="kz"
-      data-m={m}
-      data-peran={lihat?.peran ?? "host"}
-      data-fase={lihat?.fase ?? "lobi"}
-      data-halaman={bahasaHalaman}
-    >
-      <Latar m={m} fase={lihat?.fase ?? "lobi"} />
-      <Atas t={t} lang={lang} ganti={ganti} status={status} />
-      <Selimut
-        tampil={(status === "putus" || status === "menyambung") && !!lihat}
-        kelas="kz__banner"
-        role="status"
       >
-        {status === "putus" ? t.terputus : t.menyambung}
-      </Selimut>
-      <Selimut tampil={!!pesan} kelas="kz__banner kz__banner--galat" role="alert">
-        {pesan}
-      </Selimut>
-      <Fade k={kunciLayar} className="kz__layar-kunci">
-        {isi}
-      </Fade>
+        <a className="btn btn--primary" href={situs(asisten ? "/session" : "/dashboard")}>
+          {asisten ? t.keKonsol : t.keDasbor}
+        </a>
+      </Info>,
+    ];
+  else if (!adaSesi)
+    [layar, isi] = ["belum", <Info ikon={ClockIcon} judul={t.belumAdaTitle} sub={t.belumAdaSub} />];
+  else if (!boleh)
+    [layar, isi] = [
+      "bukan",
+      <Info
+        ikon={WarningIcon}
+        judul={sesi.lihatSaja ? t.lihatSajaTitle : t.bukanSesimuTitle}
+        sub={sesi.lihatSaja ? t.lihatSajaSub : t.bukanSesimuSub}
+      >
+        {masukLagi}
+      </Info>,
+    ];
+  else if (status === "ditutup")
+    [layar, isi] = [
+      "ditutup",
+      <Info
+        ikon={HandPalmIcon}
+        judul={alasan === "dikeluarkan" ? t.dikeluarkanTitle : t.penuhTitle}
+        sub={alasan === "dikeluarkan" ? t.dikeluarkanSub : t.penuhSub}
+      >
+        {lagi}
+      </Info>,
+    ];
+  else if (!lihat || !aku)
+    [layar, isi] =
+      status === "putus"
+        ? [
+            "putus",
+            <Info ikon={WifiSlashIcon} judul={t.putusTitle} sub={t.putusSub}>
+              {lagi}
+            </Info>,
+          ]
+        : ["muat", <Info ikon={ClockIcon} judul={t.memuat} />];
+  else if (lihat.peran === "host")
+    [layar, isi] = [
+      "host",
+      <HostLayar v={lihat} k={kuis} aku={aku} t={t} m={m} lang={lang} kodeSesi={sesi.kodeMasuk} />,
+    ];
+  else [layar, isi] = ["pemain", <PemainLayar v={lihat} k={kuis} aku={aku} t={t} m={m} />];
+
+  const main = layar === "host" || layar === "pemain";
+  return (
+    <div className="v2">
+      <div className="kz-app" data-m={m} data-layar={layar}>
+        <Bar
+          t={t}
+          lang={lang}
+          ganti={(l) => (saveLangPref(l), setPref(l))}
+          status={boleh && status !== "ditutup" ? status : null}
+        />
+        {main && status !== "terhubung" && (
+          <p className="kz-putus" role="alert">
+            <i aria-hidden="true" />
+            {t.terputus}
+            <button type="button" className="linkbtn" onClick={kuis.sambungSegera}>
+              {t.coba}
+            </button>
+          </p>
+        )}
+        <Fade k={layar} className="kz-layar">
+          {main ? isi : <main className="kz-main">{isi}</main>}
+        </Fade>
+      </div>
     </div>
   );
 }

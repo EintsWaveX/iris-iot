@@ -1,0 +1,111 @@
+/** What every part of the ZSH panel shares: the calls, the words for a refusal, and the shapes the server answers with.
+ *  Indonesian only: one person uses this panel, and its audit rows are written in Indonesian. */
+import { createContext, useContext, useEffect, useRef } from "react";
+import { jamMenit } from "../../lib/app";
+
+export type Isi = Record<string, unknown>;
+export type Jawaban<T = object> =
+  ({ ok: true } & T) | { ok: false; kode: string; pesan?: string; tabel?: string; kolom?: string };
+
+/** An expired Cloudflare Access sign-in answers with a redirect to its own site: that is "akses", not an error. */
+export async function kirim<T = object>(aksi: string, isi: Isi = {}): Promise<Jawaban<T>> {
+  try {
+    const r = await fetch(`/api/zsh/${aksi}`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(isi),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (r.type === "opaqueredirect") return { ok: false, kode: "akses" };
+    return (await r.json()) as Jawaban<T>;
+  } catch {
+    return { ok: false, kode: "jaringan" };
+  }
+}
+
+const PESAN: Record<string, string> = {
+  jaringan: "Tidak ada jawaban dari server. Coba lagi.",
+  salah: "Kata sandi atau kode salah, atau kodenya sudah dipakai. Pakai kode yang baru.",
+  terlalu_sering: "Terlalu banyak percobaan. Tunggu 15 menit.",
+  berubah: "Baris ini sudah diubah orang lain. Muat ulang tabelnya, lalu ulangi.",
+  baris_hilang: "Barisnya sudah tidak ada.",
+  terlalu_banyak: "Paling banyak 50 perubahan sekali simpan.",
+  tanpa_kunci: "Tabel ini tidak punya kunci utama, jadi barisnya tidak bisa diubah dari sini.",
+  hanya_baca: "Tabel ini hanya bisa dibaca.",
+  bukan_tulis: "Hanya INSERT, UPDATE, DELETE atau MERGE, satu per satu.",
+  sudah_diurungkan: "Sudah diurungkan.",
+  tidak_bisa_urung: "Ini tidak bisa diurungkan.",
+  akun_tidak_ada: "Akun itu tidak bisa dibuka.",
+  tugas_sibuk: "Tugas sebelumnya masih menunggu. Tunggu sebentar.",
+  tugas_tidak_ada: "Penjalan tugas belum dipasang di PC Server (DEPLOY bagian 12).",
+};
+export const pesanZsh = (r: { kode: string; pesan?: string; kolom?: string }): string =>
+  (r.kode === "basis" && r.pesan) ||
+  PESAN[r.kode] ||
+  (r.kolom ? `Kolom ${r.kolom} tidak ada.` : `Ditolak (${r.kode}).`);
+
+export interface Tanya {
+  judul: string;
+  isi: string;
+  tombol: string;
+  /** Shown as it is, above the button: the SQL that will run. */
+  sql?: string;
+  catatan?: string;
+}
+export interface Panel {
+  /** One call. Asks for a code when the server wants a fresh one, and says what went wrong unless `isi.diam` or `sunyi`. */
+  z<T = object>(aksi: string, isi?: Isi, sunyi?: boolean): Promise<Jawaban<T>>;
+  /** Hold to go on. */
+  tahan(t: Tanya): Promise<boolean>;
+  /** Asks for a code; true when it was right. */
+  kode(judul?: string, isi?: string): Promise<boolean>;
+  kabar(pesan: string, nada?: "ok" | "warn" | "danger"): void;
+  /** Until when a write needs no new code (ms), 0 when it does. */
+  tulisSampai: number;
+  buka(tab: string): void;
+}
+export const PanelZsh = createContext<Panel | null>(null);
+export const usePanel = (): Panel => useContext(PanelZsh)!;
+
+/** Calls `f` now and every `ms` while the tab is looked at; `f` must send `diam`, or the panel would never lock. */
+export function useBerkala(f: () => void, ms: number | null) {
+  const kini = useRef(f);
+  kini.current = f;
+  useEffect(() => {
+    kini.current();
+    if (ms === null) return;
+    const t = window.setInterval(() => document.hidden || kini.current(), ms);
+    return () => clearInterval(t);
+  }, [ms]);
+}
+
+export interface BarisAudit {
+  id: string;
+  pada: string;
+  area: "masuk" | "db" | "akun" | "sistem";
+  sasaran: string | null;
+  isi: string;
+  ip: string | null;
+  bisa: "t" | "f";
+}
+
+/** Postgres writes "2026-12-29 10:20:30.12+00", which is not quite the ISO form. */
+export const dariPg = (t: string): Date =>
+  new Date(t.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00"));
+export const waktu = (d: Date): string =>
+  Date.now() - d.getTime() < 20 * 3_600_000
+    ? jamMenit(d)
+    : `${new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" }).format(d)} ${jamMenit(d)}`;
+
+const angka = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
+export const bilangan = (n: number): string => angka.format(n);
+export function ukuran(b: number): string {
+  const s = ["B", "KB", "MB", "GB", "TB"];
+  const i = b < 1 ? 0 : Math.min(Math.floor(Math.log(b) / Math.log(1024)), s.length - 1);
+  return `${bilangan(b / 1024 ** i)} ${s[i]}`;
+}
+export function lama(detik: number): string {
+  if (detik < 3600) return `${Math.floor(detik / 60)} menit`;
+  return detik < 172_800 ? `${Math.floor(detik / 3600)} jam` : `${Math.floor(detik / 86_400)} hari`;
+}

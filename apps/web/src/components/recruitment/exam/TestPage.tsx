@@ -12,9 +12,11 @@
  * keeps the recruitment shell. Layers portal into the full screen element
  * (the kit's useFullscreenEl), which is this page's root.
  */
+import { GRACE_MS } from "../../../lib/recruitment/room";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pathForLang, type Lang } from "../../../lib/kelas";
 import { saveLangPref, usePoll } from "../../../lib/hooks";
+import { signInHref } from "../../../lib/signin";
 import { tri } from "../../../lib/labels";
 import { isFail, recGet } from "../../../lib/recruitment/client";
 import type { PesanUjian, RoomPublic } from "../../../lib/recruitment/room-relay";
@@ -31,23 +33,14 @@ import { useRevealMotion } from "../reveal/fx";
 import CheckIn from "./CheckIn";
 import { useLockdown } from "./lockdown/useLockdown";
 import { useUnstick } from "./lockdown/useUnstick";
-import { BigIcon, Gate } from "./parts";
+import { Tutup, Waktu } from "./Frame";
 import Runner from "./Runner";
 import { Finished, Lobby, NotOpen, Notice } from "./Screens";
 import LccPage from "../livecode/LccPage";
-import TestDisplay, { TestLangProvider } from "./TestDisplay";
 import Watermark from "./Watermark";
 import { ackWarning, toast as seatToast } from "./seatApi";
-import { ViolationChip, ViolationWarning } from "./ViolationWarning";
+import { ViolationWarning } from "./ViolationWarning";
 import { TS } from "./testStrings";
-import Skeleton from "../../ui/Skeleton";
-
-import "../recruitment-s3-runner.css";
-import "../recruitment-checkin.css";
-import "../recruitment-runner-look.css";
-import "../recruitment-lcc-draw.css";
-import "../recruitment-runner-v2.css";
-import "../recruitment-runner-fs.css";
 
 type Fetched = { tv: TestView } | { err: string };
 
@@ -63,9 +56,11 @@ const newer = (a: RoomPublic | null, b: RoomPublic | null) =>
   !a ? b : !b ? a : b.seq > a.seq || (b.seq === a.seq && b.now > a.now) ? b : a;
 
 const TIME_UP_MS = 1500;
+/** With answers still on the way the card stays for the server's whole grace, and one more second */
+const TIME_UP_BELUM_MS = GRACE_MS + 1000;
 
 export default function TestPage({ lang: routeLang }: { lang: Lang }) {
-  // The language the page is in. Tampilan changes it in place (a reload would leave full screen and
+  // The language the page is in. The check-in and the waiting room change it in place (a reload would leave full screen and
   // count as a strike), so the route's language is only where it starts.
   const [lang, setLangState] = useState<Lang>(routeLang);
   const setLang = useCallback(
@@ -175,16 +170,37 @@ export default function TestPage({ lang: routeLang }: { lang: Lang }) {
   // The seat's own time runs out: the card shows over the blurred test, then the lobby. Decided in
   // the same render the phase changes in, so the lobby never flashes in between.
   const prev = useRef<SeatPhase>(phase);
-  const upUntil = useRef(0);
+  const upAt = useRef(0);
+  const belum = useRef(0);
+  const onBelum = useCallback((n: number) => void (belum.current = n), []);
   if (
     prev.current.k === "work" &&
     phase.k === "wait" &&
     phase.why === "time" &&
     prev.current.part === phase.part
   )
-    upUntil.current = Date.now() + TIME_UP_MS;
+    upAt.current = Date.now();
   prev.current = phase;
-  const showUp = upUntil.current > Date.now();
+  const showUp = Date.now() - upAt.current < (belum.current ? TIME_UP_BELUM_MS : TIME_UP_MS);
+  // The part leaves the screen with answers still here, after its card or without one (the line was down when it
+  // ended): they are lost, and the waiting room says so until the next part.
+  const [hilang, setHilang] = useState(0);
+  const tampil =
+    phase.k === "spin"
+      ? "livecode"
+      : phase.k === "work" || (phase.k === "wait" && showUp)
+        ? phase.part
+        : null;
+  const tadi = useRef(tampil);
+  useEffect(() => {
+    if (tadi.current !== tampil) {
+      // Straight into the next part, with no waiting room between: said over it
+      if (tampil && belum.current) seatToast(TS[lang].over.upLost(belum.current), "danger");
+      setHilang(tampil ? 0 : belum.current);
+      belum.current = 0;
+    }
+    tadi.current = tampil;
+  }, [tampil]);
 
   // A part is running for this seat but its questions are not loaded: ask the API once per part.
   const asked = useRef("");
@@ -210,6 +226,24 @@ export default function TestPage({ lang: routeLang }: { lang: Lang }) {
   }, [twoTabs]);
   const onTwoTabs = useCallback(() => setTwoTabs(true), []);
 
+  // One cover at a time over whatever runs: a hold is the pengawas' word, then full screen, then a pause.
+  const jeda = phase.k === "work" && phase.paused;
+  // A hold outlasts the part: until the Master lets go, the seat is told so.
+  const ditahan =
+    checkedIn &&
+    !doneElsewhere &&
+    seat?.heldAt != null &&
+    ["work", "spin", "wait"].includes(phase.k);
+  const tutup = ditahan
+    ? "ditahan"
+    : !working
+      ? null
+      : !lock.fullscreen
+        ? "keluar"
+        : jeda
+          ? "jeda"
+          : null;
+
   /* ------------------------------------------------------------ which screen */
   let screen: React.ReactNode;
   let shell = false;
@@ -218,7 +252,6 @@ export default function TestPage({ lang: routeLang }: { lang: Lang }) {
       poll.errors >= 2 ? (
         <Notice
           lang={lang}
-          motion={motion}
           title={t.errTitle}
           body={t.errBody}
           action={
@@ -228,44 +261,61 @@ export default function TestPage({ lang: routeLang }: { lang: Lang }) {
           }
         />
       ) : (
-        <Gate motion={motion} title={t.loading}>
-          <Skeleton height={120} />
-        </Gate>
+        <Notice lang={lang} kind="loading" title={t.loading} />
       );
   } else if ("err" in data) {
     screen =
       data.err === "belum_masuk_oprec" ? (
-        <Notice lang={lang} motion={motion} title={t.signedOutTitle} body={t.signedOutBody} />
+        <Notice
+          lang={lang}
+          kind="forbidden"
+          title={t.signedOutTitle}
+          body={t.signedOutBody}
+          action={
+            <a className="btn btn--primary" href={signInHref()}>
+              {t.signIn}
+            </a>
+          }
+        />
       ) : data.err === "bukan_peserta" ? (
-        <Notice lang={lang} motion={motion} title={t.notCandTitle} body={t.notCandBody} />
+        <Notice lang={lang} kind="forbidden" title={t.notCandTitle} body={t.notCandBody} />
       ) : (
-        <Notice lang={lang} motion={motion} title={t.errTitle} body={t.errBody} />
+        <Notice lang={lang} title={t.errTitle} body={t.errBody} />
       );
   } else if (!tv!.room || phase.k === "none" || phase.k === "setup") {
     shell = true;
     screen = <NotOpen lang={lang} tv={tv!} />;
   } else if (phase.k === "finished") {
-    screen = <Finished lang={lang} tv={{ ...tv!, room }} motion={motion} />;
+    screen = <Finished lang={lang} tv={{ ...tv!, room }} hilang={hilang} />;
   } else if (!checkedIn) {
     screen = (
       <CheckIn
         lang={lang}
+        onLang={setLang}
         tv={tv!}
-        motion={motion}
         link={live.status}
         enter={lock.enter}
         refresh={refresh}
       />
     );
-  } else if (phase.k === "spin" || (phase.k === "work" && phase.part === "livecode")) {
+  } else if (
+    phase.k === "spin" ||
+    ((phase.k === "work" || (phase.k === "wait" && showUp)) && phase.part === "livecode")
+  ) {
     screen = (
       <LccPage
         lang={lang}
         tv={{ ...tv!, room }}
         phase={phase}
         motion={motion}
+        tutup={!!tutup}
+        timeUp={phase.k === "wait"}
+        held={ditahan}
+        onBelum={onBelum}
         signal={lcSignal}
         linkDown={live.status !== "live"}
+        onSalin={lock.salin}
+        onRefresh={refresh}
       />
     );
   } else if (
@@ -283,52 +333,75 @@ export default function TestPage({ lang: routeLang }: { lang: Lang }) {
         left={phase.k === "work" ? phase.left : 0}
         paused={phase.k === "work" && phase.paused}
         timeUp={timeUp}
-        cover={working && !lock.fullscreen}
+        tutup={!!tutup}
+        held={ditahan}
+        onBelum={onBelum}
         twoTabs={twoTabs}
         linkDown={live.status !== "live"}
         motion={motion}
         reportProgress={live.progress}
         onTwoTabs={onTwoTabs}
         onRefresh={refresh}
-        onEnterFullscreen={() => void lock.enter()}
       />
     );
   } else if (phase.k === "work" && !doneElsewhere) {
-    screen = (
-      <Gate motion={motion} title={t.loading}>
-        <Skeleton height={120} />
-      </Gate>
-    );
+    screen = <Notice lang={lang} kind="loading" title={t.loading} />;
   } else {
-    screen = <Lobby lang={lang} tv={{ ...tv!, room }} phase={phase} motion={motion} />;
+    screen = (
+      <Lobby
+        lang={lang}
+        onLang={setLang}
+        tv={{ ...tv!, room }}
+        phase={phase}
+        hilang={hilang}
+        onLayar={lock.fullscreen ? null : () => void lock.enter()}
+      />
+    );
   }
 
   return (
-    <div ref={root} className={"r3page" + (shell ? " r3page--shell" : "")} data-m={motion}>
-      <TestLangProvider lang={lang} setLang={setLang}>
+    <div className="v2">
+      <div ref={root} className={shell ? undefined : "tes-ruang"} data-m={motion}>
         {screen}
-        {/* The room that is not open yet keeps the recruitment navbar, which has its own Tampilan */}
-        {!shell && <TestDisplay />}
-        {working && <ViolationChip lang={lang} v={tv?.violation ?? null} />}
-        {working && seat?.heldAt != null && (
-          <div className="r3over r3over--pause" role="alertdialog" aria-labelledby="r3hold-h">
-            <div className="r3over__card">
-              <BigIcon kind="pause" />
-              <h2 className="r3h2" id="r3hold-h">
-                {t.viol.held.title}
-              </h2>
-              <p className="lede">{t.viol.held.body}</p>
-            </div>
-          </div>
+        {tutup === "ditahan" && (
+          <Tutup key="ditahan" kind="ditahan" title={t.viol.held.title} body={t.viol.held.body} />
         )}
-        <ViolationWarning
-          lang={lang}
-          warning={working ? pendingWarning : null}
-          rule={tv?.violation?.rule}
-          onAck={ackWarn}
-        />
-      </TestLangProvider>
-      {working && tv?.me && <Watermark text={`${tv.me.nim} · ${tv.me.nama.split(" ")[0]}`} />}
+        {tutup === "keluar" && (
+          <Tutup
+            key="keluar"
+            kind="keluar"
+            title={t.over.coverTitle}
+            body={jeda ? t.over.coverPaused : t.over.coverBody}
+            note={t.over.coverNote}
+            clock={
+              phase.k === "work" && (
+                <Waktu left={phase.left} jam={tv?.jam ?? null} frozen={phase.paused} lang={lang} />
+              )
+            }
+            action={{ label: t.over.coverTitle, on: () => void lock.enter() }}
+          />
+        )}
+        {tutup === "jeda" && phase.k === "work" && (
+          <Tutup
+            key="jeda"
+            kind="jeda"
+            title={t.over.pausedTitle}
+            body={t.over.pausedBody}
+            clock={<Waktu left={phase.left} jam={tv?.jam ?? null} frozen lang={lang} />}
+          />
+        )}
+        <div className="v2">
+          <ViolationWarning
+            lang={lang}
+            warning={working && !tutup ? pendingWarning : null}
+            rule={tv?.violation?.rule}
+            onAck={ackWarn}
+          />
+        </div>
+        {working && tv?.me && (
+          <Watermark text={`${tv.me.nim} · ${tv.me.nama.split(" ")[0]}`} motion={motion} />
+        )}
+      </div>
     </div>
   );
 }

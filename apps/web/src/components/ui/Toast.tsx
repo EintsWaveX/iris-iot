@@ -11,15 +11,17 @@
  *     action: { label: "Urungkan", onClick: () => undo() },
  *   });
  *
- * A toast with an action stays up longer (7 s) and pauses while hovered or
- * focused, so there is time to reach the button.
+ * or, for the usual case, `{ undo: () => undo() }`, which labels the button
+ * Urungkan / Undo / 撤销. A toast with an action stays up longer (7 s) and
+ * pauses while hovered or focused, so there is time to reach the button.
+ * v2 look (styles/v2/controls.css): the host carries its own .v2 wrapper, so it
+ * is styled wherever it is mounted, a full-screen element included.
  */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useFullscreenEl } from "./fullscreen";
 import { CheckCircleIcon, InfoIcon, WarningIcon, XCircleIcon, XIcon } from "@phosphor-icons/react";
-import "./Toast.css";
-import { pageLang } from "../../lib/app";
+import { dict, pageLang } from "../../lib/app";
 import { pasangLaporGalat } from "../../scripts/lapor-galat";
 
 type Tone = "info" | "ok" | "warn" | "danger";
@@ -37,6 +39,8 @@ interface ToastItem {
   action?: ToastAction;
   ms: number;
 }
+
+const UNDO = dict({ id: "Urungkan", en: "Undo", zh: "撤销" });
 
 let nextId = 0;
 /** A toast that waited longer than this for the island is dropped, not shown late. */
@@ -77,17 +81,18 @@ export default function Toast() {
     function show(
       message: string,
       tone: Tone = "info",
-      opts?: { action?: ToastAction; duration?: number },
+      opts?: { action?: ToastAction; duration?: number; undo?: () => void },
     ) {
       const id = nextId++;
-      const ms = opts?.duration ?? (opts?.action ? 7000 : 4000);
-      setToasts((prev) => [
-        ...prev.slice(-3),
-        { id, message, tone, shown: false, action: opts?.action, ms },
-      ]);
+      const action = opts?.undo ? { label: UNDO[pageLang()], onClick: opts.undo } : opts?.action;
+      const ms = opts?.duration ?? (action ? 7000 : 4000);
+      setToasts((prev) => [...prev.slice(-3), { id, message, tone, shown: false, action, ms }]);
       requestAnimationFrame(() =>
         requestAnimationFrame(() =>
-          setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, shown: true } : t))),
+          // hide() drops the timer: a toast closed within these two frames stays closed.
+          setToasts((prev) =>
+            prev.map((t) => (t.id === id && timers.current.has(id) ? { ...t, shown: true } : t)),
+          ),
         ),
       );
       arm(id, ms);
@@ -107,65 +112,84 @@ export default function Toast() {
     };
   }, []);
 
-  // While something is full screen (Konsol PC), toasts show inside it.
+  // While something is full screen (Konsol PC) or a modal dialog is open, toasts show inside it: the browser makes
+  // everything outside a modal <dialog> inert and paints it under the dialog's backdrop.
   const fs = useFullscreenEl();
+  const modal = useOpenModal();
   const host = (
-    <div className="toast-host" id="toast-host" aria-live="polite" aria-atomic="false">
-      {toasts.map((t) => {
-        const Icon = ICON[t.tone];
-        return (
-          <div
-            key={t.id}
-            className="toast"
-            data-tone={t.tone}
-            data-shown={t.shown ? "yes" : undefined}
-            // A toast floats over whatever dialog, drawer or popover is open.
-            // Radix closes those on any pointer-down or focus that lands
-            // outside them, so stop both here: pressing a toast (or its X)
-            // must never reach the layer underneath and dismiss it.
-            onPointerDown={(e) => e.nativeEvent.stopPropagation()}
-            onMouseEnter={() => {
-              const x = timers.current.get(t.id);
-              if (x) clearTimeout(x);
-            }}
-            onMouseLeave={() => arm(t.id, 2500)}
-            onFocus={(e) => {
-              e.nativeEvent.stopPropagation();
-              const x = timers.current.get(t.id);
-              if (x) clearTimeout(x);
-            }}
-          >
-            <Icon className="toast__icon" size={18} aria-hidden="true" />
-            <p className="toast__msg">{t.message}</p>
-            {t.action && (
+    <div className="v2">
+      <div className="toast-host" id="toast-host" aria-live="polite" aria-atomic="false">
+        {toasts.map((t) => {
+          const Icon = ICON[t.tone];
+          return (
+            <div
+              key={t.id}
+              className="toast"
+              data-tone={t.tone}
+              data-shown={t.shown ? "yes" : undefined}
+              // A toast floats over whatever dialog, drawer or popover is open.
+              // Radix closes those on any pointer-down or focus that lands
+              // outside them, so stop both here: pressing a toast (or its X)
+              // must never reach the layer underneath and dismiss it.
+              onPointerDown={(e) => e.nativeEvent.stopPropagation()}
+              onMouseEnter={() => {
+                const x = timers.current.get(t.id);
+                if (x) clearTimeout(x);
+              }}
+              onMouseLeave={() => timers.current.has(t.id) && arm(t.id, 2500)}
+              onFocus={(e) => {
+                e.nativeEvent.stopPropagation();
+                const x = timers.current.get(t.id);
+                if (x) clearTimeout(x);
+              }}
+            >
+              <Icon className="toast__icon" size={18} aria-hidden="true" />
+              <p className="toast__msg">{t.message}</p>
+              {t.action && (
+                <button
+                  type="button"
+                  className="btn btn--small"
+                  onClick={() => {
+                    // Once: the button stays under the pointer while the toast leaves, and a second Urungkan could make a second event.
+                    const terbuka = timers.current.has(t.id);
+                    hide(t.id);
+                    if (terbuka) t.action?.onClick();
+                  }}
+                >
+                  {t.action.label}
+                </button>
+              )}
               <button
                 type="button"
-                className="toast__action"
-                onClick={() => {
-                  t.action?.onClick();
-                  hide(t.id);
-                }}
+                className="icon-btn icon-btn--sm"
+                aria-label={{ id: "Tutup", en: "Close", zh: "关闭" }[pageLang()]}
+                onClick={() => hide(t.id)}
               >
-                {t.action.label}
+                <XIcon size={16} aria-hidden="true" />
               </button>
-            )}
-            <button
-              type="button"
-              className="toast__close"
-              aria-label={{ id: "Tutup", en: "Close", zh: "关闭" }[pageLang()]}
-              onClick={() => hide(t.id)}
-            >
-              <XIcon size={16} aria-hidden="true" />
-            </button>
-            <span
-              className="toast__timer"
-              style={{ animationDuration: `${t.ms}ms` }}
-              aria-hidden="true"
-            />
-          </div>
-        );
-      })}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
-  return fs ? createPortal(host, fs) : host;
+  // A dialog taken off the page while still open changes no attribute, so the hook still names it: ask again, one may be open under it.
+  const layer = (modal && (modal.isConnected ? modal : topModal())) ?? fs;
+  return layer ? createPortal(host, layer) : host;
+}
+
+const topModal = () =>
+  [...document.querySelectorAll<HTMLDialogElement>("dialog:modal")].at(-1) ?? null;
+
+/** The topmost open modal <dialog>, if any; showModal() and close() flip its open attribute. */
+function useOpenModal(): HTMLDialogElement | null {
+  const [el, setEl] = useState<HTMLDialogElement | null>(null);
+  useEffect(() => {
+    const on = () => setEl(topModal());
+    const watch = new MutationObserver(on);
+    watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+    on();
+    return () => watch.disconnect();
+  }, []);
+  return el;
 }

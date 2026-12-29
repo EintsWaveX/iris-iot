@@ -87,7 +87,7 @@ describe("single choice", () => {
   it("clicking the option labelled beta scores 1, however it was shuffled", () => {
     const v = view(single);
     const seen = mount(v);
-    const btn = [...host.querySelectorAll("button.r3opt")].find((b) =>
+    const btn = [...host.querySelectorAll(".soal-opsi button")].find((b) =>
       b.textContent?.includes("beta"),
     );
     click(btn ?? null);
@@ -98,7 +98,7 @@ describe("single choice", () => {
   it("clicking it twice clears the pick, and a cleared pick scores 0", () => {
     const seen = mount(view(single));
     const btn = () =>
-      [...host.querySelectorAll("button.r3opt")].find((b) => b.textContent?.includes("beta"));
+      [...host.querySelectorAll(".soal-opsi button")].find((b) => b.textContent?.includes("beta"));
     click(btn() ?? null);
     click(btn() ?? null);
     expect(seen.v).toEqual({ pick: null });
@@ -107,7 +107,7 @@ describe("single choice", () => {
   });
   it("letters follow the screen order, not the ids", () => {
     mount(view(single));
-    const letters = [...host.querySelectorAll(".r3opt__k")].map((e) => e.textContent);
+    const letters = [...host.querySelectorAll(".soal-huruf")].map((e) => e.textContent);
     expect(letters).toEqual(["A", "B", "C"]);
   });
 });
@@ -134,7 +134,8 @@ describe("checkbox", () => {
   it("picking both right options scores 1 and a wrong one takes a point back", () => {
     const seen = mount(view(multi));
     const by = (t: string) =>
-      [...host.querySelectorAll("button.r3opt")].find((b) => b.textContent?.includes(t)) ?? null;
+      [...host.querySelectorAll(".soal-opsi button")].find((b) => b.textContent?.includes(t)) ??
+      null;
     click(by("one"));
     click(by("three"));
     expect(checkValue(multi, seen.v)).toBe(true);
@@ -161,7 +162,7 @@ const lines: Question = {
 describe("click the lines", () => {
   it("clicking line 4 scores 1; a blank line cannot be clicked", () => {
     const seen = mount(view(lines));
-    const rows = host.querySelectorAll(".r3code__l");
+    const rows = host.querySelectorAll(".soal-kode__b");
     expect(rows).toHaveLength(4);
     expect((rows[1] as HTMLElement).tagName).toBe("SPAN");
     click(rows[3]);
@@ -171,7 +172,7 @@ describe("click the lines", () => {
   });
   it("picking another line too is a wrong pick against the right one", () => {
     const seen = mount(view(lines));
-    const rows = host.querySelectorAll(".r3code__l");
+    const rows = host.querySelectorAll(".soal-kode__b");
     click(rows[3]);
     click(rows[0]);
     expect(seen.v).toEqual({ picks: [1, 4] });
@@ -179,7 +180,7 @@ describe("click the lines", () => {
   });
   it("tells the candidate how many they picked and nothing about how many are wrong", () => {
     mount(view(lines));
-    click(host.querySelectorAll(".r3code__l")[0]);
+    click(host.querySelectorAll(".soal-kode__b")[0]);
     expect(host.textContent).toContain("1 baris dipilih");
   });
 });
@@ -201,22 +202,22 @@ const fitb: Question = {
 describe("fill in the blanks", () => {
   it("typing both blanks scores 1; the value uses the blank numbers", () => {
     const seen = mount(view(fitb));
-    const inputs = host.querySelectorAll<HTMLInputElement>("input.r3blank__in");
+    const inputs = host.querySelectorAll<HTMLInputElement>(".soal-isian input");
     expect(inputs).toHaveLength(2);
     type(inputs[0], "x");
-    type(host.querySelectorAll<HTMLInputElement>("input.r3blank__in")[1], "5");
+    type(host.querySelectorAll<HTMLInputElement>(".soal-isian input")[1], "5");
     expect(seen.v).toEqual({ blanks: { 1: "x", 2: "5" } });
     expect(checkValue(fitb, seen.v)).toBe(true);
     expect(full(fitb, seen.v)).toBe(true);
   });
   it("counts filled blanks", () => {
     mount(view(fitb));
-    type(host.querySelector<HTMLInputElement>("input.r3blank__in")!, "x");
+    type(host.querySelector<HTMLInputElement>(".soal-isian input")!, "x");
     expect(host.textContent).toContain("1 dari 2 celah terisi");
   });
   it("starts at the blank's width and grows as the candidate types", () => {
     mount(view(fitb));
-    const second = () => host.querySelectorAll<HTMLInputElement>("input.r3blank__in")[1];
+    const second = () => host.querySelectorAll<HTMLInputElement>(".soal-isian input")[1];
     expect(second().style.width).toBe("4ch");
     type(second(), "123456789");
     expect(second().style.width).toBe("10ch");

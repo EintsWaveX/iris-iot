@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  batangLolos,
   canLock,
   canUnlock,
   envelopeVisible,
@@ -192,5 +193,15 @@ describe("the reveal time", () => {
   });
   it("is null when the stage has no Pengumuman", () => {
     expect(revealAtFor([ann({})], "tes_tulis")).toBeNull();
+  });
+});
+
+describe("batangLolos", () => {
+  it("lights a bar of scores only when somebody in it can reach the minimum", () => {
+    // Out of 100 in steps of 5: 65 to 70 stays out at a minimum of 70, 70 to 75 is in.
+    expect([13, 14].map((i) => batangLolos(i, 70, 100))).toEqual([false, true]);
+    expect([9, 10].map((i) => batangLolos(i, 2000, 4000))).toEqual([false, true]);
+    // The last bar also holds the full score.
+    expect(batangLolos(19, 100, 100)).toBe(true);
   });
 });

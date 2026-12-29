@@ -5,22 +5,20 @@
  * module. Motion runs at motion tier 1 and up (Normal or HD background
  * detail, no reduced motion); tier 0 draws the same things still.
  */
-import { AngkaGulir } from "../ui/Sorot";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CheckIcon, LockSimpleIcon } from "@phosphor-icons/react";
-import { getJson, href, useTick } from "../../lib/app";
-import { useMotionTier, usePoll } from "../../lib/hooks";
+import { useTick } from "../../lib/app";
+import { useMotionTier } from "../../lib/hooks";
 import { modulLabel } from "../../lib/labels";
 import type { Lang } from "../../lib/kelas";
 import type { Reading } from "../../lib/telemetry-sim";
-import { useTelemetry } from "../live/useTelemetry";
-import Pill from "../ui/Pill";
+import { HOST_HUNT } from "../../lib/hosts";
 import { IN } from "./instrumentStrings";
 import "./instruments.css";
 
 /** Where the scoreboard is when the hunt's own link (with its join code and the
  *  network the lab picked) isn't known yet: the internet one. */
-const IOT_BOARD_URL = "https://hunt.irisiotlab.com/";
+export const IOT_BOARD_URL = `https://${HOST_HUNT}/`;
 
 /** True when animations may run (motion tier 1 or 2). False on the first
  *  render, so a server-rendered drawing hydrates as the same still one. */
@@ -332,7 +330,8 @@ export function stopWord(x: Stop, lang: Lang): string {
   return x.state === "now" ? t.now : x.state === "next" ? t.next : t.locked;
 }
 
-/** The four modules as a star path from the practicums attended: done
+/** The four modules as a star path from the practicums attended (newest first, as /mine answers;
+ *  a module attended twice shows the newest): done
  *  ones with their average, the running one now, the one after the
  *  furthest done or running module next, the rest not open yet. */
 export function journeyFrom(
@@ -340,7 +339,10 @@ export function journeyFrom(
   now: number | null,
 ): Stop[] {
   const done = new Map(
-    list.filter((x) => x.status === "selesai").map((x) => [x.modul, x.rataRata]),
+    [...list]
+      .reverse()
+      .filter((x) => x.status === "selesai")
+      .map((x) => [x.modul, x.rataRata]),
   );
   const furthest = Math.max(0, now ?? 0, ...done.keys());
   return [1, 2, 3, 4].map((m): Stop => {
@@ -474,25 +476,6 @@ export function MissionClock({
   );
 }
 
-/** The same clock before the session starts: a dashed ring, "T-". */
-export function IdleClock({ size = 112, lang }: { size?: number; lang: Lang }) {
-  return (
-    <div
-      className="mclock mclock--idle"
-      style={{ "--s": `${size}px` } as CSSProperties}
-      aria-hidden="true"
-    >
-      <svg viewBox="0 0 100 100">
-        <circle className="mclock__track" cx="50" cy="50" r="44" />
-      </svg>
-      <span className="mclock__in">
-        <span className="mclock__t mono">T-</span>
-        <span className="mclock__left">{IN[lang].belumMulai}</span>
-      </span>
-    </div>
-  );
-}
-
 /* ======================================================================
    The session log
    ====================================================================== */
@@ -578,29 +561,6 @@ export function SessionLog({
    Gauges and readouts
    ====================================================================== */
 
-export function Readout({
-  v,
-  unit,
-  label,
-  digits = 0,
-}: {
-  v: number | null | undefined;
-  unit: string;
-  label: string;
-  digits?: number;
-}) {
-  const ok = v != null && Number.isFinite(v);
-  return (
-    <div className="readout">
-      <b className="mono">
-        {ok ? v.toFixed(digits) : "-"}
-        {ok && <small>{unit}</small>}
-      </b>
-      <span>{label}</span>
-    </div>
-  );
-}
-
 /** A 240 degree arc gauge. */
 export function Arc({
   v,
@@ -652,35 +612,6 @@ export function Arc({
         </b>
         <span>{label}</span>
       </span>
-    </div>
-  );
-}
-
-/** A segmented meter: one cell per item, lit when done. */
-export function Cells({
-  label,
-  a,
-  b,
-  tone,
-}: {
-  label: string;
-  a: number;
-  b: number;
-  tone?: string;
-}) {
-  const n = Math.max(1, Math.min(b, 12));
-  const on = b > 0 ? Math.round((Math.min(a, b) / b) * n) : 0;
-  return (
-    <div className="cells" style={tone ? ({ "--c": `var(${tone})` } as CSSProperties) : undefined}>
-      <span className="cells__l">{label}</span>
-      <span className="cells__row" role="img" aria-label={`${label} ${a}/${b}`}>
-        {Array.from({ length: n }, (_, i) => (
-          <i key={i} data-on={i < on ? "yes" : "no"} />
-        ))}
-      </span>
-      <b className="mono">
-        <AngkaGulir value={a} />/{b}
-      </b>
     </div>
   );
 }
@@ -769,8 +700,23 @@ function Radar({ rssi, lang }: { rssi: number | null; lang: Lang }) {
   );
 }
 
+interface Angka {
+  v: number | null | undefined;
+  unit: string;
+  label: string;
+  digits?: number;
+}
+
 /** What each module's instrument shows from the group's telemetry. */
-function readings(m: number, rows: Reading[], lang: Lang) {
+export function readings(
+  m: number,
+  rows: Reading[],
+  lang: Lang,
+): {
+  vis: ReactNode;
+  angka: Angka[];
+  trace: { values: number[]; min: number; max: number; unit: string };
+} {
   const t = IN[lang];
   const got = rows.filter((r) => r.rx !== null);
   const last = got[got.length - 1];
@@ -799,15 +745,9 @@ function readings(m: number, rows: Reading[], lang: Lang) {
           <Arc v={v.lembap ?? null} min={0} max={100} unit="%" label={t.lembap} color="--accent" />
         </div>
       ),
-      read: [
-        <Readout key="a" v={got.length} unit="" label={t.pesanServer} />,
-        <Readout
-          key="b"
-          v={gaps.length ? avg(gaps)! / 1000 : null}
-          unit=" s"
-          digits={1}
-          label={t.jeda}
-        />,
+      angka: [
+        { v: got.length, unit: "", label: t.pesanServer },
+        { v: gaps.length ? avg(gaps)! / 1000 : null, unit: " s", digits: 1, label: t.jeda },
       ],
       trace: { values: temps, min: 20, max: 35, unit: "°C" },
     };
@@ -816,9 +756,9 @@ function readings(m: number, rows: Reading[], lang: Lang) {
     const pos = nums(got.map((r) => (r.nilai as Record<string, number> | undefined)?.posisi));
     return {
       vis: <Servo pos={v.posisi ?? null} lang={lang} />,
-      read: [
-        <Readout key="a" v={v.posisi ?? null} unit=" %" label={t.posisi} />,
-        <Readout key="b" v={avg(delays)} unit=" ms" label={t.delaySatu} />,
+      angka: [
+        { v: v.posisi ?? null, unit: " %", label: t.posisi },
+        { v: avg(delays), unit: " ms", label: t.delaySatu },
       ],
       trace: { values: pos, min: 0, max: 100, unit: "%" },
     };
@@ -830,96 +770,19 @@ function readings(m: number, rows: Reading[], lang: Lang) {
     );
     return {
       vis: <Radar rssi={rssi} lang={lang} />,
-      read: [
-        <Readout key="a" v={rssi} unit=" dBm" label={t.rssi} />,
-        <Readout key="b" v={v.jarak ?? null} unit=" m" digits={1} label={t.jarak} />,
+      angka: [
+        { v: rssi, unit: " dBm", label: t.rssi },
+        { v: v.jarak ?? null, unit: " m", digits: 1, label: t.jarak },
       ],
       trace: { values: series, min: -120, max: -50, unit: "" },
     };
   }
   return {
     vis: <ModConstellation m={1} h={160} lang={lang} />,
-    read: [
-      <Readout key="a" v={avg(delays)} unit=" ms" label={t.delayRata} />,
-      <Readout key="b" v={lost} unit=" %" label={t.hilang} />,
+    angka: [
+      { v: avg(delays), unit: " ms", label: t.delayRata },
+      { v: lost, unit: " %", label: t.hilang },
     ],
     trace: { values: delays, min: 0, max: 100, unit: " ms" },
   };
-}
-
-/** The live card: the module's instrument, two readouts, the trace of the
- *  last minute, and Open Live (plus the hunt's Scoreboard on Module 4). */
-export function Instrument({
-  m,
-  kelompok,
-  lang,
-  title,
-  nim: _nim,
-  extra,
-  sesiId = null,
-}: {
-  m: number;
-  kelompok: number;
-  lang: Lang;
-  title: string;
-  nim: string;
-  extra?: ReactNode;
-  /** The running session, for its stream room */
-  sesiId?: number | null;
-}) {
-  const t = IN[lang];
-  const tel = useTelemetry(m, kelompok, false, 2000, null, true, sesiId);
-  const r = readings(m, tel.history.slice(-60), lang);
-  // Module 4: the Perburuan step's own link, which carries today's join code
-  // and points at the PC's IRIS_IOT address or the internet board, whichever
-  // the lab picked. (Not HuntStep's hook: that would pull its QR code library
-  // into the dashboard.)
-  const buru = usePoll(
-    () => getJson<{ url?: string }>("/api/session/perburuan"),
-    60_000,
-    m === 4,
-    ["sesi", "buru", "jurnal"],
-    0,
-    "perburuan-tautan-dasbor",
-  );
-  return (
-    <section className="panel instr" style={{ "--m": `var(--mod-${m})` } as CSSProperties}>
-      <div className="panel__head">
-        <h2 className="panel__title">{title}</h2>
-        <Pill tone={tel.live ? "ok" : undefined}>
-          {tel.live && <span className="dot dot--ok dot--pulse" aria-hidden="true" />}
-          {tel.live ? t.langsung : t.simulasi}
-        </Pill>
-      </div>
-      <div className="instr__body">
-        <div className="instr__vis">{r.vis}</div>
-        <div className="instr__read">{r.read}</div>
-      </div>
-      <Trace
-        values={r.trace.values}
-        min={r.trace.min}
-        max={r.trace.max}
-        unit={r.trace.unit}
-        color={`--mod-${m}`}
-        label={t.trace[m]}
-      />
-      {m === 4 && <p className="hint">{t.huntHint}</p>}
-      {extra}
-      <div className="panel__actions">
-        <a className="btn dash__live-cta" href={href(lang, `/modules/${m}?step=live`)}>
-          {t.bukaLive}
-        </a>
-        {m === 4 && (
-          <a
-            className="btn"
-            href={buru.data?.url ?? IOT_BOARD_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t.papanSkor}
-          </a>
-        )}
-      </div>
-    </section>
-  );
 }

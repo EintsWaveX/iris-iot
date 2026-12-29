@@ -1,10 +1,6 @@
 ---
 import { tri } from "../lib/labels";
-/**
- * /reports and /en/reports (Phase 8): session history, module summary, lab
- * feedback and audit, plus each session's own report (?sesi=N). One island,
- * reports/Reports.tsx, assistants only.
- */
+/** /reports, /en/reports and /zh/reports: Laporan, one island (reports/ReportsApp.tsx), asisten only. */
 import Base from "../layouts/Base.astro";
 import Reports from "../components/reports/ReportsApp";
 import type { Lang } from "../lib/kelas";
@@ -21,7 +17,7 @@ const { lang } = Astro.props;
   lang={lang}
   cosmosScene="teknis"
 >
-  <main id="main" class="page-col page-main">
+  <main id="main" class="page-main">
     <Reports client:load lang={lang} />
   </main>
 </Base>

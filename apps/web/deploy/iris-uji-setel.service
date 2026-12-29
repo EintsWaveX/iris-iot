@@ -1,0 +1,11 @@
+# Resets the test copy, when ZSH asks (DEPLOY.md sections 10 and 12). Root, so it runs the root-owned copy of uji.sh and
+# not the one in a checkout: a checkout can be changed by the user it belongs to.
+
+[Unit]
+Description=IRIS test copy, back to its first state
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/iris-uji reset
+TimeoutStartSec=10min

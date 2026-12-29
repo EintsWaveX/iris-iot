@@ -48,6 +48,12 @@ jobs:
       - name: Session codes (token, board code and board keys change when a session ends, not when it starts)
         run: python tools/uji_kode_sesi.py
 
+      - name: Rules and the round over a restart
+        run: python tools/uji_ronde.py
+
+      - name: Class names (every class a script gives an element is in the compiled sheet)
+        run: python tools/uji_kelas.py
+
       - name: Start the server with a fixed token
         run: |
           python server.py --token UJICI --tetap --arena 300 &

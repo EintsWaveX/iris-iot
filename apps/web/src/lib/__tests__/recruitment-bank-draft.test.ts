@@ -227,3 +227,19 @@ describe("an unclosed code fence", () => {
     expect(problems(bad)).toContainEqual({ field: "body.prompt", kode: "pagar_terbuka" });
   });
 });
+
+/** Cutting a line of the code and pasting it back is one edit to the person, two to the page. */
+describe("syncBlanks with a memory", () => {
+  it("gives a blank that comes back its answers again", () => {
+    const base = blankDraft("fitb", "c", "fitb");
+    const tulis = (d: typeof base, src: string) =>
+      ({ ...d, body: { ...d.body, code: { lang: "c", src } } }) as typeof base;
+    const kenal: Parameters<typeof syncBlanks>[1] = new Map();
+    let d = syncBlanks(tulis(base, "a = __(1)__;"), kenal);
+    d = syncBlanks({ ...d, answer: { blanks: { 1: { accept: ["7"] } } } } as typeof base, kenal);
+    d = syncBlanks(tulis(d, ""), kenal);
+    expect(d.answer).toEqual({ blanks: {} });
+    d = syncBlanks(tulis(d, "a = __(1)__;"), kenal);
+    expect(d.answer).toEqual({ blanks: { 1: { accept: ["7"] } } });
+  });
+});

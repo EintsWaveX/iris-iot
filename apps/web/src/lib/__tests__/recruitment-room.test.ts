@@ -10,6 +10,7 @@ import {
   answerOpen,
   budget,
   clock,
+  heldRunMs,
   newRoomState,
   normalize,
   roomLeft,
@@ -392,5 +393,60 @@ describe("validateConfig (2)", () => {
       "parts.kodingan.counts:jumlah_salah",
       "livecode.minutes:menit_salah",
     ]);
+  });
+});
+
+describe("heldRunMs", () => {
+  const run = {
+    durMs: 60 * MIN,
+    usedMs: 0,
+    mark: T0,
+    state: "running" as const,
+    pausedAt: null,
+    extra: {},
+    startedAt: T0,
+    endedAt: null,
+    endedBy: null,
+    leftAtSkip: 0,
+    reopened: 0,
+  };
+  const H = T0 + 10 * MIN;
+  const log = (...xs: [string, number][]) => xs.map(([a, m]) => ({ act: a, at: H + m * MIN }));
+  const now = H + 5 * MIN;
+  it("is the held time while the part's clock ran", () => {
+    expect(heldRunMs(H, run, [], now)).toBe(5 * MIN);
+    expect(heldRunMs(H, run, log(["time", 1], ["note", 2]), now)).toBe(5 * MIN);
+  });
+  it("leaves pauses out, also one that began before the hold or is still on", () => {
+    expect(heldRunMs(H, run, log(["pause", 1], ["resume", 4]), now)).toBe(2 * MIN);
+    expect(heldRunMs(H, run, log(["resume", 2]), now)).toBe(3 * MIN);
+    expect(heldRunMs(H, { ...run, state: "paused", pausedAt: H - MIN }, [], now)).toBe(0);
+    expect(
+      heldRunMs(H, { ...run, state: "paused", pausedAt: H + MIN }, log(["pause", 1]), now),
+    ).toBe(MIN);
+  });
+  it("starts again with a reopened part and never before the part itself", () => {
+    expect(heldRunMs(H, run, log(["skip", 1], ["reopen", 3]), now)).toBe(2 * MIN);
+    expect(heldRunMs(H, { ...run, startedAt: H + 4 * MIN }, log(["pause", 1]), now)).toBe(MIN);
+  });
+  it("counts nothing after the part ended", () => {
+    expect(heldRunMs(H, { ...run, state: "ended", endedAt: H + 2 * MIN }, [], now)).toBe(2 * MIN);
+  });
+  it("leaves out the time between the part's end and the start again for one seat", () => {
+    const lagi = { act: "seat-time", at: H + 4 * MIN, berakhir: H + 1 * MIN };
+    expect(heldRunMs(H, run, [lagi], now)).toBe(2 * MIN);
+    expect(heldRunMs(H + 2 * MIN, run, [lagi], now)).toBe(MIN);
+    expect(heldRunMs(H, run, log(["seat-time", 2]), now)).toBe(5 * MIN);
+  });
+});
+
+describe("time given back to a held seat", () => {
+  it("is what the seat had left when it was held, also past the end of the part", () => {
+    const s = run(logika(), [
+      [L0 + 5 * MIN, { act: "seat-time", seatId: 2, deltaMs: 15 * MIN }],
+      // Held at +10 with 5 minutes left, let go at +23, eight minutes after everybody else's end.
+      [L0 + 23 * MIN, { act: "seat-time", seatId: 1, deltaMs: 13 * MIN, kembali: true }],
+    ]);
+    expect(seatLeft(s.runs.logika!, 1, L0 + 23 * MIN)).toBe(5 * MIN);
   });
 });

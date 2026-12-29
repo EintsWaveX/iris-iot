@@ -14,16 +14,17 @@
  *   POST cut-unlock-force   { stage, confirm, preview? }   unlock a stage, even after its reveal
  *   POST cut-clear          { stage, confirm }             empty the proposals of an unlocked stage
  *   POST envelope-reset     { stage, candidateId? }        seal an opened envelope again
- *   POST pn-undo            { confirm, preview?, force? }  Batalkan Jadikan Asisten
+ *   POST pn-undo            { confirm, preview?, force?, hanya? }  open the final list again
  *   POST pn-reopen          { confirm: true }              Buka Kembali Edisi
  *   POST candidate-reinstate{ id }                         a withdrawn CaAs back in
  *   POST candidate-reset    { id, toStage, confirm, preview? }  one CaAs back to a stage
  */
-import { and, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
 import { writeAudit, type SessionPayload } from "../../src/lib/auth.js";
 import { getDb } from "../../src/lib/db.js";
+import type { StatusOrang } from "../../src/lib/hak.js";
 import {
   asisten,
   audit,
@@ -42,12 +43,17 @@ import {
   recSeatNote,
   recSheet,
   recSheetShared,
+  recStageSent,
   recSlotAssignment,
   recSlotChange,
+  recPair,
   recSlotExaminer,
+  recTeamExaminer,
   recStageResult,
   recTeam,
   recTeamMember,
+  recTeamSheet,
+  recTubesState,
 } from "../../src/lib/schema.js";
 import {
   CUT_STAGES,
@@ -65,18 +71,13 @@ import {
   type Blokir,
   type HitunganRollback,
 } from "../../src/lib/recruitment/rollback.js";
-import {
-  antreCutting,
-  antrePenerimaan,
-  Keduluan,
-  semuaAtauBatal,
-  tolak,
-  wajibEdisi,
-  type Db,
-} from "./recruitment-data.js";
+import { antreCutting } from "./recruitment-cutting.js";
+import { kembalikanKode, kunciKode } from "./kode-asisten.js";
+import { tolak, wajibEdisi, type Db } from "./recruitment-data.js";
 import { muatPelaku, wajibHak } from "./recruitment-rights.js";
 import { konteksLatihan } from "./recruitment-latihan-ctx.js";
 import { muatTutup } from "./recruitment-s5.js";
+import { jawabTolak, Tolak } from "./recruitment-s7-panel.js";
 import { bacaSetting, tulisSetting } from "./recruitment-settings.js";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -205,6 +206,10 @@ async function rencanakan(
     langkah.push(async (tx) => {
       await tx.delete(recSheet).where(lembar);
       await tx.delete(recSheetShared).where(bersama);
+      if (edisiPenuh)
+        await tx
+          .delete(recStageSent)
+          .where(and(eq(recStageSent.editionId, edisiId), dalam(recStageSent.stage, peranDari)));
     });
     const susulan = and(inArray(recMakeup.candidateId, ids), dalam(recMakeup.stage, peranDari));
     c.makeups = await hitung(q.select({ n: N }).from(recMakeup).where(susulan));
@@ -291,9 +296,14 @@ async function rencanakan(
       }
     }
     if (pemimpinTertahan) blokir.push({ kode: "pemimpin_tim", n: pemimpinTertahan });
+    if (hapusTim.length)
+      c.sheets += await hitung(
+        q.select({ n: N }).from(recTeamSheet).where(inArray(recTeamSheet.teamId, hapusTim)),
+      );
     langkah.push(async (tx) => {
       if (hapusTim.length) await tx.delete(recTeam).where(inArray(recTeam.id, hapusTim));
       await tx.delete(recTeamMember).where(inArray(recTeamMember.candidateId, ids));
+      if (edisiPenuh) await tx.delete(recTubesState).where(eq(recTubesState.editionId, edisiId));
     });
   }
 
@@ -362,6 +372,22 @@ export async function handleBukaPaksa(req: ApiRequest, res: ApiResponse, s: Sess
     true,
   );
   rencana.counts.opened += kunci.filter((r) => r.buka).length;
+  // The final list hangs on every stage before it: that one is opened first (pn-undo).
+  const akhir = (q: Q) =>
+    hitung(
+      q
+        .select({ n: N })
+        .from(recStageResult)
+        .where(
+          and(
+            inArray(recStageResult.candidateId, semua),
+            eq(recStageResult.stage, "penerimaan"),
+            eq(recStageResult.locked, true),
+          ),
+        ),
+    );
+  const dikonfirmasi = await akhir(db);
+  if (dikonfirmasi) rencana.blokir.push({ kode: "penerimaan_terkunci", n: dikonfirmasi });
   if (b.preview === true)
     return void res.status(200).json({
       ok: true,
@@ -373,7 +399,10 @@ export async function handleBukaPaksa(req: ApiRequest, res: ApiResponse, s: Sess
     });
   if (!konfirmasiCocok(b.confirm, stage)) return void tolak(res, "perlu_konfirmasi", 400);
   if (rencana.blokir.length) return void tolak(res, "terblokir", 409, { blocked: rencana.blokir });
-  await db.transaction(async (tx) => {
+  const dibuka = await db.transaction(async (tx) => {
+    // After whoever is confirming the final list this moment.
+    await antreCutting(tx, edisi.id, "penerimaan");
+    if (await akhir(tx)) return false;
     await rencana.jalankan(tx);
     await tx
       .update(recStageResult)
@@ -384,7 +413,9 @@ export async function handleBukaPaksa(req: ApiRequest, res: ApiResponse, s: Sess
           kunci.map((r) => r.id),
         ),
       );
+    return true;
   });
+  if (!dibuka) return void tolak(res, "penerimaan_terkunci", 409);
   await writeAudit(s.nim, "rec_rollback_buka", {
     stage,
     n: kunci.length,
@@ -402,40 +433,36 @@ export async function handleKosongkan(req: ApiRequest, res: ApiResponse, s: Sess
   if (!stage) return void tolak(res, "data_salah", 400, { field: "stage" });
   if (!konfirmasiCocok(b.confirm, stage)) return void tolak(res, "perlu_konfirmasi", 400);
   const semua = await idKandidat(db, edisi.id);
-  const di = semua.length
-    ? await db
-        .select({
-          id: recStageResult.id,
-          locked: recStageResult.locked,
-          p: recStageResult.proposal,
-        })
-        .from(recStageResult)
-        .where(and(inArray(recStageResult.candidateId, semua), eq(recStageResult.stage, stage)))
-    : [];
-  if (di.some((r) => r.locked)) return void tolak(res, "terkunci", 409);
-  const isi = di.filter((r) => r.p !== null);
-  const tertulis = await semuaAtauBatal(db, async (tx) => {
-    if (!isi.length) return;
+  const kosong = await db.transaction(async (tx) => {
+    // After whoever is locking or proposing: a locked row never loses its decision.
     await antreCutting(tx, edisi.id, stage);
-    // A lock may have come in since the check above.
-    const kosong = await tx
-      .update(recStageResult)
-      .set({ proposal: null, proposedBy: null, note: null })
-      .where(
-        and(
+    const di = semua.length
+      ? await tx
+          .select({
+            id: recStageResult.id,
+            locked: recStageResult.locked,
+            p: recStageResult.proposal,
+          })
+          .from(recStageResult)
+          .where(and(inArray(recStageResult.candidateId, semua), eq(recStageResult.stage, stage)))
+      : [];
+    if (di.some((r) => r.locked)) return null;
+    const isi = di.filter((r) => r.p !== null);
+    if (isi.length)
+      await tx
+        .update(recStageResult)
+        .set({ proposal: null, proposedBy: null, note: null })
+        .where(
           inArray(
             recStageResult.id,
             isi.map((r) => r.id),
           ),
-          eq(recStageResult.locked, false),
-        ),
-      )
-      .returning({ id: recStageResult.id });
-    if (kosong.length !== isi.length) throw new Keduluan();
+        );
+    return isi.length;
   });
-  if (!tertulis) return void tolak(res, "terkunci", 409);
-  await writeAudit(s.nim, "rec_rollback_kosong", { stage, n: isi.length });
-  res.status(200).json({ ok: true, stage, cleared: isi.length });
+  if (kosong === null) return void tolak(res, "terkunci", 409);
+  await writeAudit(s.nim, "rec_rollback_kosong", { stage, n: kosong });
+  res.status(200).json({ ok: true, stage, cleared: kosong });
 }
 
 /** POST envelope-reset { stage, candidateId? }: seal opened envelopes again, one CaAs or the whole stage. */
@@ -474,41 +501,41 @@ export async function handleResetAmplop(req: ApiRequest, res: ApiResponse, s: Se
 
 /* ------------------------------------------------------ Penerimaan */
 
-/** POST pn-undo { confirm, preview?, force? }: Batalkan Jadikan Asisten. */
-export async function handleBatalAsisten(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
-  const a = await awal(req, res, s, "accept");
-  if (!a) return;
-  const { db, edisi, b } = a;
-  const semua = await idKandidat(db, edisi.id);
+/** What taking the final list back would undo, as it stands. */
+async function rencanaBatal(q: Q, edisiId: number) {
+  const semua = await idKandidat(q, edisiId);
   const dijadikan = semua.length
-    ? await db
+    ? await q
         .select({ cid: recAcceptance.candidateId, nim: recAcceptance.promotedNim })
         .from(recAcceptance)
         .where(and(inArray(recAcceptance.candidateId, semua), isNotNull(recAcceptance.promotedNim)))
     : [];
   const akhir = semua.length
-    ? await db
-        .select({ id: recStageResult.id, buka: recStageResult.openedAt })
+    ? await q
+        .select({
+          id: recStageResult.id,
+          buka: recStageResult.openedAt,
+          revealAt: recStageResult.revealAt,
+        })
         .from(recStageResult)
         .where(
           and(inArray(recStageResult.candidateId, semua), eq(recStageResult.stage, "penerimaan")),
         )
     : [];
-  if (!dijadikan.length && !akhir.length) return void tolak(res, "belum_dijadikan", 409);
-  const terbuka = akhir.filter((r) => r.buka).length;
-
-  // Which Asisten may go: made by Jadikan Asisten (its audit line), never used, and nothing hangs off them.
+  // Which Asisten may go: made by the activation, never used, and nothing hangs off them.
   const nims = dijadikan.map((d) => d.nim!).filter(Boolean);
-  const dibuatOleh = new Set<string>();
+  // The newest line about each says whether this edition's activation made them, or what they were before it.
+  const asal = new Map<string, { baru: boolean; kode?: string; status?: StatusOrang }>();
   if (nims.length && !konteksLatihan()) {
-    const baris = await db
-      .select({ detail: audit.detail })
+    const baris = await q
+      .select({ aksi: audit.aksi, detail: audit.detail })
       .from(audit)
-      .where(eq(audit.aksi, "rec_pn_asisten"));
+      .where(inArray(audit.aksi, ["rec_pn_asisten", "rec_pn_kembali"]))
+      .orderBy(asc(audit.id));
     for (const r of baris)
       try {
-        const nim = (JSON.parse(r.detail ?? "{}") as { nim?: string }).nim;
-        if (nim) dibuatOleh.add(nim);
+        const { nim, ...isi } = JSON.parse(r.detail ?? "{}");
+        if (nim) asal.set(nim, { ...isi, baru: r.aksi === "rec_pn_asisten" });
       } catch {
         /* a line without detail names nobody */
       }
@@ -516,49 +543,98 @@ export async function handleBatalAsisten(req: ApiRequest, res: ApiResponse, s: S
   const hapus: string[] = [];
   const simpan: { nim: string; alasan: string }[] = [];
   for (const nim of nims) {
-    if (konteksLatihan() || !dibuatOleh.has(nim)) {
+    if (konteksLatihan() || !asal.get(nim)?.baru) {
       simpan.push({ nim, alasan: konteksLatihan() ? "latihan" : "sudah_ada_sebelumnya" });
       continue;
     }
-    const [r] = await db.select().from(asisten).where(eq(asisten.nim, nim)).limit(1);
+    const [r] = await q.select().from(asisten).where(eq(asisten.nim, nim)).limit(1);
     if (!r) continue;
     const dipakai =
       !asistenBelumDipakai(r) ||
+      (await hitung(q.select({ n: N }).from(jabatanPemegang).where(eq(jabatanPemegang.nim, nim)))) >
+        0 ||
       (await hitung(
-        db.select({ n: N }).from(jabatanPemegang).where(eq(jabatanPemegang.nim, nim)),
+        q.select({ n: N }).from(recCommittee).where(eq(recCommittee.asistenNim, nim)),
       )) > 0 ||
       (await hitung(
-        db.select({ n: N }).from(recCommittee).where(eq(recCommittee.asistenNim, nim)),
+        q.select({ n: N }).from(recSlotExaminer).where(eq(recSlotExaminer.asistenNim, nim)),
       )) > 0 ||
       (await hitung(
-        db.select({ n: N }).from(recSlotExaminer).where(eq(recSlotExaminer.asistenNim, nim)),
-      )) > 0;
+        q.select({ n: N }).from(recTeamExaminer).where(eq(recTeamExaminer.asistenNim, nim)),
+      )) > 0 ||
+      (await hitung(q.select({ n: N }).from(recPair).where(eq(recPair.asistenNim, nim)))) > 0;
     if (dipakai) simpan.push({ nim, alasan: "sudah_dipakai" });
     else hapus.push(nim);
   }
-
-  const ringkasan = {
-    promoted: dijadikan.length,
-    asistenDeleted: hapus.length,
-    asistenKept: simpan,
-    results: akhir.length,
-    opened: terbuka,
+  const kembali = simpan.flatMap(({ nim }) => {
+    const dulu = asal.get(nim);
+    return dulu && !dulu.baru ? [{ nim, ...dulu }] : [];
+  });
+  return {
+    ...{ semua, dijadikan, akhir, hapus, kembali },
+    ringkasan: {
+      promoted: dijadikan.length,
+      asistenDeleted: hapus.length,
+      asistenKept: simpan,
+      results: akhir.length,
+      opened: akhir.filter((r) => r.buka).length,
+    },
   };
-  if (b.preview === true)
+}
+
+/**
+ * POST pn-undo { confirm, preview?, force?, hanya? }: opens the final list again and takes back the accounts it made.
+ * `hanya: "daftar"` is the plain way back of before the announcement: refused once there is more to it.
+ */
+export async function handleBatalAsisten(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
+  const a = await awal(req, res, s, "accept");
+  if (!a) return;
+  const { db, edisi, b } = a;
+  if (b.preview === true) {
+    const { ringkasan } = await rencanaBatal(db, edisi.id);
+    if (!ringkasan.promoted && !ringkasan.results) return void tolak(res, "belum_dijadikan", 409);
     return void res.status(200).json({ ok: true, preview: true, ...ringkasan });
+  }
   if (!konfirmasiCocok(b.confirm, "penerimaan")) return void tolak(res, "perlu_konfirmasi", 400);
-  if (terbuka && b.force !== true)
-    return void tolak(res, "amplop_sudah_dibuka", 409, { opened: terbuka });
-  const tertulis = await semuaAtauBatal(db, async (tx) => {
-    await antrePenerimaan(tx, edisi.id);
-    // Whoever was made an Asisten since the check above is not in `hapus`.
-    const kini = await tx
-      .select({ nim: recAcceptance.promotedNim })
-      .from(recAcceptance)
-      .where(and(inArray(recAcceptance.candidateId, semua), isNotNull(recAcceptance.promotedNim)));
-    if (kini.length !== nims.length || kini.some((k) => !nims.includes(k.nim!)))
-      throw new Keduluan();
-    if (hapus.length) await tx.delete(asisten).where(inArray(asisten.nim, hapus));
+  const r = await db.transaction(async (tx) => {
+    // Read after its turn has come: an account made a moment ago goes as well.
+    await antreCutting(tx, edisi.id, "penerimaan");
+    await kunciKode(tx);
+    const { semua, akhir, hapus, kembali, ringkasan } = await rencanaBatal(tx, edisi.id);
+    if (!ringkasan.promoted && !ringkasan.results) return new Tolak("belum_dijadikan");
+    const now = new Date();
+    if (
+      b.hanya === "daftar" &&
+      (ringkasan.promoted || akhir.some((x) => x.revealAt && x.revealAt <= now))
+    )
+      return new Tolak("berubah");
+    if (ringkasan.opened && b.force !== true)
+      return new Tolak("amplop_sudah_dibuka", 409, { opened: ringkasan.opened });
+    const bebas = hapus.length
+      ? await tx
+          .delete(asisten)
+          .where(inArray(asisten.nim, hapus))
+          .returning({ kode: asisten.kode })
+      : [];
+    for (const k of kembali) {
+      const kini = await tx
+        .select({ kode: asisten.kode })
+        .from(asisten)
+        .where(eq(asisten.nim, k.nim));
+      bebas.push(...kini);
+      // Their old code can be somebody else's by now: then they keep the one they have.
+      const [dipakai] = await tx
+        .select({ nim: asisten.nim })
+        .from(asisten)
+        .where(and(eq(asisten.kode, k.kode ?? ""), ne(asisten.nim, k.nim)))
+        .limit(1);
+      await tx
+        .update(asisten)
+        .set({ status: k.status, ...(dipakai ? {} : { kode: k.kode }) })
+        .where(eq(asisten.nim, k.nim));
+    }
+    // Codes that came from somebody who had left go back to them.
+    for (const { kode } of bebas) await kembalikanKode(tx, kode, s.nim);
     await tx
       .update(recAcceptance)
       .set({
@@ -566,20 +642,21 @@ export async function handleBatalAsisten(req: ApiRequest, res: ApiResponse, s: S
         promotedAt: null,
         promotedBy: null,
         updatedBy: s.nim,
-        updatedAt: new Date(),
+        updatedAt: now,
       })
       .where(and(inArray(recAcceptance.candidateId, semua), isNotNull(recAcceptance.promotedNim)));
     if (akhir.length)
       await tx.delete(recStageResult).where(
         inArray(
           recStageResult.id,
-          akhir.map((r) => r.id),
+          akhir.map((x) => x.id),
         ),
       );
+    return ringkasan;
   });
-  if (!tertulis) return void tolak(res, "berubah", 409);
-  await writeAudit(s.nim, "rec_rollback_pn", ringkasan);
-  res.status(200).json({ ok: true, ...ringkasan });
+  if (r instanceof Tolak) return void jawabTolak(res, r);
+  await writeAudit(s.nim, "rec_rollback_pn", { edisi: edisi.id, n: r.asistenDeleted, ...r });
+  res.status(200).json({ ok: true, ...r });
 }
 
 /** POST pn-reopen { confirm: true }: Buka Kembali Edisi. Exempt from the closed-edition guard. */

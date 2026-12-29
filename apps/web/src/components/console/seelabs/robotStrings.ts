@@ -54,7 +54,7 @@ export const RB = dict({
     dlgTitleAgain: "Masukkan Ulang Kata Sandi SeeLabs",
     dlgAccount: "Akun SeeLabs",
     dlgAccountHint:
-      "Nama akunmu di SeeLabs, biasanya NIM. Ubah di kartu SeeLabs di bawah kalau berbeda.",
+      "Nama akunmu di SeeLabs, biasanya NIM. Ubah di kartu Akun SeeLabs kalau berbeda.",
     useDefault: (s: string) => `Pakai sandi bawaan Laboran (NIM diikuti ${s})`,
     useDefaultHint: "Matikan kalau kamu sudah mengganti kata sandi SeeLabs.",
     dlgPw: "Kata sandi SeeLabs",
@@ -151,13 +151,7 @@ export const RB = dict({
       sudah_tersimpan: "Sudah tersimpan di SeeLabs.",
     } as Record<string, string>,
     strip: "SeeLabs",
-    manualFold: "Isi Sendiri (Cadangan)",
-    // Sumber SeeLabs
-    srcTitle: "Sumber SeeLabs",
-    srcDesc:
-      "Robot di PC Server kampus yang menyimpan nilai, mendaftarkan Input Jaga dan menarik kelompok.",
     srcSwitch: "Robot Nyala",
-    srcSwitchHint: "Mematikan robot menghentikan semua tugas baru, termasuk pengiriman nilai.",
     srcSuffix: "Akhiran Sandi Laboran",
     srcSuffixHint: (s: string) =>
       `Sandi bawaan SeeLabs adalah NIM diikuti ${s}. Akun yang sudah terhubung tetap memakai sandi yang dikunci dulu; minta mereka hubungkan ulang kalau Laboran mengganti akhirannya.`,
@@ -165,7 +159,6 @@ export const RB = dict({
     srcSuffixSaved: "Akhiran disimpan",
     srcSuffixSave: "Simpan",
     srcAddr: "Alamat SeeLabs",
-    srcAddrNow: "Sedang dipakai robot",
     addr: { kampus: "Kampus (TelU-Connect)", athena: "athena.ptrkr.moe (gerbang tim)" } as Record<
       string,
       string
@@ -177,7 +170,6 @@ export const RB = dict({
     srcKeyApproveBody:
       "Setelah disetujui, browser Asisten mengunci kata sandi SeeLabs untuk kunci ini. Kalau kunci lama sudah dipakai, semua akun harus dihubungkan lagi.",
     srcKeyApproved: (oleh: string) => `Disetujui oleh ${oleh}`,
-    srcKeyApprovedNone: "Disetujui",
     srcReach: "Jangkauan",
     reachOk: (ms: number) => `Terjangkau, ${ms} ms`,
     reachNo: "Tidak terjangkau",
@@ -187,14 +179,6 @@ export const RB = dict({
     srcPullLast: (pada: string, oleh: string) => `Terakhir ditarik ${pada} oleh ${oleh}`,
     srcJaga: "Daftarkan Input Jaga",
     srcEmpty: "Belum ada tugas.",
-    jagaAdded: (n: number) => `${n} slot jaga didaftarkan.`,
-    jagaSame: "Slot jaga di SeeLabs sudah sama dengan IRIS.",
-    jagaExtra: "Ada di SeeLabs tapi tidak di IRIS (hapus sendiri kalau perlu)",
-    jagaTwo: "Lebih dari 2 shift sehari, tidak didaftarkan",
-    jagaNoWeek: "Minggu jaga belum diketahui. Tarik Kelompok dulu.",
-    guideTitle: "Cara Termudah: Robot SeeLabs",
-    guideSub:
-      "Hubungkan sekali, lalu Kirim Nilai di IRIS sudah cukup. Panduan di bawah tetap berlaku sebagai cadangan.",
     guideSteps: [
       [
         "Hubungkan akun SeeLabs di Akun",
@@ -264,7 +248,7 @@ export const RB = dict({
     dlgTitleAgain: "Enter the SeeLabs Password Again",
     dlgAccount: "SeeLabs account",
     dlgAccountHint:
-      "Your SeeLabs account name, usually your NIM. Change it on the SeeLabs card below if it differs.",
+      "Your SeeLabs account name, usually your NIM. Change it on the SeeLabs Account card if it differs.",
     useDefault: (s: string) => `Use the Laboran default password (NIM followed by ${s})`,
     useDefaultHint: "Turn it off if you changed your SeeLabs password.",
     dlgPw: "SeeLabs password",
@@ -354,12 +338,7 @@ export const RB = dict({
       sudah_tersimpan: "Already saved in SeeLabs.",
     } as Record<string, string>,
     strip: "SeeLabs",
-    manualFold: "Fill by Hand (Fallback)",
-    srcTitle: "SeeLabs Source",
-    srcDesc:
-      "The robot on the campus PC Server that saves scores, registers Input Jaga and pulls the groups.",
     srcSwitch: "Robot On",
-    srcSwitchHint: "Switching the robot off stops every new job, score sends included.",
     srcSuffix: "Laboran Password Suffix",
     srcSuffixHint: (s: string) =>
       `The SeeLabs default password is the NIM followed by ${s}. Accounts already connected keep the password they sealed; ask them to connect again when the Laboran changes the suffix.`,
@@ -367,7 +346,6 @@ export const RB = dict({
     srcSuffixSaved: "Suffix saved",
     srcSuffixSave: "Save",
     srcAddr: "SeeLabs address",
-    srcAddrNow: "In use by the robot",
     addr: { kampus: "Campus (TelU-Connect)", athena: "athena.ptrkr.moe (team gate)" } as Record<
       string,
       string
@@ -379,7 +357,6 @@ export const RB = dict({
     srcKeyApproveBody:
       "Once approved, Asisten browsers lock SeeLabs passwords to this key. If an older key was in use, every account has to connect again.",
     srcKeyApproved: (oleh: string) => `Approved by ${oleh}`,
-    srcKeyApprovedNone: "Approved",
     srcReach: "Reach",
     reachOk: (ms: number) => `Reachable, ${ms} ms`,
     reachNo: "Not reachable",
@@ -389,14 +366,6 @@ export const RB = dict({
     srcPullLast: (pada: string, oleh: string) => `Last pulled ${pada} by ${oleh}`,
     srcJaga: "Register Input Jaga",
     srcEmpty: "No jobs yet.",
-    jagaAdded: (n: number) => `${n} duty slots registered.`,
-    jagaSame: "Your SeeLabs duty slots already match IRIS.",
-    jagaExtra: "In SeeLabs but not in IRIS (remove by hand if needed)",
-    jagaTwo: "More than 2 shifts a day, not registered",
-    jagaNoWeek: "The duty week isn't known yet. Pull Groups first.",
-    guideTitle: "The Easy Way: the SeeLabs Robot",
-    guideSub:
-      "Connect once, then Kirim Nilai in IRIS is enough. The guide below still works as the fallback.",
     guideSteps: [
       [
         "Connect your SeeLabs account on Account",
@@ -460,7 +429,7 @@ export const RB = dict({
     dlgTitle: "连接 SeeLabs 账号",
     dlgTitleAgain: "重新输入 SeeLabs 密码",
     dlgAccount: "SeeLabs 账号",
-    dlgAccountHint: "你在 SeeLabs 的账号名，通常是 NIM。如有不同，请在下方 SeeLabs 卡片中修改。",
+    dlgAccountHint: "你在 SeeLabs 的账号名，通常是 NIM。如有不同，请在“SeeLabs 账号”卡片中修改。",
     useDefault: (s: string) => `使用 Laboran 默认密码（NIM 后接 ${s}）`,
     useDefaultHint: "如果你改过 SeeLabs 密码，请关闭此项。",
     dlgPw: "SeeLabs 密码",
@@ -545,11 +514,7 @@ export const RB = dict({
       sudah_tersimpan: "已保存在 SeeLabs。",
     } as Record<string, string>,
     strip: "SeeLabs",
-    manualFold: "手动填写（备用）",
-    srcTitle: "SeeLabs 来源",
-    srcDesc: "校园 PC 服务器上的机器人，负责保存成绩、登记 Input Jaga 和拉取小组。",
     srcSwitch: "机器人开启",
-    srcSwitchHint: "关闭机器人会停止所有新任务，包括发送分数。",
     srcSuffix: "Laboran 密码后缀",
     srcSuffixHint: (s: string) =>
       `SeeLabs 默认密码是 NIM 后接 ${s}。已连接的账号仍使用当初加锁的密码；Laboran 更改后缀时，请他们重新连接。`,
@@ -557,7 +522,6 @@ export const RB = dict({
     srcSuffixSaved: "后缀已保存",
     srcSuffixSave: "保存",
     srcAddr: "SeeLabs 地址",
-    srcAddrNow: "机器人正在使用",
     addr: { kampus: "校园（TelU-Connect）", athena: "athena.ptrkr.moe（团队网关）" } as Record<
       string,
       string
@@ -569,7 +533,6 @@ export const RB = dict({
     srcKeyApproveBody:
       "批准后，助教的浏览器会用这个密钥给 SeeLabs 密码加锁。如果之前用的是别的密钥，所有账号都需要重新连接。",
     srcKeyApproved: (oleh: string) => `由 ${oleh} 批准`,
-    srcKeyApprovedNone: "批准",
     srcReach: "可达性",
     reachOk: (ms: number) => `可连接，${ms} ms`,
     reachNo: "无法连接",
@@ -579,13 +542,6 @@ export const RB = dict({
     srcPullLast: (pada: string, oleh: string) => `最近于 ${pada} 由 ${oleh} 拉取`,
     srcJaga: "登记 Input Jaga",
     srcEmpty: "还没有任务。",
-    jagaAdded: (n: number) => `已登记 ${n} 个值班时段。`,
-    jagaSame: "你在 SeeLabs 的值班时段已与 IRIS 一致。",
-    jagaExtra: "SeeLabs 有但 IRIS 没有（如需要请手动删除）",
-    jagaTwo: "一天超过 2 个班次，未登记",
-    jagaNoWeek: "还不知道值班周次。请先拉取小组。",
-    guideTitle: "最简单的方式：SeeLabs 机器人",
-    guideSub: "只需连接一次，之后在 IRIS 按 Kirim Nilai 就够了。下面的指南仍可作为备用。",
     guideSteps: [
       ["在 账号 页连接 SeeLabs 账号", "已默认选择 Laboran 默认密码。如果你改过，请输入新密码。"],
       ["填写成绩并按 Kirim Nilai", "机器人通过你的账号保存到 SeeLabs，然后回读核对。"],

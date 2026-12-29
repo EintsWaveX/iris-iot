@@ -53,7 +53,15 @@ import type {
   CTest,
   Outcome,
 } from "./recruitment/c-problem.js";
-import type { Catatan } from "./recruitment/interview.js";
+import type { Catatan, IvForm } from "./recruitment/interview.js";
+import type { CaraSelesai } from "./seelabs-gerbang.js";
+import {
+  HADIR,
+  type AturTubes,
+  type DeskripsiTb,
+  type IsiTb,
+  type TanyaTb,
+} from "./recruitment/tubes-nilai.js";
 import type { KitBoard, RoomHotspot, SeatCheckin } from "./recruitment/room-types.js";
 import type { ScoreRow, StatRow } from "./recruitment/score-api.js";
 import {
@@ -899,7 +907,10 @@ export const percobaanMasuk = pgTable(
     // from it like from a sign-in. Never a sign-in itself.
     // "oprec": a recruitment account sign-in or sign-up (2026-10-24), apart
     // from the practicum's so neither lockout counts the other's attempts.
-    jenis: text("jenis", { enum: ["asisten", "praktikan", "kode", "buka", "oprec"] }).notNull(),
+    // "zsh": a wrong password or code at the ZSH panel (api/_lib/zsh-sesi.ts).
+    jenis: text("jenis", {
+      enum: ["asisten", "praktikan", "kode", "buka", "oprec", "zsh"],
+    }).notNull(),
     berhasil: boolean("berhasil").notNull(),
     // P6.2 (0006, fixes B9): the session running at the moment of this
     // attempt, null when none was. This is what makes attendance for a
@@ -1480,6 +1491,36 @@ export const seelabsAkses = pgTable("seelabs_akses", {
   diujiPada: timestamp("diuji_pada", { withTimezone: true }),
   berhasilPada: timestamp("berhasil_pada", { withTimezone: true }),
 });
+
+/**
+ * Who used SeeLabs through the gate, from when to when (DECISIONS 54). Nothing about SeeLabs itself is kept.
+ * At most one row is open. `kunci` seals that turn's cookies and is emptied when the turn ends, which ends them too.
+ */
+export const seelabsGiliran = pgTable(
+  "seelabs_giliran",
+  {
+    id: serial("id").primaryKey(),
+    nim: text("nim")
+      .notNull()
+      .references(() => asisten.nim, { onDelete: "cascade" }),
+    kunci: text("kunci"),
+    mulai: timestamp("mulai", { withTimezone: true }).notNull(),
+    /** The last key or click, the last sign of life, and when the last tab closed. */
+    aktif: timestamp("aktif", { withTimezone: true }).notNull(),
+    denyut: timestamp("denyut", { withTimezone: true }).notNull(),
+    tutup: timestamp("tutup", { withTimezone: true }),
+    selesai: timestamp("selesai", { withTimezone: true }),
+    cara: text("cara").$type<CaraSelesai>(),
+    /** Who released it, when that was somebody else. */
+    oleh: text("oleh"),
+  },
+  (t) => [
+    uniqueIndex("seelabs_giliran_satu")
+      .on(sql`(true)`)
+      .where(sql`${t.selesai} is null`),
+    index("seelabs_giliran_mulai_idx").on(t.mulai),
+  ],
+);
 
 /**
  * The robot's queue. `isi` holds only what SeeLabs needs and nothing secret
@@ -2238,7 +2279,7 @@ export const recEvent = pgTable(
     check("rec_event_urut", sql`${t.endsOn} >= ${t.startsOn}`),
     check(
       "rec_event_jam",
-      sql`(${t.dayStart} is null and ${t.dayEnd} is null) or (${t.dayStart} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.dayEnd} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.dayEnd} > ${t.dayStart})`,
+      sql`(${t.dayStart} is null and ${t.dayEnd} is null) or (${t.dayStart} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.dayEnd} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and (${t.dayEnd} > ${t.dayStart} or (${t.kind} = 'pick' and ${t.endsOn} > ${t.startsOn})))`,
     ),
   ],
 );
@@ -2290,8 +2331,11 @@ export const recCandidate = pgTable(
     potensiCut: boolean("potensi_cut").notNull().default(false),
     /** How many times the Panitia asked for a revision (a second ask means it was resubmitted and still wrong). */
     revisionRound: integer("revision_round").notNull().default(0),
+    /** Kode CaAs, what they sign in with beside the NIM (src/lib/recruitment/kode-caas.ts). Null: none given yet. */
+    kode: text("kode"),
   },
   (t) => [
+    uniqueIndex("rec_candidate_kode").on(t.editionId, t.kode),
     check("rec_candidate_ipk", sql`${t.ipkX100} is null or (${t.ipkX100} between 0 and 400)`),
     check(
       "rec_candidate_nilai_berkas",
@@ -2315,7 +2359,12 @@ export const recAccount = pgTable("rec_account", {
   nama: text("nama").notNull(),
   passHash: text("pass_hash"),
   klaimHash: text("klaim_hash"),
-  versi: integer("versi").notNull().default(1),
+  // Starts at the seconds since 2026, not at 1: an account deleted, or lost in a restore, and made again must not fit
+  // the cookies of the one before. zsh-job.mjs counts the same way after a restore.
+  versi: integer("versi")
+    .notNull()
+    .default(1)
+    .$defaultFn(() => Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 1000)),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   lastSigninAt: timestamp("last_signin_at", { withTimezone: true }),
 });
@@ -2451,6 +2500,8 @@ export const recSlotAssignment = pgTable(
     via: text("via", { enum: SLOT_VIA }).notNull(),
     by: text("by"),
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    /** Mengajar: the letter of the code variant this CaAs teaches with */
+    varian: text("varian"),
   },
   (t) => [
     unique("rec_slot_assignment_unik").on(t.candidateId, t.stage),
@@ -2501,7 +2552,6 @@ export type RecSlotRow = typeof recSlot.$inferSelect;
 export const QUESTION_STATUS = ["draft", "ready"] as const;
 export const QUESTION_LOG_KINDS = ["save", "key", "status", "void", "unvoid", "delete"] as const;
 export const REFERENCE_STATUS = ["ok", "gagal"] as const;
-export const EXAMINER_ROLES = ["pengawas", "penguji", "pj_luar", "pj_dalam"] as const;
 
 /** One JSON of parts config per edition, and the draw's salt (never leaves the server). */
 export const recExamConfig = pgTable("rec_exam_config", {
@@ -2616,11 +2666,33 @@ export const recSlotExaminer = pgTable(
     asistenNim: text("asisten_nim")
       .notNull()
       .references(() => asisten.nim),
-    role: text("role", { enum: EXAMINER_ROLES }).notNull().default("pengawas"),
+    /** pengawas, penguji (Wawancara: stands by), pj_luar, pj_dalam, or a job of Mengajar's own list */
+    role: text("role").notNull().default("pengawas"),
     /** Order inside a slot: pairs sit by booth, so positions 0 and 1 take the first CaAs */
     pos: integer("pos").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.slotId, t.asistenNim, t.role] })],
+);
+
+/**
+ * Who examines one CaAs in one shift (Wawancara). Keyed by the shift as well, so a CaAs who is moved needs no
+ * clean-up: in the other shift nobody is set yet, and moving back finds the same pair.
+ */
+export const recPair = pgTable(
+  "rec_pair",
+  {
+    slotId: integer("slot_id")
+      .notNull()
+      .references(() => recSlot.id, { onDelete: "cascade" }),
+    candidateId: integer("candidate_id")
+      .notNull()
+      .references(() => recCandidate.id, { onDelete: "cascade" }),
+    asistenNim: text("asisten_nim")
+      .notNull()
+      .references(() => asisten.nim),
+    pos: integer("pos").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.slotId, t.candidateId, t.asistenNim] })],
 );
 
 /**
@@ -2842,6 +2914,8 @@ export const recSeatPenalty = pgTable(
     part: text("part", { enum: PART_KEYS }).notNull(),
     state: text("state", { enum: ["applied", "waived"] }).notNull(),
     pct: integer("pct").notNull().default(0),
+    /** The cut suggested when this was decided: more violations after it ask again */
+    saran: integer("saran"),
     byNim: text("by_nim").notNull(),
     note: text("note"),
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
@@ -3066,6 +3140,10 @@ export const recCSubmission = pgTable(
     claimedAt: timestamp("claimed_at", { withTimezone: true }),
     /** Handed back to the queue once when the agent went quiet, then agen_diam */
     retried: boolean("retried").notNull().default(false),
+    /** Handed in by itself from the draft when the room was finished; never a failed Submit */
+    otomatis: boolean("otomatis").notNull().default(false),
+    /** The committee sent it to the judge again after the judge gave no answer */
+    requeuedAt: timestamp("requeued_at", { withTimezone: true }),
     serverId: integer("server_id"),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
     /** The judge's answer; null until finished */
@@ -3078,6 +3156,30 @@ export const recCSubmission = pgTable(
   (t) => [
     index("rec_c_submission_queue_idx").on(t.status, t.requestedAt),
     index("rec_c_submission_seat_idx").on(t.seatId, t.problemId, t.kind, t.status),
+  ],
+);
+
+/**
+ * Live Coding code as it is typed, one per seat and problem (24 Dec 2026): what a changed laptop finds again.
+ * When the room is finished, what no Submit carries is handed in from here (`livecode.autoSubmit`). `rev` and `tab` work as in rec_answer.
+ */
+export const recCDraft = pgTable(
+  "rec_c_draft",
+  {
+    seatId: integer("seat_id")
+      .notNull()
+      .references(() => recExamSeat.id, { onDelete: "cascade" }),
+    problemId: integer("problem_id")
+      .notNull()
+      .references(() => recCProblem.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    rev: integer("rev").notNull().default(1),
+    tab: text("tab"),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.seatId, t.problemId] }),
+    index("rec_c_draft_problem_idx").on(t.problemId),
   ],
 );
 
@@ -3189,12 +3291,31 @@ export const recSheetShared = pgTable(
      * wrote them and the committee's conclusion. Kept apart from the sheet so a PJ can write without one.
      */
     catatan: jsonb("catatan").$type<Partial<Catatan>>().notNull().default({}),
+    /** The form this CaAs is interviewed on, kept from Mulai (or the first send) on; null follows the template */
+    form: jsonb("form").$type<IvForm | null>(),
     /** Bumps on every write, so two examiners saving at once are told */
     version: integer("version").notNull().default(1),
     updatedBy: text("updated_by"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Mengajar: the pair sends one sheet together, and it is closed from then on */
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    sentBy: text("sent_by"),
   },
   (t) => [unique("rec_sheet_shared_unik").on(t.candidateId, t.stage)],
+);
+
+/** The recap of a stage that went to the Cutting; until it is taken back its sheets stand still. */
+export const recStageSent = pgTable(
+  "rec_stage_sent",
+  {
+    editionId: integer("edition_id")
+      .notNull()
+      .references(() => recEdition.id, { onDelete: "cascade" }),
+    stage: text("stage", { enum: STAGES }).notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+    sentBy: text("sent_by").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.editionId, t.stage] })],
 );
 
 /**
@@ -3219,6 +3340,10 @@ export const recAcceptance = pgTable(
     code: text("code"),
     decision: text("decision", { enum: ACCEPT_DECISION }).notNull().default("terima"),
     reason: text("reason", { enum: ACCEPT_REASON }),
+    /** What the CaAs asked for instead; `ditolak` once the committee kept its own */
+    usulKode: text("usul_kode"),
+    usulAt: timestamp("usul_at", { withTimezone: true }),
+    usulDitolak: boolean("usul_ditolak").notNull().default(false),
     promotedNim: text("promoted_nim"),
     promotedAt: timestamp("promoted_at", { withTimezone: true }),
     promotedBy: text("promoted_by"),
@@ -3354,6 +3479,12 @@ export const recTeam = pgTable(
     overrideBy: text("override_by"),
     overrideUntil: timestamp("override_until", { withTimezone: true }),
     overrideAt: timestamp("override_at", { withTimezone: true }),
+    /** What the group builds, agreed after the Q&A of the Techmeet; its members read it */
+    deskripsi: jsonb("deskripsi").$type<DeskripsiTb>(),
+    /** Questions about this group's own topic: its examiners and the committee only */
+    tanya: jsonb("tanya").$type<TanyaTb[]>(),
+    /** Scores the two examiners agreed on, by the name `gabung` gives them */
+    sepakat: jsonb("sepakat").$type<Record<string, number>>().notNull().default({}),
   },
   (t) => [
     unique("rec_team_pemimpin_unik").on(t.editionId, t.leaderId),
@@ -3376,6 +3507,8 @@ export const recTeamMember = pgTable(
     /** Who put them here: the leader's NIM, or a Panitia's */
     by: text("by").notNull(),
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    /** Whether they came to the Presentasi; null until somebody notes it */
+    hadir: text("hadir", { enum: HADIR }),
   },
   (t) => [
     unique("rec_team_member_unik").on(t.teamId, t.candidateId),
@@ -3383,6 +3516,39 @@ export const recTeamMember = pgTable(
       .on(t.candidateId)
       .where(sql`${t.status} = 'joined'`),
   ],
+);
+
+/** Who examines a group, set per group. */
+export const recTeamExaminer = pgTable(
+  "rec_team_examiner",
+  {
+    teamId: integer("team_id")
+      .notNull()
+      .references(() => recTeam.id, { onDelete: "cascade" }),
+    asistenNim: text("asisten_nim")
+      .notNull()
+      .references(() => asisten.nim),
+    pos: integer("pos").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.teamId, t.asistenNim] })],
+);
+
+/** One examiner's scores of one group and its members. Keyed by the group, so a new leader or table changes nothing. */
+export const recTeamSheet = pgTable(
+  "rec_team_sheet",
+  {
+    teamId: integer("team_id")
+      .notNull()
+      .references(() => recTeam.id, { onDelete: "cascade" }),
+    graderNim: text("grader_nim").notNull(),
+    isi: jsonb("isi").$type<IsiTb>().notNull(),
+    /** The rules as they were when this sheet began */
+    form: jsonb("form").$type<AturTubes>(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.teamId, t.graderNim] })],
 );
 
 /** One row per edition: when the topics were published, and whether Panitia forced the team lock. */
@@ -3394,6 +3560,9 @@ export const recTubesState = pgTable("rec_tubes_state", {
   topicsPublishedBy: text("topics_published_by"),
   /** null: follows the clock (locks at Techmeet). open or closed: forced by Panitia */
   teamsLock: text("teams_lock", { enum: TEAM_LOCK }),
+  /** The examiners and turns are final: groups and examiners read them */
+  plotLockedAt: timestamp("plot_locked_at", { withTimezone: true }),
+  plotLockedBy: text("plot_locked_by"),
 });
 
 /** A team's submission, one row per part (code, report, demo). A file lives in R2; a link is just the address. */
@@ -3515,3 +3684,57 @@ export const recIvAudio = pgTable(
   },
   (t) => [index("rec_iv_audio_kandidat_idx").on(t.candidateId, t.stage, t.startedAt)],
 );
+
+// ---------- ZSH, the master account (BUILD-PROMPT section 4) ----------
+
+/** Sign-ins of ZSH; at most one is open. The browser has the token, this table only its hash. */
+export const zshMasuk = pgTable(
+  "zsh_masuk",
+  {
+    id: serial("id").primaryKey(),
+    tokenHash: text("token_hash").notNull().unique(),
+    mulai: timestamp("mulai", { withTimezone: true }).notNull(),
+    /** The last thing the person did, and when they last gave a right code. */
+    aktif: timestamp("aktif", { withTimezone: true }).notNull(),
+    kodePada: timestamp("kode_pada", { withTimezone: true }).notNull(),
+    /** The 30-second step of the last code used: that one and older ones never work again. */
+    langkah: integer("langkah").notNull(),
+    terkunci: boolean("terkunci").notNull().default(false),
+    selesai: timestamp("selesai", { withTimezone: true }),
+    ip: text("ip").notNull(),
+  },
+  (t) => [
+    uniqueIndex("zsh_masuk_satu")
+      .on(sql`(true)`)
+      .where(sql`${t.selesai} is null`),
+  ],
+);
+
+/** Every change made through ZSH, written in the same transaction as the change. Nothing in the panel can alter it. */
+export const auditZsh = pgTable(
+  "audit_zsh",
+  {
+    id: serial("id").primaryKey(),
+    pada: timestamp("pada", { withTimezone: true }).notNull().defaultNow(),
+    area: text("area", { enum: ["masuk", "db", "akun", "sistem"] }).notNull(),
+    sasaran: text("sasaran").notNull(),
+    /** What was done, as SQL or in words. */
+    isi: text("isi").notNull(),
+    sebelum: jsonb("sebelum"),
+    sesudah: jsonb("sesudah"),
+    /** False where putting it back would not bring everything back. */
+    bisaUrung: boolean("bisa_urung").notNull().default(false),
+    /** The row this one took back; unique, so nothing is undone twice. */
+    urungDari: integer("urung_dari")
+      .unique()
+      .references((): AnyPgColumn => auditZsh.id, { onDelete: "set null" }),
+    ip: text("ip").notNull(),
+  },
+  (t) => [index("audit_zsh_pada_idx").on(t.pada)],
+);
+
+/** Sign-ins of this person from before `sejak` are void (ZSH's Keluarkan, a password set by its link). `siapa` is the NIM. */
+export const sesiPutus = pgTable("sesi_putus", {
+  siapa: text("siapa").primaryKey(),
+  sejak: timestamp("sejak", { withTimezone: true }).notNull(),
+});

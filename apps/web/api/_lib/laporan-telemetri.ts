@@ -20,6 +20,10 @@ export interface RingkasTelemetri {
   delayMaxMs: number | null;
   delayRataMs: number | null;
   hilangPct: number | null;
+  /** When the newest message was logged (ISO): the Konsol's desks tell a stopped board from one that never sent. */
+  terakhir: string | null;
+  /** When its first message was logged (ISO), for the class's log. */
+  pertama: string | null;
 }
 
 /** One row per group, as Postgres returns it. */
@@ -34,6 +38,10 @@ export interface BarisAgregat {
   dmax: number | null;
   drata: number | null;
   dmed: number | null;
+  /** Epoch ms. */
+  akhir: number | null;
+  /** Epoch ms. */
+  awal: number | null;
 }
 
 /**
@@ -56,6 +64,8 @@ export function dariBaris(b: BarisAgregat): RingkasTelemetri {
     delayMaxMs: ada ? b.dmax : null,
     delayRataMs: ada ? b.drata : null,
     hilangPct: hilangDariAgregat(b.n, b.unik, b.lo, b.hi),
+    terakhir: b.akhir == null ? null : new Date(b.akhir).toISOString(),
+    pertama: b.awal == null ? null : new Date(b.awal).toISOString(),
   };
 }
 
@@ -67,6 +77,8 @@ export const TELEMETRI_KOSONG: RingkasTelemetri = {
   delayMaxMs: null,
   delayRataMs: null,
   hilangPct: null,
+  terakhir: null,
+  pertama: null,
 };
 
 const POLA_JAM = "^[0-9]{2}:[0-9]{2}:[0-9]{2}:[0-9]{3}$";
@@ -87,12 +99,14 @@ export function kueriRingkas(sesiId: number) {
            min(z.d)::int as dmin,
            max(z.d)::int as dmax,
            round(avg(z.d))::int as drata,
-           round((percentile_cont(0.5) within group (order by z.d))::numeric)::int as dmed
+           round((percentile_cont(0.5) within group (order by z.d))::numeric)::int as dmed,
+           (extract(epoch from max(z.pada)) * 1000)::float8 as akhir,
+           (extract(epoch from min(z.pada)) * 1000)::float8 as awal
     from (
-      select y.kelompok_nomor, y.seq,
+      select y.kelompok_nomor, y.seq, y.pada,
              coalesce(y.delay_ms, case when y.o >= 0 and y.o < 60000 then y.o end) as d
       from (
-        select x.kelompok_nomor, x.seq, x.delay_ms,
+        select x.kelompok_nomor, x.seq, x.delay_ms, x.dicatat_pada as pada,
                case when x.tx ~ ${POLA_JAM} and x.rx ~ ${POLA_JAM} then
                  case when (${jamMs("x.rx")} - ${jamMs("x.tx")}) < -43200000
                       then (${jamMs("x.rx")} - ${jamMs("x.tx")}) + 86400000

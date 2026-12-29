@@ -1,6 +1,6 @@
 /**
  * The Mode Latihan context of one request (src/lib/recruitment/latihan.ts).
- * `denganLatihan` in recruitment-latihan.ts sets it from the iris_latihan
+ * `denganLatihan` in recruitment-latihan.ts sets it from the __Host-iris_latihan
  * cookie after checking the site session is an active Asisten; the readers
  * (the live edition lookup, the seat, the sessions) only ask `konteksLatihan`.
  * It holds no imports, so any module can read it without a cycle.

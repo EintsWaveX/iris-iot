@@ -1,7 +1,6 @@
 /** SeeLabs data for the console (Phase 9 Stage 3g): one session's groups as
  *  /api/session/seelabs reports them, and the action that picks a borrowed
  *  account. The scores themselves go through the robot. */
-import { useEffect } from "react";
 import { getJson, postJson } from "../../../lib/app";
 import { usePoll } from "../../../lib/hooks";
 import type { KelompokSeelabs, PemberiTolak, SesiSeelabs } from "../../../lib/seelabs";
@@ -32,12 +31,9 @@ export function useSeelabs(sesiId: number | null) {
     60_000,
     sesiId !== null,
     ["sesi", "bayar", "nilai", "seelabs"],
+    0,
+    sesiId,
   );
-  const { refresh } = poll;
-  useEffect(() => {
-    if (sesiId !== null) refresh();
-    // Re-run only when the session changes (refresh is stable).
-  }, [sesiId]);
   const d = poll.data;
   return {
     ...poll,

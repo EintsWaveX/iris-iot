@@ -32,7 +32,7 @@
 import * as nodeCrypto from "node:crypto";
 import { createHmac, timingSafeEqual, randomBytes, scrypt, scryptSync } from "node:crypto";
 import { promisify } from "node:util";
-import { eq, and, gte, gt, count, desc, inArray, sql } from "drizzle-orm";
+import { eq, and, gte, gt, count, desc, inArray, isNull, sql } from "drizzle-orm";
 import { getDb } from "./db.js";
 import { asisten, percobaanMasuk, audit, sesiKejadian } from "./schema.js";
 import { resolvePraktikan, resolvePraktikanTanpaSesi, sesiUntukNim } from "./sesi.js";
@@ -57,7 +57,7 @@ const LOCKOUT_WINDOW_MIN = 15;
 const MAX_GAGAL_IP_ASISTEN = 30;
 const MAX_GAGAL_IP_PRAKTIKAN = 80;
 
-function getSessionSecret(): string {
+export function getSessionSecret(): string {
   const secret = process.env.SESSION_SECRET;
   if (!secret || secret.length < 32) {
     throw new Error(
@@ -267,8 +267,12 @@ function sign(payload: string): string {
   return createHmac("sha256", getSessionSecret()).update(payload).digest("base64url");
 }
 
-export function createSessionCookie(payload: Omit<SessionPayload, "exp">): string {
-  const full: SessionPayload = { ...payload, exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SEC };
+/** `exp` only to carry an older sign-in over: a new one gets the full time. */
+export function createSessionCookie(
+  payload: Omit<SessionPayload, "exp">,
+  exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SEC,
+): string {
+  const full: SessionPayload = { ...payload, exp };
   const body = Buffer.from(JSON.stringify(full)).toString("base64url");
   const sig = sign(body);
   return `${body}.${sig}`;
@@ -317,7 +321,7 @@ function signKuis(body: string): string {
   return createHmac("sha256", getSessionSecret()).update(`kuis-tiket|${body}`).digest("base64url");
 }
 
-export function createKuisTiket(payload: Omit<SessionPayload, "exp">, nowMs = Date.now()): string {
+export function createKuisTiket(payload: SessionPayload, nowMs = Date.now()): string {
   const body = Buffer.from(
     JSON.stringify({
       p: payload,
@@ -329,7 +333,8 @@ export function createKuisTiket(payload: Omit<SessionPayload, "exp">, nowMs = Da
 }
 
 export interface IsiKuisTiket {
-  payload: Omit<SessionPayload, "exp">;
+  /** With the end of the sign-in it was asked with, which stays the end of the one it makes. */
+  payload: SessionPayload;
   nonce: string;
   exp: number;
 }
@@ -341,11 +346,12 @@ export function readKuisTiket(value: unknown, nowMs = Date.now()): IsiKuisTiket 
   if (!body || !sig || !safeEqual(signKuis(body), sig)) return null;
   try {
     const o = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as {
-      p?: Omit<SessionPayload, "exp">;
+      p?: SessionPayload;
       n?: string;
       exp?: number;
     };
     if (!o.p || typeof o.n !== "string" || typeof o.exp !== "number") return null;
+    if (typeof o.p.exp !== "number") return null;
     if (o.exp < nowMs / 1000) return null;
     if (o.p.role !== "asisten" && o.p.role !== "praktikan") return null;
     if (typeof o.p.nim !== "string" || typeof o.p.nama !== "string") return null;
@@ -355,9 +361,12 @@ export function readKuisTiket(value: unknown, nowMs = Date.now()): IsiKuisTiket 
   }
 }
 
+/** `__Host-`: the browser takes it only from this very host, so no page on another subdomain can put one in its place. */
+export const KUE_SESI = "__Host-iris_session";
+
 export function sessionCookieHeader(value: string, maxAgeSec = SESSION_TTL_SEC): string {
   const parts = [
-    `iris_session=${value}`,
+    `${KUE_SESI}=${value}`,
     "Path=/",
     "HttpOnly",
     "Secure",
@@ -368,7 +377,7 @@ export function sessionCookieHeader(value: string, maxAgeSec = SESSION_TTL_SEC):
 }
 
 export function clearSessionCookieHeader(): string {
-  return "iris_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";
+  return `${KUE_SESI}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
 
 /**
@@ -585,22 +594,19 @@ export async function verifyPraktikanLogin(
   // Mode TOT (2026-10-05): only the dummy accounts while it is on, only
   // real Praktikan while it is off. Not a failed attempt: it says nothing
   // about whether the NIM is real, so it never counts toward a lockout.
-  // A real Praktikan may still sign in then (2026-10-29, user), to look
-  // around and hand in their TP; joining a session stays shut.
+  // A real Praktikan signs in then as usual, without a question, to look
+  // around and hand in their TP (DECISIONS 55); joining a session stays shut.
   const tot = await totAktif();
+  const lihatSaja = praktikanHanyaLihat(nim, tot);
   // Their own session when several run (src/lib/sesi-paralel.ts): its code is the one that counts.
   const running = await sesiUntukNim(nim);
-  if (!praktikanBolehMasuk(nim, tot)) {
-    if (!praktikanHanyaLihat(nim, tot)) return { ok: false, kode: "mode_tot" };
-    if (running && tujuan !== "lihat")
-      return { ok: false, kode: tujuan ? "mode_tot" : "perlu_tujuan" };
-  }
+  if (!lihatSaja && !praktikanBolehMasuk(nim, tot)) return { ok: false, kode: "mode_tot" };
 
   // Checked separately from resolvePraktikan() so the two refusal reasons
   // apps/modul4/SETUP.md already distinguishes for students -- "belum ada sesi
   // yang berjalan" versus "NIM ini tidak terdaftar" -- stay distinguishable
   // here too, rather than collapsing back into one generic failure.
-  if (!running || tujuan === "lihat") {
+  if (!running || tujuan === "lihat" || lihatSaja) {
     // Phase 8: with no session running a rostered student may still sign
     // in, to see results, give feedback and reopen journals they have
     // done. The attempt row has no sesi_id, so it never counts as having
@@ -707,13 +713,16 @@ export async function tandaiKodeSesiLain(
   }
 }
 
+/** A well-formed Argon2id value no password gives. */
+const HASH_KOSONG = `a2id$${ARGON2.memory}$${ARGON2.passes}$${ARGON2.parallelism}$${"00".repeat(16)}$${"00".repeat(ARGON2.tagLength)}`;
+
 export type AsistenLoginResult =
   | { ok: true; nim: string; nama: string; perluAturSandi: boolean }
-  | { ok: false; kode: "terkunci" | "tidak_cocok" };
+  | { ok: false; kode: "terkunci" | "tidak_cocok" | "nonaktif" };
 
 /**
  * Verify an assistant's NIM + password. Unknown NIM and wrong password
- * return the SAME kode and take the same code path length, so a caller
+ * return the SAME kode and take the same time (auth-waktu.test.ts), so a caller
  * cannot use response timing or content to enumerate which NIMs exist in
  * `asisten` — the table is not secret (it is printed in the handbook) but
  * there is no reason to make probing it any easier than it already is.
@@ -742,15 +751,17 @@ export async function verifyAsistenLogin(
   // compare would otherwise have run.
   const expected = (row?.nim ?? nim) + ASSISTANT_PASSWORD_SUFFIX;
   const derivedMatch = safeEqual(password, expected);
-  const hashMatch = row?.passwordHash
-    ? await verifyPasswordHashAsync(password, row.passwordHash)
-    : false;
+  // The hash is worked out for everybody: skipping it would answer in 2 ms instead of 100 for exactly the accounts that
+  // still have the starting password.
+  const hashMatch = await verifyPasswordHashAsync(password, row?.passwordHash ?? HASH_KOSONG);
 
   const matched = row !== undefined && (row.passwordHash ? hashMatch : derivedMatch);
 
   await recordAttempt(nim, ip, "asisten", matched);
 
   if (!matched) return { ok: false, kode: "tidak_cocok" };
+  // Said only to somebody with the right password.
+  if (row!.status === "nonaktif") return { ok: false, kode: "nonaktif" };
   // A hash from before Argon2id is made again now, while the password is at hand.
   if (row!.passwordHash && perluHashUlang(row!.passwordHash))
     await db
@@ -774,17 +785,21 @@ export async function nimForKode(kode: string): Promise<string | null> {
   return rows.length === 1 ? rows[0].nim : null;
 }
 
-/** Sets (or replaces) an assistant's real password, ending their eligibility
- *  for the derived nim+"1715" scheme from this call onward. Caller is
- *  responsible for having already authenticated the assistant (this is the
- *  first-login flow's next step, not a login itself) and for length-checking
- *  against MIN_PASSWORD_LEN. */
-export async function setAsistenPassword(nim: string, password: string): Promise<void> {
+/** Sets an assistant's real password, ending their eligibility for the derived nim+"1715" scheme from this call onward.
+ *  The caller has already authenticated the assistant and length-checked against MIN_PASSWORD_LEN. With `hanyaPertama` it
+ *  only sets the first one and answers false when a password is already there: an open session alone must not replace it. */
+export async function setAsistenPassword(
+  nim: string,
+  password: string,
+  hanyaPertama = false,
+): Promise<boolean> {
   const db = getDb();
-  await db
+  const kena = await db
     .update(asisten)
     .set({ passwordHash: await hashPasswordAsync(password), passwordDiaturPada: new Date() })
-    .where(eq(asisten.nim, nim));
+    .where(and(eq(asisten.nim, nim), hanyaPertama ? isNull(asisten.passwordHash) : undefined))
+    .returning({ nim: asisten.nim });
+  return kena.length > 0;
 }
 
 export async function writeAudit(aktorNim: string, aksi: string, detail?: unknown): Promise<void> {

@@ -45,7 +45,6 @@
       "jumlah": "按需"
     }
   ],
-  "skema": "/schematics/Module 1.png",
   "pin": {
     "judul": "Central/Client 和 Peripheral/Server",
     "kolom": ["元件（Central）", "引脚", "元件（Peripheral）", "引脚"],

@@ -1,16 +1,16 @@
 /**
  * Mode Latihan (Practice Mode), the pure parts. Practice is a second edition
  * (status "latihan") that only a signed in Asisten reaches, through the
- * `iris_latihan` cookie: every recruitment request then reads and writes that
+ * `__Host-iris_latihan` cookie: every recruitment request then reads and writes that
  * edition instead of the live one. The cookie says which side they act as:
  * Asisten (full Panitia rights on the practice edition) or CaAs (their own NIM
  * is a sample CaAs there). Real candidates, scores and envelopes are never
  * touched, and real CaAs never see the practice edition.
  */
 
-import type { Biodata, StageKey } from "./types.js";
+import { PRODI, type Biodata, type StageKey } from "./types.js";
 
-export const LATIHAN_COOKIE = "iris_latihan";
+export const LATIHAN_COOKIE = "__Host-iris_latihan";
 export const LATIHAN_MODES = ["asisten", "caas"] as const;
 export type LatihanMode = (typeof LATIHAN_MODES)[number];
 
@@ -63,6 +63,7 @@ export function contohBiodata(nim: string, nama: string): Biodata {
   const tahun = Number(`20${digits.slice(4, 6)}`);
   return {
     angkatan: tahun >= 2015 && tahun <= 2035 ? tahun : 2025,
+    prodi: PRODI[n % PRODI.length],
     kelas: `TT-${String(44 + (n % 8)).padStart(2, "0")}-${String(1 + (n % 6)).padStart(2, "0")}`,
     phone: `0812${String(10_000_000 + ((n * 7919) % 89_999_999)).padStart(8, "0")}`,
     lineId:

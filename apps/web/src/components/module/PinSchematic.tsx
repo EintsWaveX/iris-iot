@@ -16,8 +16,8 @@
  *   the schematic cell is left out. A Wokwi, Tinkercad or Canva link
  *   (Phase 9) shows live in a frame instead.
  *
- * `variant="full"` is the Persiapan step's layout; `variant="dock"` is the
- * narrow panel docked beside the code.
+ * It answers two cards, the pins and the wiring; the Persiapan Alat step and
+ * Kode's sheet lay them out (page 08b).
  *
  * 2026-10-12: the wiring has two views. Diagram is the drawing above;
  * Papan is the real board's two headers with draggable jumpers
@@ -36,9 +36,8 @@ import {
   ArrowsOutSimpleIcon,
 } from "@phosphor-icons/react";
 import SchematicViewer from "../ui/SchematicViewer";
-import SegmentedControl from "../ui/SegmentedControl";
 import { namaLayanan } from "../../lib/tautan";
-import { getJson, dict, useMe } from "../../lib/app";
+import { getJson, dict, skemaBawaan, useMe } from "../../lib/app";
 import { useTampil } from "../../lib/proyektor";
 import type { Lang } from "../../lib/kelas";
 import "./PinSchematic.css";
@@ -51,6 +50,7 @@ import BoardJumper from "./BoardJumper";
 import PinDialog, { jumpersDari } from "./PinDialog";
 import { PJ } from "./pinStrings";
 import Disclose from "../ui/Disclose";
+import Badge from "../v2/Badge";
 
 const VIEW_KEY = "iris-pin-view";
 
@@ -79,7 +79,8 @@ interface Board {
 
 const T = dict({
   id: {
-    wiring: "Diagram rangkaian",
+    pins: "Pin dan Skema",
+    wiring: "Rangkaian",
     schematic: "Skema asli",
     image: "Gambar",
     source: "Sumber skema",
@@ -91,7 +92,8 @@ const T = dict({
     open: "Buka di tab baru",
   },
   en: {
-    wiring: "Wiring diagram",
+    pins: "Pins and Schematic",
+    wiring: "Wiring",
     schematic: "Actual schematic",
     image: "Image",
     source: "Schematic source",
@@ -103,7 +105,8 @@ const T = dict({
     open: "Open in a new tab",
   },
   zh: {
-    wiring: "接线图",
+    pins: "引脚和电路图",
+    wiring: "接线",
     schematic: "实际电路图",
     image: "图片",
     source: "电路图来源",
@@ -158,13 +161,18 @@ export function boardsFrom(pin: PinData, mcu: string): Board[] {
 }
 
 type Pilihan = { url: string; namaBerkas: string; bingkai?: boolean; jenis?: "berkas" | "tautan" };
-type Aktif = Record<string, Pilihan & { pilihan?: Pilihan[] }>;
-let skemaCache: Promise<Aktif> | null = null;
+type Skema = {
+  ok: boolean;
+  aktif: Record<string, Pilihan & { pilihan?: Pilihan[] }>;
+  boleh: number[];
+};
+let skemaCache: Promise<Skema> | null = null;
 function activeSchematics() {
   if (!skemaCache) {
-    skemaCache = getJson<{ ok: boolean; aktif: Aktif }>("/api/presentasi/schematics")
-      .then((d) => (d.ok ? d.aktif : {}))
-      .catch(() => ({}));
+    const kosong: Skema = { ok: false, aktif: {}, boleh: [] };
+    skemaCache = getJson<Skema>("/api/presentasi/schematics")
+      .then((d) => (d.ok ? d : kosong))
+      .catch(() => kosong);
   }
   return skemaCache;
 }
@@ -172,10 +180,7 @@ function activeSchematics() {
 /** The module's schematic: the Asisten's upload or link when there is one,
  *  else the bundled image. With both an image and a link active,
  *  `pilihan` holds both and `pilih` switches between them. */
-export function useSchematic(
-  modul: number,
-  fallback: string,
-): {
+function useSchematic(modul: number): {
   src: string;
   uploaded: boolean;
   frame: boolean;
@@ -187,12 +192,14 @@ export function useSchematic(
   const [pilihan, setPilihan] = useState<Pilihan[]>([]);
   const [idx, setIdx] = useState(0);
   const [rusak, setRusak] = useState<string | null>(null);
+  const [bawaan, setBawaan] = useState("");
   useEffect(() => {
     let alive = true;
     const muat = () =>
       void activeSchematics().then((a) => {
-        const hit = a[String(modul)];
+        const hit = a.aktif[String(modul)];
         if (!alive) return;
+        setBawaan(a.boleh.includes(modul) ? (skemaBawaan(modul) ?? "") : "");
         const list = hit ? (hit.pilihan ?? [hit]) : [];
         setPilihan(list);
         setIdx((i) => Math.min(i, Math.max(0, list.length - 1)));
@@ -212,7 +219,7 @@ export function useSchematic(
   // An uploaded image that no longer loads falls back to the handbook's own.
   const pakai = cur && cur.url !== rusak ? cur : null;
   return {
-    src: pakai ? pakai.url : fallback,
+    src: pakai ? pakai.url : bawaan,
     uploaded: !!pakai,
     frame: !!pakai?.bingkai,
     gagal: () => cur && setRusak(cur.url),
@@ -307,13 +314,11 @@ function Diagram({
   active,
   setActive,
   modul,
-  compact = false,
 }: {
   board: Board;
   active: number | null;
   setActive: (r: number | null) => void;
   modul: number;
-  compact?: boolean;
 }) {
   const ukur = useUkur();
   // Each drawing owns its glow (a shared id could point at another copy's).
@@ -325,18 +330,18 @@ function Diagram({
   // Widths: each box fits its name and its pin labels; the wires give up
   // room first, and the drawing only widens when they can't (text keeps its
   // size, since the drawing scales to its container).
-  const mcuX = compact ? 8 : 24;
+  const mcuX = 8;
   const mcuW = Math.max(
-    compact ? 118 : 150,
+    118,
     lebar(board.label, true, 14, ukur) + 30,
     Math.max(0, ...pins.map((p) => lebar(p, false, 12, ukur))) + 40,
   );
   const partW = Math.max(
-    compact ? 118 : 150,
+    118,
     Math.max(0, ...parts.map((p) => lebar(p, true, 14, ukur))) + 26,
     Math.max(0, ...board.wires.map((w) => lebar(w.signal, false, 12, ukur))) + 36,
   );
-  const W = Math.max(compact ? 380 : 560, mcuX * 2 + mcuW + partW + (compact ? 96 : 140));
+  const W = Math.max(380, mcuX * 2 + mcuW + partW + 96);
   const partX = W - mcuX - partW;
 
   // Heights: a name band on top of every box, then one row per pin.
@@ -450,7 +455,7 @@ function Diagram({
         const y2 = sigY(w);
         const x1 = mcuX + mcuW + 4;
         const x2 = partX - 4;
-        const bend = Math.min(compact ? 50 : 90, (x2 - x1) * 0.42);
+        const bend = Math.min(50, (x2 - x1) * 0.42);
         const d = `M${x1},${y1} C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}`;
         const on = active === w.row;
         return (
@@ -516,15 +521,11 @@ export default function PinSchematic({
   modul,
   pin: pinBawaan,
   mcu,
-  skema,
-  variant = "full",
 }: {
   lang: Lang;
   modul: number;
   pin: PinData;
   mcu: string;
-  skema: string;
-  variant?: "full" | "dock";
 }) {
   const t = T[lang];
   const pj = PJ[lang];
@@ -554,6 +555,14 @@ export default function PinSchematic({
       return "papan";
     }
   });
+  const pilihLihat = (v: "papan" | "diagram") => {
+    setLihat(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      /* private mode: this visit keeps it */
+    }
+  };
   const [atur, setAtur] = useState(false);
   const bolehAtur = me?.role === "asisten" && me.hak?.jadwal === true;
   const diubah = (r: number, k: number) => efektif[r]?.[k] !== dasar[r]?.[k];
@@ -596,7 +605,7 @@ export default function PinSchematic({
     else window.Toast?.show(pj.fail, "danger");
   }
   const [view, setView] = useState(false);
-  const sch = useSchematic(modul, skema);
+  const sch = useSchematic(modul);
 
   const table = (
     <table className="pintable">
@@ -664,12 +673,7 @@ export default function PinSchematic({
       </span>
     </div>
   ) : (
-    <button
-      type="button"
-      className="schem-thumb sweep-hover"
-      onClick={() => setView(true)}
-      aria-label={t.zoom}
-    >
+    <button type="button" className="schem-thumb" onClick={() => setView(true)} aria-label={t.zoom}>
       <img src={sch.src} alt={pin.judul} loading="lazy" onError={sch.gagal} />
       <span className="schem-thumb__bar">
         <span className="schem-thumb__title">{sch.uploaded ? t.uploaded : t.schematic}</span>
@@ -679,86 +683,53 @@ export default function PinSchematic({
   );
 
   return (
-    <div className={`pins pins--${variant}${schematic ? "" : " pins--noschem"}`}>
-      <div className="pins__wiring">
-        <div className="row row--between">
-          <span className="label-caps">
-            {t.wiring} · {pin.judul}
-          </span>
-          {legend}
+    <>
+      <section className="card pinsk">
+        <div className="card__head">
+          <div>
+            <h2>{t.pins}</h2>
+            <p className="small">{pin.judul}</p>
+          </div>
         </div>
-        <div className="pins__tools">
-          <SegmentedControl
-            fill
-            aria-label={pj.viewLabel}
-            value={lihat}
-            onValueChange={(v) => {
-              const x = v === "diagram" ? "diagram" : "papan";
-              setLihat(x);
-              try {
-                localStorage.setItem(VIEW_KEY, x);
-              } catch {
-                /* private mode: this visit keeps it */
-              }
-            }}
-            options={[
-              { value: "papan", label: pj.papan },
-              { value: "diagram", label: pj.diagram },
-            ]}
-          />
-          {bolehAtur && (
-            <button type="button" className="btn btn--inverse" onClick={() => setAtur(true)}>
-              {pj.open}
-            </button>
-          )}
-        </div>
-        {lihat === "diagram"
-          ? boards.map((b) => (
-              <Diagram
-                key={b.label}
-                board={b}
-                active={active}
-                setActive={setActive}
-                modul={modul}
-                compact={variant === "dock"}
-              />
-            ))
-          : papanIds.map((id, p) => {
-              const kepala = /[(（](.*)[)）]/.exec(pin.kolom[p * 2] ?? "")?.[1];
-              return (
-                <BoardJumper
-                  key={`${id}-${p}`}
-                  papan={PAPAN[id]}
-                  judul={
-                    papanIds.length > 1 && kepala ? `${PAPAN[id].nama} · ${kepala}` : PAPAN[id].nama
-                  }
-                  jumpers={jumpersDari(
-                    modul,
-                    pinBawaan.baris,
-                    pinBawaan.baris,
-                    efektif,
-                    p,
-                    grup.terpasang,
-                    dasar,
-                  )}
-                  modul={modul}
-                  active={active}
-                  setActive={setActive}
-                  t={pj}
-                  onMove={grup.boleh ? (row, pad) => void pindah(p, row, pad) : undefined}
-                />
-              );
-            })}
-        {lihat === "papan" && (
-          <div className="pins__mine">
-            {grup.baris && (
-              <span className="pill pill--warn">{grup.grup ? pj.yours : pj.yoursTry}</span>
+        <div className="pinsk__tbl">{table}</div>
+        {pin.catatan.length > 0 && (
+          <ul className="pinsk__cat">
+            {pin.catatan.map((c) => (
+              <li key={c} className="small">
+                {c}
+              </li>
+            ))}
+          </ul>
+        )}
+        {sch.pilihan.length > 1 && (
+          <div className="seg" role="group" aria-label={t.source}>
+            {sch.pilihan.map((p, i) => (
+              <button
+                key={p.url}
+                type="button"
+                aria-pressed={sch.idx === i}
+                onClick={() => sch.pilih(i)}
+              >
+                {p.jenis === "tautan" ? namaLayanan(p.url) : t.image}
+              </button>
+            ))}
+          </div>
+        )}
+        {schematic}
+      </section>
+      <section className="card pinkit">
+        <div className="card__head">
+          <div className="pinkit__judul">
+            <h2>{t.wiring}</h2>
+            {grup.baris && lihat === "papan" && (
+              <Badge tone="warn">{grup.grup ? pj.yours : pj.yoursTry}</Badge>
             )}
-            <span className="grow" />
-            {grup.boleh && dicolok.length < semuaSel.length && (
+          </div>
+          <div className="acts">
+            {lihat === "papan" && grup.boleh && dicolok.length < semuaSel.length && (
               <button
                 type="button"
-                className="btn btn--sm btn--ghost"
+                className="btn btn--small"
                 onClick={async () => {
                   if (await grup.simpan(grup.baris ?? dasarId, semuaSel))
                     window.Toast?.show(pj.plugAllDone, "ok");
@@ -767,55 +738,88 @@ export default function PinSchematic({
                 {pj.plugAll}
               </button>
             )}
-            {grup.baris && grup.boleh && (
+            {lihat === "papan" && grup.baris && grup.boleh && (
               <button
                 type="button"
-                className="btn btn--sm btn--ghost"
+                className="btn btn--small"
                 onClick={async () => {
                   if (await grup.simpan(null)) window.Toast?.show(pj.resetDone, "ok");
                 }}
               >
-                <ArrowCounterClockwiseIcon size={16} weight="bold" aria-hidden="true" />
+                <ArrowCounterClockwiseIcon aria-hidden="true" />
                 {pj.reset}
               </button>
             )}
+            {bolehAtur && (
+              <button type="button" className="btn btn--small" onClick={() => setAtur(true)}>
+                {pj.open}
+              </button>
+            )}
+            <div className="seg" role="group" aria-label={pj.viewLabel}>
+              {(["papan", "diagram"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={lihat === v}
+                  onClick={() => pilihLihat(v)}
+                >
+                  {pj[v]}
+                </button>
+              ))}
+            </div>
           </div>
-        )}
-        {/* Phase 21 (f8): the board's how-to on demand. */}
-        {lihat === "papan" && (
-          <Disclose className="pins__cara" head={pj.howTo}>
-            <p className="hint">
+        </div>
+        {legend}
+        <div className="pinkit__papan">
+          {lihat === "diagram"
+            ? boards.map((b) => (
+                <Diagram
+                  key={b.label}
+                  board={b}
+                  active={active}
+                  setActive={setActive}
+                  modul={modul}
+                />
+              ))
+            : papanIds.map((id, p) => {
+                const kepala = /[(（](.*)[)）]/.exec(pin.kolom[p * 2] ?? "")?.[1];
+                return (
+                  <BoardJumper
+                    key={`${id}-${p}`}
+                    papan={PAPAN[id]}
+                    judul={
+                      papanIds.length > 1 && kepala
+                        ? `${PAPAN[id].nama} · ${kepala}`
+                        : PAPAN[id].nama
+                    }
+                    jumpers={jumpersDari(
+                      modul,
+                      pinBawaan.baris,
+                      pinBawaan.baris,
+                      efektif,
+                      p,
+                      grup.terpasang,
+                      dasar,
+                    )}
+                    modul={modul}
+                    active={active}
+                    setActive={setActive}
+                    t={pj}
+                    onMove={grup.boleh ? (row, pad) => void pindah(p, row, pad) : undefined}
+                  />
+                );
+              })}
+        </div>
+        {lihat === "papan" ? (
+          <Disclose head={pj.howTo}>
+            <p className="small">
               {!grup.boleh ? pj.readHint : grup.grup ? pj.yoursHint : pj.tryHint}
             </p>
           </Disclose>
+        ) : (
+          <p className="small">{t.hint}</p>
         )}
-        {variant === "full" && lihat === "diagram" && <p className="hint">{t.hint}</p>}
-      </div>
-      <div className="pins__table">{table}</div>
-      {schematic && (
-        <div className="pins__schem">
-          {sch.pilihan.length > 1 && (
-            <SegmentedControl
-              fill
-              aria-label={t.source}
-              value={String(sch.idx)}
-              onValueChange={(v) => sch.pilih(Number(v))}
-              options={sch.pilihan.map((p, i) => ({
-                value: String(i),
-                label: p.jenis === "tautan" ? namaLayanan(p.url) : t.image,
-              }))}
-            />
-          )}
-          {schematic}
-        </div>
-      )}
-      {pin.catatan.length > 0 && (
-        <ul className="pins__notes">
-          {pin.catatan.map((c, i) => (
-            <li key={i}>{c}</li>
-          ))}
-        </ul>
-      )}
+      </section>
       {bolehAtur && (
         <PinDialog
           lang={lang}
@@ -831,10 +835,10 @@ export default function PinSchematic({
           open={view}
           onOpenChange={setView}
           src={sch.src}
-          title={`${pin.judul}`}
+          title={pin.judul}
           lang={lang}
         />
       )}
-    </div>
+    </>
   );
 }

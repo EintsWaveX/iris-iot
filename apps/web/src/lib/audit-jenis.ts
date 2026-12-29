@@ -15,6 +15,7 @@ export const AKSI_PER_JENIS: Record<JenisAudit, readonly string[]> = {
     "seelabs_hubung",
     "seelabs_putus",
     "seelabs_robot",
+    "seelabs_gerbang",
     "seelabs_kunci",
     "seelabs_tugas",
     "seelabs_baca",

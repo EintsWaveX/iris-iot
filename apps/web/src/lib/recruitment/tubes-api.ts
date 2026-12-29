@@ -10,7 +10,16 @@
  * POST tubes-roulette | tubes-roulette-reveal | tubes-draw | tubes-draw-reset   the double roulette
  * POST tubes-override | tubes-override-clear               the Ketua lets a late submission in
  * POST tubes-tables-make | tubes-order-deal | tubes-order-set   the Presentasi order
+ * POST tubes-penguji | tubes-pj | tubes-plot-lock          who examines whom, the PJ of the evening, and the lock
+ * GET  tubes-giliran       an Asisten: the groups they examine or mentor; Panitia: all of them
+ * POST tubes-hadir | tubes-desk                            who came, what the group builds and its questions
+ * GET  tubes-lembar?team=[&oleh=]  one examiner's sheet: their own, or another's for whoever may read it
+ * POST tubes-lembar-simpan | tubes-lembar-kirim | tubes-lembar-kosong   write it, send it, take it away
+ * GET  tubes-rekap         the control seats: every sheet together, the gaps and the totals
+ * POST tubes-sepakat       settles a gap (stage-send then hands the recap to the Cutting)
  */
+import type { Bi } from "./interview.js";
+import type { AturTubes, DeskripsiTb, Hadir, IsiTb, MasalahPlot, TanyaTb } from "./tubes-nilai.js";
 import type { SubmissionStatus, SubmitState, TeamProblem, TubesSetting } from "./tubes.js";
 
 export type TubesGalat =
@@ -29,7 +38,10 @@ export type TubesGalat =
   | "berkas_hilang"
   | "berkas_beda"
   | "belum_diatur"
-  | "tidak_ada";
+  | "tidak_ada"
+  | "masalah"
+  | "belum_kirim"
+  | "tahap_terkirim";
 
 export interface TubesMemberView {
   candidateId: number;
@@ -80,8 +92,10 @@ export interface TubesTimes {
 export interface TubesTeamView {
   id: number;
   name: string;
-  /** The assistant mentoring this group, "" until Panitia set one */
+  /** The assistant mentoring this group: whom Panitia set, else the examiners once the plotting is locked */
   mentor: string;
+  /** What the group builds, null until somebody wrote it */
+  deskripsi: DeskripsiTb | null;
   members: TubesMemberView[];
   size: number;
   /** Null until the roulette reveals it */
@@ -110,6 +124,8 @@ export interface TubesBoardMember {
   nim: string;
   nama: string;
   leader: boolean;
+  /** Came to the Presentasi: what somebody wrote, else the scan */
+  hadir: Hadir | null;
 }
 
 export interface TubesBoardTeam {
@@ -129,6 +145,122 @@ export interface TubesBoardTeam {
   override: TubesOverrideView | null;
   /** The Presentasi table (slot id) and place in its order, 0 based */
   table: { slotId: number; pos: number } | null;
+  /** Start and end of its turn */
+  giliran: [string, string] | null;
+  /** NIMs of its examiners, in order */
+  penguji: string[];
+}
+
+export interface TubesAsisten {
+  nim: string;
+  kode: string;
+  nama: string;
+}
+
+/** One group as its examiners and Panitia see it on the evening. */
+export interface TubesGiliran {
+  id: number;
+  name: string;
+  mentor: string;
+  topic: { title: string; brief: string } | null;
+  penguji: TubesAsisten[];
+  table: string | null;
+  giliran: [string, string] | null;
+  anggota: TubesBoardMember[];
+  files: TubesFileView[];
+  deskripsi: DeskripsiTb | null;
+  tanya: TanyaTb[] | null;
+  /** The reader examines this group */
+  periksa: boolean;
+  /** The reader may note who came */
+  catat: boolean;
+  /** The reader may write the description and the questions */
+  tulis: boolean;
+  /** The reader's own sheet */
+  sheet: { sent: boolean } | null;
+}
+
+export interface TubesGiliranJawab {
+  ok: true;
+  panitia: boolean;
+  plot: TubesBoard["plot"];
+  /** The recap went on to the Cutting: nothing changes any more */
+  terkirim: boolean;
+  place: string;
+  parts: TubesSetting["parts"];
+  minutes: number;
+  presentasiAt: string | null;
+  /** The PJ of the evening: in the room for every group */
+  pj: TubesAsisten[];
+  /** By hour, then by table; those without a turn last */
+  groups: TubesGiliran[];
+}
+
+export interface TubesLembarJawab {
+  ok: true;
+  /** Whose sheet it is */
+  oleh: TubesAsisten;
+  form: AturTubes;
+  isi: IsiTb;
+  sentAt: string | null;
+  /** The last change to a score after it was sent */
+  editedAt: string | null;
+  /** The reader may write it */
+  tulis: boolean;
+  /** The reader holds a control seat: they may empty a sheet */
+  kendali: boolean;
+  /** The recap is with the Cutting */
+  terkirim: boolean;
+  /** The other examiners; what they gave shows once the reader's own sheet is sent */
+  lain: (TubesAsisten & { sent: boolean; isi: IsiTb | null })[];
+}
+
+/** Scores stand under the names `datar` gives them: `g:<criterion>`, `b`, `p:<member>`, `k:<member>`. */
+export interface RekapGrupTb {
+  id: number;
+  name: string;
+  kriteria: { key: string; label: Bi }[];
+  penguji: (TubesAsisten & {
+    sent: string | null;
+    editedAt: string | null;
+    /** What the sheet still owes, as `kurangTb` names it */
+    kurang: string[];
+  })[];
+  /** Nothing is owed any more: the recap can go */
+  siap: boolean;
+  /** The reader still owes their own sheet of this group: no score is told */
+  tutup: boolean;
+  /** Per examiner (by NIM) who sent */
+  oleh: Record<string, Record<string, number>>;
+  /** The mean of each, or what was agreed */
+  nilai: Record<string, number>;
+  sepakat: Record<string, number>;
+  beda: { key: string; oleh: Record<string, number> }[];
+  sistem: number | null;
+  bonus: number | null;
+  anggota: {
+    id: number;
+    nim: string;
+    nama: string;
+    hadir: Hadir | null;
+    p: number | null;
+    k: number | null;
+    total: number | null;
+  }[];
+}
+
+export interface TubesRekapJawab {
+  ok: true;
+  minPenguji: number;
+  selisih: number;
+  bobot: AturTubes["bobot"];
+  terkirim: { at: string; by: string } | null;
+  /** A result of Tubes is locked in the Cutting: the recap stays */
+  terkunci: boolean;
+  latihan?: true;
+  /** In Tubes, but in no group */
+  tanpaKelompok: string[];
+  grup: RekapGrupTb[];
 }
 
 export interface TubesBoardCandidate {
@@ -155,6 +287,8 @@ export interface TubesBoardTable {
   endsAt: string;
   capacity: number;
   teamIds: number[];
+  /** How many turns fall after the Presentasi ends */
+  lewat: number;
 }
 
 export interface TubesBoardRights {
@@ -163,6 +297,9 @@ export interface TubesBoardRights {
   override: boolean;
   config: boolean;
   order: boolean;
+  penguji: boolean;
+  /** Sees every group's scores and sends them to the Cutting */
+  recap: boolean;
 }
 
 export interface TubesBoard {
@@ -175,10 +312,20 @@ export interface TubesBoard {
   teams: TubesBoardTeam[];
   topics: TubesBoardTopic[];
   tables: TubesBoardTable[];
+  /** Everybody who can examine */
+  asisten: TubesAsisten[];
+  /** The PJ of the evening */
+  pj: string[];
+  /** The plotting is final since, by whom */
+  plot: { at: string; by: string } | null;
+  /** What keeps the plotting from being locked */
+  masalah: MasalahPlot[];
   /** The event id the QR attendance of the Presentasi hangs on */
   presentasiEventId: number | null;
   /** Minutes one team gets at its Presentasi table (the template's, which Akademik edit) */
   turnMinutes: number;
+  /** Minutes between two turns */
+  jeda: number;
   /** Practice edition */
   practice: boolean;
 }

@@ -1,0 +1,11 @@
+# What the test copy's user may reach on this PC: Postgres, its own site and DNS. Not the real site and not the Hunt, which
+# trust whoever asks from this PC. iris-web-uji.service loads it as root at every start; loading it again replaces it.
+table inet iris_uji
+delete table inet iris_uji
+table inet iris_uji {
+  chain keluar {
+    type filter hook output priority 0; policy accept;
+    ct state established,related accept
+    oifname "lo" meta skuid "iris-uji" tcp dport != { 53, 5432, 8797 } reject with tcp reset
+  }
+}

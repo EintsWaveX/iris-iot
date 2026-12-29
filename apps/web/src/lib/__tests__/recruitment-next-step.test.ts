@@ -1,13 +1,27 @@
 /**
  * Ringkasan's next step and funnel: where the edition stands comes from the
- * calendar, a division gets its own steps, a step loses its tab when the
- * person does not have that part, and the funnel counts the candidate list.
+ * calendar, a division gets its own steps, a step is left out when the person
+ * cannot do it or it is done, and the funnel counts the candidate list.
  */
 import { describe, expect, it } from "vitest";
 import { EVENT_SEED } from "../recruitment/seed";
-import { berkasCounts, funnelOf } from "../recruitment/funnel";
-import { nextSteps, roleOf, whereNow } from "../recruitment/next-step";
-import type { CandidateRow, RecEvent } from "../recruitment/types";
+import { berkasCounts, funnelOf, perHari } from "../recruitment/funnel";
+import {
+  eventStep,
+  nextSteps,
+  roleOf,
+  whereNow,
+  type Fakta,
+  type Step,
+  type StepKey,
+} from "../recruitment/next-step";
+import type { PanelTab } from "../recruitment/panel-tab";
+import {
+  RIGHTS_KEYS,
+  type CandidateRow,
+  type RecEvent,
+  type RecRights,
+} from "../recruitment/types";
 
 const events = EVENT_SEED.map((e, i) => ({
   ...e,
@@ -35,59 +49,172 @@ describe("whereNow", () => {
   });
 });
 
-describe("after the gatherings", () => {
-  const all = ["kandidat", "kalender", "bank", "plotting", "panitia", "cutting", "tes"] as const;
-  it("marks First Meet over once its evening has ended, before the exam nights begin", () => {
-    expect(whereNow(events, at("2026-11-12")).over).toBe(false);
-    const w = whereNow(events, new Date("2026-11-14T10:00:00+07:00"));
-    expect(w).toMatchObject({ stage: "first_meet", over: true });
-    expect(nextSteps(w, "ketua", all).now.key).toBe("followPicking");
-    expect(nextSteps(w, "admin", all).now.key).toBe("markAbsent");
-    expect(nextSteps(w, "acara", all).now.key).toBe("prepTesNights");
-  });
-  it("keeps the First Meet steps while the evening is still on", () => {
-    const w = whereNow(events, new Date("2026-11-12T19:00:00+07:00"));
-    expect(w.over).toBe(false);
-    expect(nextSteps(w, "acara", all).now.key).toBe("runFirstMeet");
-  });
-  it("moves to Cutting once the exam nights have ended", () => {
-    const night = whereNow(events, new Date("2026-11-18T19:00:00+07:00"));
-    expect(nextSteps(night, "ketua", all).now.key).toBe("followNight");
-    const after = whereNow(events, new Date("2026-11-22T10:00:00+07:00"));
-    expect(after).toMatchObject({ stage: "tes_tulis", over: true });
-    expect(nextSteps(after, "ketua", all).now.key).toBe("lockCuttingTulis");
-    expect(nextSteps(after, "akademik", all).now.key).toBe("proposeCutTulis");
-  });
-  it("points at the Calendar once the Tes Tulis result is announced", () => {
-    const w = whereNow(events, new Date("2026-11-28T10:00:00+07:00"));
-    expect(nextSteps(w, "ketua", all).now.key).toBe("watchCalendar");
-  });
+const SEMUA: PanelTab[] = [
+  "ringkasan",
+  "kalender",
+  "kandidat",
+  "berkas",
+  "firstmeet",
+  "plotting",
+  "tes",
+  "wawancara",
+  "tubes",
+  "mengajar",
+  "penerimaan",
+  "bank",
+  "panitia",
+];
+/** Somebody with every part and right, on an edition where nothing is locked yet */
+const F: Fakta = {
+  tabs: SEMUA,
+  hak: Object.fromEntries(RIGHTS_KEYS.map((k) => [k, true])) as unknown as RecRights,
+  cuttingBuka: true,
+  terkunci: {},
+  kursiLengkap: true,
+  tunggu: 2,
+  revisi: 1,
+  belum: 3,
+  rekap: null,
+  nilaiFinal: null,
+  akhir: "belum",
+};
+/** Every right but these */
+const tanpa = (...k: (keyof RecRights)[]): Pick<Fakta, "hak"> => ({
+  hak: { ...F.hak!, ...Object.fromEntries(k.map((x) => [x, false])) },
 });
+const kata = (iso: string, role: Parameters<typeof nextSteps>[1], f: Partial<Fakta> = {}) => {
+  const { now, others } = nextSteps(whereNow(events, new Date(`${iso}:00+07:00`)), role, {
+    ...F,
+    ...f,
+  });
+  return [now, ...others].map((x) => x.key);
+};
 
 describe("nextSteps", () => {
-  const all = ["kandidat", "kalender", "bank", "plotting", "panitia", "cutting", "tes"] as const;
-  it("gives each division its own now step", () => {
-    const w = whereNow(events, at("2026-10-28"));
-    expect(nextSteps(w, "ketua", all).now.key).toBe("watchApplicants");
-    expect(nextSteps(w, "admin", all).now.key).toBe("checkWaiting");
-    expect(nextSteps(w, "akademik", all).now.key).toBe("buildBank");
+  it("gives each seat its own step while registration runs", () => {
+    expect(kata("2026-10-28T12:00", "ketua")[0]).toBe("watchApplicants");
+    expect(kata("2026-10-28T12:00", "ketua", { kursiLengkap: false })[0]).toBe("seatPanitia");
+    expect(kata("2026-10-28T12:00", "admin")[0]).toBe("checkWaiting");
+    expect(kata("2026-10-28T12:00", "akademik")[0]).toBe("buildBank");
   });
-  it("drops the tab a person does not have", () => {
-    const w = whereNow(events, at("2026-10-28"));
-    expect(nextSteps(w, "admin", ["kalender"]).now.tab).toBeNull();
-    expect(nextSteps(w, "admin", all).now.tab).toBe("kandidat");
+  it("skips what is done: no document waits, none needs a fix", () => {
+    expect(kata("2026-10-28T12:00", "admin", { tunggu: 0, revisi: 0 })).toEqual(["addFromForm"]);
   });
-  it("falls back to the calendar for a stage not built yet", () => {
-    const w = whereNow(events, at("2026-12-02"));
-    expect(nextSteps(w, "ketua", all).now.key).toBe("watchCalendar");
+  it("leaves out what the person has no part for", () => {
+    expect(kata("2026-10-28T12:00", "admin", { tabs: ["kalender"] })).toEqual(["watchCalendar"]);
+    expect(kata("2026-10-28T12:00", "other")).toEqual(["watchCalendar"]);
   });
-  it("reads the role from the seat, and hakPenuh as the Ketua", () => {
+  it("asks for proposals first and the lock after them, each from whoever may", () => {
+    expect(kata("2026-11-22T10:00", "ketua")).toEqual(["cutPropose", "cutLock"]);
+    expect(kata("2026-11-22T10:00", "ketua", { belum: 0 })).toEqual(["cutLock"]);
+    expect(kata("2026-11-22T10:00", "other", tanpa("cuttingLock"))).toEqual(["cutPropose"]);
+    expect(kata("2026-11-22T10:00", "other", { ...tanpa("cuttingLock"), belum: 0 })).toEqual([
+      "watchCalendar",
+    ]);
+    expect(kata("2026-11-22T10:00", "ketua", tanpa("cuttingPropose", "cuttingLock"))[0]).toBe(
+      "watchCalendar",
+    );
+  });
+  it("names the stage and its Cutting", () => {
+    const w = whereNow(events, new Date("2026-12-09T10:00:00+07:00"));
+    expect(nextSteps(w, "ketua", { ...F, belum: 0 }).now).toEqual({
+      key: "cutLock",
+      stage: "wawancara",
+      tab: "wawancara",
+      sub: "cutting",
+    });
+  });
+  it("wants the scores final and the recap sent before the Cutting", () => {
+    expect(kata("2026-11-22T10:00", "akademik", { nilaiFinal: false })[0]).toBe("finalScore");
+    expect(kata("2026-12-19T08:00", "akademik", { rekap: false })[0]).toBe("recap");
+    expect(kata("2026-12-19T08:00", "akademik", { rekap: true })[0]).toBe("cutPropose");
+    expect(kata("2026-12-28T08:00", "ketua", { rekap: false })[0]).toBe("recap");
+  });
+  it("names the makeup only until it is over", () => {
+    expect(kata("2026-11-20T10:00", "acara")[0]).toBe("makeup");
+    expect(kata("2026-11-22T10:00", "acara")).not.toContain("makeup");
+  });
+  it("runs the evening while the stage is on", () => {
+    expect(kata("2026-11-12T19:00", "acara")[0]).toBe("runFirstMeet");
+    expect(kata("2026-11-18T19:00", "acara")[0]).toBe("runNight");
+    expect(kata("2026-12-02T19:00", "acara")[0]).toBe("runIv");
+    expect(kata("2026-12-23T19:00", "ketua")[0]).toBe("followIv");
+    expect(kata("2026-12-14T10:00", "ketua")[0]).toBe("tubesTeams");
+  });
+  it("prepares the next stage as soon as this one is locked, or its evening is over", () => {
+    expect(kata("2026-11-14T10:00", "ketua")).toEqual(["followPick", "pleno"]);
+    expect(kata("2026-11-17T10:00", "ketua", { terkunci: { berkas: true } })[0]).toBe(
+      "followNight",
+    );
+    expect(kata("2026-11-26T10:00", "akademik", { terkunci: { tes_tulis: true } })).toEqual([
+      "form",
+      "plot",
+    ]);
+    expect(kata("2026-11-28T10:00", "akademik")).toEqual(["form", "plot"]);
+    expect(kata("2026-12-11T13:00", "akademik")[0]).toBe("tubesTopics");
+  });
+  it("walks through Penerimaan with whoever may accept", () => {
+    const pn = (akhir: Fakta["akhir"], terima = true) =>
+      kata("2027-01-05T18:00", "ketua", {
+        terkunci: { mengajar: true },
+        akhir,
+        ...(terima ? {} : tanpa("accept")),
+      });
+    expect(pn("belum")).toEqual(["pnConfirm"]);
+    expect(pn("dikonfirmasi")).toEqual(["pnWait"]);
+    expect(pn("diumumkan")).toEqual(["pnAccounts"]);
+    expect(pn("selesai")).toEqual(["pnClose"]);
+    expect(pn("belum", false)).toEqual(["watchCalendar"]);
+    expect(pn("ditutup", false)).toEqual(["closed"]);
+  });
+  it("reads the Wakil as the Ketua, with only what they may do", () => {
     expect(roleOf("wakil", false)).toBe("ketua");
     expect(roleOf(null, true)).toBe("ketua");
     expect(roleOf("pdd", false)).toBe("other");
-    expect(nextSteps(whereNow(events, at("2026-10-28")), "other", all).now.key).toBe(
-      "watchCalendar",
+    const wakil: Partial<Fakta> = {
+      tabs: ["ringkasan", "kalender", "kandidat", "panitia", "penerimaan"],
+      ...tanpa(...RIGHTS_KEYS.filter((k) => k !== "candidates")),
+    };
+    expect(kata("2026-12-09T10:00", "ketua", wakil)).toEqual(["watchCalendar"]);
+    // Seating somebody, the groups and the Presentasi's order are not theirs either.
+    expect(kata("2026-10-28T12:00", "ketua", { ...wakil, kursiLengkap: false })[0]).toBe(
+      "watchApplicants",
     );
+    expect(kata("2026-12-14T10:00", "ketua", { ...wakil, tabs: SEMUA })).toEqual(["tubesFollow"]);
+  });
+  it("offers a Cutting only from its own day, and not before the recap is sent", () => {
+    const tutup = { cuttingBuka: false };
+    expect(kata("2026-12-06T10:00", "ketua", tutup)).toEqual(["watchCalendar"]);
+    expect(kata("2026-12-06T10:00", "other", tutup)).toEqual(["watchCalendar"]);
+    expect(kata("2026-12-19T08:00", "ketua", { rekap: false, belum: null })).toEqual(["recap"]);
+    expect(
+      kata("2026-12-19T08:00", "other", { rekap: false, belum: null, ...tanpa("cuttingLock") }),
+    ).toEqual(["watchCalendar"]);
+  });
+  it("gives a step to nobody whose right for it is off", () => {
+    expect(
+      kata("2026-11-25T10:00", "admin", { nilaiFinal: false, ...tanpa("bank") }),
+    ).not.toContain("finalScore");
+    expect(kata("2026-10-28T12:00", "akademik", tanpa("bank", "plotting"))).toEqual([
+      "watchCalendar",
+    ]);
+    expect(kata("2026-10-28T12:00", "admin", tanpa("documents", "approve"))).toEqual([
+      "addFromForm",
+    ]);
+    expect(kata("2026-10-28T12:00", "ketua", { kursiLengkap: false, ...tanpa("board") })[0]).toBe(
+      "seatPanitia",
+    );
+  });
+  it("finds the date of a step, and none once it has passed", () => {
+    const at2 = (iso: string, key: StepKey, stage: Step["stage"]) =>
+      eventStep({ key, stage, tab: "kalender", sub: null }, events, iso)?.title ?? null;
+    expect(at2("2026-12-05", "cutLock", "wawancara")).toBe("Cutting Wawancara");
+    expect(at2("2026-12-11", "cutLock", "wawancara")).toBeNull();
+    expect(at2("2026-10-28", "buildBank", "tes_tulis")).toBe("Pleno Tes Tulis");
+    expect(at2("2026-10-28", "watchCalendar", "daftar")).toBeNull();
+    // An extension is part of the same registration
+    const x: Step = { key: "watchApplicants", stage: "daftar", tab: "kandidat", sub: null };
+    expect(eventStep(x, events, "2026-10-28")?.endsOn).toBe("2026-11-02");
   });
 });
 
@@ -120,6 +247,22 @@ describe("funnel", () => {
     expect(f[2]).toMatchObject({ reached: 1, here: 0, out: 1 });
   });
   it("splits the Berkas state", () => {
-    expect(berkasCounts(rows)).toEqual({ total: 5, waiting: 1, fix: 1, verified: 3 });
+    expect(berkasCounts(rows)).toEqual({ total: 5, waiting: 1, fix: 1, verified: 3, out: 0 });
+  });
+  it("does not call a CaAs verified who was cut at Berkas", () => {
+    expect(berkasCounts([...rows, cand(7, "berkas", "out")])).toEqual({
+      total: 6,
+      waiting: 1,
+      fix: 1,
+      verified: 3,
+      out: 1,
+    });
+  });
+  it("counts sign-ups per WIB day", () => {
+    const c = (id: number, appliedAt: string) => ({ ...cand(id, "berkas", "applied"), appliedAt });
+    // 18:30 UTC is already the next day in Bandung
+    expect(
+      perHari([c(1, "2026-10-27T18:30:00Z"), c(2, "2026-10-28T02:00:00Z")], "2026-10-28", 3),
+    ).toEqual([0, 0, 2]);
   });
 });

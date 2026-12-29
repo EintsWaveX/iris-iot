@@ -20,6 +20,7 @@ import {
   type LembarPdfIsi,
 } from "../../../../lib/recruitment/iv-lembar-pdf";
 import type { Lang } from "../../../../lib/kelas";
+import { ringkasAjar, type RekapRow } from "../../../../lib/recruitment/mengajar";
 import { CK } from "./catatanStrings";
 import { fmtEdit } from "./editedStrings";
 import { IV, bi } from "./ivStrings";
@@ -87,11 +88,11 @@ export async function kumpulLembarPdf(
     nama: r.nama,
     nim: r.nim,
     kelas: sheet.candidate.kelas || null,
-    room: sheet.slot.room || r.room,
-    when: sheet.slot.startsAt ? slotWhen(sheet.slot.startsAt, lang) : null,
-    booth: sheet.slot.booth || r.booth,
+    room: sheet.slot?.room || r.room,
+    when: sheet.slot?.startsAt ? slotWhen(sheet.slot?.startsAt, lang) : null,
+    booth: sheet.slot?.booth || r.booth,
     penguji: sheet.pair.map((x) => x.kode),
-    params: d.params.map((x) => ({
+    params: (r.params ?? d.params).map((x) => ({
       key: x.key,
       label: bi(x.label, lang),
       min: x.min,
@@ -149,6 +150,11 @@ export async function unduhLembarPdf(
 ): Promise<boolean> {
   const isi = await kumpulLembarPdf(r, d, stage, screenLang);
   if (!isi) return false;
+  await simpan(isi);
+  return true;
+}
+
+async function simpan(isi: LembarPdfIsi) {
   const bytes = await buatPdfLembar(isi);
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
   const a = document.createElement("a");
@@ -158,5 +164,72 @@ export async function unduhLembarPdf(
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/** The paper of one sent sheet of Mengajar; `hasil` is what its form calls the result. False when it could not be read. */
+export async function unduhLembarMengajar(
+  r: RekapRow,
+  hasil: string | null,
+  screenLang: Lang,
+): Promise<boolean> {
+  const stage = "mengajar";
+  const lang = screenLang === "id" ? "id" : "en";
+  const sheet = await fetchIvSheet(stage, r.id);
+  if (isFail(sheet) || !sheet.shared) return false;
+  const { template: t, shared, slot } = sheet;
+  const isi = ringkasAjar(t.params, shared);
+  await simpan({
+    lang,
+    stage,
+    stageNama: IV(lang).title[stage],
+    nama: r.nama,
+    nim: r.nim,
+    kelas: sheet.candidate.kelas || null,
+    room: slot?.room ?? r.room,
+    when: slot ? slotWhen(slot.startsAt, lang) : null,
+    booth: null,
+    penguji: sheet.pair.map((x) => x.kode),
+    params: [],
+    levels: [],
+    cut: t.cut,
+    wideAt: t.wide,
+    sheets: [],
+    expected: 0,
+    mean: null,
+    spread: null,
+    wide: false,
+    flag: false,
+    verdict: r.verdict,
+    verdictText: hasil,
+    tes: null,
+    concl: {},
+    ba: "",
+    other: "",
+    catatan: null,
+    groups: [],
+    cards: { total: 0, answered: 0, skipped: 0 },
+    ajar: {
+      ...isi,
+      varian: sheet.varian?.huruf ?? null,
+      baris: isi.baris.map((x) => ({
+        label: bi(x.label, lang),
+        skor:
+          x.skor === null
+            ? null
+            : `${x.skor} ${bi(t.levels[x.skor - 1] ?? { id: "", en: "" }, lang)}`,
+        teks: x.teks,
+      })),
+      kedua: t.groups
+        .map((g) => ({
+          label: bi(g.label, lang),
+          tanya: t.questions
+            .filter((q) => q.g === g.key && shared.answers[`_t:${q.id}`])
+            .map((q) => bi(q.t, lang)),
+          jawab: (shared.answers[`_j:${g.key}`] ?? "").trim(),
+        }))
+        .filter((g) => g.tanya.length || g.jawab),
+    },
+    madeAt: new Date().toISOString(),
+  });
   return true;
 }

@@ -14,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { LineBuffer, pcTimeString } from "../../lib/serial-modul1";
 import { parseSerialLine, type BoardRole, type SerialEvent } from "../../lib/serial-lines";
 import { jamMs } from "../../lib/live-records";
+import { urutTiba } from "../../lib/serial-ws";
 
 // The DOM lib here has no Web Serial types yet; only what this file uses.
 export interface SerialPortLike {
@@ -31,13 +32,16 @@ export function serialSupported(): boolean {
   return typeof navigator !== "undefined" && "serial" in navigator;
 }
 
-export type BoardStatus = "idle" | "open" | "lost" | "busy" | "error";
+export type BoardStatus = "idle" | "open" | "lost" | "busy" | "writing" | "error";
 export interface LogLine {
   id: number;
   text: string;
   /** Milliseconds since midnight: the line's own [HH:MM:SS:MS] stamp, or
    *  when it arrived. Used to merge sources in time order. */
   t: number;
+  /** Order of arrival on this page, and whether it was fetched afterwards (lib/serial-ws.ts) */
+  n?: number;
+  lama?: boolean;
 }
 
 const LOG_MAX = 300;
@@ -56,6 +60,9 @@ function nowMs() {
  * it let go: one board is one role at a time.
  */
 const holders = new Map<SerialPortLike, { owner: symbol; close: () => Promise<void> }>();
+
+/** Ports an upload is writing to right now, page wide: nobody else opens or writes them */
+export const writing = new Set<SerialPortLike>();
 
 async function takeFromOthers(p: SerialPortLike, me: symbol) {
   const h = holders.get(p);
@@ -108,7 +115,12 @@ export function useSerialBoard(modul: number, onLine?: (line: LogLine, ev: Seria
       if (!clean.trim()) return;
       lineId.current += 1;
       const stamp = /^\[(\d{2}:\d{2}:\d{2}:\d{3})\]/.exec(clean)?.[1] ?? null;
-      const line: LogLine = { id: lineId.current, text: clean, t: jamMs(stamp) ?? nowMs() };
+      const line: LogLine = {
+        id: lineId.current,
+        text: clean,
+        t: jamMs(stamp) ?? nowMs(),
+        n: urutTiba(),
+      };
       setLog((l) => [...l, line].slice(-LOG_MAX));
       const ev = parseSerialLine(modul, clean);
       if (ev?.k === "prompt" || ev?.k === "retry") void sendTime();
@@ -175,6 +187,7 @@ export function useSerialBoard(modul: number, onLine?: (line: LogLine, ev: Seria
    *  system may not have let go of it yet). */
   const openPort = useCallback(
     async (p: SerialPortLike, restart: boolean, tries = 1) => {
+      if (writing.has(p)) return setStatus("writing");
       await takeFromOthers(p, me.current);
       let opened = false;
       for (let i = 0; i < tries && !opened; i++) {
@@ -186,7 +199,8 @@ export function useSerialBoard(modul: number, onLine?: (line: LogLine, ev: Seria
         }
       }
       if (!opened) {
-        setStatus("busy"); // most often the Arduino Serial Monitor or Thonny holding it
+        // Most often the Arduino Serial Monitor or Thonny holds it; after an upload the cable is out.
+        setStatus(tries > 1 ? "lost" : "busy");
         return;
       }
       port.current = p;

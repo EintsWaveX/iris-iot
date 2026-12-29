@@ -100,6 +100,28 @@ const rerataSama = (a: NilaiTersimpan, b: NilaiTersimpan) =>
   Math.abs(a.praktikum - b.praktikum) <= TOLERANSI_RERATA &&
   Math.abs(a.jurnal - b.jurnal) <= TOLERANSI_RERATA;
 
+export type KolomBaca = "tp" | "ta" | "praktikum" | "jurnal";
+
+/** Periksa SeeLabs › Cocokkan Nilai: where IRIS and SeeLabs differ, Praktikan by Praktikan and column by column, with the
+ *  tolerances bandingkan uses (only Praktikan in both). */
+export function kolomBeda(
+  iris: Record<string, NilaiTersimpan>,
+  seelabs: Record<string, NilaiTersimpan>,
+): { nim: string; kolom: KolomBaca; iris: number; seelabs: number }[] {
+  const lepas = (k: KolomBaca, a: number, b: number) =>
+    k === "tp" || k === "ta"
+      ? Math.abs(a - b) >= TOLERANSI_SKOR
+      : Math.abs(a - b) > TOLERANSI_RERATA;
+  return Object.keys(iris)
+    .sort()
+    .filter((nim) => seelabs[nim])
+    .flatMap((nim) =>
+      (["tp", "ta", "praktikum", "jurnal"] as const)
+        .filter((k) => lepas(k, iris[nim][k], seelabs[nim][k]))
+        .map((k) => ({ nim, kolom: k, iris: iris[nim][k], seelabs: seelabs[nim][k] })),
+    );
+}
+
 /**
  * What one Praktikan's SeeLabs row means for IRIS. Presence is not compared
  * on its own: it follows the scores, so a presence change always comes with

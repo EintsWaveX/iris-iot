@@ -19,6 +19,18 @@ DIR="${IRIS_BACKUP_DIR:-/var/lib/iris-backup}"
 KEEP="${IRIS_BACKUP_KEEP:-14}"
 AGE_RECIPIENT="${AGE_RECIPIENT:-age1e08tnc8mpk0cs3znyujtlmt5z4cd5fevu3zsecsk0c7hgcaxnpzs2fwv4w}"
 
+# In parts and through the environment: on a command line every user of this PC could read the password.
+if [[ $DB == *://* ]]; then
+  [[ $DB =~ ^postgres(ql)?://([^:@/]+)(:([^@/]*))?@([^:/?]+)(:([0-9]+))?/([^/?]+) ]] ||
+    { echo "backup: cannot read the database's address" >&2; exit 2; }
+  urai() { printf '%b' "${1//%/\\x}"; }
+  export PGUSER PGPASSWORD PGHOST PGPORT PGDATABASE
+  PGUSER="$(urai "${BASH_REMATCH[2]}")" PGPASSWORD="$(urai "${BASH_REMATCH[4]}")"
+  PGHOST="${BASH_REMATCH[5]}" PGPORT="${BASH_REMATCH[7]:-5432}" PGDATABASE="$(urai "${BASH_REMATCH[8]}")"
+else
+  export PGDATABASE="$DB"
+fi
+
 umask 077
 mkdir -p "$DIR"
 chmod 700 "$DIR" 2>/dev/null || echo "backup: could not chmod $DIR (continuing; files are 0600 anyway)" >&2
@@ -27,9 +39,9 @@ OUT="$DIR/iris-$STAMP.dump"
 # Written under a .partial name and renamed only once it checks out, so a failed or repeated
 # run can never replace or leave half a backup under the real name.
 PART="$OUT.partial"
-trap 'rm -f "$PART"' EXIT
+trap 'rm -f "$PART" "$OUT.age"' EXIT
 
-pg_dump --format=custom --no-owner --no-acl --dbname="$DB" --file="$PART"
+pg_dump --format=custom --no-owner --no-acl --file="$PART"
 
 # A dump that lists no data, or is tiny, is not a backup: stop loudly (the timer shows it failed).
 TABLES="$(pg_restore --list "$PART" | grep -c 'TABLE DATA' || true)"
@@ -40,20 +52,21 @@ if [ "$TABLES" -lt 50 ] || [ "$SIZE" -lt 50000 ]; then
 fi
 mv -f "$PART" "$OUT"
 
+# Keep the newest $KEEP local dumps. Before the upload, which fails when the internet is away.
+ls -1t "$DIR"/iris-*.dump 2>/dev/null | tail -n +"$((KEEP + 1))" | xargs -r rm -f --
+
 if [ "${IRIS_BACKUP_LOCAL_ONLY:-0}" != "1" ]; then
   command -v age >/dev/null || { echo "backup: age is not installed" >&2; exit 1; }
   : "${R2_ACCOUNT_ID:?R2_ACCOUNT_ID is not set}" "${R2_BUCKET:?R2_BUCKET is not set}"
   : "${R2_KEY_ID:?R2_KEY_ID is not set}" "${R2_SECRET:?R2_SECRET is not set}"
   age -r "$AGE_RECIPIENT" -o "$OUT.age" "$OUT"
-  curl --fail --silent --show-error \
-    --aws-sigv4 "aws:amz:auto:s3" --user "$R2_KEY_ID:$R2_SECRET" \
+  # The key goes in through standard input, not on the command line.
+  curl --fail --silent --show-error --config - \
+    --aws-sigv4 "aws:amz:auto:s3" \
     -H "x-amz-content-sha256: UNSIGNED-PAYLOAD" \
     -T "$OUT.age" \
-    "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com/$R2_BUCKET/db/iris-$STAMP.dump.age"
-  rm -f "$OUT.age"
+    "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com/$R2_BUCKET/db/iris-$STAMP.dump.age" \
+    <<<"user = \"$R2_KEY_ID:$R2_SECRET\""
 fi
-
-# Keep the newest $KEEP local dumps.
-ls -1t "$DIR"/iris-*.dump 2>/dev/null | tail -n +"$((KEEP + 1))" | xargs -r rm -f --
 
 echo "backup ok: $OUT ($SIZE bytes, $TABLES tables with data)"

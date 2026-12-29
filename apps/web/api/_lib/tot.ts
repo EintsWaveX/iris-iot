@@ -20,7 +20,7 @@
  * clears one group's answers and captures in the running TOT session, and
  * deletes one finished TOT session or all of them.
  */
-import { and, asc, eq, gt, inArray, ne, notInArray, sql } from "drizzle-orm";
+import { and, asc, between, eq, gt, inArray, ne, notInArray, sql } from "drizzle-orm";
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
 import type { SessionPayload } from "../../src/lib/auth.js";
@@ -37,9 +37,11 @@ import {
   petunjukMinta,
   serialCermin,
   sesi,
-  sesiKelompok,
+  sesiAnggota,
 } from "../../src/lib/schema.js";
-import { currentSesi } from "../../src/lib/sesi.js";
+import { currentSesi, sesiBerjalanSemua } from "../../src/lib/sesi.js";
+import { rentangKelompok } from "../../src/lib/sesi-paralel.js";
+import { sesiLain } from "./berjalan.js";
 import { KUNCI_TOT, bacaModeTot } from "../../src/lib/mode-tot.js";
 import {
   MODE_TOT_MATI,
@@ -267,23 +269,33 @@ async function detailTot(mode: ModeTot) {
     .limit(1);
   let berjalan = null;
   if (jalan) {
+    const rentang = rentangKelompok(jalan);
     const kel = await db
       .select({
         id: kelompok.id,
         nomor: kelompok.nomor,
-        benar: sql<number>`(select count(*)::int from ${jawaban} j where j.sesi_id = ${jalan.id} and j.kelompok_id = ${kelompok.id} and j.benar)`,
-        tangkap: sql<number>`(select count(*)::int from ${jurnalTangkapan} t where t.sesi_id = ${jalan.id} and t.kelompok_id = ${kelompok.id})`,
+        // `${kelompok}.id`: a bare "id" would be the counted row's own.
+        benar: sql<number>`(select count(*)::int from ${jawaban} j where j.sesi_id = ${jalan.id} and j.kelompok_id = ${kelompok}.id and j.benar)`,
+        tangkap: sql<number>`(select count(*)::int from ${jurnalTangkapan} t where t.sesi_id = ${jalan.id} and t.kelompok_id = ${kelompok}.id)`,
+        // The session's own members: the participants may have changed before it was resumed.
+        hadir: sql<number>`(select count(distinct p.nim)::int from ${percobaanMasuk} p join ${sesiAnggota} a on a.sesi_id = p.sesi_id and a.nim = p.nim where p.sesi_id = ${jalan.id} and p.jenis = 'praktikan' and p.berhasil and a.kelompok_nomor = ${kelompok}.nomor)`,
+        nim: sql<
+          string | null
+        >`(select min(a.nim) from ${sesiAnggota} a where a.sesi_id = ${jalan.id} and a.kelompok_nomor = ${kelompok}.nomor)`,
       })
-      .from(sesiKelompok)
-      .innerJoin(kelompok, eq(kelompok.id, sesiKelompok.kelompokId))
-      .where(eq(sesiKelompok.sesiId, jalan.id))
+      .from(kelompok)
+      // By number: `sesi_kelompok` only has a row for a group with a note or an override.
+      .where(between(kelompok.nomor, rentang.dari, rentang.sampai))
       .orderBy(asc(kelompok.nomor));
     berjalan = {
       id: jalan.id,
       modul: jalan.modul,
       mulaiPada: (jalan.mulaiPada ?? jalan.dibuatPada).toISOString(),
       durasiMenit: jalan.durasiMenit,
-      kelompok: kel,
+      kelompok: kel.map(({ nim, ...k }) => ({
+        ...k,
+        divisi: PRAKTIKAN_TOT.find((p) => p.nim === nim)?.divisi ?? null,
+      })),
     };
   }
 
@@ -297,9 +309,10 @@ async function detailTot(mode: ModeTot) {
       mulaiPada: sesi.mulaiPada,
       selesaiPada: sesi.selesaiPada,
       jumlahKelompok: sesi.jumlahKelompok,
-      benar: sql<number>`(select count(*)::int from ${jawaban} j where j.sesi_id = ${sesi.id} and j.benar)`,
-      tangkap: sql<number>`(select count(*)::int from ${jurnalTangkapan} t where t.sesi_id = ${sesi.id})`,
-      hadir: sql<number>`(select count(distinct p.nim)::int from ${percobaanMasuk} p where p.sesi_id = ${sesi.id} and p.jenis = 'praktikan' and p.berhasil)`,
+      // `${sesi}.id`: a bare "id" would be the counted row's own (persiapan.ts).
+      benar: sql<number>`(select count(*)::int from ${jawaban} j where j.sesi_id = ${sesi}.id and j.benar)`,
+      tangkap: sql<number>`(select count(*)::int from ${jurnalTangkapan} t where t.sesi_id = ${sesi}.id)`,
+      hadir: sql<number>`(select count(distinct p.nim)::int from ${percobaanMasuk} p where p.sesi_id = ${sesi}.id and p.jenis = 'praktikan' and p.berhasil)`,
     })
     .from(sesi)
     .where(and(eq(sesi.jenis, "tot"), ne(sesi.status, "berjalan")))
@@ -307,6 +320,8 @@ async function detailTot(mode: ModeTot) {
     .limit(60);
   return {
     akun,
+    // Any session, a real one too: the switch and the participants wait for it.
+    adaSesi: (await sesiBerjalanSemua()).length > 0,
     berjalan,
     lalu: lalu.map((x) => ({
       ...x,
@@ -370,9 +385,10 @@ async function keluarkanTot(siapa: string[], nim: string) {
 
 /** Clears one group's answers, hints, captures and serial mirror in the
  *  running TOT session, so the group can practise the module again. */
-async function resetKelompokTot(nomor: number) {
+async function resetKelompokTot(nomor: number, sesiId: unknown) {
   const running = await currentSesi();
   if (!running || running.jenis !== "tot") return { ok: false as const, kode: "bukan_sesi_tot" };
+  if (sesiLain(sesiId, running)) return { ok: false as const, kode: "sesi_tidak_ada" };
   const db = getDb();
   const [k] = await db
     .select({ id: kelompok.id })
@@ -399,7 +415,7 @@ async function resetKelompokTot(nomor: number) {
 
 /** POST /api/session/tot (right `jadwal`, checked by the dispatcher):
  *  { aktif } | { hapusRiwayat: true } | { hapusSesi: id } | { atur } |
- *  { keluarkan: nim | "semua" } | { resetKelompok: nomor } */
+ *  { keluarkan: nim | "semua" } | { resetKelompok: nomor, sesiId } */
 export async function handleTotPost(req: ApiRequest, res: ApiResponse, session: SessionPayload) {
   const body = jsonBody(req);
   if (body.hapusRiwayat === true || body.hapusSesi !== undefined) {
@@ -436,7 +452,7 @@ export async function handleTotPost(req: ApiRequest, res: ApiResponse, session: 
   if (body.resetKelompok !== undefined) {
     const nomor = Number(body.resetKelompok);
     if (!Number.isInteger(nomor) || nomor < 1) return tolak(res, "format_salah");
-    const hasil = await resetKelompokTot(nomor);
+    const hasil = await resetKelompokTot(nomor, body.sesiId);
     if (!hasil.ok) return tolak(res, hasil.kode);
     await writeAudit(session.nim, "tot_reset_kelompok", { sesiId: hasil.sesiId, kelompok: nomor });
     res.status(200).json({ ok: true });

@@ -7,6 +7,7 @@
  */
 import {
   PHASE1_PARTS,
+  type Lang,
   type PartKey,
   type Phase1Part,
   type Question,
@@ -14,7 +15,6 @@ import {
   type Value,
 } from "./exam-types.js";
 import type { Caps } from "./exam-config.js";
-import { BONUS_OVER } from "./bonus.js";
 import { credit } from "./formats.js";
 import { ZERO, div, frac, fracText, isOne, mul, sum, type Frac } from "./frac.js";
 import type {
@@ -50,7 +50,7 @@ export interface SeatIn {
 export interface QuestionIn {
   id: number;
   title: string;
-  lang: string;
+  lang: Lang;
   question: Question;
   voided: boolean;
   /** What the question is worth as a weight; left out, the part's default (Jatah / Tampil) */
@@ -95,6 +95,8 @@ export function assemble(
   defaultPts: Partial<Record<Phase1Part, number>> = {},
   /** One seat to explain question by question (Cutting drawer); left out, no detail is built */
   detailSeat?: number,
+  /** What a bonus question is worth, percent of a normal one (exam settings) */
+  bonusPersen = 50,
 ): Assembled {
   const byId = new Map(questions.map((q) => [q.id, q]));
   const voided = new Set(questions.filter((q) => q.voided).map((q) => q.id));
@@ -135,8 +137,15 @@ export function assemble(
     });
     started[part] = parts.filter((p) => p.drawn !== null).length;
     scored[part] = {
-      now: scorePart(caps.parts[part], parts, voided, ownPts, defaultPts[part] ?? 1),
-      raw: scorePart(caps.parts[part], parts, new Set(), ownPts, defaultPts[part] ?? 1),
+      now: scorePart(caps.parts[part], parts, voided, ownPts, defaultPts[part] ?? 1, bonusPersen),
+      raw: scorePart(
+        caps.parts[part],
+        parts,
+        new Set(),
+        ownPts,
+        defaultPts[part] ?? 1,
+        bonusPersen,
+      ),
     };
   }
 
@@ -281,7 +290,7 @@ export function assemble(
               : c.n === 0n
                 ? "wrong"
                 : "partial";
-        const w = isVoid ? ZERO : bonus ? mul(weight(id), frac(1, BONUS_OVER)) : weight(id);
+        const w = isVoid ? ZERO : bonus ? mul(weight(id), frac(bonusPersen, 100)) : weight(id);
         return {
           q: id,
           title: q.title,

@@ -20,6 +20,7 @@ const contoh = (lang: "id" | "en" | "zh"): TeksHadirMasukan => ({
   kelas: { id: "Reguler", en: "Regular", zh: "普通班" }[lang],
   mulaiOtomatis: "12:25",
   geser: null,
+  kelompokDari: 0,
   orang: [
     { kode: "YEN", status: "tepat", menit: null, jam: "12:14", potong: 0 },
     { kode: "ADD", status: "telat", menit: 4, jam: "12:29", potong: 8000 },
@@ -52,6 +53,24 @@ const contoh = (lang: "id" | "en" | "zh"): TeksHadirMasukan => ({
 });
 
 describe("teksLaporanHadir", () => {
+  it("counts a parallel session's groups from 1, as the room did", () => {
+    const m = contoh("id");
+    m.kelompokDari = 5;
+    m.orang = [
+      {
+        kode: "REG",
+        status: "mangkir",
+        menit: null,
+        jam: null,
+        potong: 0,
+        ambilAlih: [{ kode: "NUE", nomor: 8, jam: "12:40" }],
+      },
+    ];
+    m.nilai = [6, 7].map((nomor) => ({ nomor, lupa: false, menyusul: null }));
+    const t = teksLaporanHadir(m);
+    expect(t).toContain("kelompok 3 diambil alih NUE");
+    expect(t).toContain("Kelompok 1 dan 2 selesai hari itu");
+  });
   it("writes the sample session as one report sentence in Indonesian", () => {
     expect(teksLaporanHadir(contoh("id"))).toBe(
       "Kehadiran Asisten, Kamis, 1 Oktober 2026, Sesi 3 (Modul 3, Reguler). " +

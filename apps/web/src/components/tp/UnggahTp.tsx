@@ -5,7 +5,7 @@
  * rotate), check the PDF IRIS built, then send it with real progress.
  * The sending itself is src/lib/tp-unggah.ts.
  */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   DndContext,
   KeyboardSensor,
@@ -32,9 +32,9 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { FileDrop } from "../ui/Controls";
-import Confirm from "../ui/Confirm";
-import Drawer from "../ui/Drawer";
 import PdfViewer from "../ui/PdfViewer";
+import Confirm from "../v2/Confirm";
+import Drawer from "../v2/Drawer";
 import type { Lang } from "../../lib/kelas";
 import {
   GagalUnggah,
@@ -230,28 +230,23 @@ export default function UnggahTp({
     const persen = k?.t === "kirim" ? k.persen : k?.t === "pastikan" ? 100 : 0;
     return (
       <div className="tpup">
-        <div className="stack stack--sm">
+        <div className="tpup__cek">
           <b>{t.periksaH}</b>
-          <p className="hint">{t.periksaBody(langkah.halaman, ukuran(langkah.pdf.length, lang))}</p>
+          <p className="small">
+            {t.periksaBody(langkah.halaman, ukuran(langkah.pdf.length, lang))}
+          </p>
         </div>
         {sempit ? (
           <>
-            <button
-              type="button"
-              className="btn btn--secondary tpup__lihat"
-              onClick={() => setLihat(true)}
-            >
+            <button type="button" className="btn btn--lg" onClick={() => setLihat(true)}>
               {t.lihatPdf}
             </button>
             <Drawer
               open={lihat}
-              onOpenChange={setLihat}
+              onClose={() => setLihat(false)}
               title={t.periksaH}
-              description={t.periksaBody(langkah.halaman, ukuran(langkah.pdf.length, lang))}
-              storeKey="tp-periksa"
-              minWidth={360}
-              closeLabel={t.tutup}
-              resizeLabel={t.tutup}
+              sub={t.periksaBody(langkah.halaman, ukuran(langkah.pdf.length, lang))}
+              lang={lang}
             >
               <PdfViewer
                 url="about:blank"
@@ -280,8 +275,8 @@ export default function UnggahTp({
         )}
         {k ? (
           <div className="tpup__kirim" aria-live="polite">
-            <div className="row row--between">
-              <span className="hint">
+            <div className="endrow">
+              <span className="small">
                 {k.t === "tiket"
                   ? t.mengunggah
                   : k.t === "pastikan"
@@ -292,30 +287,18 @@ export default function UnggahTp({
               </span>
               <button
                 type="button"
-                className="btn btn--ghost btn--sm"
+                className="btn btn--small"
                 disabled={k.t === "pastikan"}
                 onClick={() => henti.current?.abort()}
               >
                 {t.batalUnggah}
               </button>
             </div>
-            <span
-              className="meter meter--lg"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={persen}
-              aria-label={t.mengunggah}
-              style={{ "--meter": persen } as CSSProperties}
-            />
+            <progress className="mtp-bilah" value={persen} max={100} aria-label={t.mengunggah} />
           </div>
         ) : (
           <div className="tpup__foot">
-            <button
-              type="button"
-              className="btn btn--ghost"
-              onClick={() => setLangkah({ l: "pilih" })}
-            >
+            <button type="button" className="btn" onClick={() => setLangkah({ l: "pilih" })}>
               {t.kembaliUbah}
             </button>
             <button
@@ -327,19 +310,20 @@ export default function UnggahTp({
             </button>
           </div>
         )}
-        <Confirm
-          open={tanya}
-          onOpenChange={setTanya}
-          title={t.gantiH}
-          body={t.gantiBody}
-          confirmLabel={t.gantiYa}
-          tone="primary"
-          lang={lang}
-          onConfirm={() => {
-            setTanya(false);
-            void kirim();
-          }}
-        />
+        {tanya && (
+          <Confirm
+            title={t.gantiH}
+            body={t.gantiBody}
+            no={t.batal}
+            yes={t.gantiYa}
+            lang={lang}
+            onNo={() => setTanya(false)}
+            onYes={() => {
+              setTanya(false);
+              void kirim();
+            }}
+          />
+        )}
       </div>
     );
   }
@@ -378,9 +362,9 @@ export default function UnggahTp({
                       <FilePdfIcon size={22} />
                     </span>
                   )}
-                  <span className="stack tpup__txt">
-                    <b>{t.halamanKe(i + 1)}</b>
-                    <span className="hint tpup__name">{h.berkas.name}</span>
+                  <span className="tpup__txt">
+                    <b>{t.halamanKe(i + 1)}</b>{" "}
+                    <span className="small tpup__name">{h.berkas.name}</span>
                   </span>
                   <span className="tpup__act">
                     <Tombol
@@ -427,7 +411,7 @@ export default function UnggahTp({
               type="file"
               accept="image/*"
               capture="environment"
-              className="visually-hidden"
+              className="sr"
               tabIndex={-1}
               aria-hidden="true"
               onChange={(e) => {
@@ -438,7 +422,7 @@ export default function UnggahTp({
             />
             <button
               type="button"
-              className="btn btn--secondary tpup__kamera"
+              className="btn btn--lg"
               disabled={sibuk}
               onClick={() => kamera.current?.click()}
             >
@@ -464,7 +448,7 @@ export default function UnggahTp({
       )}
       {halaman.length > 0 && (
         <div className="tpup__foot">
-          <button type="button" className="btn btn--ghost" disabled={sibuk} onClick={kosongkan}>
+          <button type="button" className="btn" disabled={sibuk} onClick={kosongkan}>
             {t.kosongkan}
           </button>
           <button
@@ -547,7 +531,8 @@ function Tombol({
   return (
     <button
       type="button"
-      className={`iconbtn iconbtn--sm iconbtn--ghost${danger ? " iconbtn--danger" : ""}`}
+      className="icon-btn icon-btn--sm"
+      data-danger={danger || undefined}
       disabled={disabled}
       aria-label={label}
       title={label}
@@ -564,12 +549,12 @@ function TandaTerima({ lang, r }: { lang: Lang; r: HasilKirim }) {
   return (
     <div className="tpup__terima" role="status">
       <CheckCircleIcon size={22} weight="fill" aria-hidden="true" />
-      <div className="stack stack--sm">
-        <b>{t.tandaTerima}</b>
-        <span className="hint">
+      <div>
+        <b>{t.tandaTerima}</b>{" "}
+        <span className="small">
           {r.dikirimPada ? t.diterimaPada(waktuPanjang(r.dikirimPada, lang)) : t.unggahSama}
-        </span>
-        <span className="hint">
+        </span>{" "}
+        <span className="small">
           {[
             r.halaman ? t.jumlahHalaman(r.halaman) : null,
             r.ukuran ? ukuran(r.ukuran, lang) : null,

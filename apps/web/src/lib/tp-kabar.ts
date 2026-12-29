@@ -2,8 +2,8 @@
  * TP notices (2026-10-21, the LMS Pengumuman's, now shown inside IRIS): what
  * an Asisten posts to Praktikan about TP, from a template or written freely,
  * and the two automatic ones, each off until switched on: the window opened
- * (for its first day), and three hours to the close (only to those who
- * haven't handed in). Reguler reads Indonesian, INT English.
+ * (for its first day), and a few hours to the close (three unless the lab
+ * says otherwise; only to those who haven't handed in). Reguler reads Indonesian, INT English.
  */
 import type { JendelaTp, KelasTp } from "./tp.js";
 
@@ -38,8 +38,15 @@ export interface KabarSimpan {
 export interface OtoKabar {
   buka: boolean;
   mepet: boolean;
+  /** How many hours before the close the reminder starts. */
+  jam: number;
 }
-export const OTO_MATI: OtoKabar = { buka: false, mepet: false };
+export const JAM_MEPET = 3;
+export const OTO_MATI: OtoKabar = { buka: false, mepet: false, jam: JAM_MEPET };
+
+/** The reminder's hours as kept or sent: 1 to 24, else the usual three. */
+export const jamMepet = (v: unknown): number =>
+  Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 24 ? (v as number) : JAM_MEPET;
 
 /** A notice as one Praktikan sees it, in their class's language. */
 export interface KabarTampil {
@@ -55,8 +62,6 @@ export interface KabarTampil {
 
 /** An automatic notice shows this long after the opening. */
 export const BUKA_TAMPIL_MS = 24 * 3600_000;
-/** And this long before the close. */
-export const MEPET_MS = 3 * 3600_000;
 /** Their own score's notice shows this long after the group's Kirim Nilai. */
 export const NILAI_TAMPIL_MS = 3 * 86_400_000;
 
@@ -198,7 +203,8 @@ export function kabarUntuk(p: {
         pada: j.buka,
       });
     }
-    if (p.oto.mepet && p.belum.has(m) && p.now >= tutup - MEPET_MS && p.now < tutup) {
+    const mepet = tutup - p.oto.jam * 3600_000;
+    if (p.oto.mepet && p.belum.has(m) && p.now >= mepet && p.now < tutup) {
       const t = templatKabar("ingat", m, j);
       out.push({
         id: `ingat-${m}`,
@@ -206,7 +212,7 @@ export function kabarUntuk(p: {
         jenis: "ingat",
         judul: teks(t.judul),
         isi: teks(t.isi),
-        pada: new Date(tutup - MEPET_MS).toISOString(),
+        pada: new Date(mepet).toISOString(),
       });
     }
   }

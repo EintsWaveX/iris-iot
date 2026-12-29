@@ -12,12 +12,13 @@
  * POST test-strike   { id, kinds, at, back?, part? }
  * POST test-bonus    { part }   ask for the bonus round: the part's other questions, on top of the cap
  * POST test-submit   { part }   Kumpulkan
+ * POST test-help     {}   Panggil Asisten: one line in the room log, once a minute
  * POST test-hotspot  { ssid, pass } | { clear: true }   the candidate's own phone (9.6a)
  *
  * The room's rules stay in src/lib/recruitment/room.ts (answerOpen, seatLeft,
  * normalize): this file reads rows and asks them, it never restates a timer.
  */
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { bebas } from "../../src/lib/recruitment/bebas.js";
 import type { SessionPayload } from "../../src/lib/auth.js";
 import type { ApiRequest, ApiResponse } from "./http.js";
@@ -27,6 +28,7 @@ import {
   recAnswer,
   recCandidate,
   recExamConfig,
+  recExamLog,
   recExamRoom,
   recExamSeat,
   recQuestion,
@@ -82,7 +84,7 @@ import { judgeSiap } from "./recruitment-lcc.js";
 
 /** A second tab's answer within this long of the last one is a `ganda` kejadian (7) */
 const GANDA_MS = 60_000;
-const TAB_RE = /^[A-Za-z0-9_-]{4,64}$/;
+export const TAB_RE = /^[A-Za-z0-9_-]{4,64}$/;
 /** The prefix of the ids the API gives its own `ganda` kejadian */
 const GANDA_ID = "ganda-";
 const STRIKE_ID_RE = /^[A-Za-z0-9_-]{4,40}$/;
@@ -153,6 +155,8 @@ export async function handleSeat(req: ApiRequest, res: ApiResponse, s: SessionPa
       return kumpulkan(k);
     case "test-warning":
       return lihatPeringatan(k);
+    case "test-help":
+      return panggilAsisten(k);
     case "test-hotspot":
       return hotspot(k);
   }
@@ -283,6 +287,7 @@ async function bacaTes(k: Konteks) {
       info: null,
       seat: null,
       plan: [],
+      jam: null,
       part: null,
       hotspot: null,
       closedElsewhere: [],
@@ -310,6 +315,7 @@ async function bacaTes(k: Konteks) {
     info: await infoOf(db, room),
     seat: self,
     plan: planOf(config),
+    jam: config.jam,
     part,
     hotspot: mine ? { ssid: mine.ssid } : null,
     closedElsewhere,
@@ -409,7 +415,12 @@ async function bagianKerja(
       );
     count = rest.filter((x) => !baseIds.has(x.id)).length;
   }
-  return { key, items, bonus: { count, taken, quoted: !!entry.lockedAt, minLeftMs }, answers };
+  return {
+    key,
+    items,
+    bonus: { count, taken, quoted: !!entry.lockedAt, minLeftMs, ...config.bonus },
+    answers,
+  };
 }
 
 type QuestionRow = typeof recQuestion.$inferSelect;
@@ -709,14 +720,26 @@ async function jawab(k: Konteks) {
   if (!checkValue(sd.question, b.value)) return void tolakKursi(res, "nilai_salah");
 
   const value = b.value as Value;
+  // The rev this answer was typed on. An older one never replaces what another device left since;
+  // the same tab may repeat itself, because the reply to its first try can have been lost.
+  const rev = Number.isInteger(b.rev) ? (b.rev as number) : 0;
   const [row] = await db
     .insert(recAnswer)
     .values({ seatId: seat.id, questionId: q, part, value, rev: 1, tab: b.tab, at: new Date(now) })
     .onConflictDoUpdate({
       target: [recAnswer.seatId, recAnswer.questionId],
       set: { value, rev: sql`${recAnswer.rev} + 1`, tab: b.tab, at: new Date(now) },
+      setWhere: sql`${recAnswer.rev} <= ${rev} or ${recAnswer.tab} = ${b.tab}`,
     })
     .returning({ rev: recAnswer.rev });
+  if (!row) {
+    const [ada] = await db
+      .select({ value: recAnswer.value, rev: recAnswer.rev })
+      .from(recAnswer)
+      .where(and(eq(recAnswer.seatId, seat.id), eq(recAnswer.questionId, q)))
+      .limit(1);
+    return void tolakKursi(res, "basi", { value: ada?.value ?? null, rev: ada?.rev ?? 0 });
+  }
 
   // A second tab or device within a minute of the last write: last write wins, the page is
   // warned and the pengawas sees a `ganda` kejadian (EXAM-ENGINE 7).
@@ -750,9 +773,7 @@ async function jawab(k: Konteks) {
         },
       ]);
   }
-  res
-    .status(200)
-    .json({ ok: true, rev: row?.rev ?? 1, at: now, ...(lain ? { warn: "tab_lain" } : {}) });
+  res.status(200).json({ ok: true, rev: row.rev, at: now, ...(lain ? { warn: "tab_lain" } : {}) });
 }
 
 /* ---------------------------------------------------------------- strikes */
@@ -973,6 +994,42 @@ async function lihatPeringatan(k: Konteks) {
     )
     .returning({ id: recSeatWarning.id });
   res.status(200).json({ ok: true, seen: seen.length });
+}
+
+const PANGGIL_JEDA_MS = 60_000;
+
+/** `test-help`: the CaAs asks for an Asisten, before or after the check-in. The log keeps the id, not the name. */
+async function panggilAsisten({ res, db, cand, room }: Konteks) {
+  const stage = room?.state.stage;
+  if (!room || stage === "setup") return void tolakKursi(res, "ruang_belum_dibuka");
+  if (stage === "finished") return void tolakKursi(res, "ruang_selesai");
+  const now = Date.now();
+  // Once a minute, but a call after somebody came is a new one.
+  const [akhir] = await db
+    .select({ act: recExamLog.act })
+    .from(recExamLog)
+    .where(
+      and(
+        eq(recExamLog.roomId, room.id),
+        inArray(recExamLog.act, ["panggil", "datang"]),
+        gt(recExamLog.at, new Date(now - PANGGIL_JEDA_MS)),
+        sql`${recExamLog.params}->>'candidateId' = ${String(cand.id)}`,
+      ),
+    )
+    .orderBy(desc(recExamLog.at), desc(recExamLog.id))
+    .limit(1);
+  const baru = akhir?.act !== "panggil";
+  if (baru) {
+    await db.insert(recExamLog).values({
+      roomId: room.id,
+      at: new Date(now),
+      who: "caas",
+      act: "panggil",
+      params: { candidateId: cand.id },
+    });
+    antreUjian(res, room.id, [{ j: "catatan", s: null, d: { candidateId: cand.id } }]);
+  }
+  res.status(200).json({ ok: true, baru });
 }
 
 /* ------------------------------------------------------------ bonus round */

@@ -1,0 +1,28 @@
+# The PC agent once more, reporting to the test copy (DEPLOY.md section 10), so its Server page shows this PC's real numbers.
+# It only watches: it runs as iris-uji, which has no sudo rules, so no command sent from the test copy can touch the PC,
+# and it keeps its own state files, so it never overwrites the hunt's schedule or network.
+[Unit]
+Description=IRIS PC agent, for the test copy
+After=iris-web-uji.service
+ConditionPathExists=/var/lib/iris-uji/agent/config.json
+
+[Service]
+User=iris-uji
+Group=iris-uji
+Environment=IRIS_AGENT_CONFIG=/var/lib/iris-uji/agent/config.json
+Environment=IRIS_AGENT_SPOOL=/var/lib/iris-uji/agent/spool.json
+Environment=IRIS_AGENT_JADWAL_MODUL4=/var/lib/iris-uji/agent/jadwal-modul4.json
+Environment=IRIS_AGENT_JARINGAN_HUNT=/var/lib/iris-uji/agent/jaringan-hunt.env
+Environment=IRIS_KONSOL_RELAY=/var/lib/iris-uji/agent/konsol-relay
+ExecStart=/usr/bin/python3 /opt/iris-agent/agent.py run
+Restart=on-failure
+RestartSec=15
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/iris-uji/agent
+
+[Install]
+WantedBy=multi-user.target

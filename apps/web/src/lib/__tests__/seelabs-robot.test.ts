@@ -19,7 +19,6 @@ import {
   type KelompokTarik,
 } from "../seelabs-robot.js";
 import { sandiBawaanSeelabs, segelSandi, sidikKunci } from "../seelabs-segel.js";
-import { SUFIKS_BAWAAN } from "../../../api/_lib/seelabs-sufiks.js";
 
 const kelompokDi = (klp: number, hari: string, shift: string): KelompokTarik => ({
   klp,
@@ -160,7 +159,7 @@ describe("the PC's key and the browser seal", () => {
       spki,
       sidik,
       "1101200001",
-      sandiBawaanSeelabs("1101200001", SUFIKS_BAWAAN),
+      sandiBawaanSeelabs("1101200001", "1715"),
     );
     expect(Buffer.from(segel, "base64")).toHaveLength(384);
     const isi = privateDecrypt(
@@ -178,9 +177,8 @@ describe("the PC's key and the browser seal", () => {
 });
 
 describe("the Laboran default password's suffix", () => {
-  it("is 1715 unless Sumber SeeLabs changed it", () => {
-    expect(SUFIKS_BAWAAN).toBe("1715");
-    expect(sandiBawaanSeelabs("101022300172", SUFIKS_BAWAAN)).toBe("1010223001721715");
+  it("follows the NIM, whatever Sumber SeeLabs says it is", () => {
+    expect(sandiBawaanSeelabs("101022300172", "1715")).toBe("1010223001721715");
     expect(sandiBawaanSeelabs("101022300172", "2026")).toBe("1010223001722026");
   });
 

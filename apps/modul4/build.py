@@ -27,6 +27,7 @@ shipped to production through that build, and because an unescaped
 """
 
 import base64
+import hashlib
 import json
 import re
 import sys
@@ -44,9 +45,7 @@ LOGO_PATH = SRC_DIR / "logo.webp"
 # Order IS the cascade: the mockup's styles (generated, pruned to what the
 # hunt uses), then the hunt's own layer on top.
 STYLE_FILES = [
-    "style/mockup.css",
-    "style/app.css",
-    "style/observatory.css",
+    "style/hunt.built.css",
 ]
 
 # Third-party bundles, unmodified (see src/vendor/README.md).
@@ -63,6 +62,8 @@ SCRIPT_FILES = [
     "sense.js",
     "screens-hunt.js",
     "screens-hunt2.js",
+    "kendali.js",
+    "proyektor.js",
     "app.js",
 ]
 
@@ -112,6 +113,15 @@ STANDALONE_TAIL = """
 
 class BuildError(Exception):
     """Raised for any build failure that should abort loudly."""
+
+
+def sidik_sumber(src=SRC_DIR):
+    """Fingerprint of everything the page is built from. It stands in the page, and
+    server.py compares it with the sources beside it: an old page is not served silently."""
+    sidik = hashlib.sha256()
+    for path in sorted(p for p in Path(src).rglob("*") if p.is_file()):
+        sidik.update(path.relative_to(src).as_posix().encode() + b"\0" + path.read_bytes())
+    return sidik.hexdigest()[:16]
 
 
 def human_size(num_bytes):
@@ -230,7 +240,7 @@ def mandarin():
     if lacking:
         raise BuildError(
             f"{len(lacking)} CJK character(s) are not in the subset font: {''.join(lacking[:40])}\n"
-            "  Run python tools/subset_cjk.py <NotoSansSC[wght].ttf> again.")
+            "  Run python tools/subset_cjk.py again.")
     return zh
 
 
@@ -252,7 +262,7 @@ def wrap_standalone(inner):
     style = style_match.group(1)
     body = rest[style_match.end():]
 
-    return (STANDALONE_HEAD + title + "\n" + style + "\n</head>\n<body>\n"
+    return (STANDALONE_HEAD + f'<meta name="hunt-src" content="{sidik_sumber()}">\n' + title + "\n" + style + "\n</head>\n<body>\n"
             + body + STANDALONE_TAIL)
 
 

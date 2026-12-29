@@ -2,7 +2,7 @@
 import type { TagPengganti } from "./jadwal-parser";
 import { KELOMPOK_DEFAULT } from "./jadwal";
 import type { Kelas } from "./kelas";
-import { orangTanggal, pasanganSemester, type MingguSlot } from "./penugasan-minggu";
+import { orangTanggal, pasanganSemester, sidikMinggu, type MingguSlot } from "./penugasan-minggu";
 import { kolam } from "./penugasan-modul";
 
 export type StatusDraf = "aktif" | "segera" | "libur" | "kosong";
@@ -163,7 +163,7 @@ export const modSah = (d: SlotDraf) => d.mod.map((k) => (kolam(d.who).includes(k
 export function kirimanSlot(
   awal: SlotDraf,
   draf: SlotDraf,
-  o: { tingkat: Tingkat; kini: boolean; modul: number | null; bukaModul: boolean },
+  o: { tingkat: Tingkat; kini: boolean; modul: number | null; bukaModul: boolean; m?: MingguSlot },
 ): { ubah: Record<string, unknown> } | { jendela: number | null } | null {
   if (o.tingkat === "baca") return null;
   if (o.tingkat === "jendela") return draf.win === awal.win ? null : { jendela: draf.win };
@@ -188,6 +188,7 @@ export function kirimanSlot(
         jenis,
         kode: jenis === "tetap" ? "" : draf.cover[i],
       })),
+      ...(o.m ? { sidik: sidikMinggu(o.m) } : {}),
     };
   return Object.keys(ubah).length ? { ubah } : null;
 }

@@ -43,7 +43,6 @@ export const SL = dict({
     manualTitle: "Sudah Kamu Input Sendiri di SeeLabs?",
     manualBody:
       "Kalau nilai kelompok ini sudah kamu ketik langsung di SeeLabs, tandai di sini. IRIS berhenti mengingatkan dan tidak mencatat Lupa Input Nilai. Tandanya belum terverifikasi sampai IRIS melihat nilainya di SeeLabs lewat akun yang terhubung, dan Bendahara melihatnya sebagai input manual.",
-    manualPill: "Manual",
     manualBtn: "Tandai Sudah Kuinput",
     manualUndo: "Batalkan Tanda",
     manualNeedsLender: "Pilih akun pinjaman dulu.",
@@ -59,14 +58,11 @@ export const SL = dict({
     lenderSuggested: "Disarankan: yang kamu gantikan",
     panelBody:
       "Pilih akun SeeLabs untuk tiap kelompok di bawah sebelum Kirim Nilai. Kalau kamu menggantikan seseorang, akunnya disarankan lebih dulu; selain itu pilih siapa saja yang bisa meminjamkan. Unitnya tetap milikmu dan Bendahara mencatat transfernya.",
-    seelabsLabel: "SeeLabs",
     // install
     // the form sketch
     // held for a lender
     open: "Buka",
     // after the session
-    notSavedRow: (list: string) => `${list} belum disimpan di SeeLabs`,
-    allSavedRow: "Semua kelompok sudah disimpan di SeeLabs",
     and: "dan",
     // account
     acctTitle: "SeeLabs",
@@ -152,7 +148,6 @@ export const SL = dict({
     manualTitle: "Did You Enter It in SeeLabs Yourself?",
     manualBody:
       "If you already typed this group's scores straight into SeeLabs, mark it here. IRIS stops reminding you and records no Lupa Input Nilai. The mark stays unverified until IRIS sees the scores in SeeLabs through a connected account, and the Treasurer sees it as a manual input.",
-    manualPill: "Manual",
     manualBtn: "Mark as Entered",
     manualUndo: "Undo Mark",
     manualNeedsLender: "Pick the borrowed account first.",
@@ -168,10 +163,7 @@ export const SL = dict({
     lenderSuggested: "Suggested: the one you cover",
     panelBody:
       "Pick a SeeLabs account for each group below before Kirim Nilai. If you cover someone, their account is suggested first; otherwise pick anyone who can lend. The unit stays yours and the Treasurer records the transfer.",
-    seelabsLabel: "SeeLabs",
     open: "Open",
-    notSavedRow: (list: string) => `${list} not saved in SeeLabs yet`,
-    allSavedRow: "Every group is saved in SeeLabs",
     and: "and",
     acctTitle: "SeeLabs",
     acctName: "SeeLabs account name",
@@ -255,7 +247,6 @@ export const SL = dict({
     manualTitle: "你已经自己录入 SeeLabs 了吗？",
     manualBody:
       "如果这个组的分数你已直接在 SeeLabs 里录好，请在这里标记。IRIS 就不再提醒你，也不会记录漏录成绩。在 IRIS 通过已连接的账号看到分数之前，这个标记都是未验证的，财务会把它当作手动录入。",
-    manualPill: "手动",
     manualBtn: "标记为已录入",
     manualUndo: "撤销标记",
     manualNeedsLender: "请先选好借用的账号。",
@@ -271,10 +262,7 @@ export const SL = dict({
     lenderSuggested: "建议：你代课的那位",
     panelBody:
       "提交成绩前，请为下面每个小组选好 SeeLabs 账号。如果你是代课，会优先建议你代课对象的账号；其他情况可选任何能出借的助教。课时费仍然归你，财务会记录转账。",
-    seelabsLabel: "SeeLabs",
     open: "打开",
-    notSavedRow: (list: string) => `${list}还没在 SeeLabs 保存`,
-    allSavedRow: "所有组都已在 SeeLabs 保存",
     and: "和",
     acctTitle: "SeeLabs",
     acctName: "SeeLabs 账号名",

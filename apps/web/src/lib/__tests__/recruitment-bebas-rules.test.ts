@@ -273,9 +273,9 @@ describe("eventSegera (the QR may be prepared) in free mode", () => {
 
 describe("lifts the attendance and gate windows in free mode", () => {
   it("absensiBuka is false when the event is not running, true with the switch on", () => {
-    expect(absensiBuka(EVENT, now, false)).toBe(false);
+    expect(absensiBuka(EVENT, now, false, 30)).toBe(false);
     bebasOn();
-    expect(absensiBuka(EVENT, now, false)).toBe(true);
+    expect(absensiBuka(EVENT, now, false, 30)).toBe(true);
   });
   it("gateLive follows the day and window with the switch off; with it on any event that carries the gate", () => {
     expect(gateLive([EVENT], "pick", now)).toBe(false);

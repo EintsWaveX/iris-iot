@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 WEB: Path        = Path(__file__).resolve().parent.parent
 PUBLIC: Path     = WEB / "public"
 FONTS: Path      = WEB / "node_modules" / "@fontsource"
-LOGO_FULL: Path  = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.home() / "Downloads" / "IRIS ASO" / "Module - IRIS IoT" / "assets" / "logo_iris.png"
+LOGO_FULL: Path  = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[3] / "aso" / "Module - IRIS IoT" / "assets" / "logo_iris.png"
 LOGO_MARK: Path  = WEB / "scripts" / "assets" / "iris-logo-mark-src.png"
 
 NIGHT: tuple[int, int, int] = (10, 12, 20)        # --nav-bg behind the dark theme

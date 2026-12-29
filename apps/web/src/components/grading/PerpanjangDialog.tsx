@@ -1,16 +1,27 @@
 /**
- * One Praktikan's own TP extension (2026-10-21: IRIS keeps it now, the LMS
- * did before): their window reopens until the time set here, and they
- * upload from their module page. POST /api/tp/perpanjang.
+ * One Praktikan's own TP extension (2026-10-21: IRIS keeps it now, the LMS did before): their window reopens until the
+ * time set here, and they upload from their module page. POST /api/tp/perpanjang. With `semua`, one extension for every
+ * Praktikan on a module (the TP right, Admins): POST /api/tp/perpanjang-semua. Mockup 02's dialog: three quick ends,
+ * plus any other time.
  */
-import { useEffect, useState } from "react";
-import Dialog from "../ui/Dialog";
-import Dropdown from "../ui/Dropdown";
-import { DateField, TimeField } from "../ui/Controls";
+import { useEffect, useMemo, useState } from "react";
 import { postJson } from "../../lib/app";
+import { jamServer } from "../../lib/jam";
 import type { Lang } from "../../lib/kelas";
 import { bagiWib, isoWib } from "../../lib/tp";
+import Dialog from "../v2/Dialog";
 import { TPS } from "../tp/tpStrings";
+import { extensionPresets } from "./derive";
+import { PEN } from "./penilaianStrings";
+
+type Pick = "tomorrowNoon" | "tomorrowEnd" | "dayAfterEnd" | "other";
+/** <input type="datetime-local"> holds a WIB wall time, as v1's date and time fields did. */
+const toLocal = (iso: string) => {
+  const w = bagiWib(iso);
+  return `${w.tanggal}T${w.jam}`;
+};
+const fromLocal = (v: string) =>
+  /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v) ? isoWib(v.slice(0, 10), v.slice(11)) : null;
 
 export default function PerpanjangDialog({
   open,
@@ -36,17 +47,21 @@ export default function PerpanjangDialog({
   onSaved: () => void;
 }) {
   const t = TPS[lang];
-  const awal = () => bagiWib(ada?.sampai ?? new Date(Date.now() + 86_400_000).toISOString());
-  const [w, setW] = useState(awal);
-  const [alasan, setAlasan] = useState(ada?.alasan ?? "");
+  const p = PEN[lang];
+  const presets = useMemo(() => extensionPresets(jamServer()), [open]);
+  const [pick, setPick] = useState<Pick>("tomorrowNoon");
+  const [other, setOther] = useState("");
+  const [alasan, setAlasan] = useState("");
   const [busy, setBusy] = useState(false);
   const [pilihModul, setPilihModul] = useState(modul);
   useEffect(() => {
     if (!open) return;
-    setW(awal());
+    setPick(ada ? "other" : "tomorrowNoon");
+    setOther(toLocal(ada?.sampai ?? presets.tomorrowNoon));
     setAlasan(ada?.alasan ?? "");
     setPilihModul(modul);
   }, [open]);
+  const until = pick === "other" ? fromLocal(other) : presets[pick];
 
   const kirim = async (sampai: string | null) => {
     setBusy(true);
@@ -64,78 +79,87 @@ export default function PerpanjangDialog({
     onSaved();
   };
 
+  const choices: [Pick, string][] = [
+    ["tomorrowNoon", p.tomorrowNoon],
+    ["tomorrowEnd", p.tomorrowEnd],
+    ["dayAfterEnd", p.dayAfterEnd],
+    ["other", p.otherTime],
+  ];
   return (
     <Dialog
       open={open}
-      onOpenChange={(o) => !busy && onOpenChange(o)}
+      onClose={() => onOpenChange(false)}
       title={semua ? t.semuaJudul : t.perpanjangJudul(nama)}
-      description={semua ? t.semuaDesc : t.perpanjangDesc}
       lang={lang}
-      alt={
-        ada ? (
-          <button
-            type="button"
-            className="btn btn--ghost btn--danger-soft"
-            disabled={busy}
-            onClick={() => void kirim(null)}
-          >
-            {t.hapusPerpanjang}
-          </button>
-        ) : undefined
-      }
       actions={
         <>
-          <button type="button" className="btn btn--ghost" onClick={() => onOpenChange(false)}>
+          {ada && (
+            <button
+              type="button"
+              className="btn btn--ghost"
+              disabled={busy}
+              onClick={() => void kirim(null)}
+            >
+              {t.hapusPerpanjang}
+            </button>
+          )}
+          <button type="button" className="btn" onClick={() => onOpenChange(false)}>
             {t.batal}
           </button>
           <button
             type="button"
             className="btn btn--primary"
-            disabled={busy}
-            onClick={() => void kirim(isoWib(w.tanggal, w.jam))}
+            disabled={busy || !until}
+            onClick={() => until && void kirim(until)}
           >
             {t.simpan}
           </button>
         </>
       }
     >
-      <div className="tpwinform">
-        {semua && (
-          <Dropdown
-            id="perpanjang-modul"
-            label={t.semuaModul}
-            value={String(pilihModul)}
-            options={[1, 2, 3, 4].map((x) => ({ value: String(x), label: `${t.semuaModul} ${x}` }))}
-            onChange={(v) => setPilihModul(Number(v))}
-          />
-        )}
-        <div className="field">
-          <span className="field__label">{t.sampaiLabel}</span>
-          <div className="tpwinform__row">
-            <DateField
-              value={w.tanggal}
-              onChange={(v) => setW({ ...w, tanggal: v })}
-              label={t.tglTutup}
-              lang={lang}
-            />
-            <TimeField
-              value={w.jam}
-              onChange={(v) => setW({ ...w, jam: v })}
-              label={t.jamTutup}
-              lang={lang}
-            />
+      <p className="small">{semua ? t.semuaDesc : t.perpanjangDesc}</p>
+      {semua && (
+        <div className="fld">
+          <span>{t.semuaModul}</span>
+          <div className="seg" role="group" aria-label={t.semuaModul}>
+            {[1, 2, 3, 4].map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={pilihModul === m}
+                onClick={() => setPilihModul(m)}
+              >
+                {t.semuaModul} {m}
+              </button>
+            ))}
           </div>
         </div>
-        <label className="field">
-          <span className="field__label">{t.alasanLabel}</span>
-          <input
-            className="field__input"
-            value={alasan}
-            maxLength={200}
-            onChange={(e) => setAlasan(e.target.value)}
-          />
-        </label>
+      )}
+      <div className="fld">
+        <span>{t.sampaiLabel}</span>
+        <div className="seg" role="group" aria-label={t.sampaiLabel}>
+          {choices.map(([v, l]) => (
+            <button key={v} type="button" aria-pressed={pick === v} onClick={() => setPick(v)}>
+              {l}
+            </button>
+          ))}
+        </div>
       </div>
+      {pick === "other" && (
+        <label className="fld">
+          <span>{p.when}</span>
+          <input type="datetime-local" value={other} onChange={(e) => setOther(e.target.value)} />
+        </label>
+      )}
+      <label className="fld">
+        <span>{t.alasanLabel}</span>
+        <textarea
+          rows={2}
+          maxLength={200}
+          value={alasan}
+          onChange={(e) => setAlasan(e.target.value)}
+        />
+      </label>
     </Dialog>
   );
 }

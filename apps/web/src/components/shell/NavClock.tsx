@@ -3,9 +3,9 @@
  * ticking every second. The Tampilan panel sets when it shows: "auto"
  * hides it while the reader's own session runs (the session bar carries
  * the clock then), "on" always shows it, "off" never does. The date shows
- * from 1440px; under 900px the time drops its seconds.
+ * from 1440px (styles/v2/shell.css .timer).
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { dict, tanggalPanjang } from "../../lib/app";
 import { clockTime, dayKey } from "../../lib/clock-text";
 import type { Lang } from "../../lib/kelas";
@@ -17,11 +17,12 @@ const T = dict({ id: "Jam sekarang", en: "Current time", zh: "当前时间" });
 export default function NavClock({
   lang,
   inSession,
-  className,
+  children,
 }: {
   lang: Lang;
   inSession: boolean;
-  className?: string;
+  /** Put first inside the pill (the reconnect mark) */
+  children?: ReactNode;
 }) {
   const { clock } = usePrefs();
   const shown = clock !== "off" && !(clock === "auto" && inSession);
@@ -47,21 +48,11 @@ export default function NavClock({
   const date = useMemo(() => (day ? tanggalPanjang(day, lang) : ""), [day, lang]);
   if (!now || !shown) return null;
   // Colons in every language ("02:14:26"), like the session strip.
-  const time = clockTime(now);
   return (
-    <span
-      className={className ? `navclock ${className}` : "navclock"}
-      role="timer"
-      aria-label={T[lang]}
-    >
-      <span className="navclock__date">{date}</span>
-      <span className="navclock__sep" aria-hidden="true">
-        ·
-      </span>
-      <b className="navclock__time mono">
-        <span>{time.slice(0, 5)}</span>
-        <span className="navclock__sec">{time.slice(5)}</span>
-      </b>
+    <span className="timer" role="timer" aria-label={`${T[lang]}: ${date}, ${clockTime(now)}`}>
+      {children}
+      <span className="timer__date">{date} · </span>
+      {clockTime(now)}
     </span>
   );
 }

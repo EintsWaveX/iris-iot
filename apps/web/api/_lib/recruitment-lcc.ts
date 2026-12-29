@@ -18,6 +18,7 @@ import {
   praktikan,
   recAccount,
   recCandidate,
+  recCDraft,
   recCProblem,
   recCSubmission,
   recExamRoom,
@@ -30,7 +31,7 @@ import {
   drawProblems,
   drawSeed,
 } from "../../src/lib/recruitment/draw.js";
-import { livecodeResult } from "../../src/lib/recruitment/c-problem.js";
+import { CODE_MAX_BYTES, livecodeResult } from "../../src/lib/recruitment/c-problem.js";
 import {
   capsOf,
   dealtCount,
@@ -38,6 +39,7 @@ import {
   problemWorth,
 } from "../../src/lib/recruitment/exam-config.js";
 import { bonusQuota, bonusWorth, OFFER, type BonusQuote } from "../../src/lib/recruitment/bonus.js";
+import { belumDikirim } from "../../src/lib/recruitment/penilaian.js";
 import { normalize, seatLeft } from "../../src/lib/recruitment/room.js";
 import {
   stateForSeat,
@@ -52,6 +54,7 @@ import {
 import { tolak, wajibEdisi, type Db } from "./recruitment-data.js";
 import { muatPelaku } from "./recruitment-rights.js";
 import { namaKandidat } from "./recruitment-akun.js";
+import { TAB_RE } from "./recruitment-seat.js";
 import { antreUjian, bacaConfig } from "./recruitment-room.js";
 import {
   faseLc,
@@ -63,6 +66,8 @@ import {
   type KonteksLc,
 } from "./recruitment-lc-common.js";
 import { kirimKode, sapuJudgeMati, sapuKlaim } from "./recruitment-lc-judge.js";
+import { denganKunciNilai, nilaiBeku } from "./recruitment-score.js";
+import { bacaSetting } from "./recruitment-settings.js";
 
 const KINDS = new Set(["run", "submit"]);
 
@@ -70,16 +75,17 @@ export async function handleLcc(req: ApiRequest, res: ApiResponse, s: SessionPay
   const aksi = String(req.query.aksi ?? "");
   if (aksi === "lcc-room") return bacaRuang(req, res, s);
   if (aksi === "lcc-judge") return bacaJudge(res, s);
-  if (aksi === "lcc-flush") return tutupAntrean(req, res, s);
+  if (aksi === "lcc-flush" || aksi === "lcc-rejudge") return aturAntrean(req, res, s, aksi);
   const c = await muatKonteksSeat(req, res, s);
   if (!c) return;
   noStore(res);
-  const fase = faseLc(c.room.state, c.now);
+  const fase = faseLc(c.room.state, c.seat.id, c.now);
   if (fase === "belum") return void tolakLc(res, "belum_dibuka");
   if (fase === "selesai") return void tolakLc(res, "ruang_selesai");
   if (fase === "usai") return void tolakLc(res, "ruang_selesai");
   if (aksi === "lcc") return bacaLcc(c, fase, res);
   if (aksi === "lcc-send") return kirim(c, fase, req, res);
+  if (aksi === "lcc-draft") return simpanDraf(c, fase, req, res);
   if (aksi === "lcc-bonus") return mintaBonus(c, fase, res, jsonBody(req).dry === true);
   if (aksi === "lcc-done") return selesai(c, fase, res);
   tolak(res, "aksi_tidak_dikenal", 404);
@@ -138,17 +144,16 @@ async function tanganKursi(c: KonteksLc): Promise<number[] | null> {
 
 /* ------------------------------------------------------------------- read */
 
-/** A judge heartbeat older than this means the lab PC is gone. */
-const JUDGE_BATAS_DETIK = 120;
-
+/** The lab PC's judge gave a sign of life within `penilaian.judgeDiam` seconds. */
 export async function judgeSiap(db: Db, now = Date.now()): Promise<boolean> {
+  const { judgeDiam } = await bacaSetting(db, "penilaian");
   const [r] = await db
     .select({ id: server.id })
     .from(server)
     .where(
       and(
         sql`${server.infoSistem} -> 'judge' = 'true'::jsonb`,
-        gt(server.kondisiPada, new Date(now - JUDGE_BATAS_DETIK * 1000)),
+        gt(server.kondisiPada, new Date(now - judgeDiam * 1000)),
       ),
     )
     .limit(1);
@@ -174,6 +179,7 @@ async function bacaJudge(res: ApiResponse, s: SessionPayload) {
     .select({ at: sql<Date | null>`max(${recCSubmission.finishedAt})` })
     .from(recCSubmission)
     .where(eq(recCSubmission.status, "selesai"));
+  const { judgeDiam } = await bacaSetting(db, "penilaian");
   const now = Date.now();
   const ageSec = r?.at ? Math.max(0, Math.round((now - r.at.getTime()) / 1000)) : null;
   const lastAt = j?.at ? new Date(j.at).getTime() : null;
@@ -183,7 +189,7 @@ async function bacaJudge(res: ApiResponse, s: SessionPayload) {
       : null;
   res.status(200).json({
     ok: true,
-    judgeReady: ageSec !== null && ageSec < JUDGE_BATAS_DETIK,
+    judgeReady: ageSec !== null && ageSec < judgeDiam,
     ageSec,
     lastJudgedSec,
   });
@@ -271,11 +277,16 @@ async function bacaLcc(c: KonteksLc, fase: "spin" | "kerja", res: ApiResponse) {
         ...(baseSet.has(id) ? {} : { bonus: true }),
         points: baseSet.has(id)
           ? problemWorth(c.config, p.tier, p.body.points)
-          : bonusWorth(problemWorth(c.config, p.tier, p.body.points)),
-        text: { statement, input, output },
-        ...(en ? { en } : {}),
-        samples: p.samples,
-        starter,
+          : bonusWorth(problemWorth(c.config, p.tier, p.body.points), c.config.bonus.nilaiPersen),
+        // During the draw only the names go out: the text would be readable before the clock runs.
+        ...(fase === "spin"
+          ? { text: { statement: "", input: "", output: "" }, samples: [], starter: "" }
+          : {
+              text: { statement, input, output },
+              ...(en ? { en } : {}),
+              samples: p.samples,
+              starter,
+            }),
         tests: p.tests.length,
         limits: p.limits,
       },
@@ -299,13 +310,19 @@ async function bacaLcc(c: KonteksLc, fase: "spin" | "kerja", res: ApiResponse) {
     (id) => place.get(id) ?? null,
     penaltyOf(c.config),
   );
+  const draf = await c.db
+    .select({ id: recCDraft.problemId, code: recCDraft.code, rev: recCDraft.rev })
+    .from(recCDraft)
+    .where(eq(recCDraft.seatId, c.seat.id));
   const body: LccSelf = {
     fase,
     hand,
+    drafts: Object.fromEntries(draf.map((d) => [d.id, { code: d.code, rev: d.rev }])),
     // Points, the penalty and the running total never go to a seat (15 Nov 2026)
     state: stateForSeat(state),
     minutes: c.config.livecode.minutes,
     penalty: penaltyOf(c.config),
+    autoSubmit: c.config.livecode.autoSubmit,
     judgeReady: await judgeSiap(c.db, c.now),
     bonus: await infoBonus(c, ids),
     done: c.seat.done.livecode != null,
@@ -318,10 +335,11 @@ async function bacaLcc(c: KonteksLc, fase: "spin" | "kerja", res: ApiResponse) {
 async function infoBonus(c: KonteksLc, have: number[]): Promise<LccSelf["bonus"]> {
   const minLeftMs = c.config.livecode.bonusMin * 60_000;
   const taken = bonusKursi(c).length > 0;
-  if (minLeftMs <= 0 || taken) return { count: 0, taken, minLeftMs };
+  const aturan = { minLeftMs, ...c.config.bonus };
+  if (minLeftMs <= 0 || taken) return { count: 0, taken, ...aturan };
   const own = new Set(have);
   const pool = await soalSiap(c);
-  return { count: pool.filter((p) => !own.has(p.id)).length, taken, minLeftMs };
+  return { count: pool.filter((p) => !own.has(p.id)).length, taken, ...aturan };
 }
 
 /* ------------------------------------------------------------ bonus round */
@@ -427,6 +445,7 @@ async function mintaBonus(c: KonteksLc, fase: "spin" | "kerja", res: ApiResponse
 /** Selesai: the seat is done with Live Coding. What it submitted counts; nothing more is taken from it. */
 async function selesai(c: KonteksLc, fase: "spin" | "kerja", res: ApiResponse) {
   if (fase !== "kerja") return void tolakLc(res, "belum_dibuka");
+  if (c.seat.heldAt) return void tolak(res, "bagian_ditahan", 409);
   const at = c.seat.done.livecode ?? c.now;
   if (c.seat.done.livecode == null)
     await c.db
@@ -448,27 +467,73 @@ async function selesai(c: KonteksLc, fase: "spin" | "kerja", res: ApiResponse) {
 
 /* ------------------------------------------------------------------- send */
 
-async function kirim(c: KonteksLc, fase: "spin" | "kerja", req: ApiRequest, res: ApiResponse) {
-  if (fase !== "kerja") return void tolakLc(res, "belum_dibuka");
-  const b = jsonBody(req);
+/** Code of the seat for one of its own problems, while it may still work; null when refused (and answered). */
+async function kodeKursi(
+  c: KonteksLc,
+  fase: "spin" | "kerja",
+  b: Record<string, unknown>,
+  res: ApiResponse,
+): Promise<{ problemId: number; code: string } | null> {
+  const tidak = (kode: string, status: number, extra = {}) => (
+    tolak(res, kode, status, extra),
+    null
+  );
+  if (fase !== "kerja") return tidak("belum_dibuka", 409);
   const problemId = Number(b.problemId);
-  const kind = String(b.kind);
-  const code = typeof b.code === "string" ? b.code : null;
-  if (!Number.isInteger(problemId))
-    return void tolak(res, "data_salah", 400, { field: "problemId" });
-  if (!KINDS.has(kind)) return void tolak(res, "data_salah", 400, { field: "kind" });
-  if (code === null) return void tolak(res, "data_salah", 400, { field: "code" });
+  const { code } = b;
+  if (!Number.isInteger(problemId)) return tidak("data_salah", 400, { field: "problemId" });
+  if (typeof code !== "string") return tidak("data_salah", 400, { field: "code" });
   const ids = await tanganKursi(c);
-  if (!ids?.concat(bonusKursi(c)).includes(problemId))
-    return void tolak(res, "soal_bukan_milikmu", 403);
-  if (c.seat.done.livecode != null) return void tolak(res, "sudah_kumpul", 409);
-  if (c.seat.heldAt) return void tolak(res, "bagian_ditahan", 409);
+  if (!ids?.concat(bonusKursi(c)).includes(problemId)) return tidak("soal_bukan_milikmu", 403);
+  if (c.seat.done.livecode != null) return tidak("sudah_kumpul", 409);
+  if (c.seat.heldAt) return tidak("bagian_ditahan", 409);
+  return { problemId, code };
+}
+
+/**
+ * `lcc-draft`: the code as it is being typed, so a laptop that dies loses nothing. It is judged only if no Submit
+ * carries it when the room is finished (serahkanDraf).
+ * Same rule as a written answer: an older rev never replaces what another device left since (`basi`, with that code).
+ */
+async function simpanDraf(c: KonteksLc, fase: "spin" | "kerja", req: ApiRequest, res: ApiResponse) {
+  const b = jsonBody(req);
+  const k = await kodeKursi(c, fase, b, res);
+  if (!k) return;
+  if (typeof b.tab !== "string" || !TAB_RE.test(b.tab))
+    return void tolak(res, "data_salah", 400, { field: "tab" });
+  if (Buffer.byteLength(k.code, "utf8") > CODE_MAX_BYTES)
+    return void tolak(res, "kode_terlalu_besar", 413);
+  const rev = Number.isInteger(b.rev) ? (b.rev as number) : 0;
+  const isi = { code: k.code, tab: b.tab, at: new Date(c.now) };
+  const [row] = await c.db
+    .insert(recCDraft)
+    .values({ seatId: c.seat.id, problemId: k.problemId, rev: 1, ...isi })
+    .onConflictDoUpdate({
+      target: [recCDraft.seatId, recCDraft.problemId],
+      set: { ...isi, rev: sql`${recCDraft.rev} + 1` },
+      setWhere: sql`${recCDraft.rev} <= ${rev} or ${recCDraft.tab} = ${b.tab}`,
+    })
+    .returning({ rev: recCDraft.rev });
+  if (row) return void res.status(200).json({ ok: true, rev: row.rev, at: c.now });
+  const [ada] = await c.db
+    .select({ code: recCDraft.code, rev: recCDraft.rev })
+    .from(recCDraft)
+    .where(and(eq(recCDraft.seatId, c.seat.id), eq(recCDraft.problemId, k.problemId)))
+    .limit(1);
+  tolak(res, "basi", 409, { value: { code: ada?.code ?? "" }, rev: ada?.rev ?? 0 });
+}
+
+async function kirim(c: KonteksLc, fase: "spin" | "kerja", req: ApiRequest, res: ApiResponse) {
+  const b = jsonBody(req);
+  const kind = String(b.kind);
+  if (!KINDS.has(kind)) return void tolak(res, "data_salah", 400, { field: "kind" });
+  const k = await kodeKursi(c, fase, b, res);
+  if (!k) return;
   const r = await kirimKode(c.db, {
     kind: kind as "run" | "submit",
     seatId: c.seat.id,
     roomId: c.room.id,
-    problemId,
-    code,
+    ...k,
     runLimit: c.config.livecode.runLimit,
   });
   if (!r.ok) {
@@ -485,8 +550,16 @@ async function kirim(c: KonteksLc, fase: "spin" | "kerja", req: ApiRequest, res:
  * `POST lcc-flush { id }`: Tutup Antrean. For a finished room whose Live Coding jobs the lab PC never
  * answered: they go down with `judge_mati` now instead of after the grace time, so Finalkan can go on.
  * The same people may press it as may press Finalkan (the bank right).
+ *
+ * `POST lcc-rejudge { id }`: the way back. Submits of a finished room the judge never answered wait for
+ * it again, with their code as it was sent; not once the scores are final.
  */
-async function tutupAntrean(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
+async function aturAntrean(
+  req: ApiRequest,
+  res: ApiResponse,
+  s: SessionPayload,
+  aksi: "lcc-flush" | "lcc-rejudge",
+) {
   const db = getDb();
   const edisi = await wajibEdisi(res, db);
   if (!edisi) return;
@@ -497,12 +570,47 @@ async function tutupAntrean(req: ApiRequest, res: ApiResponse, s: SessionPayload
   const id = Number(jsonBody(req).id);
   if (!Number.isInteger(id) || id <= 0) return void tolak(res, "data_salah", 400, { field: "id" });
   const [room] = await db
-    .select({ id: recExamRoom.id, state: recExamRoom.state })
+    .select({ id: recExamRoom.id, state: recExamRoom.state, rehearsal: recExamRoom.rehearsal })
     .from(recExamRoom)
     .where(and(eq(recExamRoom.id, id), eq(recExamRoom.editionId, edisi.id)))
     .limit(1);
   if (!room) return void tolak(res, "tidak_ditemukan", 404);
   if (room.state.stage !== "finished") return void tolak(res, "tahap_salah", 409);
+  if (aksi === "lcc-rejudge") {
+    const lagi = await denganKunciNilai(db, edisi.id, async (tx) => {
+      if (!room.rehearsal && (await nilaiBeku(tx, edisi.id))) return null;
+      return tx
+        .update(recCSubmission)
+        .set({
+          status: "antre",
+          kode: null,
+          claimedAt: null,
+          serverId: null,
+          finishedAt: null,
+          retried: false,
+          requeuedAt: new Date(),
+        })
+        .where(
+          and(
+            // By the seats in the room now, as they are counted: one may have moved here.
+            inArray(
+              recCSubmission.seatId,
+              tx
+                .select({ id: recExamSeat.id })
+                .from(recExamSeat)
+                .where(eq(recExamSeat.roomId, room.id)),
+            ),
+            eq(recCSubmission.kind, "submit"),
+            eq(recCSubmission.status, "gagal"),
+            inArray(recCSubmission.kode, ["judge_mati", "agen_diam"]),
+          ),
+        )
+        .returning({ id: recCSubmission.id });
+    });
+    if (!lagi) return void tolak(res, "nilai_final", 409);
+    await writeAudit(s.nim, "rec_antrean_ulang", { id: room.id, count: lagi.length });
+    return void res.status(200).json({ ok: true, count: lagi.length });
+  }
   const count = await sapuJudgeMati(db, { roomId: room.id, paksa: true });
   await writeAudit(s.nim, "rec_antrean_tutup", { id: room.id, count });
   res.status(200).json({ ok: true, count });
@@ -522,7 +630,7 @@ async function bacaRuang(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   await sapuJudgeMati(db);
   const seats = await db.select().from(recExamSeat).where(eq(recExamSeat.roomId, room.id));
   const ids = seats.map((x) => x.id);
-  const [nomor, kand, problems, subs, queue] = await Promise.all([
+  const [nomor, kand, problems, subs, queue, draf] = await Promise.all([
     nomorKursi(db, room),
     ids.length
       ? db
@@ -552,9 +660,13 @@ async function bacaRuang(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
       .from(recCSubmission)
       .where(sql`${recCSubmission.status} in ('antre', 'diambil')`)
       .groupBy(recCSubmission.status),
+    ids.length ? db.select().from(recCDraft).where(inArray(recCDraft.seatId, ids)) : [],
   ]);
   const nama = new Map(kand.map((k) => [k.id, k.nama ?? ""]));
   const info = new Map(problems.map((x) => [x.id, x]));
+  const submit = subs.filter((x) => x.kind === "submit");
+  const hilang = (x: (typeof subs)[number]) =>
+    x.kind === "submit" && (x.kode === "judge_mati" || x.kode === "agen_diam");
   const out: LccRoomSeat[] = seats.map((seat) => {
     const lcDraw = (seat.draw as { livecode?: { problems?: number[]; bonus?: number[] } }).livecode;
     const bonusIds = new Set(lcDraw?.bonus ?? []);
@@ -567,7 +679,10 @@ async function bacaRuang(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
             {
               problemId: id,
               points: bonusIds.has(id)
-                ? bonusWorth(problemWorth(config, pr.tier, pr.body.points))
+                ? bonusWorth(
+                    problemWorth(config, pr.tier, pr.body.points),
+                    config.bonus.nilaiPersen,
+                  )
                 : problemWorth(config, pr.tier, pr.body.points),
               title: pr.title,
             },
@@ -590,13 +705,14 @@ async function bacaRuang(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
             passed: x.passed ?? 0,
             total: x.total ?? 0,
             at: x.requestedAt.getTime(),
+            auto: x.otomatis,
           })),
       })),
       penaltyOf(config),
     );
     return {
       seatId: seat.id,
-      no: nomor.get(seat.candidateId) ?? null,
+      no: nomor.get(seat.id) ?? null,
       nama: nama.get(seat.candidateId) ?? "",
       dealt: dealt.length > 0,
       problems: live.problems.map((pr, i) => ({
@@ -611,7 +727,13 @@ async function bacaRuang(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
       })),
       got: live.total,
       waiting: mine.filter((x) => x.status === "antre" || x.status === "diambil").length,
+      macet: mine.filter(hilang).length,
       lastAt: mine.length ? Math.max(...mine.map((x) => x.requestedAt.getTime())) : null,
+      draf: belumDikirim(
+        draf.filter((x) => x.seatId === seat.id),
+        submit.filter((x) => x.seatId === seat.id),
+        new Map(dealt.map((id) => [id, info.get(id)?.body.starter ?? ""])),
+      ).length,
     };
   });
   const infoJ = await infoJudge(db, edisi.id, config.livecode.workers);
@@ -623,6 +745,7 @@ async function bacaRuang(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
       running: queue.find((q) => q.status === "diambil")?.n ?? 0,
     },
     cap: capsOf(config).livecode,
+    macet: subs.filter(hilang).length,
     seats: out.sort((a, b) => (a.no ?? 1e9) - (b.no ?? 1e9) || a.seatId - b.seatId),
   };
   res.status(200).json({ ok: true, ...body });

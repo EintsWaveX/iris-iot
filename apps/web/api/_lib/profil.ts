@@ -16,9 +16,10 @@
  *   bersama-simpan { id?, tahun, keterangan, foto? }
  *   bersama-hapus  { id }
  *   acara-simpan   { id?, jenis, judul, tempat, ringkasan, tanggal,
- *                    sampul?, foto: [{ id?, besar, kecil, alt? }] }  the
- *                  edition with its whole photo list in order; a photo
- *                  left out is removed
+ *                    sampul?, foto: [{ id?, besar, kecil, alt? }], kenal? }
+ *                  the edition with its whole photo list in order; a photo
+ *                  left out is removed, unless `kenal` (the photo ids the
+ *                  editor had seen) lacks it: a colleague's, kept at the end
  *   acara-hapus    { id }
  *
  * `foto` is { besar, kecil }, two Vercel Blob URLs the browser uploaded
@@ -26,7 +27,7 @@
  * photo stays. A replaced or removed photo's blobs are deleted, best effort.
  */
 import { hapusBerkas, urlBerkasValid } from "./berkas.js";
-import { and, asc, eq, gt, inArray, isNull, ne, notExists, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
 import { getDb } from "../../src/lib/db.js";
@@ -37,8 +38,6 @@ import {
   profilAcaraFoto,
   profilDivisi,
   profilFotoBersama,
-  recAcceptance,
-  recStageResult,
 } from "../../src/lib/schema.js";
 import { writeAudit } from "../../src/lib/auth.js";
 import type { SessionPayload } from "../../src/lib/auth.js";
@@ -82,6 +81,21 @@ function bacaFoto(v: unknown): Foto | null | undefined | false {
 
 function fotoDari(besar: string | null, kecil: string | null): Foto | null {
   return besar && kecil ? { besar, kecil } : null;
+}
+
+/** The event photos' files, but not one another edition still shows (an edition sent twice shares them). */
+async function hapusFotoAcara(foto: { fotoUrl: string; fotoKecilUrl: string }[]): Promise<void> {
+  const urls = foto.flatMap((f) => [f.fotoUrl, f.fotoKecilUrl]);
+  if (!urls.length) return;
+  const pakai = await getDb()
+    .select({ a: profilAcaraFoto.fotoUrl, b: profilAcaraFoto.fotoKecilUrl })
+    .from(profilAcaraFoto)
+    .where(or(inArray(profilAcaraFoto.fotoUrl, urls), inArray(profilAcaraFoto.fotoKecilUrl, urls)));
+  const masih = new Set(pakai.flatMap((x) => [x.a, x.b]));
+  await hapusBlob(
+    urls.filter((u) => !masih.has(u)),
+    "acara",
+  );
 }
 
 /** Best effort: a file already gone must not fail the save. */
@@ -137,30 +151,7 @@ export async function bacaProfil(): Promise<ProfilData> {
         tampilProfil: asisten.tampilProfil,
       })
       .from(asisten)
-      .where(
-        and(
-          or(eq(asisten.status, "aktif"), eq(asisten.tampilProfil, true)),
-          // Accepted, but the announcement is still to come: this page is public.
-          notExists(
-            db
-              .select({ x: recAcceptance.candidateId })
-              .from(recAcceptance)
-              .innerJoin(
-                recStageResult,
-                and(
-                  eq(recStageResult.candidateId, recAcceptance.candidateId),
-                  eq(recStageResult.stage, "penerimaan"),
-                ),
-              )
-              .where(
-                and(
-                  eq(recAcceptance.promotedNim, asisten.nim),
-                  gt(recStageResult.revealAt, new Date()),
-                ),
-              ),
-          ),
-        ),
-      ),
+      .where(or(eq(asisten.status, "aktif"), eq(asisten.tampilProfil, true))),
     db
       .select({ nim: jabatanPemegang.nim, kategori: jabatanPemegang.kategori })
       .from(jabatanPemegang)
@@ -190,7 +181,9 @@ export async function bacaProfil(): Promise<ProfilData> {
       foto: fotoDari(o.fotoUrl, o.fotoKecilUrl),
       ...(aktif ? {} : { nonaktif: true as const }),
     };
-    if ((INTI as readonly string[]).includes(peran)) inti.push(p);
+    // Shown by choice and without a division: a former Inti member stands with the Inti.
+    if ((INTI as readonly string[]).includes(peran) || (!aktif && !isDivisi(o.divisi)))
+      inti.push(p);
     else if (isDivisi(o.divisi)) perDivisi.set(o.divisi, [...(perDivisi.get(o.divisi) ?? []), p]);
   }
 
@@ -431,6 +424,9 @@ export const handleAcaraSimpan: Post = async (req, res, s) => {
       });
     foto.push({ id: fid, besar: o.besar, kecil: o.kecil, alt: alt.teks });
   }
+  const kenal = body.kenal === undefined ? null : body.kenal;
+  if (kenal !== null && !(Array.isArray(kenal) && kenal.every((x) => idValid(x))))
+    return tolak(res, "format_salah");
   // The cover: an index into the list as sent (new photos have no id yet).
   const sampulIdx = Number.isInteger(body.sampul) ? Number(body.sampul) : 0;
 
@@ -463,10 +459,20 @@ export const handleAcaraSimpan: Post = async (req, res, s) => {
         .from(profilAcaraFoto)
         .where(eq(profilAcaraFoto.acaraId, acaraId));
       const milik = new Set(lama.map((f) => f.id));
+      // Sent before the page knew its id (a second save, an answer that got lost): the same photo, not another one.
+      for (const f of foto)
+        if (!f.id) {
+          const sudah = lama.find((l) => l.fotoUrl === f.besar);
+          if (sudah && !foto.some((x) => x.id === sudah.id)) f.id = sudah.id;
+        }
       // Thrown, not returned: the transaction must roll the edition back too.
       if (foto.some((f) => f.id && !milik.has(f.id))) throw new FotoAsing();
       const tetap = new Set(foto.flatMap((f) => (f.id ? [f.id] : [])));
-      const buang = lama.filter((f) => !tetap.has(f.id));
+      const sisa = lama
+        .filter((f) => !tetap.has(f.id))
+        .sort((a, b) => a.urutan - b.urutan || a.id - b.id);
+      const buang = sisa.filter((f) => !kenal || kenal.includes(f.id));
+      const titipan = sisa.filter((f) => !buang.includes(f));
       if (buang.length)
         await tx.delete(profilAcaraFoto).where(
           inArray(
@@ -489,6 +495,13 @@ export const handleAcaraSimpan: Post = async (req, res, s) => {
           ids.push(row.id);
         }
       }
+      for (const [i, f] of titipan.entries()) {
+        await tx
+          .update(profilAcaraFoto)
+          .set({ urutan: foto.length + i })
+          .where(eq(profilAcaraFoto.id, f.id));
+        ids.push(f.id);
+      }
       await tx
         .update(profilAcara)
         .set({ sampulId: ids[sampulIdx] ?? ids[0] ?? null })
@@ -502,10 +515,7 @@ export const handleAcaraSimpan: Post = async (req, res, s) => {
     throw err;
   }
   if (hasil === null) return tolak(res, "tidak_ditemukan");
-  await hapusBlob(
-    hasil.buang.flatMap((f) => [f.fotoUrl, f.fotoKecilUrl]),
-    "acara",
-  );
+  await hapusFotoAcara(hasil.buang);
   await writeAudit(s.nim, "profil_acara", {
     id: hasil.acaraId,
     jenis: body.jenis,
@@ -523,10 +533,7 @@ export const handleAcaraHapus: Post = async (req, res, s) => {
   const foto = await db.select().from(profilAcaraFoto).where(eq(profilAcaraFoto.acaraId, id));
   const [lama] = await db.delete(profilAcara).where(eq(profilAcara.id, id)).returning();
   if (!lama) return tolak(res, "tidak_ditemukan");
-  await hapusBlob(
-    foto.flatMap((f) => [f.fotoUrl, f.fotoKecilUrl]),
-    "acara",
-  );
+  await hapusFotoAcara(foto);
   await writeAudit(s.nim, "profil_acara_hapus", {
     id,
     jenis: lama.jenis,

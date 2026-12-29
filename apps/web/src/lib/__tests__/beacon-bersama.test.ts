@@ -82,7 +82,7 @@ describe("every layout", () => {
         }
       }
     }
-  });
+  }, 20_000); // 3,200 layouts: slow under a busy full run
   it("clamps a Beacon count above the group count", () => {
     expect(jumlahBeaconEfektif(selang(9), 5)).toBe(5);
     expect(kelompokDilayani(2, 5, selang(9))).toEqual([2]);

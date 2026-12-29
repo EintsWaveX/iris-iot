@@ -4,8 +4,11 @@
  * not come up is replaced by the previous build by itself, and a rollback goes only to a build that
  * ran through the button and still has it.
  */
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { jalankan, type JobDeps } from "../../deploy/upgrade-job.mjs";
+import { jalankan, nyata, type JobDeps } from "../../deploy/upgrade-job.mjs";
 import { MARKER } from "../../deploy/upgrade-lib.mjs";
 
 const DIR = "/var/lib/iris-web/upgrade";
@@ -285,5 +288,33 @@ describe("rollback", () => {
     const r = await jalankan(d());
     expect(r.ok).toBe(false);
     expect(deployed).toEqual([A, B]);
+  });
+});
+
+describe("the job's own files", () => {
+  it("links laid in the way by the web process are not followed, and what deploy.sh says goes on in one log", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "iris-upgrade-"));
+    const lain = join(dir, "deploy.sh");
+    try {
+      writeFileSync(lain, "utuh");
+      const n = nyata(dir, dir);
+      symlinkSync(lain, join(dir, "status.json.tmp"));
+      await n.tulis(join(dir, "status.json"), "{}");
+      expect(readFileSync(join(dir, "status.json"), "utf8")).toBe("{}");
+      symlinkSync(lain, join(dir, "log.txt"));
+      await n.kosongkanLog();
+      await n.tambahLog("satu\n");
+      // Laid while the job runs: what is written still goes to the job's own file.
+      rmSync(join(dir, "log.txt"));
+      symlinkSync(lain, join(dir, "log.txt"));
+      await n.tambahLog("dua\n");
+      expect(readFileSync(lain, "utf8")).toBe("utuh");
+      await n.kosongkanLog();
+      await n.tambahLog("tiga\n");
+      await n.tambahLog("empat\n");
+      expect(readFileSync(join(dir, "log.txt"), "utf8")).toBe("tiga\nempat\n");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

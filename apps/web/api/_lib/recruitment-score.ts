@@ -41,7 +41,7 @@ import {
   type RecScoreFreezeRow,
 } from "../../src/lib/schema.js";
 import type { PartKey, Question, Value } from "../../src/lib/recruitment/exam-types.js";
-import { seatViolations } from "../../src/lib/recruitment/violations.js";
+import { perluKeputusan, seatViolations } from "../../src/lib/recruitment/violations.js";
 import type { Run } from "../../src/lib/recruitment/c-problem.js";
 import {
   capsOf,
@@ -61,7 +61,7 @@ import type {
   VoidResponse,
 } from "../../src/lib/recruitment/score-api.js";
 import { tolak, wajibEdisi, type Db } from "./recruitment-data.js";
-import { muatPelaku, wajibHak, anggotaPanitia } from "./recruitment-rights.js";
+import { muatPelaku, wajibHak, anggotaPanitia, type PelakuServer } from "./recruitment-rights.js";
 import { namaKandidat } from "./recruitment-akun.js";
 import { bacaConfig } from "./recruitment-room.js";
 import { sapuJudgeMati, sapuKlaim } from "./recruitment-lc-judge.js";
@@ -74,6 +74,7 @@ const STATUS: Record<string, number> = {
   nilai_final: 409,
   sudah_final: 409,
   belum_final: 409,
+  beku_lain: 409,
   sudah_batal: 409,
   tidak_batal: 409,
   ruang_terbuka: 409,
@@ -216,13 +217,13 @@ async function muatMasukan(db: Db, edisiId: number) {
       config.violations,
     );
     const applied: Partial<Record<PartKey, number>> = {};
-    const decided = new Set<PartKey>();
-    for (const d of putusan.filter((x) => x.seatId === r.id)) {
-      decided.add(d.part);
-      if (d.state === "applied" && d.pct > 0) applied[d.part] = d.pct;
-    }
-    const pending = (Object.keys(sarankan) as PartKey[]).filter(
-      (part) => (sarankan[part]?.cut ?? 0) > 0 && !decided.has(part),
+    const milik = putusan.filter((x) => x.seatId === r.id);
+    for (const d of milik) if (d.state === "applied" && d.pct > 0) applied[d.part] = d.pct;
+    const pending = (Object.keys(sarankan) as PartKey[]).filter((part) =>
+      perluKeputusan(
+        sarankan[part]?.cut ?? 0,
+        milik.find((d) => d.part === part),
+      ),
     );
     return {
       seatId: r.id,
@@ -265,7 +266,7 @@ async function muatMasukan(db: Db, edisiId: number) {
             {
               problemId: id,
               points: bonus
-                ? bonusWorth(problemWorth(config, t.tier, t.body.points))
+                ? bonusWorth(problemWorth(config, t.tier, t.body.points), config.bonus.nilaiPersen)
                 : problemWorth(config, t.tier, t.body.points),
               ...(bonus ? { bonus } : {}),
               ...(t.body.points !== undefined ? { own: true } : {}),
@@ -290,6 +291,7 @@ async function muatMasukan(db: Db, edisiId: number) {
           passed: recCSubmission.passed,
           total: recCSubmission.total,
           at: recCSubmission.requestedAt,
+          auto: recCSubmission.otomatis,
         })
         .from(recCSubmission)
         .where(and(inArray(recCSubmission.seatId, seatIds), eq(recCSubmission.kind, "submit")))
@@ -299,7 +301,8 @@ async function muatMasukan(db: Db, edisiId: number) {
     if (r.status === "antre" || r.status === "diambil") waiting.add(r.seatId);
     if (r.status === "selesai" && r.passed !== null && r.total) {
       const l = runs.get(r.seatId) ?? [];
-      l.push({ problemId: r.problemId, passed: r.passed, total: r.total, at: r.at.getTime() });
+      const { problemId, passed, total, auto } = r;
+      l.push({ problemId, passed, total, auto, at: r.at.getTime() });
       runs.set(r.seatId, l);
     }
   }
@@ -312,7 +315,15 @@ export async function hitungSekarang(db: Db, edisiId: number) {
   const config = await bacaConfig(db, edisiId);
   const caps = capsOf(config);
   return {
-    ...assemble(m.kursi, m.bank, m.live, caps, defaultQuestionPoints(config)),
+    ...assemble(
+      m.kursi,
+      m.bank,
+      m.live,
+      caps,
+      defaultQuestionPoints(config),
+      undefined,
+      config.bonus.nilaiPersen,
+    ),
     kursi: m.kursi,
   };
 }
@@ -371,7 +382,15 @@ export async function muatRinciTes(
   if (!seat) return null;
   const config = await bacaConfig(db, edisiId);
   const caps = capsOf(config);
-  const a = assemble(m.kursi, m.bank, m.live, caps, defaultQuestionPoints(config), seat.seatId);
+  const a = assemble(
+    m.kursi,
+    m.bank,
+    m.live,
+    caps,
+    defaultQuestionPoints(config),
+    seat.seatId,
+    config.bonus.nilaiPersen,
+  );
   const beku = await muatBeku(db, edisiId);
   const row = beku ? (beku.scores.find((r) => r.candidateId === candidateId) ?? null) : null;
   const now = a.rows.find((r) => r.seatId === seat.seatId);
@@ -468,7 +487,7 @@ export async function handleScore(req: ApiRequest, res: ApiResponse, s: SessionP
   // Panitia only: a seat on the committee, or every right. Never a candidate.
   if (!anggotaPanitia(p)) return galat(res, "tanpa_hak");
   noStore(res);
-  if (aksi === "scores") return bacaNilai(req, res, db, edisi.id, p!.hak.bank || p!.penuh);
+  if (aksi === "scores") return bacaNilai(req, res, db, edisi.id, p!);
   if (!wajibHak(res, p, "bank")) return;
   const k: Konteks = { req, res, db, edisiId: edisi.id, nim: s.nim };
   switch (aksi) {
@@ -501,8 +520,9 @@ async function bacaNilai(
   res: ApiResponse,
   db: Db,
   edisiId: number,
-  bank: boolean,
+  p: PelakuServer,
 ) {
+  const bank = p.hak.bank || p.penuh;
   const roomQ = req.query.roomId;
   const roomId = roomQ === undefined ? null : intOf(roomQ);
   if (roomQ !== undefined && roomId === null) return galat(res, "data_salah");
@@ -523,7 +543,7 @@ async function bacaNilai(
       .filter((r) => adaKursi.has(r.id))
       .map((r) => ({ id: r.id, title: r.title }))
       .sort((a, b) => a.id - b.id),
-    can: { bank },
+    can: { bank, board: p.hak.board || p.penuh },
     // Only the people who can press Finalkan are told what stops them.
     blockers: bank && hitung ? await halangan(db, edisiId, hitung) : [],
     now: new Date().toISOString(),
@@ -660,10 +680,13 @@ async function finalkan(k: Konteks) {
 }
 
 async function bukaBeku(k: Konteks) {
-  const note = catatan(jsonBody(k.req).note);
+  const isi = jsonBody(k.req);
+  const note = catatan(isi.note);
   if (!note) return galat(k.res, "perlu_catatan");
   const beku = await muatBeku(k.db, k.edisiId);
   if (!beku) return galat(k.res, "belum_final");
+  // Asked about a freeze that somebody reopened and replaced meanwhile.
+  if (intOf(isi.id) !== beku.id) return galat(k.res, "beku_lain");
   const [ok] = await k.db
     .update(recScoreFreeze)
     .set({ supersededAt: new Date(), supersededBy: k.nim, unfreezeNote: note })

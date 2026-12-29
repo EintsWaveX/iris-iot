@@ -1,0 +1,492 @@
+/* The praktikan's Dasbor (page 08a): the trail, Hari Ini, Nilaiku, the summary and the feedback dialog. */
+.v2 {
+  .das {
+    @apply pb-16;
+  }
+  .das > .ph {
+    @apply items-center;
+  }
+  .das-panel {
+    @apply pt-6;
+  }
+  .das-panel > .sv,
+  .das > .sv {
+    @apply border-t rounded-card;
+  }
+  .das > .sv {
+    @apply mt-12;
+  }
+  .das-tunggu {
+    @apply grid gap-5 mt-12 desktop:grid-cols-[minmax(0,1fr)_minmax(0,26rem)];
+  }
+  .das-tunggu > span:not(.sr) {
+    @apply h-48 rounded-card bg-surface-1 motion-safe:animate-pulse;
+  }
+  .das-tunggu > span:nth-child(2) {
+    @apply desktop:row-span-2 desktop:h-full;
+  }
+
+  /* Jejak bintangmu: four modules on one line */
+  .trail {
+    @apply m-0 p-0 list-none flex items-start max-tablet:w-full;
+  }
+  .trail li {
+    @apply relative flex-1 min-w-0 tablet:min-w-36;
+  }
+  .trail li + li::before {
+    content: "";
+    @apply absolute top-[13px] right-1/2 w-full h-0.5 bg-hairline-strong;
+  }
+  .trail li[data-st="done"] + li::before {
+    @apply bg-accent;
+  }
+  .trail button {
+    font: inherit;
+    @apply relative z-[1] w-full grid justify-items-center gap-1 px-1 py-1 border-0 rounded-ctl bg-transparent text-text text-center cursor-pointer disabled:cursor-default;
+  }
+  .trail i {
+    @apply size-5 rounded-full border-2 border-hairline-strong bg-page;
+  }
+  .trail [data-st="done"] i {
+    @apply border-accent bg-accent;
+  }
+  .trail [data-st="now"] i {
+    @apply border-accent shadow-[0_0_0_4px_var(--accent-soft)];
+  }
+  .trail b {
+    @apply font-mono text-[0.78rem] tracking-[0.04em] uppercase;
+  }
+  .trail .small {
+    @apply text-muted max-tablet:text-[0.78rem];
+  }
+  .trail [data-st="locked"] b {
+    @apply text-muted;
+  }
+
+  /* Hari Ini: the next step leads, the rest beside it; on a phone one column in reading order */
+  .das-panel > .gbanner,
+  .das > .gbanner {
+    @apply mb-5;
+  }
+  .das-kini {
+    @apply grid gap-5 items-start desktop:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] wide:grid-cols-[minmax(0,1fr)_minmax(0,34rem)];
+  }
+  .das-col {
+    @apply grid gap-5 content-start min-w-0;
+  }
+  .das-next,
+  .das-tp,
+  .das-usai,
+  .das-nanti {
+    @apply gap-5 p-7 max-tablet:p-5;
+  }
+  .das-col .eyebrow {
+    @apply m-0;
+  }
+  .das-next h2,
+  .das-tp > h2,
+  .das-usai > h2,
+  .das-nanti > h2 {
+    @apply m-0 font-display font-bold text-[1.9rem]/[1.2] tracking-[-0.01em] max-w-[52ch] max-tablet:text-[1.45rem];
+  }
+  .das-next .acts {
+    @apply gap-x-4;
+  }
+  .das-next .acts .small {
+    @apply text-muted;
+  }
+  .das-next .btn svg,
+  .das-live .btn svg,
+  .das-tp .btn svg {
+    @apply size-[18px] fill-current;
+  }
+  .das-jalan {
+    @apply ml-auto text-muted max-tablet:ml-0;
+  }
+  .das-prog {
+    @apply m-0 grid gap-3.5 py-5 border-y border-hairline-faint;
+  }
+  .das-prog div {
+    @apply grid grid-cols-[10rem_minmax(0,1fr)] items-center gap-4 max-tablet:grid-cols-1 max-tablet:gap-1.5;
+  }
+  .das-prog dt {
+    @apply text-muted;
+  }
+  .das-prog dd {
+    @apply m-0 flex items-center gap-3;
+  }
+  .das-prog dd b {
+    @apply min-w-12 text-right;
+  }
+  .das-bar {
+    @apply flex-1 h-2 rounded-pill bg-surface-2 overflow-hidden;
+  }
+  .das-bar i {
+    @apply block h-full rounded-pill bg-accent motion-safe:transition-[width] duration-300;
+  }
+  .das-vis {
+    @apply grid place-items-center min-w-0;
+  }
+  .das-figs {
+    @apply grid-cols-2;
+  }
+  .das-figs dd {
+    @apply text-[1.35rem];
+  }
+  .das-usai .das-figs {
+    @apply grid-cols-4 max-tablet:grid-cols-2;
+  }
+  .das-usai > p,
+  .das-nanti > p,
+  .das-tp > p {
+    @apply m-0 text-muted;
+  }
+  .das-tp .figs {
+    @apply grid-cols-4 mt-2;
+  }
+  .das-kabar {
+    @apply block mt-1;
+  }
+  .das-tprow p {
+    @apply m-0 grid gap-0.5;
+  }
+  .das-tprow p .small {
+    @apply text-muted;
+  }
+  .das-tprow summary {
+    @apply cursor-pointer text-muted w-fit;
+  }
+  .das-tprow .das-tpsem {
+    @apply mt-3;
+  }
+  .das-tpsem {
+    @apply m-0 p-0 list-none grid;
+  }
+  .das-tpsem li {
+    @apply flex items-center justify-between gap-4 min-h-11 border-t border-hairline-faint first:border-t-0;
+  }
+  .das-tpsem a {
+    @apply text-text;
+  }
+  .das-tpsem .small {
+    @apply text-muted text-right;
+  }
+  .das-links {
+    @apply m-0 p-0 list-none grid gap-1;
+  }
+  .das-links a,
+  .das-links button {
+    font: inherit;
+    @apply w-full grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-3 p-2 rounded-ctl border-0 bg-transparent text-text text-left no-underline cursor-pointer disabled:cursor-default disabled:text-muted;
+  }
+  .das-links svg {
+    @apply size-10 p-2.5 rounded-ctl bg-surface-2 fill-accent-bright;
+  }
+  .das-links b,
+  .das-links .small {
+    @apply block;
+  }
+  .das-links .small {
+    @apply text-muted;
+  }
+  .das-grp ul {
+    @apply m-0 p-0 list-none flex flex-wrap gap-2;
+  }
+  .das-grp ul[data-buka] {
+    @apply grid;
+  }
+  .das-grp li {
+    @apply flex items-center gap-3;
+  }
+  .das-grp .avatar {
+    @apply grid place-items-center cursor-default;
+  }
+  .das-grp [data-me] .avatar {
+    @apply border-accent text-accent-bright;
+  }
+
+  /* Nilaiku: a table on a desktop, below it a card per row */
+  .das-panel > .prsub {
+    @apply mb-4;
+  }
+  .das-nilai {
+    @apply grid gap-4;
+  }
+  .ntbl {
+    @apply w-full border-separate border-spacing-0 border border-hairline rounded-card bg-surface-1 max-desktop:block max-desktop:border-0 max-desktop:bg-transparent;
+  }
+  .ntbl th,
+  .ntbl td {
+    @apply py-3.5 px-3 text-center desktop:border-t desktop:border-hairline-faint;
+  }
+  .ntbl th:first-child {
+    @apply text-left desktop:pl-5;
+  }
+  .ntbl td:last-child,
+  .ntbl thead th:last-child {
+    @apply desktop:text-right desktop:pr-5;
+  }
+  .ntbl thead {
+    @apply max-desktop:hidden;
+  }
+  .ntbl thead th {
+    @apply t-label text-muted border-t-0 align-bottom;
+  }
+  .ntbl tbody {
+    @apply max-desktop:grid gap-3 tablet:grid-cols-2;
+  }
+  .ntbl tbody tr {
+    @apply max-desktop:grid max-desktop:content-start max-desktop:gap-y-1 max-desktop:p-4 max-desktop:rounded-card max-desktop:border max-desktop:border-hairline max-desktop:bg-surface-1;
+  }
+  .ntbl tbody th,
+  .ntbl tbody td {
+    @apply max-desktop:flex max-desktop:items-center max-desktop:justify-between max-desktop:p-0 max-desktop:min-h-9 max-desktop:text-left;
+  }
+  .ntbl tbody td:empty {
+    @apply max-desktop:hidden;
+  }
+  .ntbl td[data-l]::before {
+    content: attr(data-l);
+    @apply desktop:hidden font-body text-muted;
+  }
+  .ntbl td b {
+    @apply text-[1.1rem];
+  }
+  .das-mod {
+    font: inherit;
+    @apply grid gap-0.5 p-0 border-0 bg-transparent text-text text-left;
+  }
+  button.das-mod {
+    @apply cursor-pointer rounded-ctl;
+  }
+  button.das-mod b {
+    @apply underline decoration-hairline-strong underline-offset-4;
+  }
+  .das-mod .small {
+    @apply text-muted font-normal;
+  }
+  .ntbl td.das-belum {
+    @apply text-left text-muted;
+  }
+  span.das-belum {
+    @apply font-body text-muted text-[0.85rem];
+  }
+  .das-tpb {
+    font: inherit;
+    @apply px-2.5 py-1 rounded-ctl border border-hairline-strong bg-transparent text-text cursor-pointer;
+  }
+  .das-rata {
+    @apply m-0 text-muted;
+  }
+  .das-soal {
+    @apply m-0 p-0 list-none grid;
+  }
+  .das-soal li {
+    @apply grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-3 py-2.5 border-t border-hairline-faint first:border-t-0;
+  }
+  .das-soal .small {
+    @apply block mt-1 text-muted;
+  }
+
+  /* A session's summary */
+  .das-sum > .gbanner {
+    @apply mb-5;
+  }
+  .das-sum .ph .btn svg {
+    @apply size-[18px] fill-current;
+  }
+  .das-sum .ph .small {
+    @apply text-muted;
+  }
+  .das-rata10 {
+    @apply m-0 flex items-baseline gap-2;
+  }
+  .das-rata10 b {
+    @apply text-[2.2rem] leading-none;
+  }
+  .das-rata10 .small,
+  .das-sum .card > .small {
+    @apply m-0 text-muted;
+  }
+  .das-skor {
+    @apply m-0 grid grid-cols-4 gap-x-6 gap-y-4 max-tablet:grid-cols-2;
+  }
+  .das-skor div {
+    @apply grid gap-1;
+  }
+  .das-skor dt {
+    @apply t-label text-muted;
+  }
+  .das-skor dd {
+    @apply m-0 text-[1.35rem] font-bold leading-none;
+  }
+  .das-sum .das-figs {
+    @apply grid-cols-3 max-tablet:grid-cols-2;
+  }
+  .das-skel {
+    @apply h-40 rounded-card bg-surface-2 motion-safe:animate-pulse;
+  }
+
+  /* The module list */
+  .langit {
+    @apply mb-10;
+  }
+  .langit > p,
+  .langit .card__head p {
+    @apply m-0 text-muted;
+  }
+  .langit.das-skel {
+    @apply h-72;
+  }
+  .bintang {
+    @apply m-0 p-0 list-none grid grid-cols-5 gap-3 max-desktop:grid-cols-3 max-tablet:grid-cols-2;
+  }
+  .bintang li {
+    @apply grid justify-items-start gap-0.5 p-4 rounded-ctl border border-hairline bg-page;
+  }
+  .bintang li[data-me] {
+    @apply border-accent;
+  }
+  .bintang i {
+    --b: calc(4px + 14px * var(--p));
+    @apply size-3 mb-2 rounded-full bg-(--g);
+    box-shadow: 0 0 var(--b) calc(var(--b) / 3)
+      color-mix(in oklab, var(--g) calc(var(--p) * 100%), transparent);
+    opacity: calc(0.35 + 0.65 * var(--p));
+  }
+  .bintang .small {
+    @apply text-muted;
+  }
+  .mods-h {
+    @apply mb-4;
+  }
+  .mods-h h2 {
+    @apply m-0 font-display font-bold text-[1.35rem];
+  }
+  .mods-h p {
+    @apply m-0 mt-1 text-muted;
+  }
+  .mgrid {
+    @apply m-0 p-0 list-none grid gap-5 grid-cols-4 max-wide:grid-cols-2 max-tablet:grid-cols-1;
+  }
+  .mgrid li {
+    @apply grid;
+  }
+  .mgrid + .mods-h {
+    @apply mt-10;
+  }
+  .mcard {
+    @apply relative content-stretch grid-rows-[auto_auto_auto_auto_auto_1fr] motion-safe:transition-colors duration-150;
+  }
+  .mcard .eyebrow {
+    @apply m-0;
+  }
+  .mcard :is(h2, h3) {
+    @apply m-0 font-display font-bold text-[1.3rem];
+  }
+  .mcard :is(h2, h3) a {
+    @apply text-text no-underline;
+  }
+  .mcard :is(h2, h3) a::after {
+    content: "";
+    @apply absolute inset-0 rounded-card;
+  }
+  .mcard :is(h2, h3) a:focus-visible {
+    @apply outline-none;
+  }
+  .mcard :is(h2, h3) a:focus-visible::after {
+    @apply outline-2 outline-offset-2 outline-focus;
+  }
+  .mcard > p {
+    @apply m-0;
+  }
+  .mcard > p.small,
+  .mcard__f .small {
+    @apply text-muted;
+  }
+  .mcard__h {
+    @apply flex items-center justify-between gap-2 min-h-7;
+  }
+  .mcard__f {
+    @apply self-end flex items-center justify-between gap-3 min-h-12 pt-3 border-t border-hairline-faint;
+  }
+  .mcard__f .switch {
+    @apply relative z-[1];
+  }
+  .alur3 {
+    @apply m-0 p-0 list-none grid gap-5 desktop:grid-cols-3;
+  }
+  .alur3 h3 {
+    @apply m-0 font-display font-bold text-[1.1rem];
+  }
+  .alur3 ul {
+    @apply m-0 pl-5 list-disc grid gap-1.5 text-muted;
+  }
+
+  /* Feedback */
+  .fb-kabar {
+    @apply m-0;
+  }
+  .fb-siapa,
+  .fb-muka {
+    @apply m-0 p-0 border-0 min-w-0 flex flex-wrap gap-2;
+  }
+  .fb-siapa legend {
+    @apply p-0 mb-2 t-label text-muted;
+  }
+  .fb-muka {
+    @apply grid grid-cols-5;
+  }
+  :is(.fb-siapa, .fb-muka) label {
+    @apply relative cursor-pointer;
+  }
+  :is(.fb-siapa, .fb-muka) input {
+    @apply absolute inset-0 size-full m-0 opacity-0 cursor-pointer;
+  }
+  :is(.fb-siapa, .fb-muka) label > span {
+    @apply flex items-center justify-center gap-2 min-h-11 px-3 rounded-ctl border border-hairline-strong bg-surface-1;
+  }
+  .fb-muka label > span {
+    @apply flex-col gap-0.5 py-2 px-1;
+  }
+  :is(.fb-siapa, .fb-muka) input:checked + span {
+    @apply border-accent bg-accent-soft;
+  }
+  :is(.fb-siapa, .fb-muka) input:focus-visible + span {
+    @apply outline-2 outline-offset-2 outline-focus;
+  }
+  :is(.fb-siapa, .fb-muka) .small {
+    @apply text-muted;
+  }
+  .fb-bag {
+    @apply grid gap-3;
+  }
+  .fb-bag h3 {
+    @apply m-0 font-display font-bold text-[1.1rem];
+  }
+  .fb-bag .chip {
+    @apply h-11 px-3 text-[0.9rem] font-medium;
+  }
+  .fb-salah {
+    @apply m-0 text-danger;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    button.das-mod:hover b {
+      @apply decoration-accent;
+    }
+    .das-tpb:hover,
+    :is(.fb-siapa, .fb-muka) label:hover > span {
+      @apply border-accent;
+    }
+    .trail button:enabled:hover b {
+      @apply underline;
+    }
+    .mcard:has(:is(h2, h3) a:hover) {
+      @apply border-accent;
+    }
+    .das-links a:hover,
+    .das-links button:enabled:hover {
+      @apply bg-surface-2;
+    }
+  }
+}

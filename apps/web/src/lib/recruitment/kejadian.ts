@@ -54,11 +54,12 @@ export function kejadianPerSeat(
 
 export const FILTERS = [
   "semua",
+  "perhatian",
   "keluar",
-  "kejadian",
   "keputusan",
   "ditahan",
   "terputus",
+  "kejadian",
   "belum",
 ] as const;
 export type Filter = (typeof FILTERS)[number];
@@ -84,6 +85,8 @@ export function matchFilter(f: Filter, t: Tile): boolean {
   switch (f) {
     case "semua":
       return true;
+    case "perhatian":
+      return attentionReasons(t).length > 0;
     case "keluar":
       return t.open;
     case "kejadian":

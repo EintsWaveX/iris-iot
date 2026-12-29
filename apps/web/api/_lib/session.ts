@@ -6,7 +6,7 @@
  */
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { parseCookies } from "./http.js";
-import { readSessionCookie, type SessionPayload } from "../../src/lib/auth.js";
+import { KUE_SESI, readSessionCookie, type SessionPayload } from "../../src/lib/auth.js";
 import { resolvePraktikan, sesiBerjalanSemua } from "../../src/lib/sesi.js";
 import { getDb } from "../../src/lib/db.js";
 import { anggota, kelompok } from "../../src/lib/schema.js";
@@ -18,7 +18,7 @@ export function currentSession(req: ApiRequest): SessionPayload | null {
   // Mode Latihan, As CaAs: the Asisten's own session is hidden so the request reads as a candidate's.
   if (konteksLatihan()?.mode === "caas") return null;
   const cookies = parseCookies(req);
-  return readSessionCookie(cookies["iris_session"]);
+  return readSessionCookie(cookies[KUE_SESI]);
 }
 
 /** Returns the session if it exists and matches `role`, otherwise writes
@@ -127,7 +127,7 @@ export async function requirePraktikanBaca(
 export async function tolakPraktikanTot(req: ApiRequest, res: ApiResponse): Promise<boolean> {
   const session = currentSession(req);
   if (!session || session.role !== "praktikan") return false;
-  if (await praktikanSahTot(session.nim, session.exp, session.sesiId)) return false;
+  if (await praktikanSahTot(session.nim, session.exp)) return false;
   res.status(401).json({ ok: false, kode: "sesi_berganti", alasan: "mode_tot" });
   return true;
 }

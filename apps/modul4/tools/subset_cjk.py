@@ -9,10 +9,10 @@ Mandarin strings written straight into the scripts, at two weights (400 for
 text, 700 for headings), as woff2.
 
     pip install fonttools brotli
-    python tools/subset_cjk.py <NotoSansSC[wght].ttf>
+    python tools/subset_cjk.py
 
-The variable font comes from github.com/google/fonts (ofl/notosanssc), under
-the SIL Open Font License. Run this again whenever zh.json gains a
+The full font is the web app's own (@fontsource/noto-sans-sc, SIL Open Font
+License), so apps/web must be installed. Run this again whenever zh.json gains a
 character: build.py compares the strings against src/fonts/cjk-chars.txt
 (written here) and refuses to build when one is missing from the subset.
 
@@ -24,6 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
 FONTS = HERE / "src" / "fonts"
+FULL = HERE.parent / "web" / "node_modules" / "@fontsource" / "noto-sans-sc" / "files"
 CHARS = FONTS / "cjk-chars.txt"
 
 
@@ -44,18 +45,17 @@ def needed() -> str:
 
 
 def main() -> int:
-    if len(sys.argv) != 2:
-        print(__doc__)
-        return 2
     from fontTools import subset
     from fontTools.ttLib import TTFont
-    from fontTools.varLib import instancer
 
     chars = needed()
     FONTS.mkdir(parents=True, exist_ok=True)
     for weight in (400, 700):
-        font = TTFont(sys.argv[1])
-        font = instancer.instantiateVariableFont(font, {"wght": weight})
+        font = TTFont(FULL / f"noto-sans-sc-chinese-simplified-{weight}-normal.woff2")
+        gone = [c for c in chars if ord(c) not in font.getBestCmap()]
+        if gone:
+            print(f"the full font has no {''.join(gone)}")
+            return 1
         opts = subset.Options()
         opts.flavor = "woff2"
         opts.layout_features = ["*"]

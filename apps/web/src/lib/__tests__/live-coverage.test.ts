@@ -27,15 +27,13 @@ const SEKALI: Record<string, string> = {
   "components/KodeSesiDialog.tsx": "the session code check, typed by the person",
   "components/console/StartCheck.tsx": "the readiness check runs when Start is pressed",
   "components/console/Console.tsx": "asks once how a session ended, when the live data loses it",
-  "components/shell/AsistenCommands.tsx": "reads just before the write a command makes",
+  "lib/unduh-sketsa.ts": "a download the person starts",
+  "lib/module-access.ts": "reads just before the write a module switch makes",
   "components/console/EndFlow.tsx": "the wrap up reads once per step it opens",
-  "components/console/prep/StudentDialogs.tsx": "dialogs that only write",
-  "components/console/seelabs/KlpMatch.tsx":
+  "components/reports/dokumen/daftar.ts":
+    "one written report; Builder.tsx, which reads it, subscribes",
+  "components/console/prep/KlpDialog.tsx":
     "the robot's KLP pull, read once when the button is pressed",
-  "components/console/ringkasSesi.ts": "builds a summary file on demand",
-  "components/dashboard/FeedbackForm.tsx": "the form only writes",
-  "components/schedule/ImportView.tsx": "reads the file the person drops in",
-  "components/schedule/SlotEditor.tsx": "a dialog that only writes",
   "components/server/Settings.tsx": "a form that only writes",
   "components/server/WebUpgrade.tsx":
     "the upgrade job's state is files on the PC, so no topic can announce it; the card asks itself every 3 s while a job runs and every 20 s otherwise",
@@ -51,7 +49,8 @@ const SEKALI: Record<string, string> = {
   "lib/pdf.ts": "fetches fonts for a PDF",
   "lib/tp-pdf.ts": "fetches the font and the IRIS mark for a TP paper",
   "lib/recruitment/iv-lembar-pdf.ts": "fetches the IRIS mark for a Lembar PDF",
-  "components/grading/TpTab.tsx": "downloads a group's files when asked; its data is GradingPage's",
+  "components/grading/Groups.tsx":
+    "downloads a group's files and takes a group when asked; its data is GradingPage's",
   "lib/xlsx.ts": "builds a file on demand",
   "lib/laporan.ts": "builds a file on demand",
   "scripts/lapor-galat.ts": "reports an error",
@@ -62,10 +61,9 @@ const SEKALI: Record<string, string> = {
 const TIMER_BOLEH: Record<string, string> = {
   "lib/siaran.ts": "the 60 s safety net and the 30 s net while the socket is down",
   "lib/hooks.ts": "usePoll's own interval, held to 60 s by the test below",
-  "components/shell/AppNav.tsx": "an Asisten's presence stamp, once a minute while in view",
+  "components/v2/shell/PracticumHeader.tsx":
+    "an Asisten's presence stamp, once a minute while in view",
   "lib/aliran-ruang.ts": "useCadangan, the poll that stands in only while a room is down",
-  "components/recruitment/panel/tes/bank/ProblemsTab.tsx":
-    "a 2.5 s wait for the judge's answer to one reference check, only while that check is queued or running",
   "components/recruitment/livecode/LccPage.tsx":
     "a 2.5 s net while a Run Sample or Submit waits at the judge; the relay's judge message normally comes first",
 };

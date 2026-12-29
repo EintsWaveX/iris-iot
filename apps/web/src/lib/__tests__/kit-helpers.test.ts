@@ -20,3 +20,10 @@ describe("dict", () => {
     expect(dict({ id: "a", en: "b", zh: "c" }).zh).toBe("c");
   });
 });
+
+it("a UTC timestamp reads as its day in WIB, a plain date as itself", () => {
+  // 03:23 WIB on the 23rd is still the 22nd in UTC.
+  expect(tanggalPanjang("2026-12-22T20:23:00.000Z", "id")).toBe("Rabu, 23 Desember 2026");
+  expect(tanggalPanjang("2026-12-23T00:00:00+07:00", "id")).toBe("Rabu, 23 Desember 2026");
+  expect(tanggalPanjang("2026-12-22", "id")).toBe("Selasa, 22 Desember 2026");
+});

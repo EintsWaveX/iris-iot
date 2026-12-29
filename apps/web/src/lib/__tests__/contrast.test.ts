@@ -153,7 +153,7 @@ describe.each(THEMES)("contrast contract, %s theme", (_name, raw) => {
     expect(worst).toBeGreaterThanOrEqual(AA);
   });
 
-  // The toast (Toast.css) sits on --surface-4, the brightest raised surface: its words and its icons.
+  // --surface-4, the brightest raised surface (the v1 toast's): words and status icons on it.
   it.each(["--text", "--text-muted"])(`${"%s"} clears ${AA}:1 on the toast surface`, (ink) => {
     expect(contrast(color(raw, ink), color(raw, "--surface-4"))).toBeGreaterThanOrEqual(AA);
   });

@@ -6,13 +6,22 @@
  * sets it, so there it stays the stored number.
  */
 let dari = 0;
+let paku: number | null = null;
 
 /** The session in view; 0 (or nothing) for a session from 0 and for any view of no session. */
 export function aturKelompokDari(n: number | null | undefined): void {
   dari = n && n > 0 ? n : 0;
 }
 
-/** The number people see for stored group `nomor`. A number at or below the offset is shown as stored. */
-export function tampil(nomor: number): number {
-  return nomor > dari ? nomor - dari : nomor;
+/** A page about one past session keeps its own numbers whatever the running session sets; `null` lets go. */
+export function pakuKelompokDari(n: number | null): void {
+  paku = n;
+}
+
+/**
+ * The number people see for stored group `nomor`. A number at or below the offset is shown as stored. A view
+ * of a session other than the running one (Laporan) passes that session's own `kelompokDari`.
+ */
+export function tampil(nomor: number, kelompokDari: number = paku ?? dari): number {
+  return nomor > kelompokDari ? nomor - kelompokDari : nomor;
 }

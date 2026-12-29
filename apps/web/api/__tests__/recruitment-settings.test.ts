@@ -20,6 +20,8 @@ import {
 } from "../../src/lib/schema";
 import { EVENT_SEED } from "../../src/lib/recruitment/seed";
 import { createSessionCookie } from "../../src/lib/auth";
+import { hakRekrutmen, pelakuDari } from "../../src/lib/recruitment/rights";
+import type { CommitteeDivision } from "../../src/lib/recruitment/types";
 import {
   SETTINGS,
   DOCS_DEFAULT,
@@ -123,7 +125,7 @@ const orang = (tier: string, badges: string[] = []) => ({
   status: "aktif",
 });
 const asistenCookie = () =>
-  `iris_session=${createSessionCookie({ role: "asisten", nim: "101022300900", nama: "Uji" })}`;
+  `__Host-iris_session=${createSessionCookie({ role: "asisten", nim: "101022300900", nama: "Uji" })}`;
 
 async function panggil(
   method: "GET" | "POST",
@@ -149,7 +151,7 @@ async function panggil(
     },
     end() {},
   };
-  const headers: Record<string, string> = { "x-vercel-forwarded-for": "10.0.0.1" };
+  const headers: Record<string, string> = {};
   if (o.cookie) headers.cookie = o.cookie;
   await (handler as unknown as (q: never, r: never) => Promise<void>)(
     { method, query: { aksi }, body: o.body ?? {}, headers } as never,
@@ -181,7 +183,7 @@ describe("the registry", () => {
     expect(SETTINGS.docs.check([])).toBeNull();
     expect(SETTINGS.docs.check([{ ...DOCS_DEFAULT[0], maxMb: 99 }])).toBeNull();
     expect(SETTINGS.docs.check([DOCS_DEFAULT[0], DOCS_DEFAULT[0]])).toBeNull();
-    const mulai = { top: 40, minScore: 1800, targetMin: 50, targetMax: 70 };
+    const mulai = { top: 40, minScore: 1800, targetMin: 50, targetMax: 70, near: 5 };
     expect(SETTINGS.cutting.check({ tes_tulis: mulai })).toEqual({ tes_tulis: mulai });
     expect(SETTINGS.cutting.check({ tubesx: mulai })).toBeNull();
     expect(SETTINGS.cutting.check({ mengajar: mulai })).toEqual({ mengajar: mulai });
@@ -208,24 +210,40 @@ describe("the registry", () => {
   });
   it("starts a Cutting from the saved numbers, else the 2026 ones, and knows five stages", () => {
     expect(cuttingFor(undefined, "tes_tulis")).toEqual(CUTTING_DEFAULT.tes_tulis);
-    const mulai = { top: 40, minScore: 1800, targetMin: 50, targetMax: 70 };
+    const mulai = { top: 40, minScore: 1800, targetMin: 50, targetMax: 70, near: 5 };
     expect(cuttingFor({ tes_tulis: mulai }, "tes_tulis")).toEqual(mulai);
     expect(cuttingFor({ tes_tulis: mulai }, "berkas")).toEqual(CUTTING_DEFAULT.berkas);
     expect(cuttingFor({}, "tubes")).toEqual(CUTTING_DEFAULT.tubes);
+    // One saved before "near the line" could be set keeps its numbers and gets the built-in five.
+    const { near: _, ...lama } = mulai;
+    expect(cuttingFor({ tubes: lama as typeof mulai }, "tubes")).toEqual(mulai);
+    expect(SETTINGS.cutting.check({ tubes: lama })).toEqual({ tubes: mulai });
+    expect(SETTINGS.cutting.check({ tubes: { ...mulai, near: 51 } })).toBeNull();
     expect(cuttingFor({}, "wawancara")).toEqual({
       top: 40,
       minScore: 50,
       targetMin: 40,
       targetMax: 50,
+      near: 5,
     });
     expect(cuttingFor({}, "penerimaan")).toBeNull();
   });
+  it("the line of Tes Tulis starts at half of the test's total", () => {
+    expect(cuttingFor({}, "tes_tulis", 1000)?.minScore).toBe(500);
+    expect(cuttingFor({}, "wawancara", 1000)?.minScore).toBe(50);
+    const mulai = { ...CUTTING_DEFAULT.tes_tulis, minScore: 1800 };
+    expect(cuttingFor({ tes_tulis: mulai }, "tes_tulis", 10000)).toEqual(mulai);
+    expect(SETTINGS.cutting.check({ tes_tulis: { ...mulai, minScore: 9000 } })).not.toBeNull();
+  });
   it("lets Ketua and Admin change the document list, Akademik not", () => {
-    const seat = (division: string) => ({ penuh: false, kursi: { division } });
+    const seat = (division: CommitteeDivision) => ({
+      hak: hakRekrutmen(pelakuDari({ tier: "asisten", badges: [] }, { division, isKoor: false })),
+    });
     expect(bolehUbah("docs", seat("admin"))).toBe(true);
     expect(bolehUbah("docs", seat("akademik"))).toBe(false);
     expect(bolehUbah("cutting", seat("akademik"))).toBe(true);
-    expect(bolehUbah("cutting", { penuh: true, kursi: null })).toBe(true);
+    const penuh = pelakuDari({ tier: "admin", badges: [] }, null);
+    expect(bolehUbah("cutting", { hak: hakRekrutmen(penuh) })).toBe(true);
     expect(bolehUbah("cutting", null)).toBe(false);
   });
 });
@@ -243,14 +261,22 @@ describe("settings", () => {
       "cutting",
       "wawancara",
       "mengajar",
+      "varian",
       "tubes",
+      "tubesNilai",
       "tim",
       "penerimaan",
       "qr",
+      "kodeCaas",
+      "plotting",
+      "konsol",
+      "penilaian",
+      "pendaftaran",
+      "kehadiran",
     ]);
     expect(list.every((x) => !x.custom)).toBe(true);
-    // Acara keeps the attendance, so the QR setting is theirs and nothing else is
-    expect(list.filter((x) => x.canEdit).map((x) => x.key)).toEqual(["qr"]);
+    // Acara keeps the attendance, so its two settings are theirs and nothing else is
+    expect(list.filter((x) => x.canEdit).map((x) => x.key)).toEqual(["qr", "kehadiran"]);
   });
   it("is closed to an Asisten with no seat", async () => {
     antrean.asisten = [[orang("asisten")]];
@@ -286,6 +312,30 @@ describe("settings", () => {
     });
     expect(r.code).toBe(400);
     expect(tulis).toHaveLength(0);
+  });
+  it("shows the variants' configuration only to who may change it, and never to the audit", async () => {
+    const nilai = { isi: { A: "rahasia-A" } };
+    rows.pengaturan = [
+      { kunci: "rec_cfg_varian", nilai, oleh: "1", pada: new Date("2026-12-01T00:00:00Z") },
+    ];
+    const baca = async (division: string) => {
+      antrean.asisten = [[orang("asisten")]];
+      rows.committee = [{ division, isKoor: false, title: null }];
+      return panggil("GET", "settings", { cookie: asistenCookie() });
+    };
+    expect(JSON.stringify((await baca("akademik")).body)).toContain("rahasia-A");
+    expect(JSON.stringify((await baca("logistik")).body)).not.toContain("rahasia-A");
+    for (const aksi of ["setting-save", "setting-reset"]) {
+      antrean.asisten = [[orang("asisten")]];
+      rows.committee = [{ division: "akademik", isKoor: false, title: null }];
+      const r = await panggil("POST", aksi, {
+        body: { key: "varian", value: nilai },
+        cookie: asistenCookie(),
+      });
+      expect(r.code).toBe(200);
+    }
+    expect(audit).toHaveLength(2);
+    expect(JSON.stringify(audit)).not.toContain("rahasia-A");
   });
   it("resets to the default by deleting the row", async () => {
     antrean.asisten = [[orang("asisten")]];

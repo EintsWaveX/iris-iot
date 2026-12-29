@@ -17,6 +17,10 @@ vi.mock("../fx", () => ({ bunyi: () => {}, rayakan: async () => {} }));
 let root: Root | null = null;
 let box: HTMLElement | null = null;
 
+// The bar drops presses right after the screen changed; here a second passes between any two looks at the clock.
+let detik = 0;
+vi.spyOn(performance, "now").mockImplementation(() => (detik += 1000));
+
 const pemain = (i: number, skor: number, ta: number) => ({
   nim: `110322${String(i).padStart(4, "0")}`,
   nama: `Player ${i}`,
@@ -26,12 +30,18 @@ const pemain = (i: number, skor: number, ta: number) => ({
   naik: 0,
   streak: 0,
   online: true,
+  tepat: 0,
   ta,
+  ikut: true,
 });
 
 const view = {
   peran: "host",
   fase: "podium",
+  posisi: "podium-5",
+  dinilai: 5,
+  ta: null,
+  taCepat: 20,
   waktu: 0,
   akhir: null,
   dijeda: false,
@@ -42,7 +52,7 @@ const view = {
   jumlahPemain: 7,
   jumlahOnline: 7,
   terjawab: 0,
-  pengaturan: { jumlah: 5, detik: 20, tipe: [] },
+  pengaturan: { sumber: "semua", jumlah: 5, detik: 20, acak: true },
   soal: null,
   buka: null,
   pemain: [],
@@ -80,7 +90,8 @@ async function mount() {
       h(HostLayar, {
         v: view,
         k: { kirim, sekarang: () => 0 } as never,
-        aku: { nim: "1", nama: "Host", peran: "host", hostNama: "Host" },
+        aku: { nim: "1", nama: "Host", peran: "host", hostNama: "Host", hostAda: true, tot: false },
+        lang: "en",
         t: K.en,
         m: "reduce",
       }),
@@ -110,14 +121,27 @@ describe("Host final scene", () => {
   it("Next shows each player's TA score, Back returns to the scores", async () => {
     await mount();
     await act(async () => button("Show TA Scores").click());
-    const rows = [...box!.querySelectorAll(".kz__ta-daftar li")];
+    const rows = [...box!.querySelectorAll(".kz-ta tbody tr")];
     expect(rows).toHaveLength(7);
-    const nilai = rows.map((r) => r.querySelector(".kz__ta-nilai")!.textContent);
+    const nilai = rows.map((r) => r.querySelector(".total")!.textContent);
     // each row shows its own TA score, not one worked out from its points
     expect(nilai).toEqual(["100", "73", "64", "50", "18", "1", "0"]);
     expect(button("Play Again")).toBeTruthy();
     await act(async () => button("Back to Scores").click());
-    expect(box!.querySelector(".kz__ta-daftar")).toBeNull();
+    expect(box!.querySelector(".kz-ta")).toBeNull();
     expect(button("Show TA Scores")).toBeTruthy();
+  });
+
+  it("asks before Play Again throws away TA that is not in Scores yet", async () => {
+    await mount();
+    await act(async () => button("Show TA Scores").click());
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    await act(async () => button("Play Again").click());
+    expect(kirim).not.toHaveBeenCalled();
+    expect(box!.querySelector("dialog")!.textContent).toContain("Play Again without Saving TA?");
+    await act(async () => button("Put into Scores").click());
+    expect(kirim).toHaveBeenCalledWith({ t: "isi-ta", di: "podium-5" });
   });
 });

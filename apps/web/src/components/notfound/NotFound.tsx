@@ -1,18 +1,19 @@
 /**
- * The 404 page. Vercel serves one 404.html for every missing path, so the
- * language comes from the URL (/en/ is English, /zh/ Mandarin) and the way
- * back is role-aware once /me answers. Phase 9: the shared ErrorView.
+ * The 404 page. One file answers every missing path, so the language comes from the URL (/en/ is English, /zh/ Mandarin) and
+ * the way back is role-aware once /me answers.
  */
-import { CaretRightIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
-import ErrorView from "../ui/ErrorView";
 import { href, useMe, dict } from "../../lib/app";
 import { useTampil } from "../../lib/proyektor";
 import { langOfPath, type Lang } from "../../lib/kelas";
-import "./NotFound.css";
 
 const T = dict({
   id: {
+    title: "Halaman Tidak Ditemukan",
+    cause: "Penyebab",
+    why: "Alamat ini tidak ada. Mungkin salah ketik, atau tautannya sudah lama.",
+    todo: "Yang Bisa Kamu Lakukan",
+    how: "Kembali ke Beranda atau pakai menu situs ini.",
     home: "Ke Beranda",
     modules: "Lihat Modul",
     dash: "Ke Dasbor",
@@ -20,6 +21,11 @@ const T = dict({
     rec: "Ke Rekrutmen",
   },
   en: {
+    title: "Page Not Found",
+    cause: "Cause",
+    why: "This address doesn't exist. It may be a typo, or an old link.",
+    todo: "What You Can Do",
+    how: "Go back Home or use the site's menu.",
     home: "Go Home",
     modules: "Browse Modules",
     dash: "Go to Dashboard",
@@ -27,6 +33,11 @@ const T = dict({
     rec: "Back to Recruitment",
   },
   zh: {
+    title: "找不到页面",
+    cause: "原因",
+    why: "这个地址不存在。可能打错了，或者是旧链接。",
+    todo: "你可以做什么",
+    how: "回首页，或者用网站菜单。",
     home: "回到首页",
     modules: "浏览模块",
     dash: "前往面板",
@@ -47,41 +58,47 @@ export default function NotFound() {
     if (l !== "id") document.documentElement.lang = l === "zh" ? "zh-Hans" : l;
   }, []);
   const t = T[lang];
+  const kelanjutan: [string, string][] = oprec
+    ? [
+        [t.rec, "/recruitment"],
+        [t.home, "/"],
+      ]
+    : [
+        [t.home, "/"],
+        ...(me?.role === "praktikan"
+          ? [[t.dash, "/dashboard"] as [string, string]]
+          : me?.role === "asisten"
+            ? [[t.console, "/session"] as [string, string]]
+            : []),
+        [t.modules, "/modules"],
+      ];
   return (
-    <div className="nf">
-      <ErrorView
-        code={404}
-        lang={lang}
-        role={me?.role ?? null}
-        actions={
-          <>
-            {oprec && (
-              <a className="btn btn--primary" href={href(lang, "/recruitment")}>
-                {t.rec}
+    <div className="v2">
+      <div className="wrap nf9">
+        <section className="nf9__in" aria-labelledby="nf-h">
+          <p className="nf9__code mono" aria-hidden="true">
+            404
+          </p>
+          <h1 id="nf-h">{t.title}</h1>
+          <dl className="nf9__dl">
+            <div>
+              <dt>{t.cause}</dt>
+              <dd>{t.why}</dd>
+            </div>
+            <div>
+              <dt>{t.todo}</dt>
+              <dd>{t.how}</dd>
+            </div>
+          </dl>
+          <div className="acts nf9__acts">
+            {kelanjutan.map(([label, path], i) => (
+              <a key={path} className={i ? "btn" : "btn btn--primary"} href={href(lang, path)}>
+                {label}
               </a>
-            )}
-            <a className={oprec ? "btn btn--ghost" : "btn btn--primary"} href={href(lang, "/")}>
-              {t.home}
-            </a>
-            {!oprec && me?.role === "praktikan" && (
-              <a className="btn" href={href(lang, "/dashboard")}>
-                {t.dash}
-              </a>
-            )}
-            {!oprec && me?.role === "asisten" && (
-              <a className="btn" href={href(lang, "/session")}>
-                {t.console}
-              </a>
-            )}
-            {!oprec && (
-              <a className="btn btn--ghost" href={href(lang, "/modules")}>
-                {t.modules}
-                <CaretRightIcon size={16} weight="bold" className="btn__go" aria-hidden="true" />
-              </a>
-            )}
-          </>
-        }
-      />
+            ))}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

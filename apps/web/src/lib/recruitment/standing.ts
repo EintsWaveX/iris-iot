@@ -25,6 +25,8 @@ export interface ResultLite {
   revealAt: Date | null;
   /** When the candidate opened the envelope; only the candidate's own views wait for it */
   openedAt?: Date | null;
+  /** They were accepted and said no after the announcement */
+  declined?: boolean;
 }
 
 export interface Standing {
@@ -90,7 +92,7 @@ export function standing(
     if (lanjut && RANK[lanjut] > RANK[stage]) stage = lanjut;
     // The last envelope: a Lolos at Penerimaan makes them an Asisten (read only once it is opened).
     if (r.stage === "penerimaan" && status !== "withdrawn") {
-      status = "accepted";
+      status = r.declined ? "withdrawn" : "accepted";
       stage = "penerimaan";
     }
   }
@@ -102,6 +104,10 @@ export function standing(
 }
 
 const hidup = (s: Pick<Standing, "status">) => s.status !== "out" && s.status !== "withdrawn";
+
+/** Has come as far as this stage, going or not: its evening may show. */
+export const reached = (s: Pick<Standing, "stage">, stage: StageKey): boolean =>
+  bebas() || RANK[s.stage] >= RANK[stage];
 
 /** In this stage and still going: may pick one of its slots. */
 export function pickEligible(s: Standing, stage: StageKey): boolean {

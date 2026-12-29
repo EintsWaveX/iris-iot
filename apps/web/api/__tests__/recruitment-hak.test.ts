@@ -61,7 +61,7 @@ function chain(): unknown {
 function tulisan(op: string, t: unknown) {
   const tabel = tabelNama.get(t) ?? "";
   const p: Record<string, unknown> = {};
-  for (const m of ["where", "onConflictDoUpdate"]) p[m] = () => p;
+  for (const m of ["where", "onConflictDoUpdate", "onConflictDoNothing"]) p[m] = () => p;
   p.values = (nilai: unknown) => (tulis.push({ op, tabel, nilai }), p);
   p.set = (nilai: unknown) => (tulis.push({ op, tabel, nilai }), p);
   p.returning = () => p;
@@ -114,7 +114,7 @@ const orang = (tier: string, badges: string[] = []) => ({
   status: "aktif",
 });
 const asistenCookie = () =>
-  `iris_session=${createSessionCookie({ role: "asisten", nim: "101022300900", nama: "Uji" })}`;
+  `__Host-iris_session=${createSessionCookie({ role: "asisten", nim: "101022300900", nama: "Uji" })}`;
 
 async function panggil(
   method: "GET" | "POST",
@@ -140,7 +140,7 @@ async function panggil(
     },
     end() {},
   };
-  const headers: Record<string, string> = { "x-vercel-forwarded-for": "10.0.0.1" };
+  const headers: Record<string, string> = {};
   if (o.cookie) headers.cookie = o.cookie;
   await (handler as unknown as (q: never, r: never) => Promise<void>)(
     { method, query: { aksi }, body: o.body ?? {}, headers } as never,
@@ -217,10 +217,10 @@ describe("rights-config (read)", () => {
 });
 
 describe("rights-save and rights-reset", () => {
-  const simpan = (c = config((x) => (x.semua = true))) => ({
-    body: badan(c),
-    cookie: asistenCookie(),
-  });
+  const simpan = (c = config((x) => (x.semua = true))) => {
+    rows["pengaturan:insert"] = [{ kunci: "rec_hak" }];
+    return { body: { ...badan(c), at: null }, cookie: asistenCookie() };
+  };
 
   it("lets the Ketua save, and leaves an audit line with before and after", async () => {
     antrean.asisten = [[orang("asisten")]];

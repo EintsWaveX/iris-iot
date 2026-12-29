@@ -2,6 +2,10 @@
  *  c-home). No dashes; title case for headers and buttons. */
 import { dict } from "../../lib/app";
 
+/** A semester starts in its key's year; the even one is the second half of the year before ("2027-genap" is 2026/2027). */
+const tahunAjaran = (y: string, k: string) =>
+  k === "ganjil" ? `${y}/${Number(y) + 1}` : `${Number(y) - 1}/${y}`;
+
 export const B = dict({
   id: {
     tab: "Pembayaran",
@@ -10,9 +14,11 @@ export const B = dict({
     xlsxDone: "Buku besar diunduh sebagai XLSX.",
     semester: (s: string) => {
       const [y, k] = s.split("-");
-      return `${k === "ganjil" ? "Ganjil" : "Genap"} ${y}/${Number(y) + 1}`;
+      return `${k === "ganjil" ? "Ganjil" : "Genap"} ${tahunAjaran(y, k)}`;
     },
     // transfers
+    payBefore: (d: string) =>
+      `Tandai sebelum ${d}. Saat semester berganti, transfer yang belum ditandai ikut terhapus.`,
     toPay: "Transfer yang Harus Dibayar",
     pending: (n: number) => `${n} menunggu`,
     toPayHint:
@@ -108,6 +114,7 @@ export const B = dict({
     noEarnings: "Belum ada kelompok yang kamu nilai semester ini.",
     // console
     monthEarnings: "Pendapatan Bulan Ini",
+    earlier: "Dari Bulan Sebelumnya",
     selfHeld: "Kamu Bendahara, jadi kotor dan uang kasmu tidak perlu ditransfer.",
     // tim
     colEarned: "Hak Semester Ini",
@@ -144,7 +151,19 @@ export const B = dict({
     cutSaved: "Potongan disimpan. Tercatat di Audit.",
     cutOff: (n: string) => `potongan telat ${n}`,
     borrowed: (n: number) => `${n} kelompok lewat akun pinjaman`,
+    paidNone: "Belum ada transfer yang ditandai semester ini.",
+    excPick: "Pilih asisten",
+    to: "ke",
+    toPayShort:
+      "Bendahara mentransfer kotor ke tiap asisten, lalu tiap asisten mentransfer balik uang kas ke Kas IRIS.",
+    markOf: (who: string) => `Tandai transfer ${who} sudah dibayar`,
+    undoOf: (who: string) => `Urungkan transfer ${who}`,
+    change: "Ubah",
+    kasNext: (tgl: string, p: number) => `Mulai ${tgl} jadi ${p}%.`,
+    leaveRates: "Tarif atau potongan yang kamu ubah belum disimpan.",
+    checks: "Pemeriksaan SeeLabs",
     codes: {
+      sudah_ditandai: "Transfer ini sudah ditandai orang lain. Daftarnya sudah diperbarui.",
       format_salah: "Isiannya belum benar.",
       tidak_ditemukan: "Tidak ditemukan.",
       tanpa_hak: "Hanya Bendahara dan Admin yang bisa melakukan ini.",
@@ -158,8 +177,10 @@ export const B = dict({
     xlsxDone: "Ledger downloaded as XLSX.",
     semester: (s: string) => {
       const [y, k] = s.split("-");
-      return `${k === "ganjil" ? "Odd" : "Even"} ${y}/${Number(y) + 1}`;
+      return `${k === "ganjil" ? "Odd" : "Even"} ${tahunAjaran(y, k)}`;
     },
+    payBefore: (d: string) =>
+      `Mark these before ${d}. When the semester changes, transfers not marked yet are deleted too.`,
     toPay: "Transfers to Pay",
     pending: (n: number) => `${n} pending`,
     toPayHint:
@@ -251,6 +272,7 @@ export const B = dict({
       `Each group you score is one unit. The Treasurer transfers the gross to you, including groups sent through a borrowed SeeLabs account. Then you transfer back the ${persen} cash fund to the IRIS fund.`,
     noEarnings: "You haven't scored a group this semester yet.",
     monthEarnings: "Earnings This Month",
+    earlier: "From Earlier Months",
     selfHeld: "You are the Treasurer, so your gross and cash fund need no transfer.",
     colEarned: "Earned This Semester",
     drawerPay: "Payments",
@@ -284,7 +306,19 @@ export const B = dict({
     cutSaved: "Cuts saved. Logged in Audit.",
     cutOff: (n: string) => `late cut ${n}`,
     borrowed: (n: number) => `${n} ${n === 1 ? "group" : "groups"} through a borrowed account`,
+    paidNone: "No transfer is marked this semester yet.",
+    excPick: "Choose an assistant",
+    to: "to",
+    toPayShort:
+      "The Treasurer transfers the gross to each assistant, then each assistant transfers the kas back to Kas IRIS.",
+    markOf: (who: string) => `Mark the transfer ${who} as paid`,
+    undoOf: (who: string) => `Undo the transfer ${who}`,
+    change: "Change",
+    kasNext: (tgl: string, p: number) => `From ${tgl} it becomes ${p}%.`,
+    leaveRates: "The rates or cuts you changed are not saved yet.",
+    checks: "SeeLabs Checks",
     codes: {
+      sudah_ditandai: "Somebody else already marked this transfer. The list is up to date now.",
       format_salah: "That isn't filled in right yet.",
       tidak_ditemukan: "Not found.",
       tanpa_hak: "Only the Treasurer and Admins can do this.",
@@ -298,8 +332,9 @@ export const B = dict({
     xlsxDone: "账本已下载为 XLSX。",
     semester: (s: string) => {
       const [y, k] = s.split("-");
-      return `${y}/${Number(y) + 1} ${k === "ganjil" ? "第一学期" : "第二学期"}`;
+      return `${tahunAjaran(y, k)} ${k === "ganjil" ? "第一学期" : "第二学期"}`;
     },
+    payBefore: (d: string) => `请在${d}之前标记。学期切换时，尚未标记的转账也会被删除。`,
     toPay: "待付转账",
     pending: (n: number) => `${n} 笔待处理`,
     toPayHint:
@@ -388,6 +423,7 @@ export const B = dict({
       `你评分的每一组算一个单位。财务把总额转给你，包括通过借用的 SeeLabs 账号提交的组。之后你把 ${persen} 的公共经费转回 IRIS 公共经费。`,
     noEarnings: "本学期你还没有评分的组。",
     monthEarnings: "本月收入",
+    earlier: "以前月份",
     selfHeld: "你是财务，所以你的总额和公共经费不需要转账。",
     colEarned: "本学期应得",
     drawerPay: "付款",
@@ -421,7 +457,18 @@ export const B = dict({
     cutSaved: "扣款已保存。已记入审计。",
     cutOff: (n: string) => `迟到扣款 ${n}`,
     borrowed: (n: number) => `${n} 个组通过借用账号`,
+    paidNone: "本学期还没有标记过转账。",
+    excPick: "选择助教",
+    to: "给",
+    toPayShort: "财务把总额转给每位助教，助教再把班费转回 Kas IRIS。",
+    markOf: (who: string) => `标记${who}的转账已完成`,
+    undoOf: (who: string) => `撤销${who}的转账`,
+    change: "修改",
+    kasNext: (tgl: string, p: number) => `从${tgl}起改为 ${p}%。`,
+    leaveRates: "你修改的单价或扣款还没保存。",
+    checks: "SeeLabs 检查",
     codes: {
+      sudah_ditandai: "这笔转账已由别人标记。列表已更新。",
       format_salah: "填写的内容还不对。",
       tidak_ditemukan: "找不到。",
       tanpa_hak: "只有财务和管理员可以做这件事。",

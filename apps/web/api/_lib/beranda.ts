@@ -7,7 +7,7 @@
  *   the default start window and its roster size; this Asisten's slots
  *   this week; the open modules; the active slides; the server's last Ready
  *   check; and the ended sessions where one of this Asisten's groups still
- *   has a Praktikan with no score.
+ *   has a Praktikan without all their scores.
  *   Phase 10 (c11-home): `jalan`, what each of today's slots ran (module,
  *   end, groups, attendance, scores sent of groups), and `belumKirim`, the
  *   groups this Asisten holds whose every Praktikan has scores but that
@@ -21,8 +21,10 @@
 import { diSlotMinggu, muatMinggu, muatPengaturanJendela } from "./penugasan-api.js";
 import { gantiKursi, kursiSaya, orangTanggal } from "../../src/lib/penugasan-minggu.js";
 import { klpSlot } from "./pasangan-modul.js";
-import { modulHari, muatNilaiBanner } from "./hadir-mengajar.js";
-import { and, asc, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
+import { kunciSlot, modulHari, muatNilaiBanner, tolakOtomatis } from "./hadir-mengajar.js";
+import { baseSlot } from "../../src/lib/hadir-mengajar.js";
+import { totAktif } from "../../src/lib/mode-tot.js";
+import { and, asc, desc, eq, gt, gte, inArray, ne, sql } from "drizzle-orm";
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
 import { muatOrang } from "./hak.js";
@@ -30,6 +32,7 @@ import { getDb } from "../../src/lib/db.js";
 import { skemaBawaan } from "../../src/lib/skema-bawaan.js";
 import {
   denyut,
+  hadirJam,
   jadwal,
   pengaturan,
   perintah,
@@ -42,6 +45,7 @@ import {
   sesiAsisten,
   kelompok,
   nilai,
+  nilaiAbsen,
   nilaiKirim,
   percobaanMasuk,
 } from "../../src/lib/schema.js";
@@ -52,6 +56,7 @@ import { hariIniWib } from "../../src/lib/jadwal.js";
 import { hariDariTanggal, semesterDariTanggal } from "../../src/lib/jadwal-parser.js";
 import { getModulTerbuka } from "../../src/lib/akses.js";
 import { bacaHasilSiap } from "../../src/lib/server-shared.js";
+import { NILAI_KOMPONEN } from "../../src/lib/nilai-komponen.js";
 import { JENDELA_MAX, JENDELA_MIN, jendelaValid } from "../../src/lib/sesi-mulai.js";
 
 /** Ended sessions older than this no longer ask for scores on the home. */
@@ -146,7 +151,8 @@ export async function handleBerandaGet(
   }
 
   // Sessions that still need scores: ended in the last three weeks, in a
-  // group this Asisten holds, with a member who has no score at all.
+  // group this Asisten holds, with a member still short of a score: the rule of
+  // Kirim Nilai and Lupa Input Nilai (absent is done, L1 is the system's).
   const sejak = new Date(Date.now() - PERLU_NILAI_HARI * 86_400_000);
   const kurang = await db
     .select({
@@ -158,7 +164,9 @@ export async function handleBerandaGet(
       nomor: sesiAnggota.kelompokNomor,
       kelompokId: sesiAsisten.kelompokId,
       tanpaNilai: sql<number>`count(*) filter (where not exists (
-        select 1 from ${nilai} n where n.sesi_id = ${sesi.id} and n.nim = ${sesiAnggota.nim}))::int`,
+        select 1 from ${nilaiAbsen} a where a.sesi_id = ${sesi.id} and a.nim = ${sesiAnggota.nim})
+        and (select count(*) from ${nilai} n where n.sesi_id = ${sesi.id} and n.nim = ${sesiAnggota.nim}
+          and n.komponen <> 'L1') < ${NILAI_KOMPONEN.length - 1})::int`,
     })
     .from(sesiAsisten)
     .innerJoin(sesi, eq(sesi.id, sesiAsisten.sesiId))
@@ -223,6 +231,16 @@ export async function handleBerandaGet(
     .from(sesi)
     .where(and(eq(sesi.tanggal, tanggal), ne(sesi.jenis, "tot"), ne(sesi.status, "batal")))
     .orderBy(asc(sesi.id));
+  // The lab clock never starts a slot again after its session was cancelled (api/_lib/jam-lab.ts).
+  const batal = await db
+    .select({ slot: sesi.slot })
+    .from(sesi)
+    .where(and(eq(sesi.tanggal, tanggal), eq(sesi.jenis, "reguler"), eq(sesi.status, "batal")));
+  // Sessions whose groups are stored after another's (src/lib/sesi-paralel.ts): pages take this off.
+  const kelompokDari = await db
+    .select({ id: sesi.id, dari: sesi.kelompokDari })
+    .from(sesi)
+    .where(and(gt(sesi.kelompokDari, 0), gte(sesi.dibuatPada, sejak)));
   const idsHariIni = hariIniSesi.map((x) => x.id);
   const [isiHariIni, hadirHariIni, kirimHariIni] = idsHariIni.length
     ? await Promise.all([
@@ -334,9 +352,20 @@ export async function handleBerandaGet(
   // Each slot's next date this week (today's for today's slots): the
   // pairing (its module's while the semester pairs per module) with that
   // date's izin, covers and volunteers.
-  const [kursiMinggu, klpOf] = await Promise.all([
+  const slotKini = minggu.filter((j) => j.hari === hari);
+  const kunci = slotKini.map((j) => kunciSlot(j.id, tanggal));
+  // When each of today's slots starts by itself (api/_lib/jam-lab.ts): its shift for the date, else its base clock, and the clock's refusal.
+  const [kursiMinggu, klpOf, modeTot, geser, tolak] = await Promise.all([
     muatMinggu(db, minggu, tanggal),
     klpSlot(db, semester),
+    totAktif(),
+    kunci.length
+      ? db
+          .select({ kunci: hadirJam.kunci, menit: hadirJam.baseMenit })
+          .from(hadirJam)
+          .where(inArray(hadirJam.kunci, kunci))
+      : [],
+    Promise.all(kunci.map((k) => tolakOtomatis(db, k, tanggal))),
   ]);
   res.status(200).json({
     ok: true,
@@ -344,36 +373,40 @@ export async function handleBerandaGet(
     hari,
     semester,
     jendelaDefault: jendelaValid(jendelaRow?.nilai),
-    hariIni: minggu
-      .filter((j) => j.hari === hari)
-      .map((j) => {
-        const m = kursiMinggu.get(j.id)!;
-        const bantu = [...orangTanggal(m.kursi, m.tugas)].filter(
-          (k) => !m.kursi.some((x) => x.kode === k),
-        );
-        return {
-          slot: j.slot,
-          kelas: j.kelas,
-          status: m.status,
-          // One code per group today ("" for an open seat), then helpers.
-          asisten: m.kursi.map((x) => x.kode ?? ""),
-          bantu,
-          // Who is there only as a cover today, as what, for whom.
-          ganti: Object.fromEntries([
-            ...m.kursi.flatMap((x) => {
-              const g = gantiKursi(x);
-              return g && x.kode ? [[x.kode, g]] : [];
-            }),
-            ...bantu.map((k) => [k, { jenis: "sukarela", untuk: null }]),
-          ]),
-          izin: m.izin.filter((x) => x.status !== "dibatalkan").map((x) => x.kode),
-          pengganti: j.pengganti,
-          jumlahKelompok: j.jumlahKelompok,
-          jendelaMulaiMenit: j.jendelaMulaiMenit,
-          jendelaDiaturOleh: j.jendelaDiaturOleh,
-          roster: roster[j.slot] ?? { kelompok: 0, praktikan: 0 },
-        };
-      }),
+    modulHari: hariModul,
+    modeTot,
+    hariIni: slotKini.map((j, i) => {
+      const m = kursiMinggu.get(j.id)!;
+      const bantu = [...orangTanggal(m.kursi, m.tugas)].filter(
+        (k) => !m.kursi.some((x) => x.kode === k),
+      );
+      return {
+        slot: j.slot,
+        kelas: j.kelas,
+        status: m.status,
+        // One code per group today ("" for an open seat), then helpers.
+        asisten: m.kursi.map((x) => x.kode ?? ""),
+        bantu,
+        // Who is there only as a cover today, as what, for whom.
+        ganti: Object.fromEntries([
+          ...m.kursi.flatMap((x) => {
+            const g = gantiKursi(x);
+            return g && x.kode ? [[x.kode, g]] : [];
+          }),
+          ...bantu.map((k) => [k, { jenis: "sukarela", untuk: null }]),
+        ]),
+        izin: m.izin.filter((x) => x.status !== "dibatalkan").map((x) => x.kode),
+        pengganti: j.pengganti,
+        jumlahKelompok: j.jumlahKelompok,
+        jendelaMulaiMenit: j.jendelaMulaiMenit,
+        jendelaDiaturOleh: j.jendelaDiaturOleh,
+        roster: roster[j.slot] ?? { kelompok: 0, praktikan: 0 },
+        otomatis: {
+          menit: geser.find((g) => g.kunci === kunci[i])?.menit ?? baseSlot(tanggal, j.slot),
+          tolak: batal.some((x) => x.slot === j.slot) ? "dibatalkan" : (tolak[i]?.kode ?? null),
+        },
+      };
+    }),
     // My slots this week: my own (each seat as it stands that date) and
     // any I cover or help on that date (user, 2026-10-21), each marked.
     mingguSaya: minggu
@@ -395,6 +428,7 @@ export async function handleBerandaGet(
             kursi,
             // Not on the slot's semester list: there only as a cover or helper.
             ganti: !tetap,
+            status: m?.status ?? j.status,
           },
         ];
       }),
@@ -417,6 +451,7 @@ export async function handleBerandaGet(
       : null,
     server: serverInfo,
     perluNilai,
+    kelompokDari: Object.fromEntries(kelompokDari.map((x) => [x.id, x.dari])),
     jalan,
     belumKirim,
     belumSimpan,

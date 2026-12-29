@@ -9,13 +9,10 @@
  * The page reconnects on its own while the site restarts for a few seconds.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ArrowsClockwiseIcon,
-  ClockCounterClockwiseIcon,
-  RocketLaunchIcon,
-} from "@phosphor-icons/react";
-import HoldButton from "../ui/HoldButton";
-import { dict } from "../../lib/app";
+import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
+import Badge from "../v2/Badge";
+import HoldButton from "../v2/HoldButton";
+import { dict, titikDua } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
 import { samaSha } from "../../../deploy/upgrade-lib.mjs";
 import type { Release, UpgradeLatest, UpgradeStatus } from "../../../deploy/upgrade-lib.mjs";
@@ -38,7 +35,7 @@ const T = dict({
   id: {
     title: "Upgrade Website",
     lead: "Pasang versi terbaru situs di PC lab, atau kembali ke versi sebelumnya, tanpa buka SSH. Hanya Pencipta.",
-    running: "Sedang jalan",
+    running: "sedang jalan",
     on: "di",
     idle: "Siap",
     working: "Sedang bekerja",
@@ -83,7 +80,7 @@ const T = dict({
   en: {
     title: "Website Upgrade",
     lead: "Put the newest version of the site on the lab PC, or go back to an earlier one, without opening SSH. Pencipta only.",
-    running: "Running",
+    running: "is running",
     on: "on",
     idle: "Ready",
     working: "Working",
@@ -128,7 +125,7 @@ const T = dict({
   zh: {
     title: "网站升级",
     lead: "无需打开 SSH，即可把网站的最新版本部署到实验室电脑，或回到之前的版本。仅限 Pencipta。",
-    running: "当前运行",
+    running: "正在运行，",
     on: "在",
     idle: "就绪",
     working: "进行中",
@@ -171,13 +168,15 @@ const T = dict({
 
 const LOCALE: Record<Lang, string> = { id: "id-ID", en: "en-GB", zh: "zh-CN" };
 const when = (ms: number, lang: Lang) =>
-  new Date(ms).toLocaleString(LOCALE[lang], {
-    timeZone: "Asia/Jakarta",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  titikDua(
+    new Date(ms).toLocaleString(LOCALE[lang], {
+      timeZone: "Asia/Jakarta",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  );
 
 async function fetchStatus(): Promise<Answer> {
   const r = await fetch("/api/upgrade/status", { headers: { Accept: "application/json" } });
@@ -205,17 +204,15 @@ function useJobStatus(): { data: Answer | null; errors: number; refresh: () => v
     }
   }, []);
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let stopped = false;
-    const loop = async () => {
-      if (!document.hidden) await load();
-      if (!stopped) timer = setTimeout(() => void loop(), busy.current ? 3000 : 20_000);
+    let lalu = 0;
+    const tik = () => {
+      if (document.hidden || (!busy.current && Date.now() - lalu < 19_000)) return;
+      lalu = Date.now();
+      void load();
     };
-    void loop();
-    return () => {
-      stopped = true;
-      if (timer) clearTimeout(timer);
-    };
+    tik();
+    const id = setInterval(tik, 3000);
+    return () => clearInterval(id);
   }, [load]);
   return { data, errors, refresh: () => void load() };
 }
@@ -247,24 +244,20 @@ export default function WebUpgrade({ lang }: { lang: Lang }) {
     poll.refresh();
   }
 
-  if (!d) return <span className="skeleton" style={{ height: 120 }} aria-busy="true" />;
+  // The log of the last job stays open when it ends: a failure is read there.
+  const pernah = useRef(false);
+  if (!d) return <section className="card web10" aria-busy="true" />;
 
   const st = d.status;
   const running = d.busy && st?.state === "running";
-  const state = running
-    ? t.working
+  if (running) pernah.current = true;
+  const [tone, state] = running
+    ? (["warn", t.working] as const)
     : st?.state === "failed"
-      ? t.failed
+      ? (["danger", t.failed] as const)
       : st?.state === "ok"
-        ? t.done
-        : t.idle;
-  const tone = running
-    ? "pill--accent"
-    : st?.state === "failed"
-      ? "pill--danger"
-      : st?.state === "ok"
-        ? "pill--ok"
-        : "";
+        ? (["ok", t.done] as const)
+        : (["muted", t.idle] as const);
   const blocked = d.busy
     ? t.blockedBusy
     : d.examLive
@@ -275,127 +268,108 @@ export default function WebUpgrade({ lang }: { lang: Lang }) {
   // The last check only counts for the build that runs now; after a manual deploy it is out of date.
   const fresh = !!d.latest && samaSha(d.latest.current, d.build);
   const ahead = fresh ? (d.latest?.ahead ?? []) : [];
-  const upToDate = fresh && ahead.length === 0;
   // Why Upgrade cannot be pressed: a job or an exam first, then nothing new, or nothing checked yet.
-  const reason = blocked ?? (upToDate ? t.upToDate : !fresh ? t.checkFirst : null);
+  const reason = blocked ?? (!fresh ? t.checkFirst : ahead.length === 0 ? t.upToDate : null);
+  const kabar = running
+    ? `${st.step}${poll.errors > 0 ? ` · ${t.reconnecting}` : ""}`
+    : st?.message;
 
   return (
-    <section className="panel srv-up" aria-labelledby="srv-up-t">
-      <div className="panel__head">
-        <h2 className="panel__title" id="srv-up-t">
-          {t.title}
-        </h2>
-        <span className={`pill ${tone}`}>{state}</span>
-      </div>
-      <p className="hint">{t.lead}</p>
-      <p>
-        {t.running}: <b className="mono">{d.build ?? "?"}</b> {t.on} {d.host}
-      </p>
-
-      {!d.enabled ? (
-        <div className="banner banner--warn" role="status">
-          {t.notSetUp}
+    <section className="card web10" aria-labelledby="web-h">
+      <div className="card__head">
+        <div>
+          <h2 id="web-h">{t.title}</h2>
+          <p className="small">{t.lead}</p>
         </div>
+        <Badge tone={tone}>{state}</Badge>
+      </div>
+      {!d.enabled ? (
+        <p className="note note--warn">{t.notSetUp}</p>
       ) : (
         <>
-          {running && st && (
-            <div className="banner banner--accent" role="status">
-              {st.step}
-              {poll.errors > 0 && <> · {t.reconnecting}</>}
-            </div>
-          )}
-          {!running && st && st.message && (
-            <div
-              className={st.state === "failed" ? "banner banner--warn" : "banner banner--accent"}
+          {kabar && (
+            <p
+              className={`note web10__job${!running && st?.state === "failed" ? " note--warn" : ""}`}
               role="status"
             >
-              {st.message}
-            </div>
+              {kabar}
+            </p>
           )}
-
-          <div className="srv-up__block">
-            <h3 className="srv-up__h">{t.checkTitle}</h3>
-            <span className="hint">
-              {d.latest ? t.checkedAt(when(d.latest.fetchedAt, lang)) : t.neverChecked}
-              {d.latest &&
-                (!fresh
-                  ? ` · ${t.checkFirst}`
-                  : ahead.length
-                    ? ` · ${t.ahead(ahead.length)}`
-                    : ` · ${t.upToDate}`)}
-            </span>
-            {ahead.length > 0 && (
-              <ul className="srv-up__list">
-                {ahead.slice(0, 6).map((c) => (
-                  <li key={c.sha}>
-                    <span className="mono">{c.sha}</span> {c.subject}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="srv-up__row">
-              <button
-                type="button"
-                className="btn btn--inverse"
-                disabled={sending || d.busy}
-                onClick={() => void ask("check")}
-              >
-                <ArrowsClockwiseIcon size={18} aria-hidden="true" />
-                <span className="btn__label">{t.check}</span>
-              </button>
-              <HoldButton
-                label={t.upgrade}
-                tone="primary"
-                icon={RocketLaunchIcon}
-                size="compact"
-                disabled={sending || !!reason}
-                title={reason ?? undefined}
-                onDone={() => void ask("deploy")}
-              />
+          <div className="web10__grid">
+            <div className="web10__col">
+              <h3 className="h3">{t.checkTitle}</h3>
+              <p className="web10__v">
+                <b className="mono">{d.build ?? "?"}</b> {t.running} {t.on} {d.host}
+              </p>
+              <p className="small">
+                {d.latest ? t.checkedAt(when(d.latest.fetchedAt, lang)) : t.neverChecked}
+                {ahead.length > 0 && ` · ${t.ahead(ahead.length)}`}
+              </p>
+              {ahead.length > 0 && (
+                <ul className="web10__new small">
+                  {ahead.slice(0, 6).map((c) => (
+                    <li key={c.sha}>
+                      <span className="mono">{c.sha}</span> {c.subject}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="acts">
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={sending || d.busy}
+                  onClick={() => void ask("check")}
+                >
+                  <ArrowsClockwiseIcon aria-hidden="true" />
+                  {t.check}
+                </button>
+                <HoldButton
+                  label={t.upgrade}
+                  disabled={sending || !!reason}
+                  onHeld={() => void ask("deploy")}
+                />
+              </div>
+              <p className="small web10__why">{reason ?? t.upgradeHint}</p>
             </div>
-            <span className="hint">{reason ?? t.upgradeHint}</span>
+            <div className="web10__col">
+              <h3 className="h3">{t.rollbackTitle}</h3>
+              {d.rollback.length === 0 ? (
+                <p className="small">{t.rollbackNone}</p>
+              ) : (
+                <>
+                  <ul className="rows web10__old">
+                    {d.rollback.map((r) => (
+                      <li key={r.sha}>
+                        <span>
+                          <b className="mono">{r.sha}</b>{" "}
+                          <span className="small">
+                            {r.action === "seed"
+                              ? t.seed
+                              : `${r.action === "rollback" ? t.viaRollback : t.viaDeploy} · ${when(r.at, lang)}`}
+                          </span>
+                        </span>
+                        <HoldButton
+                          label={t.rollback}
+                          ms={1500}
+                          disabled={sending || d.busy}
+                          onHeld={() => void ask("rollback", r.sha)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="small">{t.rollbackHint}</p>
+                </>
+              )}
+            </div>
           </div>
-
-          <div className="srv-up__block">
-            <h3 className="srv-up__h">{t.rollbackTitle}</h3>
-            {d.rollback.length === 0 ? (
-              <span className="hint">{t.rollbackNone}</span>
-            ) : (
-              <ul className="srv-up__list srv-up__list--rows">
-                {d.rollback.map((r) => (
-                  <li key={r.sha}>
-                    <span>
-                      <b className="mono">{r.sha}</b>{" "}
-                      <span className="hint">
-                        {r.action === "seed"
-                          ? t.seed
-                          : `${r.action === "rollback" ? t.viaRollback : t.viaDeploy} · ${when(r.at, lang)}`}
-                      </span>
-                    </span>
-                    <HoldButton
-                      label={t.rollback}
-                      tone="danger"
-                      icon={ClockCounterClockwiseIcon}
-                      size="compact"
-                      ms={1500}
-                      disabled={sending || d.busy}
-                      title={d.busy ? t.blockedBusy : undefined}
-                      onDone={() => void ask("rollback", r.sha)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-            <span className="hint">{t.rollbackHint}</span>
-          </div>
-
           {d.log.length > 0 && (
-            <div className="srv-up__block">
-              <h3 className="srv-up__h">{t.logTitle}</h3>
-              <pre className="srv-up__log mono" tabIndex={0}>
+            <details className="web10__log" open={pernah.current || undefined}>
+              <summary>{t.logTitle}</summary>
+              <pre className="out10 mono" tabIndex={0}>
                 {d.log.join("\n")}
               </pre>
-            </div>
+            </details>
           )}
         </>
       )}

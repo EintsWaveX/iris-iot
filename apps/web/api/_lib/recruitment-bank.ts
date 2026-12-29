@@ -79,6 +79,7 @@ import { SEED_PROBLEMS } from "../../src/lib/recruitment/seed-problems.js";
 import { C_LIMITS, repairHiddenTests } from "../../src/lib/recruitment/c-problem.js";
 import { BANK_GAMBAR, REK_BANK_RE, kunciBank } from "../../src/lib/tp-r2.js";
 import { tolak, wajibEdisi, type Db } from "./recruitment-data.js";
+import { bacaSetting, tulisSetting } from "./recruitment-settings.js";
 import { muatPelaku, wajibHak, type PelakuServer } from "./recruitment-rights.js";
 import { muatConfig } from "./recruitment-room.js";
 import { denganKunciNilai, nilaiBeku } from "./recruitment-score.js";
@@ -191,7 +192,7 @@ interface Konteks {
 /* -------------------------------------------------------------- helpers */
 
 /** A real room of the edition is in persiapan, a part or the spins (1.4). */
-async function ruangBerjalan(db: Db, edisiId: number): Promise<boolean> {
+export async function ruangBerjalan(db: Db, edisiId: number): Promise<boolean> {
   const [r] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(recExamRoom)
@@ -326,19 +327,39 @@ async function simpanConfig(k: Konteks) {
   if (!next || typeof next !== "object" || next.v !== 2) return galat(k.res, "format_salah");
   const errors = validateConfig(next);
   if (errors.length) return galat(k.res, "format_salah", { errors });
-  const old = await muatConfig(k.db, k.edisiId);
-  const [row] = await k.db
-    .select({ lockedAt: recExamConfig.lockedAt })
-    .from(recExamConfig)
-    .where(eq(recExamConfig.editionId, k.edisiId))
-    .limit(1);
-  // After the first real Start, only the budget may change (EXAM-ENGINE 2).
-  if (row?.lockedAt && canon({ ...next, budgetMin: old.budgetMin }) !== canon(old))
-    return galat(k.res, "terkunci");
-  await k.db
-    .update(recExamConfig)
-    .set({ config: next, updatedBy: k.nim, updatedAt: new Date() })
-    .where(eq(recExamConfig.editionId, k.edisiId));
+  await muatConfig(k.db, k.edisiId); // makes the row on the first visit
+  const kode = await k.db.transaction(async (raw) => {
+    const tx = raw as unknown as Db;
+    const [row] = await tx
+      .select({ lockedAt: recExamConfig.lockedAt })
+      .from(recExamConfig)
+      .where(eq(recExamConfig.editionId, k.edisiId))
+      .for("update");
+    const old = await muatConfig(tx, k.edisiId);
+    // `dari` is what the form was opened with: a colleague's newer numbers are not written back over.
+    if (b.dari !== undefined && canon(b.dari) !== canon(old)) return "versi_lama";
+    // After the first real Start only what does not change anyone's test may change: the budget and
+    // how many programs the judge runs at once (EXAM-ENGINE 2).
+    const sama = {
+      ...next,
+      budgetMin: old.budgetMin,
+      livecode: { ...next.livecode, workers: old.livecode.workers },
+    };
+    if (row?.lockedAt && canon(sama) !== canon(old)) return "terkunci";
+    await tx
+      .update(recExamConfig)
+      .set({ config: next, updatedBy: k.nim, updatedAt: new Date() })
+      .where(eq(recExamConfig.editionId, k.edisiId));
+    // The Cutting's line is on the test's scale: 1,800 of 4,000 becomes 450 of 1,000.
+    const cutting = next.total === old.total ? {} : await bacaSetting(tx, "cutting");
+    const tes = cutting.tes_tulis;
+    if (tes) {
+      const minScore = Math.round((tes.minScore * next.total) / old.total);
+      await tulisSetting(tx, "cutting", { ...cutting, tes_tulis: { ...tes, minScore } }, k.nim);
+    }
+    return null;
+  });
+  if (kode) return galat(k.res, kode);
   await writeAudit(k.nim, "rec_exam_config", { edition: k.edisiId });
   k.res.status(200).json({ ok: true, config: next });
 }

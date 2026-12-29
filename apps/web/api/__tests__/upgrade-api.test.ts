@@ -32,7 +32,7 @@ const OLD = "bbbbbbbbbbbb";
 let dir: string;
 
 const cookie = () =>
-  `iris_session=${createSessionCookie({ role: "asisten", nim: "101022300172", nama: "Uji" })}`;
+  `__Host-iris_session=${createSessionCookie({ role: "asisten", nim: "101022300172", nama: "Uji" })}`;
 const pencipta = (over: Record<string, unknown> = {}) => ({
   nim: "101022300172",
   kode: "NUE",

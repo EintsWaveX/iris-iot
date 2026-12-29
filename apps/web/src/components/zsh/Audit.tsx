@@ -1,0 +1,83 @@
+import { useCallback, useState } from "react";
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
+import Badge from "../v2/Badge";
+import { dariPg, useBerkala, usePanel, waktu, type BarisAudit } from "./zsh";
+
+const AREA = { masuk: "Masuk", db: "Basis Data", akun: "Akun", sistem: "Sistem" } as const;
+
+/** The audit rows, newest first, each with Urungkan while it can still be taken back. */
+export default function Audit({
+  banyak,
+  lanjut,
+}: {
+  banyak: number;
+  /** Older rows behind a button. */ lanjut?: boolean;
+}) {
+  const { z, kabar } = usePanel();
+  const [baris, setBaris] = useState<BarisAudit[] | null>(null);
+  const [lebih, setLebih] = useState(false);
+  const [sibuk, setSibuk] = useState<string | null>(null);
+
+  const muat = useCallback(
+    async (sebelum?: string) => {
+      const r = await z<{ audit: BarisAudit[]; lebih: boolean }>("audit", {
+        banyak,
+        sebelum,
+        diam: true,
+      });
+      if (!r.ok) return;
+      setBaris((b) => (sebelum ? [...(b ?? []), ...r.audit] : r.audit));
+      setLebih(r.lebih);
+    },
+    [z, banyak],
+  );
+  useBerkala(() => void muat(), null);
+
+  async function urungkan(id: string) {
+    setSibuk(id);
+    const r = await z("urung", { id: Number(id) });
+    setSibuk(null);
+    if (r.ok) kabar("Diurungkan. Nilai sebelumnya dipulihkan.");
+    void muat();
+  }
+
+  if (!baris) return <p className="small">Memuat…</p>;
+  if (!baris.length) return <p className="small">Belum ada catatan.</p>;
+  return (
+    <>
+      <ul className="zsh__list">
+        {baris.map((b) => (
+          <li key={b.id}>
+            <span className="mono small">{waktu(dariPg(b.pada))}</span>
+            <Badge tone="muted">{AREA[b.area]}</Badge>
+            <span className="small zsh__grow" title={b.ip ? `Dari ${b.ip}` : undefined}>
+              {b.sasaran && !b.isi.includes(b.sasaran) ? `${b.sasaran} · ` : ""}
+              {b.isi}
+            </span>
+            {b.bisa === "t" && (
+              <button
+                type="button"
+                className="btn btn--small"
+                disabled={sibuk !== null}
+                aria-busy={sibuk === b.id || undefined}
+                onClick={() => void urungkan(b.id)}
+              >
+                <ArrowCounterClockwiseIcon aria-hidden="true" />
+                Urungkan
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {lanjut && lebih && (
+        <button
+          type="button"
+          className="btn btn--ghost btn--small zsh__more"
+          onClick={() => void muat(baris.at(-1)!.id)}
+        >
+          Lebih lama
+        </button>
+      )}
+    </>
+  );
+}

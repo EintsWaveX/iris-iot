@@ -10,7 +10,7 @@
 //
 // Plain ESM with no dependencies: node_modules is rebuilt while it runs. Everything it touches goes
 // through `d` (the dependencies), so the flow is tested with fakes (api/__tests__/upgrade-job.test.ts).
-import { appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, open, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { join } from "node:path/posix";
 import { fileURLToPath } from "node:url";
@@ -261,8 +261,10 @@ export function nyata(
 ) {
   const berkasLog = join(dir, "log.txt");
   let antre = Promise.resolve();
+  // Kept open, and never a file that was there: the web process can write in this folder and could leave a link.
+  let log = null;
   const tambahLog = (t) => {
-    antre = antre.then(() => appendFile(berkasLog, t).catch(() => undefined));
+    antre = antre.then(() => log?.appendFile(t).catch(() => undefined));
     return antre;
   };
   return {
@@ -280,7 +282,8 @@ export function nyata(
     // Written under another name and renamed, so a page reading it never sees half a file
     tulis: async (p, t) => {
       const tmp = `${p}.tmp`;
-      await writeFile(tmp, t);
+      await rm(tmp, { force: true });
+      await writeFile(tmp, t, { flag: "wx" });
       await rename(tmp, p);
     },
     ambil: async (dari, ke) => {
@@ -292,7 +295,11 @@ export function nyata(
       return readFile(ke, "utf8").catch(() => null);
     },
     tambahLog,
-    kosongkanLog: () => writeFile(berkasLog, ""),
+    kosongkanLog: async () => {
+      await log?.close();
+      await rm(berkasLog, { force: true });
+      log = await open(berkasLog, "wx");
+    },
     git: (args) => jalankanProses("git", args, { cwd: root }),
     deploy: async (ref) => {
       const r = await jalankanProses(

@@ -1,7 +1,7 @@
 /**
  * /grading (Phase 13): Penilaian, reachable any time from the Asisten
  * navbar, only for scores. Tabs: Nilai TP (the groups and the grader),
- * Praktikum (every session's score table this semester) and Sumber SeeLabs.
+ * Praktikum (every session's score table this semester) and SeeLabs (Periksa SeeLabs for the full right).
  * The tab is in the hash (#praktikum, #seelabs); ?modul= picks the TP
  * module; the grader is a history entry, so Back returns to the groups.
  * Buat Soal TP and Pengaturan TP moved to Kelola TP (/tp, 2026-10-21), which
@@ -9,26 +9,32 @@
  * there.
  */
 import { useCallback, useEffect, useState } from "react";
+import {
+  ClipboardTextIcon,
+  ClockCounterClockwiseIcon,
+  HardDrivesIcon,
+} from "@phosphor-icons/react";
 import Fade from "../ui/Fade";
-import TabLine from "../ui/TabLine";
 import ErrorView from "../ui/ErrorView";
+import PageHeader from "../v2/PageHeader";
+import Tabs from "../v2/Tabs";
 import { getJson, href, useMe } from "../../lib/app";
-import { useMinWidth, usePoll } from "../../lib/hooks";
+import { usePoll } from "../../lib/hooks";
 import type { Lang } from "../../lib/kelas";
 import { TPS } from "../tp/tpStrings";
 import TpTab from "./TpTab";
 import Grader from "./Grader";
 import PraktikumTab from "./PraktikumTab";
+import GerbangSeelabs from "../console/seelabs/GerbangSeelabs";
 import SumberSeelabs from "../console/seelabs/SumberSeelabs";
-import { RB } from "../console/seelabs/robotStrings";
 import type { DataKelompok, GrupDinilai } from "./types";
 import { modulDariUrl, semesterKini } from "./halaman";
-import "../tp/tp.css";
 
 type Tab = "tp" | "praktikum" | "seelabs";
 
 function tabDariHash(): Tab {
   const h = typeof location === "undefined" ? "" : location.hash.replace(/^#/, "");
+  if (h === "histori") return "praktikum"; // v2's name for it; the v1 #praktikum still works
   return h === "praktikum" || h === "seelabs" ? h : "tp";
 }
 
@@ -44,7 +50,6 @@ export default function GradingPage({ lang }: { lang: Lang }) {
   const t = TPS[lang];
   const me = useMe();
   const asisten = me?.role === "asisten";
-  const sm = !useMinWidth(640);
   const [tab, setTab0] = useState<Tab>(tabDariHash);
   const [modul, setModul0] = useState<number | null>(modulDariUrl);
   const [grader, setGrader] = useState<{ g: GrupDinilai; i: number } | null>(null);
@@ -70,7 +75,9 @@ export default function GradingPage({ lang }: { lang: Lang }) {
     history.replaceState(
       history.state,
       "",
-      location.pathname + location.search + (v === "tp" ? "" : `#${v}`),
+      location.pathname +
+        location.search +
+        (v === "tp" ? "" : v === "praktikum" ? "#histori" : `#${v}`),
     );
   };
   const setModul = (m: number) => {
@@ -121,13 +128,26 @@ export default function GradingPage({ lang }: { lang: Lang }) {
   if (!asisten) return <ErrorView code={me ? 403 : 401} lang={lang} role={me?.role ?? null} />;
 
   const bolehSeelabs = me.hak?.full === true;
-  const tabs: { v: Tab; label: string; n?: number }[] = [
-    { v: "tp", label: sm ? t.tpShort : t.tabTp, n: poll.data?.hitung.perluNilaiku || undefined },
-    { v: "praktikum", label: t.tabPraktikum },
+  const tabs = [
+    {
+      id: "tp",
+      label: t.tabTp,
+      icon: <ClipboardTextIcon aria-hidden="true" />,
+      n: poll.data?.hitung.perluNilaiku || undefined,
+    },
+    {
+      id: "praktikum",
+      label: t.tabPraktikum,
+      icon: <ClockCounterClockwiseIcon aria-hidden="true" />,
+    },
+    // SeeLabs itself is for everyone; the robot and the comparison under it are for the full right (Phase 14).
+    {
+      id: "seelabs",
+      label: bolehSeelabs ? t.tabSeelabs : "SeeLabs",
+      icon: <HardDrivesIcon aria-hidden="true" />,
+    },
   ];
-  // Phase 14: the SeeLabs robot's own source tab, for the full right.
-  if (bolehSeelabs) tabs.push({ v: "seelabs", label: sm ? "SeeLabs" : RB[lang].srcTitle });
-  const shown: Tab = tabs.some((x) => x.v === tab) ? tab : "tp";
+  const shown = tab;
 
   if (grader && modul !== null && poll.data) {
     // The group as it is now (scores and statuses follow the live data).
@@ -154,21 +174,23 @@ export default function GradingPage({ lang }: { lang: Lang }) {
 
   return (
     <div className="grading">
-      <header className="page-header">
-        <div className="page-header__row">
-          <div className="page-header__heading">
-            <span className="page-header__eyebrow">{t.semesterLabel(semesterKini())}</span>
-            <h1 className="page-header__title">{t.penilaian}</h1>
-          </div>
-          <div className="page-header__actions">
-            <span className="hint">{t.lede}</span>
+      {/* Only what is already v2 sits in .v2: v1 bodies share class names (.stack, .modpick) with v2 rules. */}
+      <div className="v2">
+        <PageHeader
+          title={t.penilaian}
+          eyebrow={t.semesterLabel(semesterKini())}
+          context={t.lede}
+          action={
             <a className="btn" href={href(lang, `/tp${modul ? `?modul=${modul}` : ""}`)}>
+              <ClipboardTextIcon aria-hidden="true" />
               {t.kelolaTp}
             </a>
-          </div>
+          }
+        />
+        <div className="gtabs">
+          <Tabs label={t.bagian} tabs={tabs} value={shown} onChange={(v) => setTab(v as Tab)} />
         </div>
-      </header>
-      <TabLine value={shown} onChange={setTab} label={t.bagian} tabs={tabs} />
+      </div>
       <Fade k={shown}>
         {shown === "tp" ? (
           <TpTab
@@ -182,7 +204,12 @@ export default function GradingPage({ lang }: { lang: Lang }) {
         ) : shown === "praktikum" ? (
           <PraktikumTab lang={lang} />
         ) : (
-          <SumberSeelabs lang={lang} />
+          <div className="v2">
+            <div className="gpanel">
+              <GerbangSeelabs lang={lang} />
+              {bolehSeelabs && <SumberSeelabs lang={lang} />}
+            </div>
+          </div>
         )}
       </Fade>
     </div>

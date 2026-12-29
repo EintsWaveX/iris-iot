@@ -693,8 +693,14 @@ describe("score-finalize and score-unfreeze", () => {
     );
     await jalan("score-finalize", sesi("AKD"), {});
     expect((await jalan("score-unfreeze", sesi("AKD"), {})).body.kode).toBe("perlu_catatan");
+    const id = (rows.freeze[0] as { id: number }).id;
+    // Asked about a freeze that somebody has replaced meanwhile.
+    for (const lain of [undefined, id + 1])
+      expect((await jalan("score-unfreeze", sesi("AKD"), { id: lain, note: "x" })).body.kode).toBe(
+        "beku_lain",
+      );
     (rows.question as Row[])[0].answer = { correct: "a" };
-    const u = await jalan("score-unfreeze", sesi("AKD"), { note: "kunci q1 dibetulkan" });
+    const u = await jalan("score-unfreeze", sesi("AKD"), { id, note: "kunci q1 dibetulkan" });
     expect(u.status).toBe(200);
     expect(rows.freeze[0]).toMatchObject({
       supersededBy: "AKD",

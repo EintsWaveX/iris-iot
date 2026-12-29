@@ -1,16 +1,10 @@
 /**
- * The Praktikan's account: name, NIM and group, then Praktikummu, one card
- * per module with when they did it, whether the score was sent, their
- * feedback and the way back to its summary and journal. Display settings
- * live in the nav's Tampilan panel; this page links there instead of
- * repeating it. No password: Praktikan sign in with their NIM only.
+ * The Praktikan's account: name, NIM and group, then a card per module of the semester with when they did it, whether the score was sent, their
+ * feedback and the way to its summary. No password: a Praktikan signs in with the NIM only.
  */
-import { CaretRightIcon, SignOutIcon } from "@phosphor-icons/react";
+import { GaugeIcon, SignOutIcon } from "@phosphor-icons/react";
 import type { CSSProperties } from "react";
-import BackButton from "../ui/BackButton";
-import Pill from "../ui/Pill";
-import { BUKA_TAMPILAN } from "../shell/DisplayPanel";
-import { umpanDi } from "../../lib/praktikum-riwayat";
+import { useAliranAtauTopik } from "../../lib/aliran-ruang";
 import {
   getJson,
   href,
@@ -18,123 +12,112 @@ import {
   MODUL_NAMA,
   meChanged,
   postJson,
-  dict,
   tanggalPanjang,
-  type Me,
   useSessionNow,
+  type Me,
 } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import { useAliranAtauTopik } from "../../lib/aliran-ruang";
 import type { Lang } from "../../lib/kelas";
 import { kelompokLabel, modulLabel, slotLabel } from "../../lib/labels";
 import { tampil } from "../../lib/nomor-tampil";
+import { kartuModul, umpanDi } from "../../lib/praktikum-riwayat";
+import type { Praktikum } from "../dashboard/v2/jenis";
+import Badge from "../v2/Badge";
+import PageHeader from "../v2/PageHeader";
+import StateView from "../v2/StateView";
+import { A } from "./akunStrings";
+import TombolTampilan from "./TombolTampilan";
 
-const T = dict({
-  id: {
-    back: "Kembali ke Dasbor",
-    eyebrow: "Akun",
-    prak: "Praktikummu",
-    prakSub: "Tiap modul yang kamu ikuti, nilainya setelah dikirim asisten, dan jurnalnya.",
-    notYet: "Belum diikuti",
-    notYetSub:
-      "Modulnya bisa kamu baca sekarang. Jurnalnya terbuka setelah kamu mengikuti sesinya.",
-    read: "Baca Modul",
-    running: "Sedang berjalan",
-    done: "Selesai",
-    scoreSent: (n: number) => `Rata rata nilai ${n}`,
-    scoreWait: "Nilai belum dikirim asisten",
-    fbDone: "Umpan balik terkirim",
-    fbAsk: "Beri Umpan Balik",
-    summary: "Ringkasan Sesi",
-    journal: "Jurnal",
-    display: "Tampilan",
-    displaySub: "Tema, detail latar, bahasa dan jam di navigasi diatur dari panel Tampilan.",
-    displayGo: "Buka Tampilan",
-    outSub: "Jawabanmu tetap tersimpan. Kamu bisa masuk lagi dengan NIM.",
-    out: "Keluar",
-  },
-  en: {
-    back: "Back to the Dashboard",
-    eyebrow: "Account",
-    prak: "Your Practicums",
-    prakSub: "Each module you did, its score once your assistant sends it, and its journal.",
-    notYet: "Not taken yet",
-    notYetSub: "You can read the module now. Its journal opens after you attend the session.",
-    read: "Read the Module",
-    running: "Running now",
-    done: "Done",
-    scoreSent: (n: number) => `Average score ${n}`,
-    scoreWait: "Score not sent yet",
-    fbDone: "Feedback sent",
-    fbAsk: "Give Feedback",
-    summary: "Session Summary",
-    journal: "Journal",
-    display: "Display",
-    displaySub:
-      "Theme, background detail, language and the nav clock are set in the Display panel.",
-    displayGo: "Open Display",
-    outSub: "Your answers stay saved. You can sign in again with your NIM.",
-    out: "Sign Out",
-  },
-  zh: {
-    back: "回到仪表盘",
-    eyebrow: "账号",
-    prak: "你的实验",
-    prakSub: "你做过的每个模块、助教发送后的成绩，以及它的实验报告。",
-    notYet: "还没参加",
-    notYetSub: "现在就可以阅读这个模块。参加那节课之后，实验报告才会打开。",
-    read: "阅读模块",
-    running: "正在进行",
-    done: "已完成",
-    scoreSent: (n: number) => `平均成绩 ${n}`,
-    scoreWait: "助教还没发送成绩",
-    fbDone: "已提交反馈",
-    fbAsk: "提交反馈",
-    summary: "课堂总结",
-    journal: "实验报告",
-    display: "显示",
-    displaySub: "主题、背景细节、语言和导航栏时钟都在“显示”面板里设置。",
-    displayGo: "打开显示设置",
-    outSub: "你的答案会保留。可以再用学号登录。",
-    out: "退出登录",
-  },
-});
-
-interface Praktikum {
-  sesiId: number;
+function Kartu({
+  modul,
+  p,
+  umpan,
+  lang,
+}: {
   modul: number;
-  tanggal: string;
-  slot: number | null;
-  status: string;
-  sudahUmpanBalik: boolean;
-  terkirim: boolean;
-  rataRata: number | null;
+  p: Praktikum | null;
+  umpan: boolean;
+  lang: Lang;
+}) {
+  const t = A[lang];
+  const nama = MODUL_NAMA[modul];
+  const dasbor = href(lang, "/dashboard");
+  const ke = p
+    ? `${dasbor}?view=summary&session=${p.sesiId}`
+    : nama && href(lang, `/modules/${modul}`);
+  const selesai = p?.status === "selesai";
+  // A module past the handbook's four has no page yet: its number is its name.
+  const judul = nama ?? modulLabel(modul, lang);
+  return (
+    <li>
+      <article
+        className="card mcard akun-mod"
+        data-ikut={p ? "" : undefined}
+        style={{ "--m": `var(--mod-${modul})` } as CSSProperties}
+      >
+        <div className="mcard__h">
+          <p className="eyebrow">{modulLabel(modul, lang)}</p>
+          <Badge tone={selesai ? "ok" : p ? "accent" : "muted"}>
+            {selesai ? t.selesai : p ? t.berjalan : t.belumIkut}
+          </Badge>
+        </div>
+        <h3>{ke ? <a href={ke}>{judul}</a> : judul}</h3>
+        {p ? (
+          <p className="small">
+            {[tanggalPanjang(p.tanggal, lang), p.slot && slotLabel(p.slot, lang)]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        ) : (
+          nama && <p className="small">{t.belumIkutSub}</p>
+        )}
+        {p && (
+          <div className="mcard__f">
+            {p.terkirim && p.rataRata !== null ? (
+              <span className="akun-rata">
+                <span className="small">{t.rata}</span> <b className="mono">{p.rataRata}</b>
+              </span>
+            ) : (
+              <span className="small">{t.nilaiTunggu}</span>
+            )}
+            {umpan ? (
+              <a
+                className="btn btn--small btn--primary"
+                href={`${dasbor}?view=feedback&session=${p.sesiId}`}
+              >
+                {t.fbAsk}
+              </a>
+            ) : (
+              selesai && p.sudahUmpanBalik && <span className="small">{t.fbSudah}</span>
+            )}
+          </div>
+        )}
+      </article>
+    </li>
+  );
 }
 
 export default function PraktikanAccount({ lang, me }: { lang: Lang; me: Me }) {
-  const t = T[lang];
-  const poll = usePoll(
-    () => getJson<{ ok: boolean; praktikum: Praktikum[] }>("/api/session/mine"),
+  const t = A[lang];
+  const mine = usePoll(
+    () =>
+      getJson<{ ok: boolean; jumlahModul: number; praktikum: Praktikum[] }>(
+        "/api/session/mine",
+      ).then((d) => (d.ok ? d : Promise.reject(new Error("mine")))),
     120_000,
     true,
     ["sesi", "nilai", "jurnal", "tangkapan"],
   );
-  const sesiNow = useSessionNow();
+  const kini = useSessionNow();
   useAliranAtauTopik(
-    { ruang: "sesi", sesiId: sesiNow.data?.id ?? null },
+    { ruang: "sesi", sesiId: kini.data?.id ?? null },
     ["jawaban"],
     ["jawaban"],
-    poll.refresh,
+    mine.refresh,
   );
-  const list = poll.data?.ok ? poll.data.praktikum : null;
-  const umpan = umpanDi((list ?? []).filter((p) => p.status !== "batal"));
+  const umpan = umpanDi((mine.data?.praktikum ?? []).filter((p) => p.status !== "batal"));
   const k = me.kelompok ?? 0;
-
-  // The latest practicum of each module (a make up session replaces the first)
-  const terakhir = (m: number) =>
-    (list ?? [])
-      .filter((p) => p.modul === m && p.status !== "batal")
-      .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.sesiId - a.sesiId)[0];
+  const vela = k ? KELOMPOK_NAMA[tampil(k)] : undefined;
 
   async function keluar() {
     try {
@@ -146,139 +129,62 @@ export default function PraktikanAccount({ lang, me }: { lang: Lang; me: Me }) {
   }
 
   return (
-    <div className="stack stack--lg pacct">
-      <BackButton lang={lang} href={href(lang, "/dashboard")} label={t.back} />
-      <header className="page-header">
-        <div className="page-header__row">
-          <div className="page-header__heading">
-            <span className="page-header__eyebrow">{t.eyebrow}</span>
-            <h1 className="page-header__title">{me.nama}</h1>
-            {/* Phase 21 (f4): the NIM and group as plain text, the group's dot. */}
-            <span className="row pacct__id">
-              <span className="hint mono">{me.nim}</span>
-              {k > 0 && (
-                <span className="modlabel" style={{ "--m": `var(--group-${k})` } as CSSProperties}>
-                  <span className="modlabel__dot" aria-hidden="true" />
-                  {kelompokLabel(k, lang)}
-                  {KELOMPOK_NAMA[tampil(k)] ? ` · ${KELOMPOK_NAMA[tampil(k)]}` : ""}
-                </span>
-              )}
-            </span>
-          </div>
-          {/* Signing out here or from the Akun menu: the answers stay saved. */}
-          <div className="page-header__actions">
-            <button
-              type="button"
-              className="btn btn--ghost"
-              title={t.outSub}
-              onClick={() => void keluar()}
-            >
-              <SignOutIcon size={16} weight="bold" aria-hidden="true" />
-              {t.out}
-            </button>
-          </div>
+    <div className="v2">
+      <div className="wrap prk">
+        <PageHeader
+          title={me.nama}
+          context={[`NIM ${me.nim}`, k > 0 && kelompokLabel(k, lang), vela]
+            .filter(Boolean)
+            .join(" · ")}
+          action={
+            <div className="acts">
+              <a className="btn" href={href(lang, "/dashboard")}>
+                <GaugeIcon aria-hidden="true" />
+                {t.dasbor}
+              </a>
+              <TombolTampilan lang={lang} />
+              <button
+                type="button"
+                className="btn"
+                title={t.keluarSub}
+                onClick={() => void keluar()}
+              >
+                <SignOutIcon aria-hidden="true" />
+                {t.keluar}
+              </button>
+            </div>
+          }
+        />
+        <div className="mods-h">
+          <h2>{t.prak}</h2>
+          <p>{t.prakSub}</p>
         </div>
-      </header>
-
-      <section className="panel">
-        <div className="panel__head">
-          <h2 className="panel__title">{t.prak}</h2>
-          <span className="hint">{t.prakSub}</span>
-        </div>
-        {list === null ? (
-          <span className="skeleton" style={{ height: 200 }} />
+        {mine.data ? (
+          <ul className="mgrid">
+            {kartuModul(mine.data.praktikum, mine.data.jumlahModul).map(({ modul, sesi }) => (
+              <Kartu
+                key={modul}
+                modul={modul}
+                p={sesi}
+                umpan={sesi !== null && sesi.sesiId === umpan}
+                lang={lang}
+              />
+            ))}
+          </ul>
+        ) : mine.errors > 0 ? (
+          <StateView
+            kind="error"
+            title={t.prakGagal}
+            action={
+              <button type="button" className="btn btn--primary" onClick={mine.refresh}>
+                {t.coba}
+              </button>
+            }
+          />
         ) : (
-          <div className="pacct__mods">
-            {[1, 2, 3, 4].map((m) => {
-              const p = terakhir(m);
-              const style = { "--m": `var(--mod-${m})` } as CSSProperties;
-              // Phase 21 (f13): the whole card is one link; feedback only on
-              // the newest practicum, while it still waits for it.
-              if (!p)
-                return (
-                  <article key={m} className="pacct__mod" data-ikut="no" style={style}>
-                    <span className="row" style={{ gap: 8 }}>
-                      <span className="modlabel">
-                        <span className="modlabel__dot" aria-hidden="true" />
-                        {modulLabel(m, lang)}
-                      </span>
-                      <Pill>{t.notYet}</Pill>
-                    </span>
-                    <a className="pacct__name pacct__link" href={href(lang, `/modules/${m}`)}>
-                      {MODUL_NAMA[m]}
-                    </a>
-                    <span className="hint">{t.notYetSub}</span>
-                    <CaretRightIcon
-                      size={16}
-                      weight="bold"
-                      className="pacct__go"
-                      aria-hidden="true"
-                    />
-                  </article>
-                );
-              const selesai = p.status === "selesai";
-              return (
-                <article key={m} className="pacct__mod" style={style}>
-                  <span className="row" style={{ gap: 8 }}>
-                    <span className="modlabel">
-                      <span className="modlabel__dot" aria-hidden="true" />
-                      {modulLabel(m, lang)}
-                    </span>
-                    <Pill tone={selesai ? "ok" : "accent"}>{selesai ? t.done : t.running}</Pill>
-                  </span>
-                  <a
-                    className="pacct__name pacct__link"
-                    href={`${href(lang, "/dashboard")}?view=summary&session=${p.sesiId}`}
-                    aria-label={`${t.summary}: ${modulLabel(m, lang)} · ${MODUL_NAMA[m]}`}
-                  >
-                    {MODUL_NAMA[m]}
-                  </a>
-                  <span className="hint">
-                    {tanggalPanjang(p.tanggal, lang)}
-                    {p.slot ? ` · ${slotLabel(p.slot, lang)}` : ""}
-                  </span>
-                  <span className="pacct__facts">
-                    <span data-ok={p.terkirim ? "yes" : undefined}>
-                      {p.terkirim && p.rataRata !== null ? t.scoreSent(p.rataRata) : t.scoreWait}
-                    </span>
-                    {selesai && p.sudahUmpanBalik && <span data-ok="yes">{t.fbDone}</span>}
-                  </span>
-                  {p.sesiId === umpan ? (
-                    <span className="pacct__acts">
-                      <a
-                        className="btn btn--sm btn--primary pacct__umpan"
-                        href={`${href(lang, "/dashboard")}?view=feedback&session=${p.sesiId}`}
-                      >
-                        {t.fbAsk}
-                      </a>
-                    </span>
-                  ) : (
-                    <CaretRightIcon
-                      size={16}
-                      weight="bold"
-                      className="pacct__go"
-                      aria-hidden="true"
-                    />
-                  )}
-                </article>
-              );
-            })}
-          </div>
+          <div className="prep__skel" aria-busy="true" />
         )}
-      </section>
-
-      {/* Phase 21: one line pointing at the nav's Tampilan, which it repeated. */}
-      <section className="panel pacct__display">
-        <span className="hint grow">{t.displaySub}</span>
-        <button
-          type="button"
-          className="btn btn--sm btn--ghost"
-          onClick={() => window.dispatchEvent(new Event(BUKA_TAMPILAN))}
-        >
-          {t.displayGo}
-          <CaretRightIcon size={14} weight="bold" aria-hidden="true" />
-        </button>
-      </section>
+      </div>
     </div>
   );
 }

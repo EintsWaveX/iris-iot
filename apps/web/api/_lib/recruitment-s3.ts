@@ -22,12 +22,16 @@ import { handleBank } from "./recruitment-bank.js";
 import { handleLcc } from "./recruitment-lcc.js";
 import { handleRoom } from "./recruitment-room.js";
 import { handleScore } from "./recruitment-score.js";
+import { MG_GET, MG_POST } from "./recruitment-mengajar.js";
 import { S4_GET, S4_POST } from "./recruitment-s4.js";
-import { S5_GET, S5_POST, guardTutup } from "./recruitment-s5.js";
+import { S5_GET, S5_OPREC_POST, S5_POST, guardTutup } from "./recruitment-s5.js";
+import { PURGE_POST } from "./recruitment-purge.js";
 import { ROLLBACK_POST } from "./recruitment-rollback.js";
 import { S6_GET, S6_OPREC_GET, S6_OPREC_POST, S6_POST } from "./recruitment-s6.js";
 import { S7_OPREC_GET, S7_OPREC_POST } from "./recruitment-s7.js";
 import { S7_BERSAMA_GET, S7_GET, S7_POST } from "./recruitment-s7-panel.js";
+import { TB_NILAI_GET, TB_NILAI_POST } from "./recruitment-tubes-nilai.js";
+import { PLOT_GET, PLOT_POST } from "./recruitment-tubes-plot.js";
 import { handleSeat } from "./recruitment-seat.js";
 
 export type S3Handler = (req: ApiRequest, res: ApiResponse, s: SessionPayload) => unknown;
@@ -41,6 +45,7 @@ const OPREC_GET: Record<string, S3Handler> = {
   ...S7_OPREC_GET,
 };
 const OPREC_POST: Record<string, S3Handler> = {
+  ...S5_OPREC_POST,
   "test-checkin": handleSeat,
   "test-answer": handleSeat,
   "test-strike": handleSeat,
@@ -48,7 +53,9 @@ const OPREC_POST: Record<string, S3Handler> = {
   "test-hotspot": handleSeat,
   "test-bonus": handleSeat,
   "test-warning": handleSeat,
+  "test-help": handleSeat,
   "lcc-send": handleLcc,
+  "lcc-draft": handleLcc,
   "lcc-bonus": handleLcc,
   "lcc-done": handleLcc,
   ...S6_OPREC_POST,
@@ -79,9 +86,12 @@ const ASISTEN_GET: Record<string, S3Handler> = {
   scores: handleScore,
   "score-stats": handleScore,
   ...S4_GET,
+  ...MG_GET,
   ...S5_GET,
   ...S6_GET,
   ...S7_GET,
+  ...PLOT_GET,
+  ...TB_NILAI_GET,
 };
 const ASISTEN_POST: Record<string, S3Handler> = {
   "exam-config-save": handleBank,
@@ -100,22 +110,28 @@ const ASISTEN_POST: Record<string, S3Handler> = {
   "room-master": handleRoom,
   "room-note": handleRoom,
   "room-strike": handleRoom,
+  "room-help": handleRoom,
   "room-warn": handleRoom,
   "room-hold": handleRoom,
   "room-penalty": handleRoom,
   "room-kit": handleRoom,
   "room-move": handleRoom,
   "lcc-flush": handleLcc,
+  "lcc-rejudge": handleLcc,
   "room-seat-reset": handleRoom,
   "question-void": handleScore,
   "question-unvoid": handleScore,
   "score-finalize": handleScore,
   "score-unfreeze": handleScore,
   ...S4_POST,
+  ...MG_POST,
   ...S5_POST,
   ...ROLLBACK_POST,
+  ...PURGE_POST,
   ...S6_POST,
   ...S7_POST,
+  ...PLOT_POST,
+  ...TB_NILAI_POST,
 };
 
 type Jalur = {
@@ -145,13 +161,15 @@ export async function handleS3(aksi: unknown, req: ApiRequest, res: ApiResponse)
     s = sesiku?.role === "asisten" ? sesiku : await sesiOprec(req);
     if (!s) res.status(401).json({ ok: false, kode: "belum_masuk" });
   }
-  // A closed edition is read-only for the Panitia (closing it and opening it again are the writes left).
+  // A closed edition is read-only for the Panitia (closing it, opening it again and the accounts of who was accepted are the writes left).
   if (
     s &&
     jalur.siapa === "asisten" &&
     jalur.method === "POST" &&
     aksi !== "pn-close" &&
     aksi !== "pn-reopen" &&
+    aksi !== "pn-activate" &&
+    aksi !== "edition-purge" &&
     (await guardTutup(res))
   )
     return true;

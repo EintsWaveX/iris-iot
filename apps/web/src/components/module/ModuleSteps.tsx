@@ -26,9 +26,9 @@
  * room, then the group's result.
  *
  * A Praktikan in the running session goes through the steps in order
- * (2026-10-12, useLangkah.ts): a step opens once the ones before it are
- * finished; a finished step is tinted green, one visited and left
- * unfinished yellow, one not touched yet stays plain.
+ * (2026-10-12, useLangkah.ts): Persiapan Alat opens Kode, Kode opens Live.
+ * The steps are cards that say how each stands (v2, 2026-12-22); nobody
+ * else has an order to keep.
  *
  * The step is mirrored into ?step= so a step is bookmarkable, and
  * `iris:go-step` (detail: a step id) moves to it from anywhere on the page.
@@ -36,34 +36,30 @@
  * step before it leaves the module (2026-10-07, user).
  */
 import { hariJam, useTpSaya } from "../tp/shared";
-import { useEffect, useRef, useState, type ComponentProps, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import {
   CaretLeftIcon,
-  CheckCircleIcon,
-  CheckIcon,
+  CaretRightIcon,
+  ClockCounterClockwiseIcon,
   EyeIcon,
-  FlagCheckeredIcon,
-  GameControllerIcon,
   LockSimpleIcon,
   LockSimpleOpenIcon,
 } from "@phosphor-icons/react";
 import PdfViewer from "../ui/PdfViewer";
 import Fade from "../ui/Fade";
-import Pill from "../ui/Pill";
-import { StateView } from "../ui/Display";
-import { Switch } from "../ui/Controls";
+import StateView from "../v2/StateView";
 import CodeStep, { type CodeProps } from "./CodeStep";
 import PinSchematic, { type PinData } from "./PinSchematic";
 import SetupChecklist from "./SetupChecklist";
-import LiveRoom from "../live/LiveRoom";
+import LiveStep from "../live/LiveStep";
 import { CaptureList, useTangkapan } from "../live/Capture";
 import { useLangkah, type StepId } from "./useLangkah";
-import LineStepper from "./LineStepper";
-import { tetangga, titikLangkah } from "../../lib/langkah-garis";
-import { useMinWidth } from "../../lib/hooks";
+import StepCards, { type Keadaan } from "./v2/StepCards";
+import { tetangga } from "../../lib/langkah-garis";
+import { TP_MENUNGGU } from "../../lib/tp";
 import { CV } from "../live/captureStrings";
 import BriefStep from "./BriefStep";
-import HuntStep, { usePerburuan } from "./HuntStep";
+import HuntStep, { Hari4, usePerburuan } from "./HuntStep";
 import { H } from "./huntStrings";
 import TpStep from "../tp/TpStep";
 import { kunciPanel } from "../../lib/kunci-panel";
@@ -71,10 +67,16 @@ import { TPS } from "../tp/tpStrings";
 import { getJson, href, tanggalPanjang, useMe, useSessionNow } from "../../lib/app";
 import { getAksesState, type AksesState } from "../../scripts/modul-akses";
 import { useProyektor } from "../../lib/proyektor";
-import { setModulAkses } from "../shell/AsistenCommands";
-import { modulLabel, tri } from "../../lib/labels";
-import { bukaKuis, tautanKuis } from "../../lib/kuis";
+import { setModuleAccess } from "../../lib/module-access";
+import { modulLabel } from "../../lib/labels";
 import type { Lang } from "../../lib/kelas";
+import { NILAI_KOMPONEN } from "../../lib/nilai-komponen";
+import { umpanDi } from "../../lib/praktikum-riwayat";
+import { unduhSketsa } from "../../lib/unduh-sketsa";
+import { DS } from "../dashboard/dashStrings";
+import { DB } from "../dashboard/v2/dasborStrings";
+import type { Praktikum } from "../dashboard/v2/jenis";
+import Badge from "../v2/Badge";
 import { M } from "./moduleStrings";
 import { openSignIn } from "../../lib/signin";
 import { dengar, useSegar } from "../../lib/siaran";
@@ -82,15 +84,6 @@ import { useAliranAtauTopik } from "../../lib/aliran-ruang";
 
 type Mode = "browse" | "now" | "done" | "asisten";
 type Step = StepId;
-
-interface Praktikum {
-  sesiId: number;
-  modul: number;
-  tanggal: string;
-  status: string;
-  sudahUmpanBalik: boolean;
-  rataRata: number | null;
-}
 
 interface Props {
   lang: Lang;
@@ -105,8 +98,7 @@ interface Props {
   persiapan: string[];
   pin: PinData;
   mcu: string;
-  skema: string;
-  layers: ComponentProps<typeof LiveRoom>["layers"];
+  layers: ComponentProps<typeof LiveStep>["layers"];
   code: CodeProps;
 }
 
@@ -122,7 +114,7 @@ export interface Wakil {
 
 interface LabSaya {
   ok: boolean;
-  sesi: { modul: number; kelompok: number } | null;
+  sesi: { modul: number; kelompok: number; dari: number } | null;
   pegang?: number[];
   sesiId?: number;
   pemegang?: Record<string, string>;
@@ -155,7 +147,7 @@ function useWakil(modul: number, asisten: boolean, pro: number | null): Wakil | 
         if (!alive) return;
         const s = d.ok ? d.sesi : null;
         setW(
-          s && s.modul === modul && lihat <= s.kelompok && d.sesiId
+          s && s.modul === modul && lihat > s.dari && lihat <= s.dari + s.kelompok && d.sesiId
             ? {
                 nomor: lihat,
                 own: (d.pegang ?? []).includes(lihat),
@@ -184,7 +176,9 @@ export default function ModuleSteps(p: Props) {
   const me = useMe();
   const now = useSessionNow(me?.role === "praktikan");
   const [akses, setAkses] = useState<AksesState | null>(null);
+  /** Null until it is read: loading or failing may not look like "not graded". */
   const [mine, setMine] = useState<Praktikum[] | null>(null);
+  const [mineGagal, setMineGagal] = useState(false);
 
   useEffect(() => {
     if (me === undefined) return;
@@ -231,12 +225,14 @@ export default function ModuleSteps(p: Props) {
   useEffect(() => {
     if (me?.role !== "praktikan") return;
     getJson<{ ok: boolean; praktikum: Praktikum[] }>("/api/session/mine")
-      .then((d) => setMine(d.ok ? d.praktikum : []))
-      .catch(() => setMine([]));
+      .then((d) => {
+        setMineGagal(!d.ok);
+        if (d.ok) setMine(d.praktikum);
+      })
+      .catch(() => setMineGagal(true));
   }, [me, segarMine, segarJawab]);
 
   const pro = useProyektor(me);
-  const sempit = !useMinWidth(640, true);
   const wakil = useWakil(modul, me?.role === "asisten", pro);
   const [lihatGagal] = useState(
     () => typeof location !== "undefined" && new URLSearchParams(location.search).has("lihat"),
@@ -294,6 +290,9 @@ export default function ModuleSteps(p: Props) {
   const keadaan = hunt.data?.aktif ? (hunt.data.keadaan ?? "tunggu") : "tunggu";
 
   const [step, setStep] = useState<Step>("modul");
+  const [picked, setPicked] = useState(false);
+  /** The closed step just pressed: why it stays shut is said while it does */
+  const [ditekan, setDitekan] = useState<Step | null>(null);
   const label: Record<Step, string> = {
     modul: t.modul,
     brief: t.brief,
@@ -312,7 +311,7 @@ export default function ModuleSteps(p: Props) {
     sesiId: sesi?.id ?? null,
     modul,
     steps,
-    step,
+    step: picked ? step : null,
     persiapan: p.persiapan.length,
     berkas: p.code.berkas.map((f) => ({
       slug: f.slug,
@@ -331,8 +330,9 @@ export default function ModuleSteps(p: Props) {
     ? TPS[lang].kunciTp(tpM?.jendela ? hariJam(tpM.jendela.buka, lang) : null)
     : null;
   const boleh = (s: Step) => (s === "tp" ? !tpKunci : !langkah || langkah.terbuka(s));
+  // A link may name the TP before its window: the step then says when it opens.
+  const bolehUrl = (s: Step) => s === "tp" || boleh(s);
   const awal: Step = langkah ? langkah.awal : mode === "now" ? "code" : "modul";
-  const [picked, setPicked] = useState(false);
   // The first step to show: the URL's (when it is open), else the first
   // unfinished one for a Praktikan in the session (Code for anyone else in
   // it), else the module itself.
@@ -340,16 +340,17 @@ export default function ModuleSteps(p: Props) {
     if (loading || picked || (urut && !langkah?.siap)) return;
     setPicked(true);
     const dariUrl = stepFromUrl(steps);
-    setStep(dariUrl && boleh(dariUrl) ? dariUrl : awal);
+    const s = dariUrl && bolehUrl(dariUrl) ? dariUrl : awal;
+    setStep(s);
+    // Kept in the address, so the first Back returns here and not to the first unfinished step.
+    const url = new URL(location.href);
+    url.searchParams.set("step", s);
+    history.replaceState(history.state, "", url);
   }, [loading, picked, mode, langkah?.siap]);
 
-  const go = (s: Step, paksa = false) => {
-    if (!paksa && !boleh(s)) {
-      if (s === "tp" && tpAlasan) return window.Toast?.show(tpAlasan, "info");
-      const h = langkah?.penghalang(s);
-      if (h) window.Toast?.show(t.stepNeed[h] ?? t.stepLocked(label[h]), "warn");
-      return;
-    }
+  const go = (s: Step) => {
+    if (!boleh(s)) return setDitekan(s);
+    setDitekan(null);
     setStep(s);
     const url = new URL(location.href);
     if (url.searchParams.get("step") === s) return;
@@ -362,7 +363,8 @@ export default function ModuleSteps(p: Props) {
     if (loading) return;
     const on = () => {
       const s = stepFromUrl(steps);
-      setStep(s && boleh(s) ? s : awal);
+      setDitekan(null);
+      setStep(s && bolehUrl(s) ? s : awal);
     };
     window.addEventListener("popstate", on);
     return () => window.removeEventListener("popstate", on);
@@ -378,178 +380,176 @@ export default function ModuleSteps(p: Props) {
     };
     window.addEventListener("iris:go-step", on);
     return () => window.removeEventListener("iris:go-step", on);
-  }, [steps.join()]);
+  }); // every render: a kept `go` would still know the old locks
 
   if (loading) {
     return (
-      <div className="stack stack--lg">
-        <span className="skeleton" style={{ height: 58 }} />
-        <span className="skeleton" style={{ height: 420 }} />
+      <div className="modtunggu" aria-busy="true">
+        <span />
+        <span />
       </div>
     );
   }
 
   const done = mode === "done" ? mine?.find((x) => x.modul === modul) : undefined;
-  // The line stepper (Phase 21): a waiting TP is passed over by Prev and
-  // Next, so it never holds the way on.
-  const tunggu = (s: Step) =>
-    (s === "tp" && tpKunci) || (s === "hunt" && (keadaan === "tunggu" || keadaan === "belum"));
-  const titik = titikLangkah(steps, step, {
-    // TP is the week before's work: never shown as finished here.
-    selesai: (s) => mode === "done" || (s !== "tp" && (langkah?.selesai(s) ?? false)),
-    terbuka: boleh,
-    tunggu,
-  });
+  // A TP not open yet is passed over by the way on.
   const { prev, next } = tetangga(steps, step, (s) => s === "tp" && tpKunci);
-  // Next from Modul or Ringkasan finishes it and opens the next step.
-  const bebasKe = (s: Step) =>
-    (step === "modul" || step === "brief") && s === next && langkah?.penghalang(s) === step;
-  const tertahan = !!next && !!langkah && langkah.penghalang(next) !== null && !bebasKe(next);
+  const tertahan = !!next && !boleh(next);
   const pindah = (s: Step) => {
-    const bebas = bebasKe(s);
-    if (s === next) langkah?.lanjut(step);
-    go(s, bebas);
-    if (!bebas && !boleh(s)) return;
-    document.querySelector(".lstep")?.scrollIntoView({ block: "nearest" });
-    requestAnimationFrame(() => document.getElementById(`step-${s}`)?.focus());
+    go(s);
+    if (!boleh(s)) return;
+    document.querySelector(".stp")?.scrollIntoView({ block: "nearest" });
+    document.getElementById(`step-${s}`)?.focus({ preventScroll: true });
+  };
+  const keadaanDi = (s: Step): Keadaan => {
+    if (s === "tp")
+      return tpKunci
+        ? "wait"
+        : tpM && (tpM.status === "nilai" || TP_MENUNGGU.includes(tpM.status))
+          ? "ok"
+          : "open";
+    if (s === "praktikum") return "wait";
+    if (s === "hunt")
+      return keadaan === "selesai"
+        ? "ok"
+        : keadaan === "tunggu" || keadaan === "belum"
+          ? "wait"
+          : "now";
+    if (mode === "done" || langkah?.selesai(s)) return "ok";
+    if (!langkah) return "open";
+    return !boleh(s) ? "lock" : s === langkah.awal ? "now" : "open";
+  };
+  const bisaIkut =
+    me?.role === "praktikan" &&
+    sesi?.modul === modul &&
+    sesi.milikSaya === false &&
+    sesi.bisaIkut === true;
+  const alasan = (s: Step): string => {
+    const h = langkah?.penghalang(s);
+    return s === "tp" && tpAlasan
+      ? tpAlasan
+      : h
+        ? `${t.stepLocked(label[h])} ${t.stepNeed[h] ?? ""}`.trim()
+        : "";
+  };
+  const pesan = ditekan && !boleh(ditekan) ? alasan(ditekan) : "";
+  const kataDi = (s: Step): string | null => {
+    if (s === "praktikum") return bisaIkut ? t.berjalan : t.stepState.lock;
+    if (s === "hunt") return t.huntWord[keadaan] ?? null;
+    if (s === "tp") {
+      if (!tpM) return null;
+      if (tpM.total !== null) return t.tpScore(tpM.total);
+      return (
+        tpKunci
+          ? TPS[lang].keadaan.belum
+          : TPS[lang].status[
+              tpM.status === "belum" && tpM.keadaan === "tutup" ? "kosong" : tpM.status
+            ]
+      ).toLowerCase();
+    }
+    if (mode === "done")
+      return s !== "live"
+        ? t.stepState.ok
+        : done?.rataRata
+          ? t.average(done.rataRata)
+          : mine && t.waitScore;
+    if (!langkah) return null;
+    if (!boleh(s)) return t.stepState.lock;
+    if (s === "setup") return t.dari(langkah.persiapan.n, langkah.persiapan.total);
+    if (s === "code") return t.dari(langkah.kode.n, langkah.kode.total);
+    if (s === "live")
+      return tangkapanSaya.rows?.length ? t.capN(tangkapanSaya.rows.length) : t.capNone;
+    return langkah.dibaca(s) ? t.dibaca : null;
   };
 
   const open = akses?.terbuka.includes(modul) ?? false;
   const canEdit = mode === "asisten" && me?.hak?.jadwal === true;
 
   return (
-    <div className="stack stack--lg modsteps" data-urut={urut ? "yes" : undefined}>
+    <>
       {wakil && !pro && (
-        <div className={`banner modsteps__viewas ${wakil.own ? "banner--ok" : ""}`}>
+        <div className="gbanner" role="status">
           <EyeIcon aria-hidden="true" />
-          <b>{wakil.own ? t.viewedOwn(wakil.nomor) : t.viewedOther(wakil.nomor)}</b>
-          <span className="hint grow">
-            {wakil.own ? t.viewedOwnHint : t.viewedOtherHint(wakil.pemegang)}
-          </span>
-          <a className="btn btn--sm btn--ghost" href={href(lang, "/session")}>
-            <CaretLeftIcon size={16} weight="bold" className="btn__back" aria-hidden="true" />
+          <p>
+            <b>{wakil.own ? t.viewedOwn(wakil.nomor) : t.viewedOther(wakil.nomor)}</b>{" "}
+            <span>{wakil.own ? t.viewedOwnHint : t.viewedOtherHint(wakil.pemegang)}</span>
+          </p>
+          <a className="btn btn--small" href={href(lang, "/session")}>
             {t.backToSession}
           </a>
         </div>
       )}
       {mode === "asisten" && lihatGagal && (
-        <div className="banner banner--warn">
-          <EyeIcon aria-hidden="true" />
+        <p className="gbanner gbanner--warn" role="status">
           <span>{t.viewedEnded}</span>
-        </div>
+        </p>
       )}
       {mode === "asisten" && (
-        <div className={`banner modsteps__access ${open ? "banner--ok" : "banner--warn"}`}>
+        <div className="gbanner modbar">
           {open ? <LockSimpleOpenIcon aria-hidden="true" /> : <LockSimpleIcon aria-hidden="true" />}
-          <b>{open ? t.openStudents : t.lockedStudents}</b>
-          <span className="hint modsteps__hide-sm">{t.seeAll}</span>
-          <span className="grow" />
+          <p>
+            <b>{open ? t.openStudents : t.lockedStudents}</b> <span>{t.seeAll}</span>
+          </p>
           {/* Only who may change it gets the switch (the Jadwal right). */}
           {me?.hak?.jadwal === true && (
-            <Switch
-              on={open}
-              onChange={(v) => {
-                // The switch moves now; the reload after the save confirms it.
-                setAkses(
-                  (a) =>
-                    a && {
-                      ...a,
-                      terbuka: v ? [...a.terbuka, modul] : a.terbuka.filter((x) => x !== modul),
-                    },
-                );
-                void setModulAkses(modul, v, lang);
-              }}
-              label={t.access(modul)}
-            />
+            <label className="switch">
+              {t.access(modul)}
+              <input
+                type="checkbox"
+                role="switch"
+                checked={open}
+                onChange={(e) => {
+                  const v = e.target.checked;
+                  // The switch moves now; the reload after the save confirms it.
+                  setAkses(
+                    (a) =>
+                      a && {
+                        ...a,
+                        terbuka: v ? [...a.terbuka, modul] : a.terbuka.filter((x) => x !== modul),
+                      },
+                  );
+                  void setModuleAccess(modul, v, lang);
+                }}
+              />
+            </label>
           )}
         </div>
       )}
       {mode === "done" && (
-        <div className="banner banner--ok">
-          <CheckCircleIcon aria-hidden="true" />
-          <b>{t.history}</b>
-          {done && <span className="hint">{t.finishedOn(tanggalPanjang(done.tanggal, lang))}</span>}
+        <div className="gbanner" role="status">
+          <ClockCounterClockwiseIcon aria-hidden="true" />
+          <p>
+            <b>{t.history}</b>{" "}
+            {done && <span>{t.finishedOn(tanggalPanjang(done.tanggal, lang))}</span>}
+          </p>
         </div>
       )}
 
-      {berburu && keadaan !== "tunggu" && keadaan !== "belum" && step !== "hunt" && (
-        <div className="banner banner--ok modsteps__hunt">
-          <FlagCheckeredIcon aria-hidden="true" />
-          <b>{keadaan === "selesai" ? H[lang].bannerDone : H[lang].bannerOpen}</b>
-          <span className="hint modsteps__hide-sm">
-            {keadaan === "selesai" ? H[lang].bannerDoneHint : H[lang].bannerOpenHint}
-          </span>
-          <span className="grow" />
-          <button type="button" className="btn btn--sm btn--primary" onClick={() => go("hunt")}>
-            {H[lang].toHunt}
-          </button>
-        </div>
+      {berburu && (
+        <Hari4
+          lang={lang}
+          keadaan={keadaan}
+          proyektor={!!pro}
+          diSana={step === "hunt"}
+          onBuka={() => go("hunt")}
+        />
       )}
 
-      {berburu && !pro && (
-        <div className="banner modsteps__hunt">
-          <GameControllerIcon aria-hidden="true" />
-          <b>
-            {tri(
-              lang,
-              "Kuis Modul 4 Siap Dimainkan",
-              "The Module 4 Quiz Is Ready",
-              "模块 4 测验已开放",
-            )}
-          </b>
-          <span className="hint modsteps__hide-sm">
-            {tri(
-              lang,
-              "Gabung kalau asistenmu sudah membukanya, masuk pakai NIM dan kode sesi.",
-              "Join when your assistant opens it, signing in with your NIM and the session code.",
-              "助教开放后加入，用学号和课程代码登录。",
-            )}
-          </span>
-          <span className="grow" />
-          <a
-            className="btn btn--sm btn--primary"
-            href={tautanKuis()}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => {
-              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-              e.preventDefault();
-              void bukaKuis();
-            }}
-          >
-            {tri(lang, "Buka Kuis", "Open Quiz", "打开测验")}
-          </a>
-        </div>
-      )}
-
-      <LineStepper
-        lang={lang}
+      <StepCards
+        label={t.steps}
         steps={steps}
         step={step}
-        label={label}
-        pendek={{ tp: TPS[lang].tpShort }}
-        titik={titik}
-        prev={prev}
-        next={next}
-        nada={langkah ? langkah.nada : undefined}
-        siap={langkah ? langkah.selesai(step) : true}
-        alasan={langkah && !langkah.selesai(step) ? (t.stepNeed[step] ?? null) : null}
-        tertahan={tertahan}
-        tip={(s, st) =>
-          st === "tunggu" && s === "tp" && tpAlasan
-            ? tpAlasan
-            : st === "kunci" && langkah?.penghalang(s)
-              ? t.stepLocked(label[langkah.penghalang(s)!])
-              : sempit
-                ? label[s]
-                : undefined
-        }
-        onGo={(s) => go(s)}
-        onPrev={() => prev && pindah(prev)}
-        onNext={() => next && pindah(next)}
+        nama={label}
+        keadaan={keadaanDi}
+        kata={kataDi}
+        tutup={(s) => !boleh(s)}
+        onGo={go}
       />
+      <p className="stp__msg small" role="status">
+        {pesan}
+      </p>
 
-      <div id="modsteps-panel" role="region" aria-labelledby={`step-${step}-l`}>
+      <div id="modsteps-panel" role="tabpanel" aria-labelledby={`step-${step}`}>
         {/* The TP step keeps its state when the mode flips (a session starting or
             ending): a remount threw away the pages a Praktikan had picked or
             was sending. */}
@@ -574,12 +574,7 @@ export default function ModuleSteps(p: Props) {
               modul={modul}
               guest={me === null}
               sesiModul={mySession?.modul}
-              bisaIkut={
-                me?.role === "praktikan" &&
-                sesi?.modul === modul &&
-                sesi.milikSaya === false &&
-                sesi.bisaIkut === true
-              }
+              bisaIkut={bisaIkut}
               riwayatTunggu={
                 me?.role === "praktikan" &&
                 !!akses?.diikuti.includes(modul) &&
@@ -594,79 +589,95 @@ export default function ModuleSteps(p: Props) {
               mode={mode === "browse" ? "done" : mode}
               pin={p.pin}
               mcu={p.mcu}
-              skema={p.skema}
               code={p.code}
               wakil={wakil ?? undefined}
             />
           ) : step === "hunt" ? (
-            <HuntStep lang={lang} data={hunt.data} asisten={me?.role === "asisten" && !pro} />
-          ) : mode === "done" ? (
-            <Done lang={lang} modul={modul} done={done} />
-          ) : (
-            <LiveRoom
+            <HuntStep
               lang={lang}
-              modul={modul}
-              layers={p.layers}
-              wakil={wakil ?? undefined}
-              embed
-              praktik
+              data={hunt.data}
+              gagal={hunt.errors > 0}
+              onCoba={hunt.refresh}
+              asisten={me?.role === "asisten" && !pro}
             />
+          ) : mode === "done" ? (
+            <Done
+              lang={lang}
+              info={p.code}
+              done={done}
+              belum={mine ? null : mineGagal ? "gagal" : "muat"}
+              onCoba={() => setSegarJawab((n) => n + 1)}
+              umpan={
+                !!done &&
+                umpanDi((mine ?? []).filter((x) => x.status === "selesai")) === done.sesiId
+              }
+            />
+          ) : (
+            <LiveStep lang={lang} modul={modul} layers={p.layers} wakil={wakil ?? undefined} />
           )}
         </Fade>
       </div>
-    </div>
+
+      <div className="modnext">
+        {prev ? (
+          <button type="button" className="linkbtn" onClick={() => pindah(prev)}>
+            <CaretLeftIcon aria-hidden="true" />
+            {t.prevStep(label[prev])}
+          </button>
+        ) : (
+          <span />
+        )}
+        {next && (
+          <span className="modnext__go">
+            {tertahan && t.stepNeed[step] && <span className="small">{t.stepNeed[step]}</span>}
+            <button
+              type="button"
+              className={`btn btn--next ${!tertahan && langkah?.selesai(step) && step !== "modul" && step !== "brief" ? "btn--primary" : ""}`}
+              aria-disabled={tertahan || undefined}
+              onClick={() => pindah(next)}
+            >
+              {t.nextStep(label[next])}
+              <CaretRightIcon aria-hidden="true" />
+            </button>
+          </span>
+        )}
+      </div>
+    </>
   );
 }
 
 function Setup(p: Props) {
   const t = M[p.lang];
-  // Each tool once, as plain text (Phase 21, f4); its use stays in the tooltip.
+  // Each tool once (Phase 21, f4), with what it is used for.
   const tools = [...new Set(p.toolchain.map((tc) => tc.alat))];
-  // Mockup p-module Setup: three equal cards, what you need, pins and
-  // schematic, the checklist.
   return (
-    <div className="modsetup">
-      <section className="panel">
-        <h2 className="panel__title">{t.whatYouNeed}</h2>
-        <ul className="ticks">
+    <div className="modalat">
+      <section className="card modbutuhk">
+        <div className="card__head">
+          <h2>{t.whatYouNeed}</h2>
+        </div>
+        <ul className="modbutuh">
           {p.perangkat.map((x) => (
             <li key={`${x.nama}|${x.jumlah}`}>
-              <CheckIcon aria-hidden="true" />
-              <span>
-                {x.nama}
-                {x.jumlah && <span className="ticks__note"> · {x.jumlah}</span>}
-              </span>
+              <span>{x.nama}</span> <span className="small">{x.jumlah}</span>
             </li>
           ))}
         </ul>
-        <div className="modsetup__tools">
-          <span className="label-caps">{t.software}</span>
-          <ul>
-            {tools.map((a) => (
-              <li
-                key={a}
-                title={p.toolchain
-                  .filter((tc) => tc.alat === a)
-                  .map((tc) => tc.label)
-                  .join(", ")}
-              >
-                {a}
-              </li>
-            ))}
-          </ul>
+        <div className="modlunak">
+          <span className="lbl">{t.software}</span>
+          {tools.map((a) => (
+            <p key={a}>
+              <b>{a}</b>{" "}
+              <span className="small">
+                {[...new Set(p.toolchain.filter((tc) => tc.alat === a).map((tc) => tc.label))].join(
+                  ", ",
+                )}
+              </span>
+            </p>
+          ))}
         </div>
       </section>
-      <section className="panel">
-        <h2 className="panel__title">{t.pins}</h2>
-        <PinSchematic
-          lang={p.lang}
-          modul={p.modul}
-          pin={p.pin}
-          mcu={p.mcu}
-          skema={p.skema}
-          variant="dock"
-        />
-      </section>
+      <PinSchematic lang={p.lang} modul={p.modul} pin={p.pin} mcu={p.mcu} />
       <SetupChecklist lang={p.lang} modul={p.modul} items={p.persiapan} title={t.checklist} />
     </div>
   );
@@ -691,119 +702,152 @@ function Hands({
   bisaIkut?: boolean;
 }) {
   const t = M[lang];
-  if (sesiModul && sesiModul !== modul) {
+  if (sesiModul && sesiModul !== modul)
     return (
-      <div
-        className="panel panel--key panel--raised modhands"
-        style={{ "--m": `var(--mod-${sesiModul})` } as CSSProperties}
-      >
-        <div className="row">
-          <span className="dot dot--ok dot--pulse" aria-hidden="true" />
-          <Pill tone="ok">{t.inSession}</Pill>
-        </div>
-        <h2 className="modhands__title">{t.inSessionTitle(modulLabel(sesiModul, lang))}</h2>
-        <p className="modlist__lede">{t.inSessionBody}</p>
-        <div className="panel__actions">
-          <a
-            className="btn btn--inverse btn--lg"
-            href={href(lang, `/modules/${sesiModul}?step=code`)}
-          >
+      <StateView
+        kind="forbidden"
+        title={t.inSessionTitle(modulLabel(sesiModul, lang))}
+        body={t.inSessionBody}
+        action={
+          <a className="btn btn--primary" href={href(lang, `/modules/${sesiModul}?step=code`)}>
             {t.goPracticum}
           </a>
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="modlock">
-      <StateView
-        icon={<LockSimpleIcon size={28} />}
-        title={
-          riwayatTunggu
-            ? t.histTitle(modulLabel(modul, lang))
-            : t.lockedTitle(modulLabel(modul, lang))
-        }
-        body={
-          guest
-            ? t.lockedBody
-            : riwayatTunggu
-              ? modul >= 4
-                ? t.histLast
-                : t.histBody(modulLabel(modul + 1, lang))
-              : t.lockedBodyP(modulLabel(modul, lang))
-        }
-        actions={
-          guest ? (
-            <button type="button" className="btn btn--primary" onClick={() => openSignIn()}>
-              {t.signIn}
-            </button>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="btn"
-                onClick={() =>
-                  window.dispatchEvent(new CustomEvent("iris:go-step", { detail: "modul" }))
-                }
-              >
-                {t.readModule}
-              </button>
-              {bisaIkut && (
-                <button
-                  type="button"
-                  className="btn btn--primary"
-                  onClick={() => openSignIn(undefined, { ikut: true })}
-                >
-                  {t.joinSession}
-                </button>
-              )}
-            </>
-          )
         }
       />
-    </div>
+    );
+  return (
+    <StateView
+      kind="forbidden"
+      title={
+        riwayatTunggu
+          ? t.histTitle(modulLabel(modul, lang))
+          : t.lockedTitle(modulLabel(modul, lang))
+      }
+      body={
+        guest
+          ? t.lockedBody
+          : riwayatTunggu
+            ? modul >= 4
+              ? t.histLast
+              : t.histBody(modulLabel(modul + 1, lang))
+            : t.lockedBodyP(modulLabel(modul, lang))
+      }
+      action={
+        guest ? (
+          <button type="button" className="btn btn--primary" onClick={() => openSignIn()}>
+            {t.signIn}
+          </button>
+        ) : (
+          <span className="acts">
+            <button
+              type="button"
+              className="btn"
+              onClick={() =>
+                window.dispatchEvent(new CustomEvent("iris:go-step", { detail: "modul" }))
+              }
+            >
+              {t.readModule}
+            </button>
+            {bisaIkut && (
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => openSignIn(undefined, { ikut: true })}
+              >
+                {t.joinSession}
+              </button>
+            )}
+          </span>
+        )
+      }
+    />
   );
 }
 
-function Done({ lang, modul, done }: { lang: Lang; modul: number; done?: Praktikum }) {
-  const t = M[lang];
-  const cap = useTangkapan(modul, true);
+/** A module they did: what was sent of the scores, the feedback, the sketches and the journal's captures. */
+function Done({
+  lang,
+  info,
+  done,
+  belum,
+  onCoba,
+  umpan,
+}: {
+  lang: Lang;
+  info: { modul: number; berkas: { slug: string }[] };
+  done?: Praktikum;
+  /** The scores are not read yet, or could not be. */ belum: "muat" | "gagal" | null;
+  onCoba: () => void;
+  umpan: boolean;
+}) {
+  const d = DS[lang];
+  const v = DB[lang];
+  const cap = useTangkapan(info.modul, true);
   return (
-    <div className="stack stack--lg">
-      <div className="panel panel--raised">
-        <div className="row">
-          <Pill tone="ok">
-            <CheckCircleIcon aria-hidden="true" />
-            {t.doneBadge}
-          </Pill>
-          {done && <span className="hint">{tanggalPanjang(done.tanggal, lang)}</span>}
+    <div className="pr2">
+      <section className="card modnilai">
+        <div className="card__head">
+          <h2>{d.nilaiH}</h2>
+          {done?.rataRata != null && (
+            <p className="das-rata10">
+              <b className="mono">{done.rataRata}</b> <span className="small">{d.rataSingkat}</span>
+            </p>
+          )}
         </div>
-        <h2 className="modhands__title">{t.doneTitle}</h2>
-        <p className="panel__sub">{t.doneBody}</p>
-        <div className="modstats">
-          <div className="stat">
-            <span className="stat__value num">{done?.rataRata ?? t.notSent}</span>
-            <span className="stat__label">{t.finalScore}</span>
-          </div>
-          <div className="stat">
-            <span className="stat__value">{done?.sudahUmpanBalik ? t.sent : t.notSent}</span>
-            <span className="stat__label">{t.feedback}</span>
-          </div>
-        </div>
-        {done && !done.sudahUmpanBalik && (
-          <div className="panel__actions">
-            <a className="btn btn--inverse" href={href(lang, "/dashboard")}>
-              {t.giveFeedback}
-            </a>
-          </div>
-        )}
-      </div>
-      <section className="panel">
-        <h2 className="panel__title">{CV[lang].listTitle}</h2>
-        {cap.rows === null ? (
-          <p className="hint">…</p>
+        {done?.skor ? (
+          <dl className="das-skor">
+            {NILAI_KOMPONEN.map((k) => (
+              <div key={k}>
+                <dt>{v.komponen[k]}</dt>
+                <dd className="mono">{done.skor?.[k] ?? "-"}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : belum === "muat" ? (
+          <span className="das-skel" aria-busy="true" />
+        ) : belum ? (
+          <p className="small" role="alert">
+            {d.nilaiGagal}{" "}
+            <button type="button" className="linkbtn" onClick={onCoba}>
+              {d.coba}
+            </button>
+          </p>
         ) : (
-          <CaptureList lang={lang} modul={modul} rows={cap.rows} />
+          <p className="small">{d.nilaiNanti}</p>
+        )}
+        <div className="endrow">
+          {done?.sudahUmpanBalik ? <Badge tone="ok">{d.umpanTerkirim}</Badge> : <span />}
+          <span className="acts">
+            <button
+              type="button"
+              className="btn"
+              onClick={() =>
+                void unduhSketsa(info, lang).then(
+                  (n) => n < info.berkas.length && window.Toast?.show(v.unduhGagal, "danger"),
+                )
+              }
+            >
+              {d.unduhSketsa}
+            </button>
+            {done && umpan && (
+              <a
+                className="btn btn--primary"
+                href={href(lang, `/dashboard?view=feedback&session=${done.sesiId}`)}
+              >
+                {d.beriUmpan}
+              </a>
+            )}
+          </span>
+        </div>
+      </section>
+      <section className="card modcap">
+        <div className="card__head">
+          <h2>{CV[lang].listTitle}</h2>
+        </div>
+        {cap.rows === null ? (
+          <div className="das-skel" aria-busy="true" />
+        ) : (
+          <CaptureList lang={lang} modul={info.modul} rows={cap.rows} />
         )}
       </section>
     </div>

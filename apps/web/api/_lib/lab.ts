@@ -31,6 +31,8 @@ export interface LabSekarang {
   mulaiPada: string;
   durasiMenit: number;
   kelompok: number;
+  /** The groups are stored after this number (src/lib/sesi-paralel.ts). */
+  dari: number;
   hadir: number;
   anggota: number;
   blank: number;
@@ -84,12 +86,13 @@ export async function handleLab(req: ApiRequest, res: ApiResponse) {
     kodeModul(s.modul),
   ]);
   const jumlah = s.jumlahKelompok ?? 5;
+  const dari = s.kelompokDari;
   const terisi = new Map(perKelompok.map((r) => [r.nomor, r.n]));
   const benarDi = new Map(perKelompok.map((r) => [r.nomor, r.benar]));
   const bintang = Array.from({ length: jumlah }, (_, i) => ({
-    nomor: i + 1,
-    terisi: terisi.get(i + 1) ?? 0,
-    benar: benarDi.get(i + 1) ?? 0,
+    nomor: dari + i + 1,
+    terisi: terisi.get(dari + i + 1) ?? 0,
+    benar: benarDi.get(dari + i + 1) ?? 0,
   }));
 
   const who = currentSession(req);
@@ -122,6 +125,7 @@ export async function handleLab(req: ApiRequest, res: ApiResponse) {
     mulaiPada: (s.mulaiPada ?? s.dibuatPada).toISOString(),
     durasiMenit: durasiSesi(s),
     kelompok: jumlah,
+    dari,
     hadir: hadir?.n ?? 0,
     anggota: anggota?.n ?? 0,
     blank: blank?.n ?? 0,

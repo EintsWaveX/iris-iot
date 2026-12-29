@@ -11,7 +11,8 @@
  * in both directions, so the slide loops without a seam after exactly one tile width. Under reduced
  * motion, or with the page's motion switched to "reduce", the lines stand still.
  */
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
+import type { Motion } from "./parts";
 
 /** One repeat of the text along a line, and the distance between two lines (the CSS reads the same two) */
 const TILE_W = 380;
@@ -23,7 +24,7 @@ const esc = (s: string) =>
     (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" })[c]!,
   );
 
-export default function Watermark({ text }: { text: string }) {
+export default function Watermark({ text, motion }: { text: string; motion: Motion }) {
   // The tile holds one line of text and one empty line, so a layer's own lines sit two rows apart
   // and the other layer's lines fall in between.
   const url = useMemo(() => {
@@ -35,14 +36,17 @@ export default function Watermark({ text }: { text: string }) {
     return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
   }, [text]);
   return (
-    <div
-      className="r3wm"
-      aria-hidden="true"
-      style={{ "--wm-w": `${TILE_W}px`, "--wm-h": `${ROW_H}px` } as React.CSSProperties}
-    >
-      <div className="r3wm__sheet">
-        <i className="r3wm__lane r3wm__lane--up" style={{ backgroundImage: url }} />
-        <i className="r3wm__lane r3wm__lane--down" style={{ backgroundImage: url }} />
+    <div className="v2">
+      <div
+        className="tes-tanda"
+        aria-hidden="true"
+        data-m={motion}
+        style={{ "--wm-w": `${TILE_W}px`, "--wm-h": `${ROW_H}px` } as CSSProperties}
+      >
+        <div>
+          <i style={{ backgroundImage: url }} />
+          <i style={{ backgroundImage: url }} />
+        </div>
       </div>
     </div>
   );

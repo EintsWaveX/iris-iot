@@ -46,25 +46,3 @@ export interface PengaturanKuis {
   /** Shuffle the question order. */
   acak: boolean;
 }
-
-export const BATAS_DETIK = { min: 10, max: 60 } as const;
-export const PENGATURAN_AWAL: PengaturanKuis = {
-  sumber: "semua",
-  jumlah: 15,
-  detik: 20,
-  acak: true,
-};
-
-/** Points: Kahoot-style speed score plus a streak bonus. */
-export const POIN_MAKS = 1000;
-export const BONUS_STREAK = 100;
-export const BONUS_STREAK_MAKS = 300;
-export const MAKS_PEMAIN = 120;
-
-/**
- * How many questions the bank holds, for the host's pickers. The browser must
- * never import the bank itself (it holds the right answers), so the sizes live
- * here and __tests__/kuis-soal.test.ts keeps them equal to the bank.
- */
-export const JUMLAH_BANK = 25;
-export const JUMLAH_PER_TIPE = 5;

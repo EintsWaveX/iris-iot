@@ -16,14 +16,8 @@ const stage = (
   st: "tes_tulis" | "wawancara",
   slots: SlotSeat[],
   mine: number | null,
-): Pick<CandidateSlotsStage, "window" | "mine" | "slots"> => ({
-  window: {
-    stage: st,
-    eventId: 1,
-    opensAt: "2026-11-04T12:00:00.000Z",
-    closesAt: "2026-11-08T17:00:00.000Z",
-    open: true,
-  },
+): Pick<CandidateSlotsStage, "stage" | "mine" | "slots"> => ({
+  stage: st,
   slots,
   mine: mine === null ? null : { slotId: mine, via: "self", at: "2026-11-06T16:41:00.000Z" },
 });

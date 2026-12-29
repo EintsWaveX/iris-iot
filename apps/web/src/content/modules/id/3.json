@@ -37,7 +37,6 @@
       "jumlah": "disesuaikan"
     }
   ],
-  "skema": "/schematics/Module 3.png",
   "pin": {
     "judul": "Potensiometer pada Publisher",
     "kolom": ["Komponen", "Pin"],

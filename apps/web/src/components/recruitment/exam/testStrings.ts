@@ -44,12 +44,14 @@ export const TS = dict({
     errBody:
       "Sambungan ke server terputus. Coba lagi sebentar lagi, jawabanmu yang sudah masuk aman.",
     retry: "Coba Lagi",
+    language: "Bahasa",
+    signIn: "Masuk",
     signedOutTitle: "Masuk Dulu",
     signedOutBody: "Halaman ini hanya untuk peserta yang sudah masuk dengan akun rekrutmen.",
     notCandTitle: "Kamu Tidak Terdaftar di Tes Ini",
     notCandBody: "Akun ini bukan peserta Open Recruitment tahun ini.",
     notYet: {
-      title: "Ruang Tesmu Belum Dibuka",
+      title: "Ruang tesmu belum dibuka",
       date: "Tanggal",
       time: "Jam",
       room: "Ruang",
@@ -62,7 +64,10 @@ export const TS = dict({
       checksLabel: "Cek sebelum masuk",
       help: "QR tidak terbaca atau masuk bermasalah? Asisten bisa memasukkanmu langsung dari kursinya.",
       callAsisten: "Panggil Asisten",
-      callToast: "Angkat tangan, Asisten akan datang ke kursimu.",
+      called: "Asisten sudah dipanggil. Angkat tanganmu juga supaya kelihatan.",
+      calledBefore: "Asisten sudah dipanggil tadi. Angkat tanganmu juga supaya kelihatan.",
+      callFail: "Panggilanmu tidak terkirim. Angkat tangan, Asisten akan datang ke kursimu.",
+      name: "Nama",
       fsNote:
         "Tes berjalan di layar penuh sampai Live Coding selesai. Kalau keluar, tes tertutup sampai kamu kembali, dan pengawas melihatnya.",
       checking: "Mengecek sambungan",
@@ -91,19 +96,21 @@ export const TS = dict({
       liveBad: "Belum tersambung. Tes tetap jalan lewat server dan sambungan dicoba lagi.",
       liveLater: "Tersambung begitu kamu masuk ruang",
       clock: "Jam laptopmu",
-      clockOk: (s: string) => `Selisih ${s} detik dari server, sudah disesuaikan`,
+      clockOk: (s: number) =>
+        `Selisih ${s < 60 ? `${s} detik` : `${Math.round(s / 60)} menit`} dari server, sudah disesuaikan`,
       notMe: "Bukan Aku",
-      notMeToast: "Angkat tangan, pengawas akan datang ke kursimu.",
       failed: "Langkah ini belum tersimpan. Coba lagi.",
     },
     lobby: {
       checkedIn: "Kamu Sudah Masuk",
+      layar:
+        "Tes berjalan di layar penuh. Kembali sekarang, supaya tidak tercatat sebagai pelanggaran saat bagian berikutnya mulai.",
       done: (p: string) => `${p} selesai`,
       waiting: "Menunggu pengawas memulai",
       allDone: "Semua bagian sudah selesai. Tunggu pengawas menutup ruangan.",
       next: "berikutnya",
       tonight: "Malam Ini",
-      tonightHint: (n: number) => `${n} menit kerja, sekitar 120 menit dengan jeda`,
+      tonightHint: (n: number) => `${n} menit kerja, belum termasuk jeda`,
       rules: "Aturan Singkat",
       seat: "Kursimu",
       name: "Nama",
@@ -143,8 +150,6 @@ export const TS = dict({
       saving: "Menyimpan",
       unsent: "Belum terkirim, dicoba lagi",
       closed: "Waktu bagian ini sudah habis",
-      liveDown: "Sambungan langsung putus",
-      liveDownTip: "Jawaban tetap tersimpan lewat server. Sambungan langsung dicoba lagi.",
       liveDownBar: "Sambungan langsung putus. Jawabanmu tetap tersimpan lewat server.",
       noQuestions: "Bagian ini belum punya soal untukmu. Beri tahu pengawas.",
     },
@@ -153,9 +158,9 @@ export const TS = dict({
       desc: "Setelah dikumpulkan kamu menunggu bagian berikutnya. Kamu baru bisa masuk lagi kalau pengawas membuka ulang bagian ini.",
       keep: "Lanjut Mengerjakan",
       go: "Kumpulkan",
-      answered: "terjawab",
-      not: "belum",
-      flagged: "ditandai",
+      answered: "Terjawab",
+      not: "Belum",
+      flagged: "Ditandai",
       blankNote:
         "Soal yang belum dijawab bernilai 0 dan tidak mengurangi apa-apa. Kamu boleh mengumpulkan kapan saja.",
       unansweredOpen: "Belum dijawab, ketuk untuk membuka:",
@@ -166,7 +171,6 @@ export const TS = dict({
         "Ada jawaban yang belum terkirim, jadi belum bisa dikumpulkan. Cek koneksimu, tunggu tanda Tersimpan, lalu coba lagi.",
     },
     bonus: {
-      badge: "Bonus",
       title: "Mau coba soal bonus?",
       title2: "Yakin tidak mau coba soal bonus?",
       counting: "Melihat hasil kerjamu...",
@@ -180,49 +184,49 @@ export const TS = dict({
       fail: "Soal bonus belum bisa diambil. Coba lagi.",
       late: "Sisa waktumu sudah kurang dari batas untuk bonus.",
       cell: "Soal bonus",
-      bar: "Soal Bonus: bernilai setengah soal biasa. Kosong atau salah tidak mengurangi.",
+      bar: (p: number) =>
+        `Soal Bonus: bernilai ${p === 50 ? "setengah" : p === 100 ? "sama dengan" : `${p}%`} soal biasa. Kosong atau salah tidak mengurangi.`,
       answered: (a: number, n: number) => `Bonus: ${a} dari ${n} terjawab`,
       locked:
         "Jawaban soal biasa sudah dikunci. Kamu masih bisa mengerjakan soal bonus atau mengumpulkan.",
       lockWarn:
         "Kalau ada kesempatan soal bonus buatmu, jawaban bagian ini dikunci begitu kamu menekan Kumpulkan, lalu kamu ditanya mau coba atau tidak.",
-      tally: "bonus terjawab",
+      tally: "Bonus terjawab",
     },
     viol: {
       chip: (n: number) => `Pelanggaran: ${n} poin`,
-      titles: ["Pelanggaran tercatat", "Peringatan keras", "Peringatan terakhir"],
+      title: "Pelanggaranmu tercatat",
+      level: (l: number) => `Peringatan ${l} dari 3`,
       staffTitle: "Pesan dari pengawas",
-      ok: "Mengerti",
+      ok: "Mengerti, Lanjut Mengerjakan",
       held: {
         title: "Kursimu ditahan pengawas",
         body: "Pengawas menahan kursimu sebentar. Jawabanmu yang sudah tersimpan aman. Tunggu di layar ini dan jangan tutup halamannya; waktu yang tertahan akan dikembalikan.",
       },
-      body: (
-        level: number,
-        points: number,
-        cut: number,
-        part: string,
-        rule: { free: number; step: number; max: number } | null,
-      ) =>
-        (level === 1
+      body: (level: number, points: number, part: string) =>
+        (level <= 1
           ? `Ada pelanggaran yang tercatat di bagian ${part}, dan pengawas bisa melihatnya.`
           : level === 2
             ? `Pelanggaranmu di bagian ${part} sudah ${points} poin. Kalau terus begini, panitia bisa memotong nilai bagian ini.`
             : `Ini peringatan terakhir. Pelanggaranmu di bagian ${part} sudah ${points} poin dan panitia akan meninjaunya.`) +
-        (rule && rule.step > 0
-          ? ` ${rule.free} poin pertama dimaafkan; tiap poin sesudahnya menyarankan potongan ${rule.step}% (paling banyak ${rule.max}%).${cut > 0 ? ` Saat ini disarankan potongan ${cut}%.` : ""} Panitia yang memutuskan.`
-          : "") +
         (level === 3 ? " Tetap di layar penuh dan jangan pindah-pindah." : ""),
+      rule: (rule: { free: number; step: number; max: number }, cut: number) =>
+        `${rule.free} poin pertama dimaafkan; tiap poin sesudahnya menyarankan potongan ${rule.step}% (paling banyak ${rule.max}%).${cut > 0 ? ` Saat ini disarankan potongan ${cut}%.` : ""} Panitia yang memutuskan.`,
     },
+
     over: {
       shot: "Tombol screenshot tercatat dan dilihat pengawas.",
       pausedTitle: "Dijeda",
       pausedBody: "Pengawas menjeda semua kursi. Waktumu berhenti dan lanjut dari sisa yang sama.",
       coverTitle: "Kembali ke Layar Penuh",
       coverBody: "Tes ini berjalan di layar penuh. Waktumu tetap berjalan.",
+      coverPaused: "Tes ini berjalan di layar penuh. Waktumu sedang dijeda.",
       coverNote: "Keluar dari layar penuh tercatat dan dilihat pengawas. Jawabanmu aman.",
       upTitle: "Waktu bagian ini habis",
       upBody: "Jawabanmu sudah tersimpan. Tunggu sebentar, kamu dibawa ke ruang tunggu.",
+      upWait: (n: number) => `${n} jawaban terakhir masih dikirim. Jangan tutup halaman ini.`,
+      upLost: (n: number) =>
+        `${n} jawaban terakhir tidak sampai ke server. Panggil Asisten sekarang.`,
       twoTabs: "Tes ini juga terbuka di tab atau perangkat lain",
       twoTabsBody:
         "Jawaban yang terakhir masuk yang dipakai, dan pengawas melihat catatannya. Tutup yang lain, lalu lanjut di sini.",
@@ -235,10 +239,9 @@ export const TS = dict({
       timeUp: (t: string) => `Waktu habis ${t}, tersimpan`,
       skipped: "Tidak dikerjakan",
       lc: "Live Coding selesai",
+      saved: "Selesai, tersimpan",
       next: "Berikutnya",
       nextBody: "Pengumuman hasil Tes Tulis akan muncul sebagai amplop di halaman Rekrutmen.",
-      board:
-        "Kembalikan papan ke Logistik sebelum pulang. Kamu boleh keluar dari layar penuh sekarang.",
       back: "Kembali ke Rekrutmen",
       exitFs: "Keluar dari Layar Penuh",
     },
@@ -257,6 +260,9 @@ export const TS = dict({
       waktu_habis: "Waktu bagian ini sudah habis, jawaban terakhir tidak masuk.",
       sudah_kumpul: "Bagian ini sudah kamu kumpulkan.",
       bagian_ruang_lain: "Bagian ini sudah kamu mulai di ruang lain, jadi tertutup di sini.",
+      basi: "Soal ini sudah kamu jawab di perangkat lain sesudahnya, jadi jawaban yang itu yang dipakai.",
+      jawaban_dikunci: "Jawaban soal awal sudah dikunci sejak kamu melihat tawaran bonus.",
+      soal_batal: "Soal ini dibatalkan Panitia, jadi tidak dihitung.",
     } as Record<string, string>,
   },
   en: {
@@ -272,6 +278,8 @@ export const TS = dict({
     errBody:
       "The link to the server dropped. Try again in a moment; what you already answered is safe.",
     retry: "Try Again",
+    language: "Language",
+    signIn: "Sign In",
     signedOutTitle: "Sign In First",
     signedOutBody: "This page is only for candidates who are signed in with a recruitment account.",
     notCandTitle: "You Aren't Registered for This Test",
@@ -281,18 +289,22 @@ export const TS = dict({
       date: "Date",
       time: "Time",
       room: "Room",
-      noRoom: "Your test room isn't set yet. The Panitia will tell you on the Recruitment page.",
-      hint: "This page opens on its own when the pengawas opens the room, so there's no need to reload. Come 15 minutes early and bring a laptop with Chrome or Edge.",
+      noRoom: "Your test room isn't set yet. The committee will tell you on the Recruitment page.",
+      hint: "This page opens on its own when the proctor opens the room, so there's no need to reload. Come 15 minutes early and bring a laptop with Chrome or Edge.",
       to: "to",
     },
     check: {
       title: "Enter the Test Room",
       checksLabel: "Checks before you enter",
-      help: "QR won't read or sign-in fails? An Asisten can sign you in from their own screen.",
-      callAsisten: "Call an Asisten",
-      callToast: "Raise your hand and an Asisten will come to your seat.",
+      help: "QR won't read or sign-in fails? An Assistant can sign you in from their own screen.",
+      callAsisten: "Call an Assistant",
+      called: "An Assistant has been called. Raise your hand too, so they can see you.",
+      calledBefore: "An Assistant was already called. Raise your hand too, so they can see you.",
+      callFail:
+        "Your call did not go out. Raise your hand and an Assistant will come to your seat.",
+      name: "Name",
       fsNote:
-        "The test runs in full screen until Live Coding ends. If you leave it, the test is covered until you come back, and the pengawas sees it.",
+        "The test runs in full screen until Live Coding ends. If you leave it, the test is covered until you come back, and the proctor sees it.",
       checking: "Checking your connection",
       enter: "That's Me. Go Full Screen",
       retry: "Try Again",
@@ -300,7 +312,7 @@ export const TS = dict({
       judge: "C judge",
       judgeOk: "The lab PC is ready to judge your programs",
       judgeBad:
-        "The lab PC is not ready to judge yet. The written parts still run, and an Asisten sorts it out before Live Coding.",
+        "The lab PC is not ready to judge yet. The written parts still run, and an Assistant sorts it out before Live Coding.",
       screens: "Screen",
       screensOk: "Only one screen is connected",
       screensBad:
@@ -315,24 +327,26 @@ export const TS = dict({
       wait: "Checking",
       waiting: "Waiting",
       live: "Live updates",
-      liveOk: "Connected, the pengawas sees your seat",
+      liveOk: "Connected, the proctor sees your seat",
       liveBad:
         "Not connected yet. The test still runs through the server and the link keeps retrying.",
       liveLater: "Connects as soon as you enter the room",
       clock: "Your laptop clock",
-      clockOk: (s: string) => `${s} seconds off the server, already adjusted`,
+      clockOk: (s: number) =>
+        `${s < 60 ? `${s} seconds` : `${Math.round(s / 60)} minutes`} off the server, already adjusted`,
       notMe: "That's Not Me",
-      notMeToast: "Raise your hand and a pengawas will come to your seat.",
       failed: "This step didn't save. Try again.",
     },
     lobby: {
       checkedIn: "You're Checked In",
+      layar:
+        "The test runs in full screen. Go back now, so it is not logged as a violation when the next part starts.",
       done: (p: string) => `${p} is done`,
-      waiting: "Waiting for the pengawas to start",
-      allDone: "All parts are done. Wait for the pengawas to close the room.",
+      waiting: "Waiting for the proctor to start",
+      allDone: "All parts are done. Wait for the proctor to close the room.",
       next: "next",
       tonight: "Tonight",
-      tonightHint: (n: number) => `${n} minutes of work, about 120 with breaks`,
+      tonightHint: (n: number) => `${n} minutes of work, breaks not included`,
       rules: "Quick Rules",
       seat: "Your Seat",
       name: "Name",
@@ -372,14 +386,12 @@ export const TS = dict({
       saving: "Saving",
       unsent: "Not sent yet, retrying",
       closed: "This part's time is over",
-      liveDown: "Live link down",
-      liveDownTip: "Answers still save through the server. The live link is retrying.",
       liveDownBar: "The live link is down. Your answers still save through the server.",
-      noQuestions: "This part has no questions for you. Tell the pengawas.",
+      noQuestions: "This part has no questions for you. Tell the proctor.",
     },
     handIn: {
       title: (p: string) => `Hand In ${p}?`,
-      desc: "Once handed in you wait for the next part. You can only go back in if the pengawas reopens this part.",
+      desc: "Once handed in you wait for the next part. You can only go back in if the proctor reopens this part.",
       keep: "Keep Working",
       go: "Hand In",
       answered: "answered",
@@ -395,7 +407,6 @@ export const TS = dict({
         "Some answers haven't been sent yet, so you can't hand in. Check your connection, wait for the Saved sign, then try again.",
     },
     bonus: {
-      badge: "Bonus",
       title: "Want to try the bonus questions?",
       title2: "Sure you do not want the bonus questions?",
       counting: "Looking at how you did...",
@@ -409,7 +420,8 @@ export const TS = dict({
       fail: "The bonus questions could not be taken. Try again.",
       late: "Your time left is now under the limit for the bonus.",
       cell: "Bonus question",
-      bar: "Bonus Question: worth half a normal one. Blank or wrong takes nothing away.",
+      bar: (p) =>
+        `Bonus Question: worth ${p === 50 ? "half" : p === 100 ? "as much as" : `${p}% of`} a normal one. Blank or wrong takes nothing away.`,
       answered: (a: number, n: number) => `Bonus: ${a} of ${n} answered`,
       locked:
         "The answers to the normal questions are locked. You can still do the bonus questions or hand in.",
@@ -418,44 +430,44 @@ export const TS = dict({
       tally: "bonus answered",
     },
     viol: {
-      chip: (n: number) => `Violations: ${n} points`,
-      titles: ["Violation recorded", "Strong warning", "Final warning"],
-      staffTitle: "Message from the pengawas",
-      ok: "Understood",
+      chip: (n: number) => `Violations: ${n} ${n === 1 ? "point" : "points"}`,
+      title: "Your violation was recorded",
+      level: (l: number) => `Warning ${l} of 3`,
+      staffTitle: "Message from the proctor",
+      ok: "Understood, Carry On",
       held: {
         title: "Your seat is on hold",
-        body: "The pengawas is holding your seat for a moment. Your saved answers are safe. Wait on this screen and do not close the page; the time that was held will be given back.",
+        body: "The proctor is holding your seat for a moment. Your saved answers are safe. Wait on this screen and do not close the page; the time that was held will be given back.",
       },
-      body: (
-        level: number,
-        points: number,
-        cut: number,
-        part: string,
-        rule: { free: number; step: number; max: number } | null,
-      ) =>
-        (level === 1
-          ? `A violation was recorded in ${part}, and the pengawas can see it.`
+      body: (level: number, points: number, part: string) =>
+        (level <= 1
+          ? `A violation was recorded in ${part}, and the proctor can see it.`
           : level === 2
             ? `Your violations in ${part} are now ${points} points. If this goes on, the committee can cut this part's score.`
             : `This is the final warning. Your violations in ${part} are now ${points} points and the committee will review them.`) +
-        (rule && rule.step > 0
-          ? ` The first ${rule.free} points are forgiven; each point after that suggests a ${rule.step}% cut (at most ${rule.max}%).${cut > 0 ? ` A ${cut}% cut is suggested right now.` : ""} The committee decides.`
-          : "") +
         (level === 3 ? " Stay in full screen and do not switch around." : ""),
+      rule: (rule: { free: number; step: number; max: number }, cut: number) =>
+        `The first ${rule.free} points are forgiven; each point after that suggests a ${rule.step}% cut (at most ${rule.max}%).${cut > 0 ? ` A ${cut}% cut is suggested right now.` : ""} The committee decides.`,
     },
+
     over: {
-      shot: "The screenshot key was recorded and the pengawas can see it.",
+      shot: "The screenshot key was recorded and the proctor can see it.",
       pausedTitle: "Paused",
       pausedBody:
-        "The pengawas paused every seat. Your time has stopped and carries on from where it was.",
+        "The proctor paused every seat. Your time has stopped and carries on from where it was.",
       coverTitle: "Back to Full Screen",
       coverBody: "This test runs in full screen. Your time keeps running.",
-      coverNote: "Leaving full screen is logged and the pengawas sees it. Your answers are safe.",
+      coverPaused: "This test runs in full screen. Your time is paused.",
+      coverNote: "Leaving full screen is logged and the proctor sees it. Your answers are safe.",
       upTitle: "Time's up for this part",
       upBody: "Your answers are saved. Hold on, you're taken to the waiting room.",
+      upWait: (n: number) =>
+        `Still sending your last ${n === 1 ? "answer" : `${n} answers`}. Keep this page open.`,
+      upLost: (n: number) =>
+        `Your last ${n === 1 ? "answer" : `${n} answers`} didn't reach the server. Call an Assistant now.`,
       twoTabs: "This test is also open in another tab or device",
       twoTabsBody:
-        "The last answer to arrive is the one kept, and the pengawas sees a note. Close the other one and carry on here.",
+        "The last answer to arrive is the one kept, and the proctor sees a note. Close the other one and carry on here.",
     },
     fin: {
       title: "The Test Is Done",
@@ -464,9 +476,9 @@ export const TS = dict({
       timeUp: (t: string) => `Time ran out at ${t}, saved`,
       skipped: "Not taken",
       lc: "Live Coding is done",
+      saved: "Done, saved",
       next: "Next",
       nextBody: "The Written Test results come out as an envelope on the Recruitment page.",
-      board: "Return the board to Logistik before you leave. You can leave full screen now.",
       back: "Back to Recruitment",
       exitFs: "Leave Full Screen",
     },
@@ -479,12 +491,15 @@ export const TS = dict({
     },
     reason: {
       ruang_selesai: "This exam room has finished.",
-      ruang_belum_dibuka: "The pengawas hasn't opened the room yet. Try again in a moment.",
+      ruang_belum_dibuka: "The proctor hasn't opened the room yet. Try again in a moment.",
       langkah_belum: "Finish the earlier step first.",
       bukan_peserta: "This account isn't a participant of this exam room.",
       waktu_habis: "This part's time is over, the last answer didn't go in.",
       sudah_kumpul: "You already handed this part in.",
       bagian_ruang_lain: "You started this part in another room, so it's closed here.",
+      basi: "You answered this question later on another device, so that answer is used.",
+      jawaban_dikunci: "The first questions are locked since you saw the bonus offer.",
+      soal_batal: "The committee voided this question, so it doesn't count.",
     } as Record<string, string>,
   },
   zh: {
@@ -499,6 +514,8 @@ export const TS = dict({
     errTitle: "暂时无法加载考试",
     errBody: "与服务器的连接中断了，请稍后再试，已提交的答案是安全的。",
     retry: "重试",
+    language: "语言",
+    signIn: "登录",
     signedOutTitle: "请先登录",
     signedOutBody: "本页仅供已用招募账号登录的考生使用。",
     notCandTitle: "你未参加本场考试",
@@ -517,7 +534,10 @@ export const TS = dict({
       checksLabel: "入场前检查",
       help: "二维码扫不出来或无法登录？助教可以在他们的屏幕上直接让你入场。",
       callAsisten: "呼叫助教",
-      callToast: "请举手，助教会来到你的座位。",
+      called: "已呼叫助教。也请举手，方便他们看到你。",
+      calledBefore: "刚才已经呼叫过助教。也请举手，方便他们看到你。",
+      callFail: "呼叫没有发出。请举手，助教会来到你的座位。",
+      name: "姓名",
       fsNote:
         "考试在全屏下进行直到现场编程结束。如果退出全屏，考试会被遮住直到你回来，监考也会看到。",
       checking: "正在检查连接",
@@ -543,19 +563,20 @@ export const TS = dict({
       liveBad: "尚未连接。考试仍通过服务器进行，并会继续重连。",
       liveLater: "进入考场后自动连接",
       clock: "你的电脑时钟",
-      clockOk: (s: string) => `与服务器相差 ${s} 秒，已自动校准`,
+      clockOk: (s: number) =>
+        `与服务器相差 ${s < 60 ? `${s} 秒` : `${Math.round(s / 60)} 分钟`}，已自动校准`,
       notMe: "这不是我",
-      notMeToast: "请举手，监考会来到你的座位。",
       failed: "这一步没有保存，请重试。",
     },
     lobby: {
       checkedIn: "你已入场",
+      layar: "考试在全屏下进行。请现在返回全屏，以免下一部分开始时被记为违规。",
       done: (p: string) => `${p}已结束`,
       waiting: "等待监考开始",
       allDone: "所有部分已结束，请等待监考关闭考场。",
       next: "下一部分",
       tonight: "今晚安排",
-      tonightHint: (n: number) => `共 ${n} 分钟作答，含休息约 120 分钟`,
+      tonightHint: (n: number) => `共 ${n} 分钟作答，不含休息`,
       rules: "简要规则",
       seat: "你的座位",
       name: "姓名",
@@ -593,8 +614,6 @@ export const TS = dict({
       saving: "正在保存",
       unsent: "尚未发送，正在重试",
       closed: "本部分时间已结束",
-      liveDown: "实时连接中断",
-      liveDownTip: "答案仍通过服务器保存，实时连接正在重试。",
       liveDownBar: "实时连接中断，你的答案仍通过服务器保存。",
       noQuestions: "本部分没有分配给你的题目，请告诉监考。",
     },
@@ -614,7 +633,6 @@ export const TS = dict({
       unsent: "还有答案没有发送出去，暂时不能提交。请检查网络，等到显示已保存后再试。",
     },
     bonus: {
-      badge: "加分",
       title: "要试试加分题吗？",
       title2: "真的不想试加分题吗？",
       counting: "正在查看你的表现...",
@@ -628,7 +646,7 @@ export const TS = dict({
       fail: "暂时无法领取加分题，请重试。",
       late: "剩余时间已低于加分题的门槛。",
       cell: "加分题",
-      bar: "加分题：分值是普通题的一半，空白或答错不扣分。",
+      bar: (p) => `加分题：分值是普通题的${p === 50 ? "一半" : `${p}%`}，空白或答错不扣分。`,
       answered: (a: number, n: number) => `加分题：已答 ${a} / ${n}`,
       locked: "普通题的答案已锁定。你仍可作答加分题或提交。",
       lockWarn: "如果有加分题的机会，按下提交后本部分的答案会被锁定，然后会问你要不要试试。",
@@ -636,39 +654,37 @@ export const TS = dict({
     },
     viol: {
       chip: (n: number) => `违规：${n} 点`,
-      titles: ["已记录违规", "严重警告", "最终警告"],
+      title: "你的违规已记录",
+      level: (l: number) => `第 ${l} 次警告，共 3 次`,
       staffTitle: "监考老师的消息",
-      ok: "我知道了",
+      ok: "我知道了，继续作答",
       held: {
         title: "你的座位已被监考暂停",
         body: "监考老师暂时暂停了你的座位。已保存的答案是安全的。请留在此页面，不要关闭；被暂停的时间会补回给你。",
       },
-      body: (
-        level: number,
-        points: number,
-        cut: number,
-        part: string,
-        rule: { free: number; step: number; max: number } | null,
-      ) =>
-        (level === 1
+      body: (level: number, points: number, part: string) =>
+        (level <= 1
           ? `在${part}中记录了一次违规，监考老师可以看到。`
           : level === 2
             ? `你在${part}中的违规已有 ${points} 点。如果继续，委员会可能会扣减本部分的得分。`
             : `这是最后一次警告。你在${part}中的违规已有 ${points} 点，委员会将会审查。`) +
-        (rule && rule.step > 0
-          ? ` 前 ${rule.free} 点免扣；之后每点建议扣 ${rule.step}%（最多 ${rule.max}%）。${cut > 0 ? `目前建议扣 ${cut}%。` : ""}由委员会决定。`
-          : "") +
         (level === 3 ? " 请保持全屏，不要来回切换。" : ""),
+      rule: (rule: { free: number; step: number; max: number }, cut: number) =>
+        `前 ${rule.free} 点免扣；之后每点建议扣 ${rule.step}%（最多 ${rule.max}%）。${cut > 0 ? `目前建议扣 ${cut}%。` : ""}由委员会决定。`,
     },
+
     over: {
       shot: "截图键已被记录，监考老师可以看到。",
       pausedTitle: "已暂停",
       pausedBody: "监考已暂停所有座位，你的时间已停止，会从剩余时间继续。",
       coverTitle: "返回全屏",
       coverBody: "本考试在全屏下进行，你的时间仍在计时。",
+      coverPaused: "本考试在全屏下进行，你的时间已暂停。",
       coverNote: "退出全屏会被记录，监考也会看到。你的答案是安全的。",
       upTitle: "本部分时间到",
       upBody: "你的答案已保存，请稍候，即将进入等候区。",
+      upWait: (n: number) => `最后 ${n} 个答案仍在发送，请不要关闭本页。`,
+      upLost: (n: number) => `最后 ${n} 个答案没有送达服务器，请立即呼叫助教。`,
       twoTabs: "本考试还在另一个标签页或设备上打开",
       twoTabsBody: "以最后到达的答案为准，监考会看到一条记录。请关闭另一个，然后在这里继续。",
     },
@@ -679,9 +695,9 @@ export const TS = dict({
       timeUp: (t: string) => `${t} 时间到，已保存`,
       skipped: "未作答",
       lc: "现场编程已结束",
+      saved: "已完成并保存",
       next: "接下来",
       nextBody: "笔试结果会以信封的形式出现在招募页面上。",
-      board: "离开前请把开发板归还后勤。你现在可以退出全屏了。",
       back: "返回招募页面",
       exitFs: "退出全屏",
     },
@@ -700,6 +716,9 @@ export const TS = dict({
       waktu_habis: "本部分时间已结束，最后一个答案没有提交成功。",
       sudah_kumpul: "你已经提交过本部分。",
       bagian_ruang_lain: "你在另一个考场开始了本部分，所以这里已关闭。",
+      basi: "你之后在另一台设备上回答了这道题，因此采用那个答案。",
+      jawaban_dikunci: "看到加分题邀请后，前面的题目已锁定。",
+      soal_batal: "委员会已作废这道题，不计分。",
     } as Record<string, string>,
   },
 });

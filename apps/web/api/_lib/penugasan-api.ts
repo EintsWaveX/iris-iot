@@ -96,6 +96,7 @@ import {
   type IzinInfo,
   type MingguSlot,
   type TugasInfo,
+  sidikMinggu,
 } from "../../src/lib/penugasan-minggu.js";
 import {
   asistenModul,
@@ -322,20 +323,24 @@ interface KursiBaru {
   jenis: KindKursi;
   /** The cover for pengganti, sukarela or izin (a code; "" for none). */
   kode: string;
+  /** izin: how the cover came. */
+  ganti?: "pengganti" | "sukarela";
 }
 
 function bacaKursi(v: unknown, n: number): KursiBaru[] | null {
   if (!Array.isArray(v)) return null;
   const out: KursiBaru[] = [];
   for (const x of v) {
-    const r = x as { nomor?: unknown; jenis?: unknown; kode?: unknown };
+    const r = x as { nomor?: unknown; jenis?: unknown; kode?: unknown; ganti?: unknown };
     const nomor = posInt(r.nomor);
     if (!nomor || nomor > n) return null;
     if (!["tetap", "pengganti", "sukarela", "izin"].includes(r.jenis as string)) return null;
+    if (r.ganti !== undefined && r.ganti !== "pengganti" && r.ganti !== "sukarela") return null;
     out.push({
       nomor,
       jenis: r.jenis as KindKursi,
       kode: typeof r.kode === "string" ? r.kode.trim().toUpperCase() : "",
+      ganti: r.ganti,
     });
   }
   return out;
@@ -618,6 +623,20 @@ async function ubahSlot(
     if (!o) return tolak(res, "kode_tidak_dikenal");
   }
 
+  // The seats are saved whole, so what they were arranged on must still be there.
+  const sidik = (ubah.minggu as { sidik?: unknown } | undefined)?.sidik;
+  if (sidik !== undefined && semester === kini) {
+    const [lama] = await db
+      .select()
+      .from(jadwal)
+      .where(and(eq(jadwal.semester, semester), eq(jadwal.hari, hari), eq(jadwal.slot, slot)));
+    if (
+      lama &&
+      sidikMinggu((await muatMinggu(db, [lama], hariIniWib(), geser)).get(lama.id)!) !== sidik
+    )
+      return tolak(res, "slot_berubah");
+  }
+
   const [row] = await db
     .insert(jadwal)
     // A slot nobody made yet shows as Tidak Ada Praktikum, so that is what it stays unless the save says otherwise.
@@ -846,11 +865,12 @@ async function pindahSlot(
       return tolak(res, "sesi_berjalan");
   }
 
-  // A date still to come keeps its week: the next date's covers go to the
-  // new day's next date, and so on.
+  // A date still to come keeps its calendar week. When the new day of this
+  // week is already behind us, that meeting no longer happens: null.
   const geserKe = (tgl: string) => {
-    const g = geserDari(dari.hari, hariIni, tgl);
-    return g === null ? null : tanggalMinggu(ke.hari, hariIni, g);
+    if (geserDari(dari.hari, hariIni, tgl) === null) return null;
+    const baru = tambahHari(tgl, ke.hari - dari.hari);
+    return baru >= hariIni ? baru : null;
   };
   await db.transaction(async (tx) => {
     if (tuju) {
@@ -969,7 +989,10 @@ async function simpanMinggu(
     if (k.jenis === "izin") {
       const t = tetapOf.get(k.nomor);
       if (t) izinKode.add(t);
-      if (k.kode) duduk.set(k.kode, { nomor: k.nomor, jenis: "pengganti" });
+      // Unsaid, an accepted volunteer stays one.
+      const lama = m.tugas.find((x) => x.status === "diterima" && x.kode.toUpperCase() === k.kode);
+      const jenis = k.ganti ?? (lama?.jenis === "sukarela" ? "sukarela" : "pengganti");
+      if (k.kode) duduk.set(k.kode, { nomor: k.nomor, jenis });
     } else if ((k.jenis === "pengganti" || k.jenis === "sukarela") && k.kode) {
       duduk.set(k.kode, { nomor: k.nomor, jenis: k.jenis });
     }
@@ -980,9 +1003,7 @@ async function simpanMinggu(
     for (const kode of izinKode) {
       const o = byKode.get(kode);
       if (!o) continue;
-      const cover = [...duduk.entries()].find(
-        ([, d]) => d.jenis === "pengganti" && tetapOf.get(d.nomor) === kode,
-      )?.[0];
+      const cover = [...duduk.entries()].find(([, d]) => tetapOf.get(d.nomor) === kode)?.[0];
       const penggantiNim = cover ? (byKode.get(cover)?.nim ?? null) : null;
       // Still looking for cover keeps the broadcast ("dicari").
       const lama = m.izin.find((x) => x.nim === o.nim);
@@ -1214,8 +1235,9 @@ export async function handlePenugasanPost(
     if (!j || j.semester !== semester) return null;
     return { j, m: (await muatMinggu(db, [j], hariIni)).get(j.id)! };
   };
-  const urusSlot = (m: MingguSlot) =>
+  const urusSlot = ({ j, m }: { j: JadwalRow; m: MingguSlot }) =>
     boleh(me, "jadwal") ||
+    j.pj?.toUpperCase() === me.kode.toUpperCase() ||
     m.kursi.some((k) => k.kode === me.kode.toUpperCase() || k.tetap === me.kode.toUpperCase());
 
   if (aksi === "bantu") {
@@ -1249,8 +1271,7 @@ export async function handlePenugasanPost(
     const kelompokNomor = posInt(body.kelompok);
     const nim = typeof body.nim === "string" ? body.nim : "";
     if (!s) return tolak(res, "tidak_ditemukan");
-    if (!urusSlot(s.m))
-      return res.status(403).json({ ok: false, kode: "tanpa_hak", hak: "jadwal" });
+    if (!urusSlot(s)) return res.status(403).json({ ok: false, kode: "tanpa_hak", hak: "jadwal" });
     const target = nim ? await muatOrang(nim) : null;
     if (!target || !kelompokNomor || kelompokNomor > s.j.jumlahKelompok)
       return tolak(res, "format_salah");
@@ -1286,8 +1307,7 @@ export async function handlePenugasanPost(
     const s = await muatSlot(posInt(body.jadwalId) ?? 0);
     const nim = typeof body.nim === "string" ? body.nim : "";
     if (!s) return tolak(res, "tidak_ditemukan");
-    if (!urusSlot(s.m))
-      return res.status(403).json({ ok: false, kode: "tanpa_hak", hak: "jadwal" });
+    if (!urusSlot(s)) return res.status(403).json({ ok: false, kode: "tanpa_hak", hak: "jadwal" });
     const x = s.m.izin.find((i) => i.nim === nim && i.status !== "dibatalkan");
     if (!x) return tolak(res, "izin_tidak_ada");
     await db.update(izin).set({ status: "dicari" }).where(eq(izin.id, x.id));
@@ -1314,7 +1334,7 @@ export async function handlePenugasanPost(
     // jawab: the asked person answers; konfirmasi: the slot answers an offer.
     if (aksi === "jawab" && (t.nim !== me.nim || t.dimintaOleh === me.nim))
       return res.status(403).json({ ok: false, kode: "tanpa_hak" });
-    if (aksi === "konfirmasi" && (t.dimintaOleh !== t.nim || !urusSlot(s.m)))
+    if (aksi === "konfirmasi" && (t.dimintaOleh !== t.nim || !urusSlot(s)))
       return res.status(403).json({ ok: false, kode: "tanpa_hak", hak: "jadwal" });
     const terima = body.terima === true;
     if (!terima) {

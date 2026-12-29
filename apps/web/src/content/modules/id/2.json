@@ -41,7 +41,6 @@
       "jumlah": "disesuaikan"
     }
   ],
-  "skema": "/schematics/Module 2.png",
   "pin": {
     "judul": "DHT22 pada ESP32",
     "kolom": ["Komponen", "Pin"],

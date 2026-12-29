@@ -93,7 +93,7 @@ jalankan ulang generatornya — jangan menyunting berkas hasil bangkitan.
 Dulu papan hanya terjangkau dari hotspot tertutup. Sekarang tiga pagar
 menggantikannya (`server.py`, diuji `tools/uji_protokol.py`):
 
-- **Kode papan**: enam huruf yang diturunkan dari rahasia mesin PC dan benih
+- **Kode papan**: delapan huruf yang diturunkan dari rahasia mesin PC dan benih
   acak sesi (lihat "Kode yang berganti tiap sesi" di bawah): berganti setiap
   sesi berakhir, dan tetap sama bila server dinyalakan ulang di tengah sesi.
   Kodenya ikut di tautan yang ditampilkan situs IRIS di
@@ -101,10 +101,14 @@ menggantikannya (`server.py`, diuji `tools/uji_protokol.py`):
   atau tercatat). Tanpanya NIM tidak dicoba sama sekali dan `/roster.json`
   menjawab 403. Asisten yang memasukkan token menerima kodenya di jawaban
   `halo`, untuk proyektor.
-- **Per alamat**: kegagalan (token, kode, NIM) dihitung per alamat peramban
+  Tanpa kode, papan tetap bisa ditonton, tetapi tanpa nama siapa pun. Kode yang
+  benar selalu diterima dan yang salah tidak dihitung per alamat; panjangnya
+  sendiri yang menahan tebakan.
+- **Per alamat**: kegagalan (token, NIM) dihitung per alamat peramban
   sebenarnya (`CF-Connecting-IP`, hanya dipercaya bila soketnya sendiri
-  loopback). Lima belas tebakan token dalam sepuluh menit memblokir alamat itu.
-  NIM atau kode papan yang salah dihitung terpisah (enam puluh dalam sepuluh
+  loopback; IPv6 per /64). Lima belas tebakan token dalam sepuluh menit
+  memblokir token dari alamat itu; papannya tetap terbuka.
+  NIM yang salah dihitung terpisah (enam puluh dalam sepuluh
   menit), supaya satu hotspot bersama tidak terkunci oleh satu salah ketik;
   ponsel yang kena batas ini diberi tahu berapa lama menunggu dan NIM-nya
   tidak dihapus.
@@ -146,18 +150,20 @@ Di PC papan skor berjalan sebagai `modul4.service` dan dikirim lewat
 `IRIS ASO/pc/deploy.sh --modul 4`; perintah di bawah ini untuk
 menjalankannya dengan tangan.
 
-### Sumber berkas (klien Phase 9)
+### Sumber berkas (klien v2)
 
-Kliennya Preact + htm (`src/vendor/`, tanpa CDN), dipindahkan dari mockup
-Phase 9 dan memakai tiga bahasa (`?lang=id|en|zh`). Berkas hasil alat:
+Kliennya Preact + htm (`src/vendor/`, tanpa CDN), memakai tiga bahasa
+(`?lang=id|en|zh`) dan tampilan v2 yang sama dengan situs web. Berkas hasil alat
+(semuanya di-commit, sehingga PC lab cukup menjalankan `build.py`):
 
-- `src/style/mockup.css`: `node tools/prune_css.mjs <mockups/phase9/app>`
-- `src/icons.js`: `node tools/sync_icons.mjs <mockups/phase9/app/icons.js>`
-- `src/i18n/zh.json`: `python tools/zh_sync.py --from <mockups/phase9/tools>`, lalu
-  terjemahkan yang masih kurang; `build.py` menolak membangun bila ada kunci yang hilang.
-- `src/fonts/noto-sans-sc-hunt-*.woff2`: `python tools/subset_cjk.py <NotoSansSC[wght].ttf>`
-  (Google Fonts, OFL), wajib dijalankan ulang bila `zh.json` memakai aksara baru.
-
+- `src/style/hunt.built.css`: `node tools/gaya.mjs`, dari `src/style/hunt.css` dan
+  lembar gaya v2 milik `apps/web`. Jalankan ulang setelah mengubah salah satunya atau
+  memakai kelas baru di skrip; `python tools/uji_kelas.py` menolak kelas yang tidak dikenal.
+- `src/icons.js`: `node tools/sync_icons.mjs`, setelah memakai nama ikon baru.
+- `src/i18n/zh.json`: ditulis langsung. `python tools/zh_sync.py --check` menyebut yang
+  masih kurang; `build.py` menolak membangun bila ada kunci yang hilang.
+- `src/fonts/noto-sans-sc-hunt-*.woff2`: `python tools/subset_cjk.py` (fontnya dari
+  `apps/web/node_modules`, OFL), wajib dijalankan ulang bila `zh.json` memakai aksara baru.
 
 ```bash
 python modul4/build.py                    # menghasilkan modul4/public/index.html
@@ -166,6 +172,12 @@ python modul4/server.py --arena 300
 ```
 
 ### Ukuran arena
+
+Semua angka permainan (jari-jari arena, tangga panas, eksponen n, lama menahan
+tombol klaim, lama sesi, dan seterusnya) diubah di **Ruang Kendali, tab Aturan**.
+Yang disimpan di sana ditulis ke `aturan.json`, berlaku saat itu juga di semua
+ponsel, tetap dipakai setelah server dinyalakan ulang, dan mengalahkan opsi baris
+perintah di bawah ini. **Kembalikan Bawaan** mengembalikannya ke opsi tersebut.
 
 `--arena` adalah jari-jari ruang bermain dalam meter, dan hanya itu yang perlu
 diubah ketika pindah tempat. Seluruh tangga panas-dingin diturunkan dari angka
@@ -244,7 +256,7 @@ tangan tanpa `--token`, server membangkitkan rahasia mesin acak dan mencetak tok
 [13:02:52:686] +-----------------------------+
 ```
 
-Asisten membuka alamat yang sama dengan praktikan, mengetuk **Menu** lalu **Buka Ruang Kendali Asisten** (atau **Saya Asisten** di kartu masuk NIM), lalu mengetikkan token itu. Tokennya tersimpan di
+Asisten membuka alamat yang sama dengan praktikan, mengetuk **Saya Asisten** di layar masuk NIM (atau **Menu**, lalu **Buka Ruang Kendali Asisten**, di ponsel yang sudah masuk sebagai praktikan), lalu mengetikkan token itu. Tokennya tersimpan di
 peramban asisten; sesudah sesi berakhir token lama tidak dikenal lagi, peramban
 melupakannya sendiri, dan token baru diketik sekali.
 
@@ -347,48 +359,46 @@ mendengar karena kata sinkron radionya berbeda.
    (`grupN/`). Tidak ada baris yang perlu disunting. Beacon disambungkan ke
    hotspot dulu, baru asisten **menyembunyikan** kelima beacon di sekitar
    gedung.
-3. **Asisten masuk ke mission control.** Buka `https://hunt.irisiotlab.com`,
-   ketuk tombol **Menu** di kanan atas (ikon penggeser), lalu **Buka Ruang Kendali
-   Asisten** dan masukkan token. Tombol itu ada di semua layar, juga di ponsel
-   yang sudah masuk sebagai praktikan. Tab **Asisten** terbuka sendiri. Daftar
+3. **Asisten masuk ke Ruang Kendali.** Buka `https://hunt.irisiotlab.com/#asisten`
+   (atau ketuk **Saya Asisten** di layar masuk NIM) dan masukkan token. Tab
+   **Ruang Kendali** terbuka sendiri. Daftar
    kelompok hari itu tidak diketik di sini: ia datang dari situs IRIS lewat agen
-   PC (bagian 4). Sesi dimulai dari tombol **Mulai Perburuan** di situs; kartu
-   **Sesi** di mission control punya **Mulai sesi** sebagai cadangan.
+   PC (bagian 4). Sesi dimulai dari tombol **Mulai Perburuan** di situs; Ruang
+   Kendali punya **Mulai Sesi** sebagai cadangan selama belum ada sesi yang berjalan.
 4. **Tiap praktikan membuka tautan dari situs IRIS** (langkah Perburuan; QR
    atau salin tautan, karena kode papan ikut di dalamnya) dan mengetikkan
    **NIM**-nya. Papan menampilkan kelompoknya sebagai rasi bintang beserta
    nama anggotanya untuk dipastikan, lalu tombol **Mulai Berburu**. Tidak ada
    langkah memilih peran: peran boleh dipilih nanti di tab **Tim**.
 5. **Kalibrasi acuan jarak.** Pegang satu papan Hunter tepat **1 meter** dari
-   beacon-nya, lalu di kartu **Kalibrasi dan arena** tekan **Ukur Ulang di 1 M**
+   beacon-nya, lalu di Ruang Kendali, tab **Aturan**, tekan **Ukur Ulang di 1 m**
    dan pilih kelompok itu. Kalibrasi berlaku untuk semua kelompok dan bertahan
    melewati **Ronde baru** dan pergantian sesi, jadi cukup sekali per lokasi.
 6. Proyektor membuka `https://hunt.irisiotlab.com/?stage=1`; layar itu tidak
-   butuh token. Tombol **Hitung Mundur 10 Detik** di mission control memutar
-   hitung mundur di layar besar; memulai sesi memutarnya sendiri.
+   butuh token. Tombol **Hitung Mundur 10 Detik** di Ruang Kendali memutar
+   hitung mundur di layar besar; memulai sesi **tidak** memutarnya.
 7. **Perburuan.** Layar **Buru** di tiap ponsel hanya memuat yang dibutuhkan
-   untuk menemukan beacon: balapan antarkelompok, sonar (cincin terang adalah
-   jarak kelompok, bukan arahnya; warnanya naik dari Dingin ke Membara) dengan
-   rentang jarak perkiraannya, tombol **Sapu 8 Arah**, dan tombol klaim. Tombol
+   untuk menemukan beacon: tingkat panas (Dingin sampai Membara) dengan rentang
+   jarak perkiraannya, perlombaan antarkelompok, tombol **Sapu 8 Arah**, dan
+   tombol klaim. Tombol
    **Detail** membuka angka tautan radio, tren 10 detik, dan sapuan terakhir.
-   Sinyal tim dan **Panggil asisten** ada di tab **Tim**. Langit ikut berganti
-   warna sesuai panas kelompok itu sendiri.
-8. **Mengklaim.** Di zona **Membara**, tombol klaim menyala. Tahan 1,2 detik,
-   ambil foto beacon (boleh tanpa foto), kirim. Ponsel menampilkan radar
-   "sedang ditinjau".
-9. **Asisten meninjau dari mission control.** Klaim masuk ke antrean di sisi
-   kanan menurut urutan pengajuan, dengan foto (ketuk untuk memperbesar),
-   jarak saat mengklaim, dan nama anggota. **Terima** meminta konfirmasi;
+   Sinyal tim dan **Panggil Asisten** ada di tab **Tim**.
+8. **Mengklaim.** Di zona **Membara**, tombol klaim menyala. Tahan 1 detik
+   (lamanya ada di Aturan), ambil foto beacon (boleh tanpa foto), kirim. Ponsel
+   memberi tahu bahwa klaimnya sedang ditinjau.
+9. **Asisten meninjau di Ruang Kendali.** Klaim masuk ke antrean di sisi
+   kanan menurut urutan pengajuan, dengan foto (ketuk untuk memperbesar)
+   dan jarak saat mengklaim. **Konfirmasi** menerimanya;
    **Tolak** membuka pilihan alasan (Foto buram, Bukan beacon kalian, Beacon
    tidak terlihat, atau alasan lain). Klaim yang ditolak mengembalikan
    kelompok itu ke perburuan tanpa penalti.
 10. **Tiap kelompok selesai sendiri-sendiri.** Kelompok yang diterima
     melihat kartu kemenangannya, dan proyektor menayangkan kemenangan itu
-    sekitar delapan detik, lengkap dengan seluruh jejak perburuannya.
+    beserta waktunya selama beberapa detik.
     Kelompok lain terus berburu. Ronde baru benar-benar selesai begitu
     **semua** kelompok ditemukan: penghargaan membeku dan proyektor pindah ke
     podium.
-11. **Ronde baru** (di kartu **Sesi**) mengosongkan waktu temu,
+11. **Ronde Baru** (di menu **Lainnya** Ruang Kendali) mengosongkan waktu temu,
     klaim, jejak, dan foto untuk ronde berikutnya di dalam sesi yang sama.
     Jadwal, peran tim, dan kalibrasi tetap tersimpan. Unduh **jejak CSV**
     atau **JSON** lebih dulu kalau datanya ingin disimpan.
@@ -407,20 +417,20 @@ tindakannya tidak bisa dibatalkan.
   ponsel satu kelompok dan ke asisten, tidak pernah ke proyektor. Jedanya
   tiga detik per ponsel.
 - **Sapu 8 arah**: tubuh pemegang papan menghalangi sinyal dari belakang,
-  jadi berputar di tempat menunjukkan arah terkuat. Papan merekam empat
-  detik per arah (jam 12, 1.30, 3, dan seterusnya searah jarum jam), lalu
+  jadi berputar di tempat menunjukkan arah terkuat. Ponsel merekam beberapa
+  detik per arah, diatur di tab **Aturan** (jam 12, 1.30, 3, dan seterusnya searah jarum jam), lalu
   hasilnya dikirim ke seluruh tim sebagai mawar arah.
 - **Panggil asisten** di tab Tim membuat lajur kelompok itu berdenyut merah
-  di mission control sampai asisten menekan **Selesai**.
-- **Pengumuman** dari mission control (maksimal 140 huruf) tampil di semua
+  di Ruang Kendali sampai asisten menekan **Tutup Panggilan** di menu lajur itu.
+- **Pengumuman** dari Ruang Kendali (maksimal 140 huruf) tampil di semua
   ponsel dan di proyektor sampai dihapus.
 
 ### Detak jarak: berburu tanpa melihat layar
 
-Di bawah sonar ada satu saklar, **Suara sonar**, dan ia **mati secara
-bawaan**. Dinyalakan, ponsel berbunyi pada tiap sapuan sonar: makin dekat
-beacon, makin rapat dan makin tinggi bunyinya.
-Begitu kelompok masuk **HANGAT**, tiap detak ikut disertai getaran.
+Tombol pengeras suara di bilah atas (juga **Suara Geiger** di Menu) **mati
+secara bawaan**. Dinyalakan, ponsel berdetak seperti pencacah Geiger: makin
+dekat beacon, makin rapat detaknya. Ponsel bergetar setiap kali kelompok naik
+tingkat, mulai dari **HANGAT**; **Getar** punya saklarnya sendiri di Menu.
 
 Ini bukan hiasan. Perburuan berlangsung di lapangan terbuka sambil berjalan,
 dan angka yang hanya ada di layar adalah angka yang tidak ada yang baca.
@@ -507,8 +517,8 @@ dibersihkan tepat **30 menit sebelum** sesi berikutnya dijadwalkan mulai.
 Kalau jamnya kelak dirapatkan, yang berlaku tetap yang lebih cepat dari
 keduanya.
 
-Kartu **Sesi** di mission control punya **Mulai sesi** dan **Akhiri Sesi**
-untuk praktikum yang meleset dari jadwal, dan
+Ruang Kendali punya **Mulai Sesi** (saat belum ada sesi) dan **Akhiri Sesi**
+(di menu **Lainnya**) untuk praktikum yang meleset dari jadwal, dan
 keputusan manual itu **tidak** dibatalkan lagi oleh jam: sesi yang dimulai
 manual berjalan sampai batasnya habis atau sampai diakhiri manual.
 
@@ -543,7 +553,7 @@ Hanya pergantian hari (atau pesan `jadwal_hapus` dari skrip) yang membuang keemp
 - `keluar` melepas NIM di server dan menjatuhkan peran asisten koneksi itu.
   Tombolnya **Keluar** ada di Menu (Akun) dan di tab Tim; tab lain di peramban
   yang sama ikut keluar.
-- Asisten bisa **Lepas NIM** (`lepas_nim`, di kartu "Kode dan akun") untuk NIM
+- Asisten bisa **Lepas NIM** (`lepas_nim`, di menu **Lainnya** Ruang Kendali) untuk NIM
   yang macet di ponsel mati atau hilang; ponsel yang dilepas diberi tahu
   (`dilepas`).
 - Alasan gagal masuk tidak lagi disamarkan sebagai "sesi berganti": kode papan
@@ -581,28 +591,28 @@ dibuka di tab yang sudah berjalan dipakai langsung, tanpa muat ulang.
 ASO, `200000`.. untuk ARD, dan seterusnya sampai `600009` untuk ARM) lewat
 jadwal yang sama dengan mahasiswa nyata, jadi semua aturan di atas berlaku
 tanpa pengecualian: satu bayangan satu ponsel, keluar sungguhan, dan asisten
-bisa melepas bayangan yang macet dari kartu Kode dan akun. Satu peramban
+bisa melepas bayangan yang macet lewat **Lepas NIM**. Satu peramban
 memegang satu NIM; trainer yang mau memainkan beberapa bayangan sekaligus
 memakai ponsel atau profil peramban yang berbeda. Saat Mode TOT menyala atau
 mati, daftar berganti dan setiap ponsel yang NIM-nya tidak ada lagi dikeluarkan
 dengan alasan "tidak terdaftar". `tools/uji_protokol.py` menguji ini (`uji_tot`).
 
-Rencana tersimpan di `modul4/jadwal.json`, satu-satunya berkas yang sengaja
-selamat dari restart, supaya server yang mati di tengah sesi tidak memaksa
-asisten mengetik ulang. Rencana dari **hari lain dibuang saat dimuat**.
+Rencana tersimpan di `modul4/jadwal.json`, supaya server yang mati di tengah
+sesi tidak memaksa asisten mengetik ulang. Dua berkas lain juga selamat dari
+restart: `aturan.json` (Aturan dan kalibrasi) dan `ronde.json` (kemajuan, klaim,
+dan siapa memegang NIM mana di ronde yang sedang berjalan; hanya dipakai lagi
+selama sesinya masih sama). Rencana dari **hari lain dibuang saat dimuat**.
 
 ### Foto klaim
 
 Peramban mengecilkan foto ke sisi panjang 1280 px dan mutu 0,72 **sebelum**
 mengirim, sehingga foto ponsel 4 MB menjadi sekitar 300 KB. Foto disimpan di
-`modul4/uploads/<ronde>/` dan dihapus pada empat titik: saat server dinyalakan,
-saat **Ronde baru**, saat sesi berganti, dan saat server dimatikan dengan
-rapi.
+`modul4/uploads/<ronde>/` dan dihapus saat **Ronde Baru** dan saat sesi
+berganti atau berakhir. Server yang dinyalakan ulang di tengah sesi memakai lagi
+foto ronde yang dipulihkannya dari `ronde.json` dan menghapus sisanya.
 
 Foto klaim yang masih ditinjau hanya tampil di antrean asisten. Foto kelompok
-yang **menang** menjadi terbuka di tab Hasil. Foto sengaja tidak pernah
-selamat dari restart: seluruh keadaan klaim ada di memori, jadi foto yang
-selamat hanya akan menjadi yatim.
+yang **menang** menjadi terbuka di tab Hasil.
 
 ---
 
@@ -742,8 +752,8 @@ ada satu saja yang gagal. Jalankan ini setiap kali skema pesannya diubah.
   atau kelompoknya dihapus dari sesi ini karena papannya menjadi beacon.
   Periksa daftar sesi itu di situs IRIS (langkah Perburuan).
 - **"Belum ada sesi yang berjalan".** Jam dinding sedang berada di jeda antar
-  sesi, atau sesi terakhir sudah diakhiri. Tekan **Mulai sesi** di kartu **Sesi** pada sesi
-  yang dikehendaki.
+  sesi, atau sesi terakhir sudah diakhiri. Tekan **Mulai Sesi** di Ruang Kendali dan pilih
+  sesinya.
 - **Tombol "Kami menemukannya" tidak bisa ditekan.** Itu memang perilakunya:
   tombol terbuka sendiri hanya ketika keadaan kelompok itu MEMBARA. Baris di
   bawahnya menuliskan alasannya, lengkap dengan perkiraan jaraknya. Kalau

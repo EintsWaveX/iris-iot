@@ -406,13 +406,13 @@ export function useMotionTier(): 0 | 1 | 2 {
 export function readLangPref(): Lang | null {
   try {
     const v = localStorage.getItem(LANG_PREF_KEY);
-    if (isLang(v)) return v;
+    if (isLang(v)) return resolveLang(v, null);
   } catch {
     /* storage blocked: fall through to the cookie */
   }
   if (typeof document !== "undefined") {
     const m = document.cookie.match(new RegExp(`(?:^|; )${LANG_PREF_KEY}=(id|en|zh)`));
-    if (m && isLang(m[1])) return m[1];
+    if (m) return resolveLang(m[1], null);
   }
   return null;
 }

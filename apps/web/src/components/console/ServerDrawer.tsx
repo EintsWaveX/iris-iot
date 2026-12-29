@@ -1,29 +1,23 @@
 /**
- * The console's server drawer (P8.2): a right slide-over with everything a
- * running session needs from the PC, so nobody leaves the console:
- * health, the hotspot switch (the only one, the old tab's duplicate is
- * gone), services with restart and log peek, and the live command
- * timeline. It polls every 4 s while open. (Phase 9 dropped the ESP32 list
- * with the Devices tab.)
+ * Server (mockup 04 d-server): a side sheet with what a running session needs from the PC, so nobody leaves the
+ * Konsol: a summary naming the groups that stopped sending, the health figures, the services with restart and log
+ * and stop, the hotspot switch and the newest commands. Those are the /servers page's own parts.
  */
-import {
-  CaretRightIcon,
-  ClockIcon,
-  CpuIcon,
-  ThermometerSimpleIcon,
-  TimerIcon,
-} from "@phosphor-icons/react";
-import Drawer from "../ui/Drawer";
-import { CommandTimeline, HotspotCard, Sejak, ServiceList } from "../server/ops";
+import type { CSSProperties } from "react";
+import { HardDrivesIcon } from "@phosphor-icons/react";
+import Dialog from "../v2/Dialog";
+import { CommandList, HotspotSwitch, ServiceList } from "../server/ops";
+import Lalu from "../ui/Lalu";
 import { href } from "../../lib/app";
-import { tri } from "../../lib/labels";
+import { kelompokLabel, tri } from "../../lib/labels";
+import { tampil } from "../../lib/nomor-tampil";
 import type { Lang } from "../../lib/kelas";
 import type { Strings } from "./strings";
 import type { ServerState } from "./data";
-import { isOnline, type AsistenRef } from "./types";
+import { isOnline, type AsistenRef, type GroupRow } from "./types";
 import { durasiLabel } from "../../lib/labels";
 import { namaAsisten } from "../../lib/people";
-import Nil from "../ui/Nil";
+import { BAND } from "./bandStrings";
 
 function uptime(sec: number | null | undefined, lang: Lang): string {
   if (!sec) return "·";
@@ -38,6 +32,8 @@ export default function ServerDrawer({
   servers,
   refresh,
   asisten,
+  groups,
+  onGroup,
 }: {
   t: Strings;
   lang: Lang;
@@ -46,154 +42,144 @@ export default function ServerDrawer({
   servers: ServerState | null;
   refresh: () => void;
   asisten: Map<string, AsistenRef>;
+  /** The session's groups: the summary names the ones that stopped sending, each opens its group. */
+  groups: GroupRow[];
+  onGroup: (id: number) => void;
 }) {
   const d = servers?.detail ?? null;
   const list = servers?.list ?? [];
   const hb = d?.denyutTerakhir ?? null;
   const on = d ? isOnline(hb, d.batasLuringDetik) : false;
 
+  const b = BAND[lang];
+  const aktif = groups.filter((g) => g.sesiAktif);
+  // groups silent while others send (all silent is before anyone starts)
+  const sunyi = aktif.filter((g) => (g.telemetri?.count ?? 0) === 0);
+  const diam = sunyi.length < aktif.length ? sunyi : [];
+  const pct = (v: number | null | undefined) => (v != null ? `${Math.round(v)}%` : "–");
   return (
-    <Drawer
-      open={open}
-      onOpenChange={onOpenChange}
-      title={t.drawerTitle}
-      description={t.drawerSub}
-      storeKey="console-server"
-      size="half"
-      closeLabel={t.close}
-      resizeLabel={tri(lang, "Ubah lebar laci", "Resize the drawer", "调整侧栏宽度")}
-    >
-      {list.length === 0 ? (
-        <p className="empty-note">{t.drawerNone}</p>
-      ) : !d ? (
-        <div className="stack srvpick">
-          <p className="hint">
-            {tri(
-              lang,
-              "Sesi ini belum memakai server tertentu. Pilih server untuk layanan, hotspot dan perintahnya.",
-              "This session isn't tied to one server yet. Pick a server for its services, hotspot and commands.",
-              "本节课还没有指定服务器。选择一台服务器查看服务、热点和命令。",
-            )}
-          </p>
-          {list.map((s) => {
-            const hb1 = s.denyutTerakhir;
-            const up = isOnline(hb1, s.batasLuringDetik);
-            const svc = Object.values(hb1?.layanan ?? {});
-            const svcOk = svc.filter((x) => x === "aktif" || x === "active").length;
-            return (
-              <a
-                key={s.id}
-                className="srvpick__card sweep-hover"
-                href={href(lang, `/servers?id=${s.id}`)}
-              >
-                <span className="row" style={{ gap: 8 }}>
-                  <span
-                    className={`dot ${up ? "dot--ok dot--pulse" : "dot--danger"}`}
-                    aria-hidden="true"
-                  />
-                  <b className="grow">{s.nama}</b>
-                  <span className={`pill ${up ? "pill--ok" : "pill--danger"}`}>
-                    {up ? t.online : t.offlineS}
+    <div className="v2">
+      <Dialog
+        open={open}
+        onClose={() => onOpenChange(false)}
+        title={t.drawerTitle}
+        sub={t.drawerSub}
+        size="side"
+        lang={lang}
+      >
+        {list.length === 0 ? (
+          <p className="note">{t.drawerNone}</p>
+        ) : !d ? (
+          <>
+            <p className="small">
+              {tri(
+                lang,
+                "Sesi ini belum memakai server tertentu. Pilih server untuk layanan, hotspot dan perintahnya.",
+                "This session isn't tied to one server yet. Pick a server for its services, hotspot and commands.",
+                "本节课还没有指定服务器。选择一台服务器查看服务、热点和命令。",
+              )}
+            </p>
+            <ul className="rows">
+              {list.map((s) => {
+                const up = isOnline(s.denyutTerakhir, s.batasLuringDetik);
+                return (
+                  <li key={s.id}>
+                    <a href={href(lang, `/servers?id=${s.id}`)}>
+                      <b>{s.nama}</b>
+                    </a>
+                    <span className="small">
+                      <Lalu iso={s.denyutTerakhir?.pada} lang={lang} />
+                    </span>
+                    <span className={`badge badge--${up ? "ok" : "danger"}`}>
+                      {up ? t.online : t.offlineS}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        ) : (
+          <>
+            <div className="srvsum" data-tone={on && diam.length === 0 ? "ok" : "warn"}>
+              <span className="tile" aria-hidden="true">
+                <HardDrivesIcon />
+              </span>
+              <div>
+                <b>
+                  {on ? b.srvOk : b.srvOff} {diam.length ? b.srvDiam(diam.length) : b.srvSemua}
+                </b>
+                {diam.length > 0 && (
+                  <span className="gchips">
+                    {diam.map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        className="gchip"
+                        style={{ "--g": `var(--group-${tampil(g.nomor)})` } as CSSProperties}
+                        onClick={() => (onOpenChange(false), onGroup(g.id))}
+                      >
+                        {kelompokLabel(g.nomor, lang)}
+                      </button>
+                    ))}
                   </span>
-                </span>
-                <span className="drawer-ops__facts">
-                  <span>
-                    <ClockIcon size={15} aria-hidden="true" />{" "}
-                    <Sejak iso={hb1?.pada ?? null} lang={lang} />
+                )}
+              </div>
+            </div>
+            <dl className="figs figs--srv">
+              <div>
+                <dt>{d.server.nama}</dt>
+                <dd>
+                  <span className={`badge badge--${on ? "ok" : "danger"}`}>
+                    {on ? t.online : t.offlineS}
                   </span>
-                  {up && (
-                    <>
-                      <span>
-                        <TimerIcon size={15} aria-hidden="true" /> {uptime(hb1?.uptimeSec, lang)}
-                      </span>
-                      {hb1?.cpu != null && (
-                        <span>
-                          <CpuIcon size={15} aria-hidden="true" /> {Math.round(hb1.cpu)}%
-                        </span>
-                      )}
-                      {hb1?.suhu != null && (
-                        <span>
-                          <ThermometerSimpleIcon size={15} aria-hidden="true" />{" "}
-                          {Math.round(hb1.suhu)}°C
-                        </span>
-                      )}
-                      {svc.length > 0 && (
-                        <span>
-                          {t.services}: {svcOk}/{svc.length}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </span>
-                <span className="srvpick__go">{t.drawerOpenFull}</span>
-              </a>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="stack stack--lg drawer-ops">
-          <div className="drawer-ops__health">
-            <div className="row">
-              <span
-                className={`dot ${on ? "dot--ok dot--pulse" : "dot--danger"}`}
-                aria-hidden="true"
-              />
-              <b>{d.server.nama}</b>
-              <span className="pill pill--mono">{d.server.kode}</span>
-              <span className={`pill ${on ? "pill--ok" : "pill--danger"}`}>
-                {on ? t.online : t.offlineS}
-              </span>
-            </div>
-            <div className="drawer-ops__facts">
-              <span>
-                <ClockIcon size={15} aria-hidden="true" />{" "}
-                <Sejak iso={hb?.pada ?? null} lang={lang} />
-              </span>
-              <span>
-                <TimerIcon size={15} aria-hidden="true" /> {uptime(hb?.uptimeSec, lang)}
-              </span>
-              <span>
-                <CpuIcon size={15} aria-hidden="true" />{" "}
-                {hb?.cpu != null ? `${Math.round(hb.cpu)}%` : <Nil dot />}
-              </span>
-              <span>
-                <ThermometerSimpleIcon size={15} aria-hidden="true" />{" "}
-                {hb?.suhu != null ? `${Math.round(hb.suhu)}°C` : <Nil dot />}
-              </span>
-              <span className={hb?.jamSelaras ? "" : "drawer-ops__bad"}>
-                {t.clock}: {hb?.jamSelaras ? t.clockOk : t.clockBad}
-              </span>
-            </div>
-          </div>
-
-          <HotspotCard lang={lang} serverId={d.server.id} hb={hb} onSent={refresh} />
-
-          <section className="stack">
-            <h3 className="label-caps">{t.services}</h3>
-            <ServiceList
-              lang={lang}
-              serverId={d.server.id}
-              hb={hb}
-              perintah={d.perintah}
-              onSent={refresh}
-            />
-          </section>
-
-          <section className="stack">
-            <h3 className="label-caps">{t.commands}</h3>
-            <CommandTimeline
+                </dd>
+              </div>
+              <div>
+                <dt>{b.denyut}</dt>
+                <dd className="mono">
+                  <Lalu iso={hb?.pada} lang={lang} />
+                </dd>
+              </div>
+              <div>
+                <dt>{b.menyala}</dt>
+                <dd className="mono">{uptime(hb?.uptimeSec, lang)}</dd>
+              </div>
+              <div>
+                <dt>{t.clock}</dt>
+                <dd>{hb?.jamSelaras ? t.clockOk : t.clockBad}</dd>
+              </div>
+              <div>
+                <dt>CPU</dt>
+                <dd className="mono">{pct(hb?.cpu)}</dd>
+              </div>
+              <div>
+                <dt>{b.memori}</dt>
+                <dd className="mono">{pct(hb?.memori)}</dd>
+              </div>
+              <div>
+                <dt>{b.suhu}</dt>
+                <dd className="mono">{hb?.suhu != null ? `${Math.round(hb.suhu)}°C` : "–"}</dd>
+              </div>
+              <div>
+                <dt>Disk</dt>
+                <dd className="mono">{pct(hb?.disk)}</dd>
+              </div>
+            </dl>
+            <h3 className="h3">{t.services}</h3>
+            <ServiceList lang={lang} data={d} refresh={refresh} />
+            <HotspotSwitch lang={lang} data={d} refresh={refresh} />
+            <h3 className="h3">{t.commands}</h3>
+            <CommandList
               lang={lang}
               perintah={d.perintah}
-              kode={(nim) => (nim ? namaAsisten(asisten.get(nim), nim) : "")}
+              siapa={(nim) => (nim ? namaAsisten(asisten.get(nim), nim) : "")}
             />
-          </section>
-
-          <a className="btn btn--ghost" href={href(lang, `/servers?id=${d.server.id}`)}>
-            {t.drawerOpenFull}
-            <CaretRightIcon size={16} weight="bold" className="btn__go" aria-hidden="true" />
-          </a>
-        </div>
-      )}
-    </Drawer>
+            <a className="btn btn--small" href={href(lang, `/servers?id=${d.server.id}`)}>
+              {t.drawerOpenFull}
+            </a>
+          </>
+        )}
+      </Dialog>
+    </div>
   );
 }

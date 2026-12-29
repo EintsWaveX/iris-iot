@@ -154,9 +154,7 @@ export const S2 = dict({
     },
     cut: {
       stage: "Tahap",
-      later: "Wawancara, Tubes dan Mengajar muncul saat Cutting-nya dimulai.",
-      laterSome: (nama: string) => `${nama} muncul saat Cutting-nya dimulai.`,
-      laterAnd: "dan",
+      belumAda: "Cutting tahap ini belum ada di Kalender.",
       cutWhen: (stage: string, a: string, b: string | null) =>
         `Cutting ${stage}: ${b ? `${a} sampai ${b}` : a}.`,
       proposedPass: "usul lolos",
@@ -249,7 +247,7 @@ export const S2 = dict({
             ? "Usulkan dari Keputusan Penguji"
             : "Usulkan dari Keputusan Wawancara",
       fromVerdictDone:
-        "Diusulkan dari keputusan pewawancara. Yang Ragu-ragu ditahan untuk diputuskan di Pleno, yang belum hadir dibiarkan.",
+        "Diusulkan dari keputusan penguji. Yang Ragu-ragu ditahan untuk diputuskan di Pleno, yang Gugur diusulkan Gagal, yang menunggu Susulan dibiarkan.",
       lockTitle: (tahap: string) => `Kunci hasil ${tahap}`,
       lockOnly: "Ketua yang mengunci hasilnya",
       lockOpens: (kapan: string) => `Amplop terbuka ${kapan}, dari acara Pengumuman di Kalender.`,
@@ -279,7 +277,6 @@ export const S2 = dict({
         "Tahap ini belum punya acara Pengumuman di Kalender. Tambahkan dulu supaya amplopnya punya waktu.",
       empty: "Belum ada kandidat di tahap ini.",
       lockFail: "Belum bisa dikunci. Coba lagi.",
-      unlockFinal: "Daftar akhir sudah dikonfirmasi. Batalkan Jadikan Asisten dulu di Penerimaan.",
       proposeFail: "Usulannya belum tersimpan. Coba lagi.",
       locked2: "Hasilnya sudah dikunci. Buka kuncinya dulu kalau mau mengubah.",
       stageName: {
@@ -472,7 +469,7 @@ export const S2 = dict({
     },
     qr: {
       attendance: "Absensi",
-      scanHow: "Pindai dengan kamera HP, lalu masuk dengan akun oprec. Kamera tidak mau? Buka",
+      scanHow: "Pindai dengan kamera HP, lalu masuk dengan Kode CaAs. Kamera tidak mau? Buka",
       andType: "dan ketik",
       codeChanges: "Kodenya berganti tiap 20 detik.",
       outOf: (n: number) => `dari ${n} sudah hadir`,
@@ -502,6 +499,15 @@ export const S2 = dict({
       backToSchedule: "Kembalikan ke jadwal",
       manualOn: "Absensi dibuka manual oleh Panitia.",
       openFail: "Belum bisa mengubahnya. Coba lagi.",
+      signInBtn: "Masuk",
+      loading: "Memuat",
+      retry: "Coba Lagi",
+      listFail: "Belum bisa dimuat. Cek koneksi laptop ini.",
+      tokenFail: "QR belum bisa dimuat. Mencoba lagi.",
+      practice: "QR ini milik oprec latihan. CaAs asli tidak bisa memakainya.",
+      ended: "Acara ini sudah selesai",
+      endedNext: "Pilih acara berikutnya di atas.",
+      more: (n: number) => `+${n} lagi`,
       tickWait: (acara: string, jam: string | null) => [
         `${acara} sedang berlangsung.`,
         jam
@@ -543,7 +549,7 @@ export const S2 = dict({
         iris: "QR IRIS",
         luar: "Google Form",
         irisHint:
-          "QR bawaan IRIS: berganti tiap 20 detik, CaAs masuk dengan akun oprec, dan hadirnya tercatat di IRIS.",
+          "QR bawaan IRIS: berganti tiap 20 detik, CaAs masuk dengan Kode CaAs, dan hadirnya tercatat di IRIS.",
         formLink: "Link Google Form",
         formHint: "QR-nya dibuat otomatis dari link ini.",
         sheetLink: "Link Spreadsheet jawaban",
@@ -586,6 +592,8 @@ export const S2 = dict({
         testFail: "Belum bisa mengubahnya. Coba lagi.",
         testPill: "Mode Uji Coba",
         testBanner: "Ini uji coba. Yang scan tidak dihitung sebagai kehadiran asli.",
+        testReal:
+          "Absensinya sudah dibuka, jadi yang scan dihitung sebagai kehadiran asli. Matikan mode uji di Atur QR.",
       },
       scan: {
         hadir: "Kamu tercatat hadir",
@@ -812,9 +820,7 @@ export const S2 = dict({
     },
     cut: {
       stage: "Stage",
-      later: "Interview, Project and Teaching appear when their Cutting starts.",
-      laterSome: (nama: string) => `${nama} appear when their Cutting starts.`,
-      laterAnd: "and",
+      belumAda: "This stage has no Cutting on the Calendar yet.",
       cutWhen: (stage: string, a: string, b: string | null) =>
         `${stage} Cutting: ${b ? `${a} to ${b}` : a}.`,
       proposedPass: "proposed pass",
@@ -907,7 +913,7 @@ export const S2 = dict({
             ? "Propose from the Panel Verdicts"
             : "Propose from the Interview Verdicts",
       fromVerdictDone:
-        "Proposed from the interviewers' verdicts. Undecided ones are put on Hold to be settled at the Pleno; absent ones are left alone.",
+        "Proposed from the examiners' verdicts. Undecided ones are put on Hold to be settled at the Pleno, those who are out are proposed as Fail, and those waiting for a makeup are left alone.",
       lockTitle: (tahap: string) => `Lock the ${tahap} results`,
       lockOnly: "The Ketua locks the results",
       lockOpens: (kapan: string) =>
@@ -938,7 +944,6 @@ export const S2 = dict({
         "This stage has no announcement event in the Calendar. Add one first so the envelopes have a time.",
       empty: "No candidates at this stage yet.",
       lockFail: "It couldn't be locked. Try again.",
-      unlockFinal: "The final list is already confirmed. Undo Make Asisten in Penerimaan first.",
       proposeFail: "The proposal wasn't saved. Try again.",
       locked2: "The results are locked. Unlock first to change them.",
       stageName: {
@@ -1126,7 +1131,7 @@ export const S2 = dict({
     qr: {
       attendance: "Attendance",
       scanHow:
-        "Scan with your phone camera, then sign in with your oprec account. Camera won't work? Open",
+        "Scan with your phone camera, then sign in with your CaAs code. Camera won't work? Open",
       andType: "and type",
       codeChanges: "The code changes every 20 seconds.",
       outOf: (n: number) => `of ${n} are here`,
@@ -1156,6 +1161,15 @@ export const S2 = dict({
       backToSchedule: "Back to the schedule",
       manualOn: "Attendance was opened by hand by Panitia.",
       openFail: "Couldn't change it. Try again.",
+      signInBtn: "Sign In",
+      loading: "Loading",
+      retry: "Try Again",
+      listFail: "Couldn't load. Check this laptop's connection.",
+      tokenFail: "Couldn't load the QR. Trying again.",
+      practice: "This QR belongs to the practice recruitment. Real CaAs can't use it.",
+      ended: "This event is over",
+      endedNext: "Pick the next event above.",
+      more: (n: number) => `+${n} more`,
       tickWait: (acara: string, jam: string | null) => [
         `${acara} is on.`,
         jam
@@ -1197,7 +1211,7 @@ export const S2 = dict({
         iris: "IRIS QR",
         luar: "Google Form",
         irisHint:
-          "The built-in IRIS QR: it changes every 20 seconds, CaAs sign in with their oprec account, and attendance is recorded in IRIS.",
+          "The built-in IRIS QR: it changes every 20 seconds, CaAs sign in with their CaAs code, and attendance is recorded in IRIS.",
         formLink: "Google Form link",
         formHint: "The QR is made from this link automatically.",
         sheetLink: "Responses spreadsheet link",
@@ -1241,6 +1255,8 @@ export const S2 = dict({
         testFail: "It couldn't be changed. Try again.",
         testPill: "Test Mode",
         testBanner: "This is a test. Scans here don't count as real attendance.",
+        testReal:
+          "Attendance is open now, so scans count as real attendance. Turn test mode off in the QR settings.",
       },
       scan: {
         hadir: "You're marked present",
@@ -1444,7 +1460,7 @@ export const S2 = dict({
       now: "你现在的时段",
       moveTo: "改到",
       reason: "原因",
-      reasons: ["与课程冲突", "与其他实验冲突", "家里有事"],
+      reasons: ["这个时间和我的课程冲突", "这个时间和我的其他实验冲突", "那天家里有事，无法到场"],
       reasonPh: "例如：周二晚上有电子学实验，到 21:00。",
       reasonMin: (n: number) => `至少 10 个字（现在 ${n}）`,
       reasonOk: "够清楚了。",
@@ -1458,9 +1474,7 @@ export const S2 = dict({
     },
     cut: {
       stage: "阶段",
-      later: "面试、项目和试讲在各自的筛选开始后出现。",
-      laterSome: (nama: string) => `${nama}在各自的筛选开始后出现。`,
-      laterAnd: "和",
+      belumAda: "日历上还没有此阶段的筛选。",
       cutWhen: (stage: string, a: string, b: string | null) =>
         `${stage}筛选：${b ? `${a} 至 ${b}` : a}。`,
       proposedPass: "建议通过",
@@ -1550,7 +1564,8 @@ export const S2 = dict({
           : stage === "mengajar"
             ? "按评审结论建议"
             : "按面试结论建议",
-      fromVerdictDone: "已按面试官的结论建议。犹豫的先「暂缓」，留待全体会议决定；缺席的不处理。",
+      fromVerdictDone:
+        "已按考官的结论建议。犹豫的先「暂缓」，留待全体会议决定；已出局的建议淘汰；等待补考的不处理。",
       lockTitle: (tahap: string) => `锁定${tahap}结果`,
       lockOnly: "由组长锁定结果",
       lockOpens: (kapan: string) => `信封在${kapan}开启，时间来自日历里的公布活动。`,
@@ -1576,7 +1591,6 @@ export const S2 = dict({
       noAnnounce: "这个阶段在日历里还没有公布活动。请先添加，信封才有开启时间。",
       empty: "这个阶段还没有候选人。",
       lockFail: "没能锁定，请再试一次。",
-      unlockFinal: "最终名单已确认。请先在 Penerimaan 撤销“成为 Asisten”。",
       proposeFail: "建议没有保存，请再试一次。",
       locked2: "结果已锁定。要修改请先解锁。",
       stageName: {
@@ -1757,7 +1771,7 @@ export const S2 = dict({
     },
     qr: {
       attendance: "签到",
-      scanHow: "用手机相机扫描，然后用招新账号登录。相机扫不了？打开",
+      scanHow: "用手机相机扫描，然后用 CaAs 代码登录。相机扫不了？打开",
       andType: "并输入",
       codeChanges: "代码每 20 秒更换一次。",
       outOf: (n: number) => `共 ${n} 人，已到场`,
@@ -1786,6 +1800,15 @@ export const S2 = dict({
       backToSchedule: "恢复按时间表",
       manualOn: "签到已由委员会手动开放。",
       openFail: "暂时无法更改，请再试一次。",
+      signInBtn: "登录",
+      loading: "加载中",
+      retry: "重试",
+      listFail: "暂时无法加载。请检查这台电脑的网络。",
+      tokenFail: "二维码暂时无法加载，正在重试。",
+      practice: "这是练习招新的二维码，真正的 CaAs 无法使用。",
+      ended: "该活动已结束",
+      endedNext: "请在上方选择下一个活动。",
+      more: (n: number) => `还有 ${n} 人`,
       tickWait: (acara: string, jam: string | null) => [
         `${acara}进行中。`,
         jam ? `签到在 ${jam} 开放，即活动结束前 30 分钟。` : "签到在活动快结束时开放。",
@@ -1822,7 +1845,8 @@ export const S2 = dict({
         title: "签到二维码",
         iris: "IRIS 二维码",
         luar: "Google 表单",
-        irisHint: "IRIS 内置二维码：每 20 秒更换一次，候选人用招新账号登录，到场记录保存在 IRIS。",
+        irisHint:
+          "IRIS 内置二维码：每 20 秒更换一次，候选人用 CaAs 代码登录，到场记录保存在 IRIS。",
         formLink: "Google 表单链接",
         formHint: "二维码会根据这个链接自动生成。",
         sheetLink: "回复电子表格链接",
@@ -1858,6 +1882,7 @@ export const S2 = dict({
         testFail: "暂时无法修改，请再试一次。",
         testPill: "测试模式",
         testBanner: "这是测试，在这里扫码不算真正的到场。",
+        testReal: "签到已开放，现在扫码会计为真正的到场。请在二维码设置中关闭测试模式。",
       },
       scan: {
         hadir: "已记录你到场",

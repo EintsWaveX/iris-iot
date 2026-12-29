@@ -1,5 +1,0 @@
-/* NotFound.tsx: the 404 page centres the shared ErrorView. */
-.nf {
-  display: grid;
-  padding-top: var(--space-page-top);
-}

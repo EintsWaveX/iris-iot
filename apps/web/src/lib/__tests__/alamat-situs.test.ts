@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { compileRules } from "../../../server/rules";
 import { SITE_URL } from "../lab";
 import { alamatRelay, alamatSiaran } from "../siaran";
 
@@ -18,9 +19,9 @@ const vercel: Vercel = JSON.parse(
   readFileSync(new URL("../../../vercel.json", import.meta.url), "utf8"),
 );
 const csp = () =>
-  vercel.headers
-    .flatMap((h) => h.headers)
-    .find((x) => x.key === "Content-Security-Policy" && x.value.includes("connect-src"))!.value;
+  compileRules(vercel as never)
+    .header("/")
+    .find(([k]) => k === "Content-Security-Policy")![1];
 
 describe("irisiotlab.com (2026-10-17)", () => {
   it("the site lives on irisiotlab.com", () => {
@@ -67,7 +68,17 @@ describe("irisiotlab.com (2026-10-17)", () => {
     );
   });
 
-  it("the CSP lets a page open the hub's socket", () => {
+  it("the CSP lets a page open the hub's socket on every host of the list (DECISIONS 15)", () => {
     expect(csp()).toContain("wss://irisiotlab.com");
+    expect(csp()).toContain("wss://irisiotlab.telkomuniversity.ac.id");
+    expect(csp()).not.toContain("{CONNECT_SRC}");
+  });
+
+  it("a page on the campus host also listens to the hub in the server", () => {
+    const h = "irisiotlab.telkomuniversity.ac.id";
+    expect(alamatSiaran(h, "https:", h, false, null, null)).toBe(`wss://${h}/siaran`);
+    expect(alamatSiaran("evil-irisiotlab.com", "https:", "x", false, null, null)).toBe(
+      "wss://konsol.irisiotlab.com/siaran",
+    );
   });
 });

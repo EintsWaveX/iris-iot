@@ -1,8 +1,7 @@
 ---
 import { tri } from "../lib/labels";
 /**
- * /account and /en/account (Phase 8): profile, language, and for
- * assistants the password change, their week and their own feedback.
+ * /account, /en/account and /zh/account: an Asisten's four tabs, or a Praktikan's modules.
  */
 import Base from "../layouts/Base.astro";
 import AccountPage from "../components/account/AccountPage";
@@ -20,7 +19,7 @@ const { lang } = Astro.props;
   lang={lang}
   cosmosScene="kerja"
 >
-  <main id="main" class="page-col page-main">
+  <main id="main" class="page-main">
     <AccountPage client:load lang={lang} />
   </main>
 </Base>

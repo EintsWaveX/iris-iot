@@ -85,7 +85,12 @@ export const HITUNGAN_KOSONG: HitunganRollback = {
 };
 
 /** Why a rollback was refused, so the page can say it in words. */
-export const ALASAN_BLOKIR = ["ruang_sudah_dipakai", "pemimpin_tim", "sudah_dijadikan"] as const;
+export const ALASAN_BLOKIR = [
+  "ruang_sudah_dipakai",
+  "pemimpin_tim",
+  "sudah_dijadikan",
+  "penerimaan_terkunci",
+] as const;
 export type AlasanBlokir = (typeof ALASAN_BLOKIR)[number];
 
 export interface Blokir {

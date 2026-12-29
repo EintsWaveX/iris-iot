@@ -15,6 +15,10 @@ export interface Aku {
   nama: string;
   peran: "host" | "penonton" | "pemain";
   hostNama: string;
+  /** Whoever holds the quiz is connected. */
+  hostAda: boolean;
+  /** A TOT session: its TA does not go into Nilai. */
+  tot: boolean;
 }
 
 export interface GalatKuis {
@@ -33,6 +37,8 @@ export interface Kuis {
   sekarang: () => number;
   kirim: (pesan: Record<string, unknown>) => void;
   sambungUlang: () => void;
+  /** Tries again now instead of after the pause; the screen stays. */
+  sambungSegera: () => void;
 }
 
 const JEDA = [500, 1000, 2000, 4000, 8000];
@@ -46,12 +52,14 @@ export function useKuis(aktif: boolean, bahasa: string): Kuis {
   const [ulang, setUlang] = useState(0);
   const offset = useRef(0);
   const ws = useRef<WebSocket | null>(null);
+  const segera = useRef(() => {});
   // The language is told to the server once on connect; a later change is a message, not a reconnect.
   const bahasaKini = useRef(bahasa);
   bahasaKini.current = bahasa;
 
   useEffect(() => {
     if (!aktif) return;
+    setLihat(null); // another session, or let back in: nothing of before stays on screen
     let mati = false;
     let percobaan = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -101,8 +109,17 @@ export function useKuis(aktif: boolean, bahasa: string): Kuis {
       s.onerror = () => s.close();
     };
     buka();
+    // The network is back: no waiting for the next try.
+    const lekas = () => {
+      if (ws.current?.readyState !== WebSocket.CLOSED) return;
+      clearTimeout(timer);
+      buka();
+    };
+    segera.current = lekas;
+    window.addEventListener("online", lekas);
     return () => {
       mati = true;
+      window.removeEventListener("online", lekas);
       clearTimeout(timer);
       clearInterval(denyut);
       ws.current?.close();
@@ -125,5 +142,7 @@ export function useKuis(aktif: boolean, bahasa: string): Kuis {
     setUlang((n) => n + 1);
   }, []);
 
-  return { status, alasan, aku, lihat, galat, sekarang, kirim, sambungUlang };
+  const sambungSegera = useCallback(() => segera.current(), []);
+
+  return { status, alasan, aku, lihat, galat, sekarang, kirim, sambungUlang, sambungSegera };
 }

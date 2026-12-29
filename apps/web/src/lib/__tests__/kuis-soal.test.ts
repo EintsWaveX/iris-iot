@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SOAL_MODUL4 } from "../../content/kuis/modul4";
-import { JUMLAH_BANK, JUMLAH_PER_TIPE, TIPE_SOAL } from "../kuis/types";
+import { TIPE_SOAL } from "../kuis/types";
 
 describe("Module 4 quiz questions", () => {
   it("has 25 questions, 5 for each Tipe A to E", () => {
@@ -9,12 +9,6 @@ describe("Module 4 quiz questions", () => {
       const dari = SOAL_MODUL4.filter((s) => s.tipe === t);
       expect(dari.map((s) => s.nomor)).toEqual([1, 2, 3, 4, 5]);
     }
-  });
-
-  it("matches the sizes the host's pickers use", () => {
-    expect(SOAL_MODUL4).toHaveLength(JUMLAH_BANK);
-    for (const t of TIPE_SOAL)
-      expect(SOAL_MODUL4.filter((s) => s.tipe === t)).toHaveLength(JUMLAH_PER_TIPE);
   });
 
   it("has unique ids", () => {

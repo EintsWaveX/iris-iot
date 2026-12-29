@@ -93,6 +93,7 @@ const BACA: Record<string, string[]> = {
     "iv-tes",
     "iv-audio-list",
     "iv-audio",
+    "mg-rekap",
     // The Susulan offer
     "ms-list",
     "ms-mine",
@@ -105,6 +106,9 @@ const BACA: Record<string, string[]> = {
     // ("tubes" itself is a bare key in the CaAs table, which this scan does not read)
     "tubes-board",
     "tubes-file",
+    "tubes-giliran",
+    "tubes-lembar",
+    "tubes-rekap",
   ],
 };
 
@@ -119,12 +123,16 @@ const RUTE: Record<string, string[]> = {
     "api/recruitment/[aksi].ts",
     "api/_lib/recruitment-s3.ts",
     "api/_lib/recruitment-s4.ts",
+    "api/_lib/recruitment-mengajar.ts",
     "api/_lib/recruitment-s5.ts",
     "api/_lib/recruitment-s6.ts",
     "api/_lib/recruitment-s7.ts",
     "api/_lib/recruitment-s7-panel.ts",
+    "api/_lib/recruitment-tubes-plot.ts",
+    "api/_lib/recruitment-tubes-nilai.ts",
     "api/_lib/recruitment-latihan.ts",
     "api/_lib/recruitment-rollback.ts",
+    "api/_lib/recruitment-purge.ts",
   ],
 };
 

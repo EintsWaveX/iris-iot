@@ -27,23 +27,13 @@ export interface ApiResponse extends ServerResponse {
 export type ApiHandler = (req: ApiRequest, res: ApiResponse) => Promise<void> | void;
 
 /**
- * The client's IP, for rate limiting. Vercel terminates TLS in front of
- * the function and forwards the real client address in x-forwarded-for
- * (first entry in the list, since proxies append rather than replace).
- * Falls back to the socket address for local `vercel dev`, and to a
- * literal placeholder if even that is unavailable — a missing IP should
- * degrade the rate limiter to "treat every request as the same caller",
- * never crash the route.
+ * The client's IP, for rate limiting and sign-in lockout. Only an address
+ * the caller cannot write: Cloudflare's own header when the deploy says it
+ * sits behind the tunnel (the server listens on 127.0.0.1, so only
+ * cloudflared reaches it), else the socket. A missing IP degrades the
+ * limiter to "every request is the same caller", never a crash.
  */
 export function clientIp(req: ApiRequest): string {
-  // Set by Vercel itself and never taken from the caller, unlike a
-  // x-forwarded-for a client (or a proxy that appends) can fill in.
-  const vercel = req.headers["x-vercel-forwarded-for"];
-  if (typeof vercel === "string" && vercel.length > 0) return vercel.split(",")[0].trim();
-  // Self-hosted behind a Cloudflare Tunnel: the server listens on 127.0.0.1
-  // only, so the one thing that can reach it is cloudflared, and the header
-  // is Cloudflare's own. Off unless the deploy asks for it, since anywhere
-  // else a client could write it.
   const cloudflare = req.headers["cf-connecting-ip"];
   if (
     process.env.IRIS_PERCAYA_CF === "1" &&
@@ -52,11 +42,29 @@ export function clientIp(req: ApiRequest): string {
   ) {
     return cloudflare.trim();
   }
-  const forwarded = req.headers["x-forwarded-for"];
-  if (typeof forwarded === "string" && forwarded.length > 0) {
-    return forwarded.split(",")[0].trim();
-  }
   return req.socket?.remoteAddress ?? "unknown";
+}
+
+/**
+ * What counts as one address when tries are counted. An IPv6 network hands every
+ * device a whole /64 to pick addresses from, so its first four groups are the
+ * address; an IPv4 one written as IPv6 is itself.
+ */
+export function alamatJaringan(ip: string): string {
+  const v4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (v4) return v4[1];
+  if (!ip.includes(":")) return ip;
+  const [kiri, kanan] = ip.split("%")[0].toLowerCase().split("::");
+  const a = kiri ? kiri.split(":") : [];
+  const b = kanan ? kanan.split(":") : [];
+  const penuh =
+    kanan === undefined
+      ? a
+      : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  return `${penuh
+    .slice(0, 4)
+    .map((x) => x.replace(/^0+(?=.)/, ""))
+    .join(":")}::/64`;
 }
 
 /** Rejects anything but the expected method, in the shape every route

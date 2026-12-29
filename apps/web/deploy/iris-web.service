@@ -14,8 +14,6 @@ Group=iris-web
 WorkingDirectory=/opt/iris-web/apps/web
 # DATABASE_URL, SESSION_SECRET and the rest (deploy/iris-web.env.example), root:iris-web 0640.
 EnvironmentFile=/etc/iris-web/env
-# Written by deploy.sh: IRIS_BUILD_SHA=<commit>. The dash makes it optional.
-EnvironmentFile=-/opt/iris-web/apps/web/.build-sha
 Environment=NODE_ENV=production
 Environment=HOST=127.0.0.1
 Environment=PORT=8787
@@ -41,9 +39,10 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-# The one place the site may write: the request, status and log of the upgrade button (DEPLOY.md
-# section 7). The dash lets the unit start where that folder does not exist yet.
+# The two places the site may write: the requests of the upgrade button (DEPLOY.md section 7) and of ZSH (section 12).
+# The dash lets the unit start where a folder does not exist yet.
 ReadWritePaths=-/var/lib/iris-web/upgrade
+ReadWritePaths=-/var/lib/iris-web/zsh
 ProtectKernelTunables=true
 ProtectControlGroups=true
 RestrictSUIDSGID=true

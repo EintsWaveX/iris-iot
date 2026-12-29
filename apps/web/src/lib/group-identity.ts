@@ -188,7 +188,7 @@ export function personalize(berkas: string, text: string, nomorKelompok: number)
 /**
  * The network the Module 4 sketch is for (src/lib/jaringan.ts). The template
  * (and the published code version) is the "internet" one: the group's phone
- * hotspot and hunt.irisiotlab.com over TLS. On "iris_iot" the same lines
+ * hotspot and the hunt host (hosts.ts) over TLS. On "iris_iot" the same lines
  * point at the PC's own Wi-Fi instead. Every rewrite keeps its line count, so
  * the slides' code ranges still hold, and each must match exactly once, like
  * the group-identity ones above (run after them: it reads the IRIS-G<n> name
@@ -203,7 +203,7 @@ const REWRITES_IRIS_IOT: Record<string, Rewrite[]> = Object.fromEntries(
         () => `const char* WIFI_SSID      = "${SSID_IRIS_IOT}";`,
       ),
       plain(
-        /const char\* SERVER_HOST(\s+)= "hunt\.irisiotlab\.com";/,
+        /const char\* SERVER_HOST(\s+)= "[^"]+";/,
         () => `const char* SERVER_HOST    = "${ALAMAT_IRIS_IOT}";`,
       ),
       plain(

@@ -1,27 +1,29 @@
 /**
- * Interviews and teaching turns (Open Recruitment R4 Wawancara and R6 Mengajar):
+ * Interviews and teaching turns (Open Recruitment R4 Wawancara and R6 Mengajar; what only Mengajar has is in recruitment-mengajar.ts):
  * who examines which slot, each examiner's own list of slots, the shared sheet
  * of a CaAs, the special cases, and Penilaian. One engine for both stages; the
  * template (src/lib/recruitment/interview.ts) is an editable setting.
  *
  * Panitia (an Asisten session; each action checks its own right):
- * GET  /api/recruitment/iv-crew?stage=      slots with their examiners and PJ, and the pool to pick from
- * POST /api/recruitment/iv-crew-set         { stage, slotIds, role, nims }  plotPengawas (Ketua, Akademik)
+ * GET  /api/recruitment/iv-crew?stage=      slots with each CaAs's pair, the PJ, and the pool to pick from
+ * POST /api/recruitment/iv-pair             { stage, pairs: [{ slotId, id, nims, dari? }] }  plotPengawas (Ketua, Akademik)
+ * POST /api/recruitment/iv-crew-set         { stage, slotIds, role, nims }  the PJ, who stands by, or a teaching panel
  * POST /api/recruitment/iv-standin           { stage, slotId, from }  the inside PJ takes the seat of an examiner who did not come
  * GET  /api/recruitment/iv-mine?stage=      my slots, the booths and the sheet states
  * GET  /api/recruitment/iv-sheet?id=&stage= one CaAs's sheet: shared part, my levels, the template
  * POST /api/recruitment/iv-sheet-save       { id, stage, shared?, levels? }  autosave
  * POST /api/recruitment/iv-sheet-send       { id, stage }
- * POST /api/recruitment/iv-sheet-reopen     { id, stage }   take my sheet back to edit it
+ * POST /api/recruitment/iv-sheet-reopen     { id, stage }   take my sheet back to edit it (Mengajar: a control seat opens the pair's)
  * POST /api/recruitment/iv-sheet-reset      { id, stage, scope: "start" | "all", preview? }  a control seat starts one CaAs over
  * POST /api/recruitment/iv-case             { id, stage, kind, minutes?, why? }
+ * POST /api/recruitment/iv-case-clear       { id, stage }   take a wrong record back
  * GET  /api/recruitment/iv-nilai?stage=     Penilaian: sheets, mean, spread, verdict (Ketua, Akademik, Admin)
  *
  * An examiner reads and writes only the CaAs of their own booth (or panel);
  * a CaAs never sees who examines them. The levels of the other examiners stay
  * hidden until every sheet is sent, unless the template says otherwise.
  */
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import type { SessionPayload } from "../../src/lib/auth.js";
 import { writeAudit } from "../../src/lib/auth.js";
 import { getDb } from "../../src/lib/db.js";
@@ -37,8 +39,11 @@ import {
   recSlot,
   recSlotAssignment,
   recIvAudio,
+  recMakeup,
+  recPair,
   recSlotExaminer,
   recStageResult,
+  recStageSent,
   type SheetCase,
 } from "../../src/lib/schema.js";
 import {
@@ -51,11 +56,11 @@ import {
   SHEET_TEXT_MAX,
   caseOutcome,
   checkCatatan,
-  boothSize,
-  cleanSizes,
-  crewFor,
+  crewOf,
+  examinersOf,
+  formDari,
+  formOf,
   rolesIn,
-  isIvStage,
   isLabel,
   labelOf,
   levelsDone,
@@ -67,10 +72,13 @@ import {
   type Catatan,
   type CaseKind,
   type IvStage,
+  type LembarStage,
   type IvTemplate,
   type Label,
   type Verdict,
 } from "../../src/lib/recruitment/interview.js";
+import { skorDari } from "../../src/lib/recruitment/mengajar.js";
+import { bolehUbah } from "../../src/lib/recruitment/settings.js";
 import type { Biodata } from "../../src/lib/recruitment/types.js";
 import {
   AUDIO_BAGIAN_BANYAK,
@@ -84,22 +92,26 @@ import {
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
 import { muatEvents, muatKolam, tolak, wajibEdisi, type Db } from "./recruitment-data.js";
+import { antre } from "./recruitment-akun.js";
 import { bebas } from "../../src/lib/recruitment/bebas.js";
 import { KURSI_KENDALI } from "../../src/lib/recruitment/rights.js";
 import { anggotaPanitia, muatPelaku, wajibHak } from "./recruitment-rights.js";
 import { bacaSetting } from "./recruitment-settings.js";
 import { muatNilaiCutting, muatRinciTes } from "./recruitment-score.js";
-import { anggotaPerPemimpin, labelTim, muatSemuaPeserta, muatTim } from "./recruitment-tim.js";
-import { muatBarisMakeup, muatMakeupCtx, posisiMakeup } from "./recruitment-makeup.js";
+import {
+  diHariSusulan,
+  muatBarisMakeup,
+  muatMakeupCtx,
+  posisiMakeup,
+  type MakeupCtx,
+} from "./recruitment-makeup.js";
 
-const ROLES = ["penguji", "pj_luar", "pj_dalam"] as const;
-type CrewRole = (typeof ROLES)[number];
-const isRole = (v: unknown): v is CrewRole => (ROLES as readonly unknown[]).includes(v);
+const ROLES = ["penguji", "pj_luar", "pj_dalam"];
 const VERDICTS = ["lolos", "ragu", "cut"] as const;
 const MAX_TEXT = SHEET_TEXT_MAX;
 
 /** Who may read Penilaian: the Ketua, Akademik and Admin seats, and hakPenuh. */
-const bolehNilai = (p: Awaited<ReturnType<typeof muatPelaku>>): boolean =>
+export const bolehNilai = (p: Awaited<ReturnType<typeof muatPelaku>>): boolean =>
   !!p && (p.penuh || (!!p.kursi && ["ketua", "akademik", "admin"].includes(p.kursi.division)));
 /** Who may open any sheet to read or fix it (and take back another examiner's): the control seats. */
 const bolehSemua = (p: Awaited<ReturnType<typeof muatPelaku>>): boolean =>
@@ -126,8 +138,16 @@ async function namaPerNim(db: Db, nims: string[]): Promise<Map<string, string>> 
 interface Booth {
   id: number;
   nim: string;
+  kode: string | null;
   nama: string;
   kelas: string;
+  /** Who examines this CaAs (booth mode) */
+  pair: string[];
+  /** Who put them here, and Mengajar's code variant */
+  via?: string;
+  varian?: string | null;
+  /** Withdrew, and nobody has taken them off the seat yet */
+  mundur?: boolean;
 }
 
 interface SlotCrew {
@@ -137,15 +157,24 @@ interface SlotCrew {
   endsAt: Date;
   capacity: number;
   booths: Booth[];
-  /** Examiners per CaAs set for this slot's booths (null: the template's `per` everywhere) */
-  crewSizes: number[] | null;
+  /** Panel mode: who examines. Booth mode: who stands by. */
   penguji: string[];
   pjOut: string[];
   pjIn: string[];
+  /** Jobs only Mengajar has, by key */
+  lain: Record<string, string[]>;
+  eventId: number | null;
 }
 
+/** The stages with this sheet. Tubes scores a group on a sheet of its own (recruitment-tubes-nilai.ts). */
+const tahapLembar = (v: unknown): v is LembarStage => v === "wawancara" || v === "mengajar";
+
 /** Every slot of a stage with its candidates (in booth order) and its crew. */
-async function muatSlotCrew(db: Db, edisiId: number, stage: IvStage): Promise<SlotCrew[]> {
+export async function muatSlotCrew(
+  db: Db,
+  edisiId: number,
+  stage: LembarStage,
+): Promise<SlotCrew[]> {
   const slots = await db
     .select()
     .from(recSlot)
@@ -158,8 +187,12 @@ async function muatSlotCrew(db: Db, edisiId: number, stage: IvStage): Promise<Sl
       id: recSlotAssignment.id,
       slotId: recSlotAssignment.slotId,
       cid: recCandidate.id,
+      via: recSlotAssignment.via,
+      varian: recSlotAssignment.varian,
       nim: recCandidate.nim,
+      kode: recCandidate.kode,
       bio: recCandidate.biodata,
+      status: recCandidate.status,
     })
     .from(recSlotAssignment)
     .innerJoin(recCandidate, eq(recCandidate.id, recSlotAssignment.candidateId))
@@ -169,34 +202,47 @@ async function muatSlotCrew(db: Db, edisiId: number, stage: IvStage): Promise<Sl
     db,
     asg.map((a) => a.nim),
   );
-  // A Presentasi turn belongs to a team, keyed by its leader: the booth shows the team.
-  const tim =
-    stage === "tubes"
-      ? new Map((await muatTim(db, edisiId)).map((t) => [t.team.leaderId, labelTim(t)]))
-      : null;
   const ex = await db
     .select()
     .from(recSlotExaminer)
     .where(inArray(recSlotExaminer.slotId, ids))
     .orderBy(asc(recSlotExaminer.pos), asc(recSlotExaminer.asistenNim));
+  const pair = await db
+    .select()
+    .from(recPair)
+    .where(inArray(recPair.slotId, ids))
+    .orderBy(asc(recPair.pos), asc(recPair.asistenNim));
   return slots.map((s) => ({
     id: s.id,
     room: s.room,
     startsAt: s.startsAt,
     endsAt: s.endsAt,
     capacity: s.capacity,
-    crewSizes: s.crewSizes ?? null,
     booths: asg
       .filter((a) => a.slotId === s.id)
       .map((a) => ({
         id: a.cid,
         nim: a.nim,
-        nama: tim?.get(a.cid) ?? nama.get(a.nim) ?? a.nim,
+        kode: a.kode,
+        nama: nama.get(a.nim) ?? a.nim,
         kelas: a.bio.kelas,
+        pair: pair
+          .filter((x) => x.slotId === s.id && x.candidateId === a.cid)
+          .map((x) => x.asistenNim),
+        via: a.via,
+        varian: a.varian,
+        mundur: a.status === "withdrawn",
       })),
     penguji: ex.filter((e) => e.slotId === s.id && e.role === "penguji").map((e) => e.asistenNim),
     pjOut: ex.filter((e) => e.slotId === s.id && e.role === "pj_luar").map((e) => e.asistenNim),
     pjIn: ex.filter((e) => e.slotId === s.id && e.role === "pj_dalam").map((e) => e.asistenNim),
+    lain: ex
+      .filter((e) => e.slotId === s.id && !ROLES.includes(e.role))
+      .reduce<Record<string, string[]>>(
+        (out, e) => ({ ...out, [e.role]: [...(out[e.role] ?? []), e.asistenNim] }),
+        {},
+      ),
+    eventId: s.eventId,
   }));
 }
 
@@ -204,26 +250,106 @@ async function muatSlotCrew(db: Db, edisiId: number, stage: IvStage): Promise<Sl
 async function tempatKandidat(
   db: Db,
   edisiId: number,
-  stage: IvStage,
+  stage: LembarStage,
   kandidatId: number,
   t: IvTemplate,
 ) {
   const semua = await muatSlotCrew(db, edisiId, stage);
   for (const s of semua) {
     const i = s.booths.findIndex((b) => b.id === kandidatId);
-    if (i >= 0) return { slot: s, index: i, crew: crewFor(s.penguji, i, t, s.crewSizes) };
+    if (i >= 0) return { slot: s, index: i, crew: crewOf(s, s.booths[i], t) };
   }
   return null;
 }
 
-const kodeMap = async (db: Db): Promise<Map<string, string>> =>
+export const kodeMap = async (db: Db): Promise<Map<string, string>> =>
   new Map((await muatKolam(db)).map((a) => [a.nim, a.kode]));
+
+/**
+ * When each CaAs came to the session they sit in now. An arrival belongs to its event: who came on the first day and was
+ * moved to the Susulan has not come there yet.
+ */
+async function muatTiba(
+  db: Db,
+  edisiId: number,
+  stage: LembarStage,
+  duduk: readonly { id: number; eventId: number | null }[],
+): Promise<Map<number, string>> {
+  const acara = (await muatEvents(db, edisiId)).filter((e) => e.stage === stage).map((e) => e.id);
+  if (!duduk.length || !acara.length) return new Map();
+  const rows = await db
+    .select({ id: recAttendance.candidateId, event: recAttendance.eventId, at: recAttendance.at })
+    .from(recAttendance)
+    .where(
+      and(
+        inArray(
+          recAttendance.candidateId,
+          duduk.map((x) => x.id),
+        ),
+        inArray(recAttendance.eventId, acara),
+        // A test scan (via "uji", from the QR wall's test mode) is never real attendance
+        ne(recAttendance.via, "uji"),
+      ),
+    )
+    .orderBy(asc(recAttendance.at));
+  return new Map(
+    duduk.flatMap((x) => {
+      const r = rows.find((y) => y.id === x.id && (x.eventId === null || y.event === x.eventId));
+      return r ? [[x.id, r.at.toISOString()] as const] : [];
+    }),
+  );
+}
+
+/** The case a page shows: one that led to the Susulan is behind them once they sit there. */
+const kasusTampil = (info: SheetCase | null | undefined, ctx: MakeupCtx, startsAt: Date) =>
+  info && !(info.status === "susulan" && diHariSusulan(ctx, startsAt))
+    ? { kind: info.kind, minutes: info.minutes, why: info.why, status: info.status }
+    : null;
+
+/** Whether each CaAs of these slots came, and the case that was recorded (Mengajar). */
+export async function muatTanda(
+  db: Db,
+  edisiId: number,
+  stage: LembarStage,
+  slots: readonly SlotCrew[],
+) {
+  const duduk = slots.flatMap((x) =>
+    x.booths.map((b) => ({ id: b.id, eventId: x.eventId, startsAt: x.startsAt })),
+  );
+  const [tiba, ctx, lembar] = await Promise.all([
+    muatTiba(db, edisiId, stage, duduk),
+    muatMakeupCtx(db, edisiId, stage as Parameters<typeof muatMakeupCtx>[2]),
+    duduk.length
+      ? db
+          .select({ id: recSheetShared.candidateId, info: recSheetShared.caseInfo })
+          .from(recSheetShared)
+          .where(
+            and(
+              inArray(
+                recSheetShared.candidateId,
+                duduk.map((x) => x.id),
+              ),
+              eq(recSheetShared.stage, stage),
+            ),
+          )
+      : [],
+  ]);
+  return new Map(
+    duduk.map((x) => [
+      x.id,
+      {
+        here: tiba.get(x.id) ?? null,
+        case: kasusTampil(lembar.find((r) => r.id === x.id)?.info, ctx, x.startsAt),
+      },
+    ]),
+  );
+}
 
 /* ---------------------------------------------------------------- crew */
 
 async function handleCrew(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const stage = String(req.query?.stage ?? "");
-  if (!isIvStage(stage)) return void tolak(res, "data_salah", 400);
+  if (!tahapLembar(stage)) return void tolak(res, "data_salah", 400);
   const db = getDb();
   const edisi = await wajibEdisi(res, db);
   if (!edisi) return;
@@ -238,6 +364,8 @@ async function handleCrew(req: ApiRequest, res: ApiResponse, s: SessionPayload) 
       .from(recCommittee)
       .where(eq(recCommittee.editionId, edisi.id)),
   ]);
+  // Mengajar keeps the arrivals on the same page.
+  const tanda = t.ajar ? await muatTanda(db, edisi.id, stage, slots) : null;
   // The pool chips wear their division's colour (the mockup's Penguji card).
   const divisi = new Map(seats.map((x) => [x.nim, x.division]));
   return void res.status(200).json({
@@ -250,25 +378,44 @@ async function handleCrew(req: ApiRequest, res: ApiResponse, s: SessionPayload) 
       minutes: t.minutes,
       maxMinutes: t.maxMinutes,
       gap: t.gap,
+      late: t.late,
+      ...(t.ajar && {
+        excuse: t.excuse,
+        ajar: {
+          peran: t.ajar.peran,
+          varian: t.ajar.varian,
+          alasan: t.ajar.alasan,
+          bukti: t.ajar.bukti,
+        },
+      }),
     },
     slots: slots.map((x) => ({
       ...x,
       startsAt: x.startsAt.toISOString(),
       endsAt: x.endsAt.toISOString(),
+      booths: x.booths.map((b) => ({ ...b, ...tanda?.get(b.id) })),
     })),
     pool: pool.map((x) => ({ ...x, div: divisi.get(x.nim) ?? null })),
   });
 }
 
+/**
+ * Who stands by, or is PJ, over some rooms: { stage, slotIds, role, nims } sets the whole list,
+ * { …, tambah, lepas } changes single names, so two people at work never undo each other.
+ */
 async function handleCrewSet(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const b = jsonBody(req);
-  if (!isIvStage(b.stage) || !isRole(b.role)) return void tolak(res, "data_salah", 400);
+  if (!tahapLembar(b.stage)) return void tolak(res, "data_salah", 400);
   const slotIds = Array.isArray(b.slotIds)
     ? [...new Set(b.slotIds.map(Number))].filter((n) => Number.isInteger(n) && n > 0)
     : [];
-  const nims = Array.isArray(b.nims) ? b.nims.map(String) : null;
-  if (!slotIds.length || slotIds.length > 20 || !nims || nims.length > 40)
+  const nama = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
+  const ubah = !Array.isArray(b.nims);
+  const lepas = new Set(nama(b.lepas));
+  const nims = nama(ubah ? b.tambah : b.nims);
+  if (!slotIds.length || slotIds.length > 20 || nims.length > 40)
     return void tolak(res, "data_salah", 400);
+  if (ubah && !nims.length && !lepas.size) return void tolak(res, "data_salah", 400);
   if (new Set(nims).size !== nims.length)
     return void tolak(res, "data_salah", 400, { field: "nims" });
   const db = getDb();
@@ -289,50 +436,130 @@ async function handleCrewSet(req: ApiRequest, res: ApiResponse, s: SessionPayloa
   if (slots.length !== slotIds.length) return void tolak(res, "slot_tidak_ada", 404);
   const kolam = new Set((await muatKolam(db)).map((a) => a.nim));
   if (nims.some((n) => !kolam.has(n))) return void tolak(res, "bukan_asisten", 400);
+  const role = String(b.role);
+  const peranSendiri = (await bacaSetting(db, b.stage)).ajar?.peran ?? [];
+  if (!ROLES.includes(role) && !peranSendiri.some((x) => x.key === role))
+    return void tolak(res, "data_salah", 400, { field: "role" });
   await db.transaction(async (tx) => {
     await tx
-      .delete(recSlotExaminer)
-      .where(
-        and(inArray(recSlotExaminer.slotId, slotIds), eq(recSlotExaminer.role, b.role as CrewRole)),
-      );
-    if (nims.length)
-      await tx
-        .insert(recSlotExaminer)
-        .values(
-          slotIds.flatMap((slotId) =>
-            nims.map((nim, pos) => ({ slotId, asistenNim: nim, role: b.role as CrewRole, pos })),
-          ),
-        );
+      .select({ id: recSlot.id })
+      .from(recSlot)
+      .where(inArray(recSlot.id, slotIds))
+      .orderBy(asc(recSlot.id))
+      .for("update");
+    const peran = and(inArray(recSlotExaminer.slotId, slotIds), eq(recSlotExaminer.role, role));
+    const ada = ubah
+      ? await tx.select().from(recSlotExaminer).where(peran).orderBy(asc(recSlotExaminer.pos))
+      : [];
+    await tx.delete(recSlotExaminer).where(peran);
+    const baris = slotIds.flatMap((slotId) => {
+      const tetap = ada.filter((x) => x.slotId === slotId && !lepas.has(x.asistenNim));
+      return [...new Set([...tetap.map((x) => x.asistenNim), ...nims])].map((nim, pos) => ({
+        slotId,
+        asistenNim: nim,
+        role,
+        pos,
+      }));
+    });
+    if (baris.length) await tx.insert(recSlotExaminer).values(baris);
   });
-  await writeAudit(s.nim, "rec_iv_crew", { stage: b.stage, slotIds, role: b.role, nims });
+  await writeAudit(s.nim, "rec_iv_crew", {
+    stage: b.stage,
+    slotIds,
+    role,
+    ...(ubah ? { tambah: nims, lepas: [...lepas] } : { nims }),
+  });
   return void res.status(200).json({ ok: true });
 }
 
+const MAX_PAIR = 8;
+
 /**
- * Examiners per CaAs for one slot: the template says two, but a shift short of Asisten seats one with a CaAs (or
- * three with a hard one). `sizes` lists the group size of each booth in booth order; null goes back to the
- * template everywhere. The examiners stay as plotted, so the groups simply re-cut along the same list.
+ * Who examines which CaAs, whole pairs at a time: { stage, pairs: [{ slotId, id, nims, dari? }] }. Moving or
+ * swapping somebody between two CaAs is one request, so it is all there or not at all. `dari` is the pair the
+ * screen showed; another one by now is refused.
  */
-async function handleCrewSize(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
+async function handlePair(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const b = jsonBody(req);
-  const slotId = Number(b.slotId);
-  if (!isIvStage(b.stage) || !Number.isInteger(slotId) || slotId <= 0)
+  if (!tahapLembar(b.stage) || !Array.isArray(b.pairs) || !b.pairs.length || b.pairs.length > 40)
     return void tolak(res, "data_salah", 400);
+  const stage = b.stage;
+  const daftar = (v: unknown) => (Array.isArray(v) ? v.map(String) : null);
+  const pairs = (b.pairs as Record<string, unknown>[]).map((x) => ({
+    slotId: Number(x?.slotId),
+    id: Number(x?.id),
+    nims: daftar(x?.nims),
+    dari: x?.dari === undefined ? undefined : daftar(x.dari),
+  }));
+  const bulat = (n: number) => Number.isInteger(n) && n > 0;
+  if (
+    pairs.some((x) => !bulat(x.slotId) || !bulat(x.id) || !x.nims || x.dari === null) ||
+    pairs.some((x) => x.nims!.length > MAX_PAIR || new Set(x.nims).size !== x.nims!.length)
+  )
+    return void tolak(res, "data_salah", 400, { field: "nims" });
   const db = getDb();
   const edisi = await wajibEdisi(res, db);
   if (!edisi) return;
   const p = await muatPelaku(db, edisi.id, s.nim);
   if (!wajibHak(res, p, "plotPengawas")) return;
-  const t = await bacaSetting(db, b.stage);
-  if (t.mode === "panel") return void tolak(res, "data_salah", 400, { field: "sizes" });
-  const [slot] = await muatSlotCrew(db, edisi.id, b.stage).then((a) =>
-    a.filter((x) => x.id === slotId),
-  );
-  if (!slot) return void tolak(res, "slot_tidak_ada", 404);
-  const sizes = cleanSizes(b.sizes, slot.booths.length, t.per);
-  if (sizes === undefined) return void tolak(res, "data_salah", 400, { field: "sizes" });
-  await db.update(recSlot).set({ crewSizes: sizes }).where(eq(recSlot.id, slotId));
-  await writeAudit(s.nim, "rec_iv_crew_size", { stage: b.stage, slotId, sizes });
+  const t = await bacaSetting(db, stage);
+  if (t.mode === "panel") return void tolak(res, "data_salah", 400, { field: "stage" });
+  const kolam = new Set((await muatKolam(db)).map((a) => a.nim));
+  if (pairs.some((x) => x.nims!.some((n) => !kolam.has(n))))
+    return void tolak(res, "bukan_asisten", 400);
+  const slotIds = [...new Set(pairs.map((x) => x.slotId))].sort((a, c) => a - c);
+  const gagal = await db.transaction(async (tx) => {
+    // The slots in one order, so two people changing the same shift wait for each other.
+    const slots = await tx
+      .select({ id: recSlot.id })
+      .from(recSlot)
+      .where(
+        and(
+          eq(recSlot.editionId, edisi.id),
+          eq(recSlot.stage, stage),
+          inArray(recSlot.id, slotIds),
+        ),
+      )
+      .orderBy(asc(recSlot.id))
+      .for("update");
+    if (slots.length !== slotIds.length) return ["slot_tidak_ada", 404] as const;
+    const duduk = await tx
+      .select({ slotId: recSlotAssignment.slotId, id: recSlotAssignment.candidateId })
+      .from(recSlotAssignment)
+      .where(inArray(recSlotAssignment.slotId, slotIds));
+    if (pairs.some((x) => !duduk.some((d) => d.slotId === x.slotId && d.id === x.id)))
+      return ["kandidat_tidak_ada", 404] as const;
+    const kini = await tx
+      .select()
+      .from(recPair)
+      .where(inArray(recPair.slotId, slotIds))
+      .orderBy(asc(recPair.pos), asc(recPair.asistenNim));
+    // Every check before the first write: a refusal here still ends in a commit.
+    const adaDi = (x: (typeof pairs)[number]) =>
+      kini.filter((r) => r.slotId === x.slotId && r.candidateId === x.id).map((r) => r.asistenNim);
+    if (pairs.some((x) => x.dari && x.dari.join() !== adaDi(x).join()))
+      return ["berubah", 409] as const;
+    for (const x of pairs) {
+      await tx
+        .delete(recPair)
+        .where(and(eq(recPair.slotId, x.slotId), eq(recPair.candidateId, x.id)));
+      if (x.nims!.length)
+        await tx.insert(recPair).values(
+          x.nims!.map((asistenNim, pos) => ({
+            slotId: x.slotId,
+            candidateId: x.id,
+            asistenNim,
+            pos,
+          })),
+        );
+    }
+    return null;
+  });
+  if (gagal) return void tolak(res, gagal[0], gagal[1]);
+  await writeAudit(s.nim, "rec_iv_pasangan", {
+    stage,
+    pairs: pairs.map(({ slotId, id, nims }) => ({ slotId, id, nims })),
+  });
   return void res.status(200).json({ ok: true });
 }
 
@@ -494,7 +721,7 @@ async function handleStandIn(req: ApiRequest, res: ApiResponse, s: SessionPayloa
   const b = jsonBody(req);
   const slotId = Number(b.slotId);
   const from = typeof b.from === "string" ? b.from : "";
-  if (!isIvStage(b.stage) || !Number.isInteger(slotId) || slotId <= 0 || !from)
+  if (!tahapLembar(b.stage) || !Number.isInteger(slotId) || slotId <= 0 || !from)
     return void tolak(res, "data_salah", 400);
   const db = getDb();
   const edisi = await wajibEdisi(res, db);
@@ -506,24 +733,45 @@ async function handleStandIn(req: ApiRequest, res: ApiResponse, s: SessionPayloa
       and(eq(recSlot.id, slotId), eq(recSlot.editionId, edisi.id), eq(recSlot.stage, b.stage)),
     );
   if (!slot) return void tolak(res, "slot_tidak_ada", 404);
+  const t = await bacaSetting(db, b.stage);
   const crew = await db.select().from(recSlotExaminer).where(eq(recSlotExaminer.slotId, slotId));
+  // A pair stays behind when its CaAs moves away; only who still sits here counts.
+  const pair = await db
+    .select({ asistenNim: recPair.asistenNim })
+    .from(recPair)
+    .innerJoin(
+      recSlotAssignment,
+      and(
+        eq(recSlotAssignment.slotId, recPair.slotId),
+        eq(recSlotAssignment.candidateId, recPair.candidateId),
+      ),
+    )
+    .where(eq(recPair.slotId, slotId));
+  const menguji =
+    t.mode === "panel"
+      ? crew.filter((x) => x.role === "penguji").map((x) => x.asistenNim)
+      : pair.map((x) => x.asistenNim);
   const dalam = crew.some((x) => x.role === "pj_dalam" && x.asistenNim === s.nim);
   if (!dalam) return void tolak(res, "tanpa_hak", 403);
-  if (crew.some((x) => x.role === "penguji" && x.asistenNim === s.nim))
-    return void tolak(res, "sudah_penguji", 409);
-  const target = crew.find((x) => x.role === "penguji" && x.asistenNim === from);
-  if (!target) return void tolak(res, "bukan_penguji", 404);
+  if (menguji.includes(s.nim)) return void tolak(res, "sudah_penguji", 409);
+  if (!menguji.includes(from)) return void tolak(res, "bukan_penguji", 404);
   await db.transaction(async (tx) => {
-    await tx
-      .update(recSlotExaminer)
-      .set({ asistenNim: s.nim })
-      .where(
-        and(
-          eq(recSlotExaminer.slotId, slotId),
-          eq(recSlotExaminer.asistenNim, from),
-          eq(recSlotExaminer.role, "penguji"),
-        ),
-      );
+    if (t.mode === "panel")
+      await tx
+        .update(recSlotExaminer)
+        .set({ asistenNim: s.nim })
+        .where(
+          and(
+            eq(recSlotExaminer.slotId, slotId),
+            eq(recSlotExaminer.asistenNim, from),
+            eq(recSlotExaminer.role, "penguji"),
+          ),
+        );
+    else
+      await tx
+        .update(recPair)
+        .set({ asistenNim: s.nim })
+        .where(and(eq(recPair.slotId, slotId), eq(recPair.asistenNim, from)));
     await tx
       .delete(recSlotExaminer)
       .where(
@@ -542,7 +790,7 @@ async function handleStandIn(req: ApiRequest, res: ApiResponse, s: SessionPayloa
 
 async function handleMine(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const stage = String(req.query?.stage ?? "");
-  if (!isIvStage(stage)) return void tolak(res, "data_salah", 400);
+  if (!tahapLembar(stage)) return void tolak(res, "data_salah", 400);
   const db = getDb();
   const edisi = await wajibEdisi(res, db);
   if (!edisi) return;
@@ -550,9 +798,16 @@ async function handleMine(req: ApiRequest, res: ApiResponse, s: SessionPayload) 
   if (!anggotaPanitia(p) && !s.nim) return void tolak(res, "tanpa_hak", 403);
   const t = await bacaSetting(db, stage);
   const slots = await muatSlotCrew(db, edisi.id, stage);
-  const mine = slots.filter(
-    (x) => x.penguji.includes(s.nim) || x.pjOut.includes(s.nim) || x.pjIn.includes(s.nim),
-  );
+  const mine = slots
+    .map((x) => {
+      const penguji = examinersOf(x, t);
+      // A job that left the template is nobody's any more.
+      const lain = Object.fromEntries(
+        (t.ajar?.peran ?? []).flatMap((r) => (x.lain[r.key] ? [[r.key, x.lain[r.key]]] : [])),
+      );
+      return { ...x, penguji, siaga: x.penguji.filter((n) => !penguji.includes(n)), lain };
+    })
+    .filter((x) => rolesIn(x, s.nim).length);
   const kode = await kodeMap(db);
   const kandIds = mine.flatMap((x) => x.booths.map((b) => b.id));
   const sheets = kandIds.length
@@ -567,22 +822,7 @@ async function handleMine(req: ApiRequest, res: ApiResponse, s: SessionPayload) 
         .from(recSheetShared)
         .where(and(inArray(recSheetShared.candidateId, kandIds), eq(recSheetShared.stage, stage)))
     : [];
-  const events = await muatEvents(db, edisi.id);
-  const evIds = events.filter((e) => e.stage === stage).map((e) => e.id);
-  const hadir =
-    kandIds.length && evIds.length
-      ? await db
-          .select({ cid: recAttendance.candidateId, at: recAttendance.at })
-          .from(recAttendance)
-          .where(
-            and(
-              inArray(recAttendance.candidateId, kandIds),
-              inArray(recAttendance.eventId, evIds),
-              // A test scan (via "uji", from the QR wall's test mode) is never real attendance
-              ne(recAttendance.via, "uji"),
-            ),
-          )
-      : [];
+  const tanda = await muatTanda(db, edisi.id, stage, mine);
   return void res.status(200).json({
     ok: true,
     me: { nim: s.nim, kode: kode.get(s.nim) ?? null },
@@ -594,8 +834,22 @@ async function handleMine(req: ApiRequest, res: ApiResponse, s: SessionPayload) 
       gap: t.gap,
       // The template has Catatan Khusus checklists: the PJ's room list then offers a note button per CaAs
       catatan: !!t.tags,
+      siap: t.siap,
+      tugasLuar: t.tugasLuar,
+      tugasDalam: t.tugasDalam,
       // The rubric is still the sample one: the mockup shows a "Rubrik Contoh" badge until Akademik replaces it
       example: t.params.some((p) => p.example),
+      ...(t.ajar && {
+        late: t.late,
+        excuse: t.excuse,
+        ajar: {
+          peran: t.ajar.peran,
+          datang: t.ajar.datang,
+          hasil: t.ajar.hasil,
+          alasan: t.ajar.alasan,
+          bukti: t.ajar.bukti,
+        },
+      }),
     },
     // One card per role: a person may examine and be PJ in the same slot, so a slot can come back more than once.
     slots: mine.flatMap((x) =>
@@ -606,25 +860,38 @@ async function handleMine(req: ApiRequest, res: ApiResponse, s: SessionPayload) 
           startsAt: x.startsAt.toISOString(),
           endsAt: x.endsAt.toISOString(),
           role,
+          eventId: x.eventId,
           penguji: x.penguji.map((n) => ({ nim: n, kode: kode.get(n) ?? n })),
+          siaga: x.siaga.map((n) => kode.get(n) ?? n),
           pjOut: x.pjOut.map((n) => kode.get(n) ?? n),
           pjIn: x.pjIn.map((n) => kode.get(n) ?? n),
           booths: x.booths.map((bth, i) => {
-            const crew = crewFor(x.penguji, i, t, x.crewSizes);
+            const crew = crewOf(x, bth, t);
             const mineBooth = crew.includes(s.nim);
             const sh = sheets.filter((r) => r.candidateId === bth.id);
             const sd = shared.find((r) => r.candidateId === bth.id);
             return {
               index: i,
-              candidate: role === "penguji" && !mineBooth ? null : bth,
+              candidate: (
+                role === "penguji" ? !mineBooth : role !== "pj_luar" && role !== "pj_dalam"
+              )
+                ? null
+                : {
+                    id: bth.id,
+                    nim: bth.nim,
+                    kode: bth.kode,
+                    nama: bth.nama,
+                    kelas: bth.kelas,
+                  },
               mine: mineBooth,
               pair: crew.map((n) => kode.get(n) ?? n),
-              here: hadir.find((h) => h.cid === bth.id)?.at.toISOString() ?? null,
-              sent: sh.filter((r) => r.sentAt).length,
+              ...tanda.get(bth.id)!,
+              sent: sh.filter((r) => r.sentAt && crew.includes(r.graderNim)).length,
               need: crew.length,
-              mineSent: !!sh.find((r) => r.graderNim === s.nim)?.sentAt,
+              // Mengajar: the pair's one sheet, also for who took a place in it later.
+              mineSent: t.ajar ? !!sd?.sentAt : !!sh.find((r) => r.graderNim === s.nim)?.sentAt,
+              varian: bth.varian,
               verdict: sd?.verdict ?? null,
-              case: sd?.caseInfo ? { kind: sd.caseInfo.kind, status: sd.caseInfo.status } : null,
             };
           }),
         };
@@ -646,11 +913,20 @@ export const sheetBolehKirim = (kurang: readonly unknown[]): boolean =>
 interface Akses {
   t: IvTemplate;
   edisiId: number;
-  kandidat: { id: number; nim: string; bio: Biodata };
-  tempat: NonNullable<Awaited<ReturnType<typeof tempatKandidat>>>;
+  kandidat: { id: number; nim: string; kode: string | null; bio: Biodata };
+  /** Null when the CaAs left the shift after a sheet was sent: the sheet stays */
+  tempat: Awaited<ReturnType<typeof tempatKandidat>>;
+  /** Who examines them now, or who sent a sheet when they sit nowhere */
+  crew: string[];
   penuh: boolean;
   penguji: boolean;
   terkunci: boolean;
+  /** The recap of the stage went to the Cutting: its sheets stand still */
+  tahap: boolean;
+  /** May read what the code variants change */
+  varian: boolean;
+  /** Mengajar: the reasons that count as an Izin today */
+  alasan: string[];
 }
 
 /** The CaAs's seat and what this person may do with the sheet; answers the refusal itself. */
@@ -660,8 +936,10 @@ async function bukaAkses(
   stageRaw: unknown,
   idRaw: unknown,
   tulis: boolean,
+  /** Mengajar: PJ Shift, the attendance keepers and who plots may record who came */
+  datang = false,
 ): Promise<Akses | null> {
-  if (!isIvStage(stageRaw)) {
+  if (!tahapLembar(stageRaw)) {
     tolak(res, "data_salah", 400);
     return null;
   }
@@ -675,7 +953,12 @@ async function bukaAkses(
   if (!edisi) return null;
   const p = await muatPelaku(db, edisi.id, s.nim);
   const [k] = await db
-    .select({ id: recCandidate.id, nim: recCandidate.nim, bio: recCandidate.biodata })
+    .select({
+      id: recCandidate.id,
+      nim: recCandidate.nim,
+      kode: recCandidate.kode,
+      bio: recCandidate.biodata,
+    })
     .from(recCandidate)
     .where(and(eq(recCandidate.id, id), eq(recCandidate.editionId, edisi.id)))
     .limit(1);
@@ -685,9 +968,35 @@ async function bukaAkses(
   }
   const t = await bacaSetting(db, stageRaw);
   const tempat = await tempatKandidat(db, edisi.id, stageRaw, k.id, t);
-  const penguji = !!tempat && tempat.crew.includes(s.nim);
+  const [bersama] = await db
+    .select({ form: recSheetShared.form })
+    .from(recSheetShared)
+    .where(and(eq(recSheetShared.candidateId, k.id), eq(recSheetShared.stage, stageRaw)))
+    .limit(1);
+  // Who sent a sheet keeps it, also after somebody took their place or the CaAs left the shift; a sheet taken back
+  // is no longer sent, but it bears the mark of having been.
+  const kirim = tempat?.crew.includes(s.nim)
+    ? []
+    : (
+        await db
+          .select({ nim: recSheet.graderNim })
+          .from(recSheet)
+          .where(
+            and(
+              eq(recSheet.candidateId, k.id),
+              eq(recSheet.stage, stageRaw),
+              or(isNotNull(recSheet.sentAt), isNotNull(recSheet.editedAt)),
+            ),
+          )
+      ).map((x) => x.nim);
+  const crew = tempat?.crew ?? kirim;
+  const penguji = crew.includes(s.nim) || kirim.includes(s.nim);
   const penuh = bolehSemua(p);
-  if (!tempat || (!penguji && !penuh)) {
+  const pencatat =
+    datang &&
+    stageRaw === "mengajar" &&
+    (!!p?.hak.attendance || !!p?.hak.plotPengawas || !!tempat?.slot.pjOut.includes(s.nim));
+  if ((!tempat && !kirim.length && !bersama) || (!penguji && !penuh && !pencatat)) {
     tolak(res, "tanpa_hak", 403);
     return null;
   }
@@ -701,8 +1010,63 @@ async function bukaAkses(
     tolak(res, "terkunci", 409);
     return null;
   }
-  return { t, edisiId: edisi.id, kandidat: k, tempat, penuh, penguji, terkunci };
+  const tahap = await tahapTerkirim(db, edisi.id, stageRaw);
+  if (tulis && tahap) {
+    tolak(res, "tahap_terkirim", 409);
+    return null;
+  }
+  return {
+    t: formOf(t, bersama?.form),
+    edisiId: edisi.id,
+    kandidat: k,
+    tempat,
+    crew,
+    penuh,
+    penguji,
+    terkunci,
+    tahap,
+    varian: !!tempat?.crew.includes(s.nim) || bolehUbah("varian", p),
+    alasan: t.ajar?.alasan.map((x) => x.key) ?? [],
+  };
 }
+
+/** The recap of this stage is with the Cutting. */
+export const tahapTerkirim = async (
+  db: Pick<Db, "select">,
+  edisiId: number,
+  stage: IvStage,
+): Promise<boolean> =>
+  (
+    await db
+      .select({ at: recStageSent.sentAt })
+      .from(recStageSent)
+      .where(and(eq(recStageSent.editionId, edisiId), eq(recStageSent.stage, stage)))
+  ).length > 0;
+
+/** Whether anybody's result of this stage is locked in the Cutting. */
+export const adaTerkunci = async (
+  db: Pick<Db, "select">,
+  edisiId: number,
+  stage: IvStage,
+): Promise<boolean> =>
+  (
+    await db
+      .select({ id: recStageResult.id })
+      .from(recStageResult)
+      .innerJoin(recCandidate, eq(recCandidate.id, recStageResult.candidateId))
+      .where(
+        and(
+          eq(recCandidate.editionId, edisiId),
+          eq(recStageResult.stage, stage),
+          eq(recStageResult.locked, true),
+        ),
+      )
+      .limit(1)
+  ).length > 0;
+
+/** Sending or opening a sheet, recording a case and sending the recap of a stage happen one after another. */
+export const antreTahap = (tx: Pick<Db, "execute">, edisiId: number, stage: IvStage) =>
+  antre(tx, `rec-tahap:${edisiId}:${stage}`);
 
 const bersih = (v: unknown, max = MAX_TEXT): string | null =>
   typeof v === "string" && v.length <= max ? v : null;
@@ -742,7 +1106,7 @@ async function handleSheet(req: ApiRequest, res: ApiResponse, s: SessionPayload)
   const a = await bukaAkses(res, s, req.query?.stage, req.query?.id, false);
   if (!a) return;
   const db = getDb();
-  const stage = req.query!.stage as IvStage;
+  const stage = req.query!.stage as LembarStage;
   const [shared] = await db
     .select()
     .from(recSheetShared)
@@ -755,8 +1119,7 @@ async function handleSheet(req: ApiRequest, res: ApiResponse, s: SessionPayload)
   const kode = await kodeMap(db);
   const mine = sheets.find((r) => r.graderNim === s.nim);
   const semuaKirim =
-    a.tempat.crew.length > 0 &&
-    a.tempat.crew.every((n) => sheets.find((r) => r.graderNim === n)?.sentAt);
+    a.crew.length > 0 && a.crew.every((n) => sheets.find((r) => r.graderNim === n)?.sentAt);
   const events = await muatEvents(db, a.edisiId);
   const fm = events.find((e) => e.stage === "first_meet");
   const hadirFm = fm
@@ -775,7 +1138,6 @@ async function handleSheet(req: ApiRequest, res: ApiResponse, s: SessionPayload)
       ).length > 0
     : true;
   const nama = (await namaPerNim(db, [a.kandidat.nim])).get(a.kandidat.nim) ?? a.kandidat.nim;
-  const booth = a.tempat.slot.booths[a.tempat.index];
   // The real written and coding scores, for the one interview card that shows them.
   const nilaiAll =
     stage === "wawancara" ? (await muatNilaiCutting(db, a.edisiId)).byCandidate : null;
@@ -789,21 +1151,10 @@ async function handleSheet(req: ApiRequest, res: ApiResponse, s: SessionPayload)
       ? totals.filter((x) => x > nilaiTes.total!).length + 1
       : null;
   // When the CaAs scanned in for this stage, and the files the examiners may open (the Berkas button).
-  const evIds = events.filter((e) => e.stage === stage).map((e) => e.id);
-  const [hadirRow] = evIds.length
-    ? await db
-        .select({ at: recAttendance.at })
-        .from(recAttendance)
-        .where(
-          and(
-            eq(recAttendance.candidateId, a.kandidat.id),
-            inArray(recAttendance.eventId, evIds),
-            ne(recAttendance.via, "uji"),
-          ),
-        )
-        .orderBy(asc(recAttendance.at))
-        .limit(1)
-    : [];
+  const tiba = await muatTiba(db, a.edisiId, stage, [
+    { id: a.kandidat.id, eventId: a.tempat?.slot.eventId ?? null },
+  ]);
+  const hurufVarian = a.tempat?.slot.booths[a.tempat.index].varian ?? null;
   const mctx = await muatMakeupCtx(db, a.edisiId, stage as Parameters<typeof muatMakeupCtx>[2]);
   const docRules = await bacaSetting(db, "docs");
   const berkas = (
@@ -817,9 +1168,12 @@ async function handleSheet(req: ApiRequest, res: ApiResponse, s: SessionPayload)
     kind: d.kind,
     label: docRules.find((x) => x.kind === d.kind)?.label ?? { id: d.kind, en: d.kind },
   }));
+  // A sheet that was sent names who sent it, also after the CaAs was given another pair.
+  const pengirim =
+    a.t.ajar && shared?.sentAt ? sheets.filter((r) => r.sentAt).map((r) => r.graderNim) : [];
   return void res.status(200).json({
     ok: true,
-    here: hadirRow?.at ? hadirRow.at.toISOString() : null,
+    here: tiba.get(a.kandidat.id) ?? null,
     makeup: mctx.event?.startsOn ?? null,
     cutting: events.find((e) => e.kind === "cutting" && e.stage === stage)?.startsOn ?? null,
     files: berkas,
@@ -827,23 +1181,42 @@ async function handleSheet(req: ApiRequest, res: ApiResponse, s: SessionPayload)
       ? { total: nilaiTes.total, parts: nilaiTes.parts, rank, of: totals.length }
       : null,
     template: a.t,
-    candidate: { id: a.kandidat.id, nim: a.kandidat.nim, nama, kelas: booth.kelas },
-    slot: {
+    candidate: {
+      id: a.kandidat.id,
+      nim: a.kandidat.nim,
+      kode: a.kandidat.kode,
+      nama,
+      kelas: a.kandidat.bio.kelas,
+    },
+    slot: a.tempat && {
       id: a.tempat.slot.id,
       room: a.tempat.slot.room,
       startsAt: a.tempat.slot.startsAt.toISOString(),
       endsAt: a.tempat.slot.endsAt.toISOString(),
       booth: a.tempat.index + 1,
+      eventId: a.tempat.slot.eventId,
     },
-    pair: a.tempat.crew.map((n) => ({
+    pair: (pengirim.length ? pengirim : a.crew).map((n) => ({
       nim: n,
       kode: kode.get(n) ?? n,
       sent: !!sheets.find((r) => r.graderNim === n)?.sentAt,
     })),
     penuh: a.penuh,
+    penguji: a.penguji,
     me: s.nim,
     cond: kondisiKhusus(a.kandidat.bio, !hadirFm),
     locked: a.terkunci,
+    ...(a.t.ajar && {
+      tahap: a.tahap,
+      susulan: await duduksusulan(a, stage),
+      sent: shared?.sentAt
+        ? { at: shared.sentAt.toISOString(), by: kode.get(shared.sentBy ?? "") ?? shared.sentBy }
+        : null,
+      varian: hurufVarian && {
+        huruf: hurufVarian,
+        isi: a.varian ? ((await bacaSetting(db, "varian")).isi[hurufVarian] ?? "") : "",
+      },
+    }),
     shared: shared
       ? {
           answers: shared.answers,
@@ -883,7 +1256,7 @@ async function handleSheetSave(req: ApiRequest, res: ApiResponse, s: SessionPayl
   const a = await bukaAkses(res, s, b.stage, b.id, true);
   if (!a) return;
   const db = getDb();
-  const stage = b.stage as IvStage;
+  const stage = b.stage as LembarStage;
   const sh = (b.shared ?? {}) as Record<string, unknown>;
   const upd: Partial<typeof recSheetShared.$inferInsert> = {};
   const qIds = new Set(a.t.questions.map((q) => q.id));
@@ -903,7 +1276,17 @@ async function handleSheetSave(req: ApiRequest, res: ApiResponse, s: SessionPayl
     }
     upd.answers = merged;
   }
-  if (Array.isArray(sh.skipped)) upd.skipped = sh.skipped.map(String).filter((k) => qIds.has(k));
+  // One mark per question, put on or taken off by itself.
+  let lewat: [string, boolean][] = [];
+  if (sh.skip !== undefined) {
+    if (typeof sh.skip !== "object" || sh.skip === null || Array.isArray(sh.skip))
+      return void tolak(res, "data_salah", 400, { field: "skip" });
+    const isi = Object.entries(sh.skip as Record<string, unknown>).filter(([k]) => qIds.has(k));
+    if (isi.some(([, v]) => typeof v !== "boolean"))
+      return void tolak(res, "data_salah", 400, { field: "skip" });
+    lewat = isi as [string, boolean][];
+    if (lewat.length) upd.skipped = lewat.filter(([, v]) => v).map(([k]) => k);
+  }
   if (sh.concl !== undefined) {
     if (typeof sh.concl !== "object" || sh.concl === null || Array.isArray(sh.concl))
       return void tolak(res, "data_salah", 400, { field: "concl" });
@@ -932,7 +1315,11 @@ async function handleSheetSave(req: ApiRequest, res: ApiResponse, s: SessionPayl
     upd.verdict = sh.verdict as Verdict | null;
   }
   if (typeof sh.recording === "boolean") upd.recording = sh.recording;
-  if (sh.start === true) upd.startedAt = new Date();
+  // From here on the CaAs keeps this form, whatever happens to the template.
+  if (sh.start === true) {
+    upd.startedAt = new Date();
+    upd.form = formDari(a.t);
+  }
   // Levels are checked before anything is written, so a refused level never leaves a half-saved sheet.
   let levelsBaru: Record<string, number> | null = null;
   if (b.levels !== undefined) {
@@ -948,6 +1335,15 @@ async function handleSheetSave(req: ApiRequest, res: ApiResponse, s: SessionPayl
       levelsBaru[p.key] = v;
     }
   }
+  // So does an answer given before Mulai: a question deleted afterwards still takes what is typed. A mark of one's own (_lab) does not.
+  if (
+    levelsBaru ||
+    lewat.length ||
+    Object.keys(upd.concl ?? {}).length ||
+    // Mengajar's own notes and scores (all with an underscore) are written on the form too.
+    Object.keys(upd.answers ?? {}).some((k) => !k.startsWith("_") || a.t.ajar)
+  )
+    upd.form = formDari(a.t);
   const now = new Date();
   // Changing a sheet that is already sent leaves a mark (when, and which sitting), shown to the Penilaian.
   const [ownRow] = a.penguji
@@ -977,7 +1373,8 @@ async function handleSheetSave(req: ApiRequest, res: ApiResponse, s: SessionPayl
       Object.entries(levelsBaru).some(([k, v]) => ownRow?.levels?.[k] !== v)) ||
     kunciBeda(upd.answers, old?.answers) ||
     kunciBeda(upd.concl, old?.concl) ||
-    (["skipped", "other", "ba", "verdict", "recording"] as const).some(
+    lewat.some(([k, v]) => !!old?.skipped.includes(k) !== v) ||
+    (["other", "ba", "verdict", "recording"] as const).some(
       (k) => k in upd && beda(upd[k], old?.[k]),
     );
   const [row] = await db
@@ -996,16 +1393,27 @@ async function handleSheetSave(req: ApiRequest, res: ApiResponse, s: SessionPayl
         ...upd,
         ...(upd.answers ? { answers: sql`${recSheetShared.answers} || excluded.answers` } : {}),
         ...(upd.concl ? { concl: sql`${recSheetShared.concl} || excluded.concl` } : {}),
+        ...(upd.skipped
+          ? {
+              skipped: sql`(${recSheetShared.skipped} - ${sql.param(lewat.map(([k]) => k))}::text[]) || excluded.skipped`,
+            }
+          : {}),
         // The first Start stays; a second press never moves it.
         ...(upd.startedAt
-          ? { startedAt: sql`coalesce(${recSheetShared.startedAt}, excluded.started_at)` }
+          ? {
+              startedAt: sql`coalesce(${recSheetShared.startedAt}, excluded.started_at)`,
+            }
           : {}),
+        ...(upd.form ? { form: sql`coalesce(${recSheetShared.form}, excluded.form)` } : {}),
         version: sql`${recSheetShared.version} + 1`,
         updatedBy: s.nim,
         updatedAt: now,
       },
+      // In the same statement: what arrives after the pair's sheet went in is told so, never lost in silence.
+      setWhere: isNull(recSheetShared.sentAt),
     })
     .returning({ version: recSheetShared.version });
+  if (!row) return void tolak(res, "terkirim", 409);
   if (levelsBaru) {
     const [mine] = await db
       .select()
@@ -1037,8 +1445,9 @@ async function handleSheetSend(req: ApiRequest, res: ApiResponse, s: SessionPayl
   const a = await bukaAkses(res, s, b.stage, b.id, true);
   if (!a) return;
   if (!a.penguji) return void tolak(res, "tanpa_hak", 403);
+  if (a.t.ajar) return kirimAjar(res, s, a);
   const db = getDb();
-  const stage = b.stage as IvStage;
+  const stage = b.stage as LembarStage;
   const [shared] = await db
     .select()
     .from(recSheetShared)
@@ -1076,12 +1485,104 @@ async function handleSheetSend(req: ApiRequest, res: ApiResponse, s: SessionPayl
         eq(recSheet.graderNim, s.nim),
       ),
     );
+  if (shared && !shared.form)
+    await db
+      .update(recSheetShared)
+      .set({ form: formDari(a.t) })
+      .where(and(eq(recSheetShared.id, shared.id), isNull(recSheetShared.form)));
   await writeAudit(s.nim, "rec_iv_kirim", { stage, candidateId: a.kandidat.id });
   return void res.status(200).json({ ok: true });
 }
 
+/** Whether the CaAs has their seat in the Susulan. */
+async function duduksusulan(a: Akses, stage: LembarStage): Promise<boolean> {
+  if (!a.tempat) return false;
+  const ctx = await muatMakeupCtx(getDb(), a.edisiId, stage as Parameters<typeof muatMakeupCtx>[2]);
+  return diHariSusulan(ctx, a.tempat.slot.startsAt);
+}
+
+/**
+ * Mengajar: the pair sends the one sheet they wrote together, whoever of them presses first. The examiners' own rows
+ * are written along with it, so the sheet stays theirs when somebody takes their place or the CaAs is moved.
+ */
+async function kirimAjar(res: ApiResponse, s: SessionPayload, a: Akses) {
+  const stage: LembarStage = "mengajar";
+  const di = and(eq(recSheetShared.candidateId, a.kandidat.id), eq(recSheetShared.stage, stage));
+  const susulan = await duduksusulan(a, stage);
+  const now = new Date();
+  const gagal = await getDb().transaction(async (tx) => {
+    await antreTahap(tx, a.edisiId, stage);
+    if (await tahapTerkirim(tx, a.edisiId, stage)) return { kode: "tahap_terkirim" };
+    const [sd] = await tx.select().from(recSheetShared).where(di).for("update");
+    if (sd?.sentAt) return { kode: "terkirim" };
+    const status = sd?.caseInfo?.status;
+    if (status === "gugur" || (status === "susulan" && !susulan)) return { kode: "ada_kasus" };
+    const skor = skorDari(sd?.answers ?? {}, a.t.params);
+    const kurang = [
+      ...(a.t.ajar!.wajibNilai ? a.t.params.filter((x) => !(x.key in skor)).map((x) => x.key) : []),
+      ...(sd?.verdict ? [] : ["verdict"]),
+    ];
+    if (!sd || !sheetBolehKirim(kurang)) return { kode: "belum_lengkap", kurang };
+    await tx
+      .update(recSheetShared)
+      .set({ sentAt: now, sentBy: s.nim, form: sd.form ?? formDari(a.t) })
+      .where(di);
+    await tx
+      .insert(recSheet)
+      .values(
+        a.crew.map((graderNim) => ({
+          candidateId: a.kandidat.id,
+          stage,
+          graderNim,
+          levels: {},
+          sentAt: now,
+          updatedAt: now,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: [recSheet.candidateId, recSheet.stage, recSheet.graderNim],
+        set: { sentAt: now, updatedAt: now },
+      });
+    return null;
+  });
+  if (gagal) {
+    const { kode, ...lain } = gagal;
+    return void tolak(res, kode, 409, lain);
+  }
+  await writeAudit(s.nim, "rec_iv_kirim", { stage, candidateId: a.kandidat.id });
+  return void res.status(200).json({ ok: true });
+}
+
+/** Opening a sent sheet of Mengajar again: a control seat only, and not while the recap is with the Cutting. */
+async function bukaAjar(res: ApiResponse, s: SessionPayload, a: Akses) {
+  if (!a.penuh) return void tolak(res, "tanpa_hak", 403);
+  const stage: LembarStage = "mengajar";
+  const now = new Date();
+  const tutup = await getDb().transaction(async (tx) => {
+    await antreTahap(tx, a.edisiId, stage);
+    if (await tahapTerkirim(tx, a.edisiId, stage)) return true;
+    await tx
+      .update(recSheetShared)
+      .set({ sentAt: null, sentBy: null })
+      .where(and(eq(recSheetShared.candidateId, a.kandidat.id), eq(recSheetShared.stage, stage)));
+    await tx
+      .update(recSheet)
+      .set({ sentAt: null, editedAt: now, editCount: sql`${recSheet.editCount} + 1` })
+      .where(
+        and(
+          eq(recSheet.candidateId, a.kandidat.id),
+          eq(recSheet.stage, stage),
+          isNotNull(recSheet.sentAt),
+        ),
+      );
+  });
+  if (tutup) return void tolak(res, "tahap_terkirim", 409);
+  await writeAudit(s.nim, "rec_iv_buka", { stage, candidateId: a.kandidat.id });
+  return void res.status(200).json({ ok: true });
+}
+
 /** The edit mark for pulling a sent sheet back; nothing when the sheet was not sent. */
-async function tandaiTarik(candidateId: number, stage: IvStage, grader: string, now: Date) {
+async function tandaiTarik(candidateId: number, stage: LembarStage, grader: string, now: Date) {
   const [r] = await getDb()
     .select()
     .from(recSheet)
@@ -1100,6 +1601,7 @@ async function handleSheetReopen(req: ApiRequest, res: ApiResponse, s: SessionPa
   const b = jsonBody(req);
   const a = await bukaAkses(res, s, b.stage, b.id, true);
   if (!a) return;
+  if (a.t.ajar) return bukaAjar(res, s, a);
   // My own sheet needs me to examine the CaAs; another examiner's (`grader`) needs the control seats.
   const grader = typeof b.grader === "string" && b.grader.trim() ? b.grader.trim() : s.nim;
   if (grader === s.nim ? !a.penguji : !a.penuh) return void tolak(res, "tanpa_hak", 403);
@@ -1110,12 +1612,12 @@ async function handleSheetReopen(req: ApiRequest, res: ApiResponse, s: SessionPa
       sentAt: null,
       updatedAt: jam,
       // Only a sheet that was sent counts: pulling back one still being written is not an edit.
-      ...(await tandaiTarik(a.kandidat.id, b.stage as IvStage, grader, jam)),
+      ...(await tandaiTarik(a.kandidat.id, b.stage as LembarStage, grader, jam)),
     })
     .where(
       and(
         eq(recSheet.candidateId, a.kandidat.id),
-        eq(recSheet.stage, b.stage as IvStage),
+        eq(recSheet.stage, b.stage as LembarStage),
         eq(recSheet.graderNim, grader),
       ),
     );
@@ -1160,7 +1662,7 @@ async function handleSheetReset(req: ApiRequest, res: ApiResponse, s: SessionPay
   if (b.scope !== "start" && b.scope !== "all")
     return void tolak(res, "data_salah", 400, { field: "scope" });
   const scope: "start" | "all" = b.scope;
-  const stage = b.stage as IvStage;
+  const stage = b.stage as LembarStage;
   const db = getDb();
   const cand = a.kandidat.id;
   const [shared] = await db
@@ -1193,22 +1695,43 @@ async function handleSheetReset(req: ApiRequest, res: ApiResponse, s: SessionPay
     audio: audio.length,
   };
   if (b.preview === true) return void res.status(200).json({ ok: true, scope, count });
-  await db.transaction(async (tx) => {
+  const tutup = await db.transaction(async (tx) => {
+    await antreTahap(tx, a.edisiId, stage);
+    if (await tahapTerkirim(tx, a.edisiId, stage)) return true;
     if (scope === "start") {
       await tx
         .update(recSheetShared)
-        .set({ startedAt: null, updatedBy: s.nim, updatedAt: new Date() })
+        .set({
+          startedAt: null,
+          updatedBy: s.nim,
+          updatedAt: new Date(),
+          // The pauses belong to the clock that is stopped here.
+          ...(a.t.ajar && {
+            answers: sql`${recSheetShared.answers} || '{"_jeda":""}'::jsonb`,
+          }),
+        })
         .where(and(eq(recSheetShared.candidateId, cand), eq(recSheetShared.stage, stage)));
       return;
     }
     await tx.delete(recSheet).where(and(eq(recSheet.candidateId, cand), eq(recSheet.stage, stage)));
-    await tx
+    // The sheet goes, the committee's Catatan Khusus stays: it was never the interview's.
+    const [sisa] = await tx
       .delete(recSheetShared)
-      .where(and(eq(recSheetShared.candidateId, cand), eq(recSheetShared.stage, stage)));
+      .where(and(eq(recSheetShared.candidateId, cand), eq(recSheetShared.stage, stage)))
+      .returning({ catatan: recSheetShared.catatan });
+    if (Object.keys(sisa?.catatan ?? {}).length)
+      await tx.insert(recSheetShared).values({
+        candidateId: cand,
+        stage,
+        catatan: sisa.catatan,
+        version: (shared?.version ?? 0) + 1,
+        updatedBy: s.nim,
+      });
     await tx
       .delete(recIvAudio)
       .where(and(eq(recIvAudio.candidateId, cand), eq(recIvAudio.stage, stage)));
   });
+  if (tutup) return void tolak(res, "tahap_terkirim", 409);
   await writeAudit(s.nim, "rec_iv_reset", {
     stage,
     candidateId: cand,
@@ -1236,11 +1759,16 @@ async function handleSheetReset(req: ApiRequest, res: ApiResponse, s: SessionPay
   return void res.status(200).json({ ok: true, scope, count });
 }
 
+/** The kinds that are about coming at all */
+const KASUS_DATANG = ["telat", "absen"];
+
 async function handleCase(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const b = jsonBody(req);
-  const a = await bukaAkses(res, s, b.stage, b.id, true);
+  const a = await bukaAkses(res, s, b.stage, b.id, true, true);
   if (!a) return;
-  if (!(caseKindsFor(b.stage as IvStage) as readonly unknown[]).includes(b.kind))
+  if (!a.penguji && !a.penuh && !KASUS_DATANG.includes(String(b.kind)))
+    return void tolak(res, "tanpa_hak", 403);
+  if (!(caseKindsFor(b.stage as LembarStage) as readonly unknown[]).includes(b.kind))
     return void tolak(res, "data_salah", 400, { field: "kind" });
   const kind = b.kind as CaseKind;
   const minutes = b.minutes === undefined ? undefined : Number(b.minutes);
@@ -1250,7 +1778,10 @@ async function handleCase(req: ApiRequest, res: ApiResponse, s: SessionPayload) 
   const ok =
     why === undefined ||
     (kind === "telat" && (LATE_WHY as readonly string[]).includes(why)) ||
-    (kind === "absen" && (EXCUSE_WHY as readonly string[]).includes(why));
+    (kind === "absen" &&
+      (a.t.ajar
+        ? why === "tanpa" || a.alasan.includes(why)
+        : (EXCUSE_WHY as readonly string[]).includes(why)));
   if (!ok) return void tolak(res, "data_salah", 400, { field: "why" });
   const out = caseOutcome({ kind, minutes, why }, a.t);
   const info: SheetCase = {
@@ -1262,15 +1793,30 @@ async function handleCase(req: ApiRequest, res: ApiResponse, s: SessionPayload) 
     by: s.nim,
     at: new Date().toISOString(),
   };
-  const db = getDb();
-  const stage = b.stage as IvStage;
-  await db
-    .insert(recSheetShared)
-    .values({ candidateId: a.kandidat.id, stage, caseInfo: info, updatedBy: s.nim })
-    .onConflictDoUpdate({
-      target: [recSheetShared.candidateId, recSheetShared.stage],
-      set: { caseInfo: info, updatedBy: s.nim, updatedAt: new Date() },
-    });
+  const stage = b.stage as LembarStage;
+  const tutup = await getDb().transaction(async (tx) => {
+    await antreTahap(tx, a.edisiId, stage);
+    if (await tahapTerkirim(tx, a.edisiId, stage)) return "tahap_terkirim";
+    // Who only records arrivals does not write over what the pair recorded.
+    if (!a.penguji && !a.penuh) {
+      const [ada] = await tx
+        .select({ info: recSheetShared.caseInfo })
+        .from(recSheetShared)
+        .where(and(eq(recSheetShared.candidateId, a.kandidat.id), eq(recSheetShared.stage, stage)));
+      if (ada?.info && !KASUS_DATANG.includes(ada.info.kind)) return "tanpa_hak";
+    }
+    const [row] = await tx
+      .insert(recSheetShared)
+      .values({ candidateId: a.kandidat.id, stage, caseInfo: info, updatedBy: s.nim })
+      .onConflictDoUpdate({
+        target: [recSheetShared.candidateId, recSheetShared.stage],
+        set: { caseInfo: info, updatedBy: s.nim, updatedAt: new Date() },
+        setWhere: isNull(recSheetShared.sentAt),
+      })
+      .returning({ id: recSheetShared.id });
+    return row ? null : "terkirim";
+  });
+  if (tutup) return void tolak(res, tutup, tutup === "tanpa_hak" ? 403 : 409);
   await writeAudit(s.nim, "rec_iv_kasus", {
     stage,
     candidateId: a.kandidat.id,
@@ -1278,6 +1824,44 @@ async function handleCase(req: ApiRequest, res: ApiResponse, s: SessionPayload) 
     status: out.status,
   });
   return void res.status(200).json({ ok: true, outcome: out });
+}
+
+/**
+ * Batalkan Catatan: a wrong record is taken back and the CaAs's score counts again. The old record goes to the
+ * audit. Somebody who already sits a Susulan seat is released on the Susulan board first; an offer without a
+ * seat goes with the record.
+ */
+async function handleCaseClear(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
+  const b = jsonBody(req);
+  const a = await bukaAkses(res, s, b.stage, b.id, true, true);
+  if (!a) return;
+  const db = getDb();
+  const stage = b.stage as LembarStage;
+  const di = and(eq(recSheetShared.candidateId, a.kandidat.id), eq(recSheetShared.stage, stage));
+  const [ada] = await db.select({ info: recSheetShared.caseInfo }).from(recSheetShared).where(di);
+  if (!ada?.info) return void res.status(200).json({ ok: true });
+  if (!a.penguji && !a.penuh && !KASUS_DATANG.includes(ada.info.kind))
+    return void tolak(res, "tanpa_hak", 403);
+  if (ada.info.status === "susulan" && (await duduksusulan(a, stage)))
+    return void tolak(res, "sudah_susulan", 409);
+  const tutup = await db.transaction(async (tx) => {
+    await antreTahap(tx, a.edisiId, stage);
+    if (await tahapTerkirim(tx, a.edisiId, stage)) return true;
+    await tx
+      .update(recSheetShared)
+      .set({ caseInfo: null, updatedBy: s.nim, updatedAt: new Date() })
+      .where(di);
+    await tx
+      .delete(recMakeup)
+      .where(and(eq(recMakeup.candidateId, a.kandidat.id), eq(recMakeup.stage, stage)));
+  });
+  if (tutup) return void tolak(res, "tahap_terkirim", 409);
+  await writeAudit(s.nim, "rec_iv_kasus_batal", {
+    stage,
+    candidateId: a.kandidat.id,
+    before: ada.info,
+  });
+  return void res.status(200).json({ ok: true });
 }
 
 /* ---------------------------------------------------------------- Penilaian */
@@ -1301,6 +1885,8 @@ export interface NilaiBaris {
   plus: number;
   label: Label | null;
   case: { kind: string; status: "susulan" | "gugur" | null } | null;
+  /** Mengajar has no score: its sheet is in, or not */
+  dikirim?: boolean;
 }
 
 /**
@@ -1320,17 +1906,65 @@ function kasusAkhir(
   return { kind: info.kind, status: "susulan" };
 }
 
+/**
+ * Who sits in no shift (any more) but has a sheet that was sent (or taken back since) or a record: they stay listed. Presentasi is left out,
+ * its sheets belong to a team.
+ */
+async function tanpaKursi(
+  db: Db,
+  edisiId: number,
+  stage: LembarStage,
+  slots: SlotCrew[],
+): Promise<Booth[]> {
+  const duduk = new Set(slots.flatMap((x) => x.booths.map((b) => b.id)));
+  const rows = await db
+    .select({
+      id: recCandidate.id,
+      nim: recCandidate.nim,
+      kode: recCandidate.kode,
+      bio: recCandidate.biodata,
+    })
+    .from(recCandidate)
+    .where(
+      and(
+        eq(recCandidate.editionId, edisiId),
+        ne(recCandidate.status, "withdrawn"),
+        or(
+          sql`exists (select 1 from rec_sheet x where x.candidate_id = ${recCandidate}.id and x.stage = ${stage} and (x.sent_at is not null or x.edited_at is not null))`,
+          sql`exists (select 1 from rec_sheet_shared x where x.candidate_id = ${recCandidate}.id and x.stage = ${stage} and x.case_info is not null and x.case_info <> 'null'::jsonb)`,
+        ),
+      ),
+    )
+    .orderBy(asc(recCandidate.id));
+  const lepas = rows.filter((r) => !duduk.has(r.id));
+  const nama = await namaPerNim(
+    db,
+    lepas.map((r) => r.nim),
+  );
+  return lepas.map((r) => ({
+    id: r.id,
+    nim: r.nim,
+    kode: r.kode,
+    nama: nama.get(r.nim) ?? r.nim,
+    kelas: r.bio.kelas,
+    pair: [],
+  }));
+}
+
 /** Every CaAs of the stage with the sent sheets, the mean and the verdict. Used by Penilaian and Cutting. */
 export async function muatNilaiTahap(
   db: Db,
   edisiId: number,
-  stage: IvStage,
-  /** Tubes: one row per member of each team (the Cutting), instead of one per team (Penilaian) */
-  opts: { anggota?: boolean } = {},
+  stage: LembarStage,
 ): Promise<NilaiBaris[]> {
-  const t = await bacaSetting(db, stage);
-  const slots = await muatSlotCrew(db, edisiId, stage);
-  const kandIds = slots.flatMap((x) => x.booths.map((b) => b.id));
+  const kini = await bacaSetting(db, stage);
+  // Who withdrew is owed nothing here, with or without a seat.
+  const slots = (await muatSlotCrew(db, edisiId, stage)).map((sl) => ({
+    ...sl,
+    booths: sl.booths.filter((b) => !b.mundur),
+  }));
+  const lepas = await tanpaKursi(db, edisiId, stage, slots);
+  const kandIds = [...slots.flatMap((x) => x.booths), ...lepas].map((b) => b.id);
   if (!kandIds.length) return [];
   const sheets = await db
     .select()
@@ -1347,75 +1981,74 @@ export async function muatNilaiTahap(
   const mrows = await muatBarisMakeup(db, mkStage, kandIds);
   const now = new Date();
   const out: NilaiBaris[] = [];
-  for (const sl of slots)
-    sl.booths.forEach((bth, i) => {
-      const crew = crewFor(sl.penguji, i, t, sl.crewSizes);
-      const dikirim = sheets.filter(
-        (r) => r.candidateId === bth.id && r.sentAt && levelsDone(r.levels, t.params),
-      );
-      const lv = dikirim.map((r) => ({
-        by: kode.get(r.graderNim) ?? r.graderNim,
-        levels: r.levels,
-        editedAt: r.editedAt?.toISOString() ?? null,
-        edits: r.editCount,
-      }));
-      const mean = meanScore(lv, t.params, t.floor);
-      const sd = shared.find((r) => r.candidateId === bth.id);
-      const spread = spreadScore(lv, t.params, t.floor);
-      const sug = mean === null ? null : suggestVerdict(mean, lv, t);
-      const ct = checkCatatan(sd?.catatan, t.tags);
-      out.push({
-        id: bth.id,
-        nim: bth.nim,
-        nama: bth.nama,
-        slotId: sl.id,
-        sheets: lv.map((x) => ({
-          by: x.by,
-          score: sheetScore(x.levels, t.params, t.floor),
-          editedAt: x.editedAt,
-          edits: x.edits,
-        })),
-        expected: Math.max(
-          crew.length,
-          t.mode === "panel" ? t.per : boothSize(sl.crewSizes, i, t.per),
-        ),
-        mean,
-        spread,
-        wide: spread !== null && spread >= t.wide,
-        flag: sug?.flag ?? false,
-        verdict: sd?.verdict ?? null,
-        suggested: sug?.verdict ?? null,
-        red: ct.red.length,
-        plus: ct.plus.length,
-        label: t.tags ? labelOf(ct, t.tags) : null,
-        case: kasusAkhir(
-          sd?.caseInfo ?? null,
-          posisiMakeup(mctx, mrows.get(bth.id), sl.startsAt, now).state,
-          mean !== null,
-        ),
-      });
+  const duduk: { bth: Booth; sl: SlotCrew | null }[] = [
+    ...slots.flatMap((sl) => sl.booths.map((bth) => ({ bth, sl }))),
+    ...lepas.map((bth) => ({ bth, sl: null })),
+  ];
+  for (const { bth, sl } of duduk) {
+    const sd = shared.find((r) => r.candidateId === bth.id);
+    const t = formOf(kini, sd?.form);
+    const masuk = t.ajar ? !!sd?.sentAt : undefined;
+    const dikirim = sheets.filter(
+      (r) => r.candidateId === bth.id && r.sentAt && (t.ajar || levelsDone(r.levels, t.params)),
+    );
+    const crew = sl ? crewOf(sl, bth, t) : dikirim.map((r) => r.graderNim);
+    const lv = dikirim.map((r) => ({
+      by: kode.get(r.graderNim) ?? r.graderNim,
+      levels: r.levels,
+      editedAt: r.editedAt?.toISOString() ?? null,
+      edits: r.editCount,
+    }));
+    const mean = t.ajar ? null : meanScore(lv, t.params, t.floor);
+    const spread = t.ajar ? null : spreadScore(lv, t.params, t.floor);
+    const sug = mean === null ? null : suggestVerdict(mean, lv, t);
+    const ct = checkCatatan(sd?.catatan, t.tags);
+    out.push({
+      id: bth.id,
+      nim: bth.nim,
+      nama: bth.nama,
+      slotId: sl?.id ?? null,
+      sheets: lv.map((x) => ({
+        by: x.by,
+        score: sheetScore(x.levels, t.params, t.floor),
+        editedAt: x.editedAt,
+        edits: x.edits,
+      })),
+      // The pair that is set counts; one examiner alone is a pair too.
+      expected: t.mode === "panel" && sl ? Math.max(crew.length, t.per) : crew.length,
+      mean,
+      spread,
+      wide: spread !== null && spread >= t.wide,
+      flag: sug?.flag ?? false,
+      verdict: sd?.verdict ?? null,
+      suggested: sug?.verdict ?? null,
+      red: ct.red.length,
+      plus: ct.plus.length,
+      label: t.tags ? labelOf(ct, t.tags) : null,
+      case: kasusAkhir(
+        sd?.caseInfo ?? null,
+        posisiMakeup(mctx, mrows.get(bth.id), sl?.startsAt ?? null, now).state,
+        masuk ?? mean !== null,
+      ),
+      ...(masuk !== undefined && { dikirim: masuk }),
     });
-  if (stage === "tubes" && opts.anggota) {
-    // Every member carries the team's score: the same sheets, the member's own name and number.
-    const anggota = await anggotaPerPemimpin(
-      db,
-      edisiId,
-      out.map((r) => r.id),
-    );
-    const peserta = await muatSemuaPeserta(db, edisiId);
-    return out.flatMap((r) =>
-      (anggota.get(r.id) ?? [r.id]).map((id) => {
-        const p = peserta.get(id);
-        return { ...r, id, nim: p?.nim ?? r.nim, nama: p?.nama ?? r.nama };
-      }),
-    );
   }
   return out;
 }
 
+/** The same for the Cutting and what comes after it: Mengajar says nothing before its recap is sent. */
+export const muatNilaiCut = async (
+  db: Db,
+  edisiId: number,
+  stage: LembarStage,
+): Promise<NilaiBaris[]> =>
+  stage === "mengajar" && !(await tahapTerkirim(db, edisiId, stage))
+    ? []
+    : muatNilaiTahap(db, edisiId, stage);
+
 async function handleNilai(req: ApiRequest, res: ApiResponse, s: SessionPayload) {
   const stage = String(req.query?.stage ?? "");
-  if (!isIvStage(stage)) return void tolak(res, "data_salah", 400);
+  if (!tahapLembar(stage)) return void tolak(res, "data_salah", 400);
   const db = getDb();
   const edisi = await wajibEdisi(res, db);
   if (!edisi) return;
@@ -1471,20 +2104,6 @@ async function handleNilai(req: ApiRequest, res: ApiResponse, s: SessionPayload)
     : [];
   const kode = await kodeMap(db);
   const tes = stage === "wawancara" ? (await muatNilaiCutting(db, edisi.id)).byCandidate : null;
-  // The teaching test reads the interview average and the Tubes score beside its own (context only).
-  const wawMean =
-    stage === "mengajar"
-      ? new Map((await muatNilaiTahap(db, edisi.id, "wawancara")).map((r) => [r.id, r.mean]))
-      : null;
-  const tubesMean =
-    stage === "mengajar"
-      ? new Map(
-          (await muatNilaiTahap(db, edisi.id, "tubes", { anggota: true })).map((r) => [
-            r.id,
-            r.mean,
-          ]),
-        )
-      : null;
   const where = new Map<
     number,
     { room: string; startsAt: string; booth: number; crew: string[] }
@@ -1495,15 +2114,16 @@ async function handleNilai(req: ApiRequest, res: ApiResponse, s: SessionPayload)
         room: sl.room,
         startsAt: sl.startsAt.toISOString(),
         booth: i + 1,
-        crew: crewFor(sl.penguji, i, t, sl.crewSizes).map((n) => kode.get(n) ?? n),
+        crew: crewOf(sl, b, t).map((n) => kode.get(n) ?? n),
       }),
     );
   const rinci = rows.map((r) => {
     const w = where.get(r.id);
-    const sent = sheetRows.filter(
-      (x) => x.candidateId === r.id && x.sentAt && levelsDone(x.levels, t.params),
-    );
     const sd = sharedRows.find((x) => x.candidateId === r.id);
+    const form = formOf(t, sd?.form);
+    const sent = sheetRows.filter(
+      (x) => x.candidateId === r.id && x.sentAt && levelsDone(x.levels, form.params),
+    );
     const byKode = sent.map((x) => ({
       by: kode.get(x.graderNim) ?? x.graderNim,
       levels: x.levels,
@@ -1517,7 +2137,11 @@ async function handleNilai(req: ApiRequest, res: ApiResponse, s: SessionPayload)
       startsAt: w?.startsAt ?? null,
       booth: w?.booth ?? null,
       total: tes?.get(r.id)?.total ?? null,
-      ctx: wawMean && tubesMean ? [wawMean.get(r.id) ?? null, tubesMean.get(r.id) ?? null] : null,
+      // Only when it differs from today's template: the Rincian reads the levels by it.
+      params:
+        sd?.form && JSON.stringify(sd.form.params) !== JSON.stringify(t.params)
+          ? sd.form.params
+          : null,
       detail: byKode,
       concl: sd?.concl ?? {},
       ba: sd?.ba ?? "",
@@ -1578,7 +2202,7 @@ async function bukaCatatan(
   idRaw: unknown,
   tulis: boolean,
 ) {
-  if (!isIvStage(stageRaw)) return void tolak(res, "data_salah", 400);
+  if (!tahapLembar(stageRaw)) return void tolak(res, "data_salah", 400);
   const id = Number(idRaw);
   if (!Number.isInteger(id) || id <= 0) return void tolak(res, "data_salah", 400);
   const db = getDb();
@@ -1737,7 +2361,7 @@ export const S4_GET: Record<string, H> = {
 };
 export const S4_POST: Record<string, H> = {
   "iv-crew-set": handleCrewSet,
-  "iv-crew-size": handleCrewSize,
+  "iv-pair": handlePair,
   "iv-audio-up": handleAudioUp,
   "iv-standin": handleStandIn,
   "iv-sheet-save": handleSheetSave,
@@ -1745,5 +2369,6 @@ export const S4_POST: Record<string, H> = {
   "iv-sheet-reopen": handleSheetReopen,
   "iv-sheet-reset": handleSheetReset,
   "iv-case": handleCase,
+  "iv-case-clear": handleCaseClear,
   "iv-catatan-save": handleCatatanSave,
 };

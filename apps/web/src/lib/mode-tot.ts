@@ -33,25 +33,21 @@ export async function totAktif(): Promise<boolean> {
  * Why a Praktikan cookie can't be used now, or null when it can: the wrong
  * side of the switch ("mode_tot"), or a dummy signed out by hand on the TOT
  * page after the cookie was made ("dikeluarkan"; the cookie's age follows
- * from `exp` and its lifetime). A real Praktikan who only looks around
- * (no session joined, `sesiId` null) may stay while TOT is on.
+ * from `exp` and its lifetime). A real Praktikan stays signed in while TOT is
+ * on, also with the cookie of a session that is over: they hand in their TP.
+ * The running TOT session is not theirs, as with any session that followed
+ * the one they joined (requireCurrentPraktikanSesi).
  */
 export async function alasanTolakTot(
   nim: string,
   exp: number,
-  sesiId?: number | null,
 ): Promise<"mode_tot" | "dikeluarkan" | null> {
   const mode = await bacaModeTot();
-  const lihat = praktikanHanyaLihat(nim, mode.aktif) && sesiId == null;
-  if (!lihat && !praktikanBolehMasuk(nim, mode.aktif)) return "mode_tot";
+  if (!praktikanHanyaLihat(nim, mode.aktif) && !praktikanBolehMasuk(nim, mode.aktif))
+    return "mode_tot";
   return dikeluarkanTot(mode, nim, (exp - SESSION_TTL_SEC) * 1000) ? "dikeluarkan" : null;
 }
 
 /** May this Praktikan cookie be used now? */
-export async function praktikanSahTot(
-  nim: string,
-  exp: number,
-  sesiId?: number | null,
-): Promise<boolean> {
-  return (await alasanTolakTot(nim, exp, sesiId)) === null;
-}
+export const praktikanSahTot = async (nim: string, exp: number): Promise<boolean> =>
+  (await alasanTolakTot(nim, exp)) === null;

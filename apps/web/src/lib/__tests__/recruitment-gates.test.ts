@@ -277,29 +277,29 @@ describe("attendance at the end of a gathering (the user, 4 Nov 2026)", () => {
     expect(absensiAkhir({ ...meet, internal: true } as RecEvent)).toBe(false);
   });
   it("opens 30 minutes before the window ends", () => {
-    expect(absensiBukaJam(meet)).toBe("20:30");
-    expect(absensiBukaJam({ dayEnd: "00:10" })).toBe("00:00");
-    expect(absensiBukaJam({ dayEnd: null })).toBeNull();
+    expect(absensiBukaJam(meet, 30)).toBe("20:30");
+    expect(absensiBukaJam({ dayEnd: "00:10" }, 30)).toBe("00:00");
+    expect(absensiBukaJam({ dayEnd: null }, 30)).toBeNull();
   });
   it("does not count at the start, counts in the last 30 minutes, not after the end", () => {
-    expect(absensiBuka(meet, at("18:30"), false)).toBe(false);
-    expect(absensiBuka(meet, at("20:29"), false)).toBe(false);
-    expect(absensiBuka(meet, at("20:30"), false)).toBe(true);
-    expect(absensiBuka(meet, at("20:59"), false)).toBe(true);
-    expect(absensiBuka(meet, at("21:00"), false)).toBe(false);
-    expect(absensiBuka(meet, wib("2026-11-06T17:00:00"), false)).toBe(false);
+    expect(absensiBuka(meet, at("18:30"), false, 30)).toBe(false);
+    expect(absensiBuka(meet, at("20:29"), false, 30)).toBe(false);
+    expect(absensiBuka(meet, at("20:30"), false, 30)).toBe(true);
+    expect(absensiBuka(meet, at("20:59"), false, 30)).toBe(true);
+    expect(absensiBuka(meet, at("21:00"), false, 30)).toBe(false);
+    expect(absensiBuka(meet, wib("2026-11-06T17:00:00"), false, 30)).toBe(false);
   });
   it("counts at once when Panitia open it by hand, but only while the event runs", () => {
-    expect(absensiBuka(meet, at("18:31"), true)).toBe(true);
-    expect(absensiBuka(meet, at("17:59"), true)).toBe(false);
-    expect(absensiBuka(meet, at("21:00"), true)).toBe(false);
+    expect(absensiBuka(meet, at("18:31"), true, 30)).toBe(true);
+    expect(absensiBuka(meet, at("17:59"), true, 30)).toBe(false);
+    expect(absensiBuka(meet, at("21:00"), true, 30)).toBe(false);
   });
   it("leaves other events as they were: they count the whole time they run", () => {
-    expect(absensiBuka(exam, at("18:31"), false)).toBe(true);
-    expect(absensiBuka(exam, at("21:00"), false)).toBe(false);
+    expect(absensiBuka(exam, at("18:31"), false, 30)).toBe(true);
+    expect(absensiBuka(exam, at("21:00"), false, 30)).toBe(false);
   });
   it("a gathering without a daily window counts all day", () => {
     const allDay = { ...meet, dayStart: null, dayEnd: null } as RecEvent;
-    expect(absensiBuka(allDay, at("08:00"), false)).toBe(true);
+    expect(absensiBuka(allDay, at("08:00"), false, 30)).toBe(true);
   });
 });

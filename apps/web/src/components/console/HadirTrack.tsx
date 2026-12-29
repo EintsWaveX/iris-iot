@@ -5,7 +5,7 @@
  * one row. The rule itself is in src/lib/hadir-mengajar.ts; the rows come from
  * GET /api/session/hadir (`hadir`).
  */
-import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import Pill from "../ui/Pill";
 import { jamMenit } from "../../lib/app";
 import { POTONGAN_AWAL, type Potongan } from "../../lib/hadir-mengajar";
@@ -109,79 +109,57 @@ export function StatusPill({ h, s, menit }: { h: Hd; s: StatusLive; menit: numbe
   );
 }
 
-/** The wall clock to the second, ticking once a second. */
-export function useNowDetik(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  return now;
-}
-
+/**
+ * The slot's clock as three zones (mockup 04 d-asisten): on time to the clock, ten paid late minutes, then Mangkir
+ * Mengajar, with a mark for each Asisten who came. The strip runs 25 minutes either side of the clock, wider when
+ * someone came outside it. Callers put it inside a `.v2`.
+ */
 export default function HadirTrack({
   h,
   hadir,
 }: {
   h: Hd;
-  hadir: Pick<HadirSlot, "base" | "geser" | "baris" | "potongan">;
+  hadir: Pick<HadirSlot, "base" | "geser" | "baris">;
 }) {
-  const now = useNowDetik();
   const base = new Date(hadir.base).getTime();
   const masuk = hadir.baris.filter((b) => b.hadirPada && b.diharapkan);
   const xs = masuk.map((b) => new Date(b.hadirPada!).getTime());
-  const a = Math.min(base - 600_000, ...xs) - 120_000;
-  const b = Math.max(base + 900_000, now + 120_000);
-  const pos = (x: number) => Math.min(100, Math.max(0, ((x - a) / (b - a)) * 100));
+  const a = Math.min(base - 25 * 60_000, ...xs.map((x) => x - 120_000));
+  const b = Math.max(base + 25 * 60_000, ...xs.map((x) => x + 120_000));
+  const pos = (x: number) => Math.round(((x - a) / (b - a)) * 1000) / 10;
   const jam = (x: number) => jamMenit(new Date(x));
-  const telat0 = pos(base + 60_000);
-  const lewat0 = pos(base + 660_000);
+  const lewat = base + 11 * 60_000;
   return (
-    <div className="hadirtrack">
-      <div
-        className="hadirtrack__bar"
-        role="img"
-        aria-label={h.trackLabel(jam(base), jam(base + 600_000))}
-      >
-        <i className="hadirtrack__z" data-z="tepat" style={{ width: `${telat0}%` }} />
-        <i
-          className="hadirtrack__z"
-          data-z="telat"
-          style={{ left: `${telat0}%`, width: `${lewat0 - telat0}%` }}
-        >
-          {Array.from({ length: 10 }, (_, i) => (
-            <b key={i} data-on={now >= base + 60_000 * (i + 1) ? "yes" : undefined} />
-          ))}
-        </i>
-        <i className="hadirtrack__z" data-z="lewat" style={{ left: `${lewat0}%`, right: 0 }} />
+    <>
+      <div className="zwrap">
         {masuk.map((m, i) => (
-          <span
+          <i
             key={m.nim}
-            className="hadirtrack__dot"
-            data-s={m.status}
-            style={{ left: `${pos(xs[i])}%` }}
-            title={`${m.kode} ${jam(xs[i])}`}
+            className="mk"
+            data-tone={TONE[m.status]}
+            style={{ "--x": `${pos(xs[i])}%` } as CSSProperties}
           >
             {m.kode}
-          </span>
+          </i>
         ))}
-        {now >= a && now <= b && (
-          <span className="hadirtrack__now" style={{ left: `${pos(now)}%` }} />
-        )}
-      </div>
-      <div className="hadirtrack__ticks" aria-hidden="true">
-        {[base, base + 660_000].map((x) => (
-          <span key={x} className="mono" style={{ left: `${pos(x)}%` }}>
-            {jam(x)}
+        <div className="zones" role="img" aria-label={h.trackLabel(jam(base), jam(lewat - 60_000))}>
+          <span className="z z--ok" style={{ flex: base + 60_000 - a }}>
+            {h.zTepat(jam(base))}
           </span>
-        ))}
+          <span className="z z--warn" style={{ flex: lewat - base - 60_000 }}>
+            {h.zTelat}
+          </span>
+          <span className="z z--no" style={{ flex: b - lewat }}>
+            {h.zLewat}
+          </span>
+        </div>
+        <div className="ext__scale" aria-hidden="true">
+          {[a, base, lewat, b].map((x) => (
+            <span key={x}>{jam(x)}</span>
+          ))}
+        </div>
       </div>
-      <div className="hadirtrack__legend">
-        <span data-z="tepat">{h.zTepat}</span>
-        <span data-z="telat">{h.zTelat(rp((hadir.potongan ?? POTONGAN_AWAL).perMenit))}</span>
-        <span data-z="lewat">{h.zLewat}</span>
-      </div>
-      {hadir.geser && <p className="hint">{h.shifted(hadir.geser.dari, hadir.geser.alasan)}</p>}
-    </div>
+      {hadir.geser && <p className="small">{h.shifted(hadir.geser.dari, hadir.geser.alasan)}</p>}
+    </>
   );
 }

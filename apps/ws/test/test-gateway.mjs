@@ -6,13 +6,12 @@
 //   npm test            (reads PC_KEY from .dev.vars)
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 
 const PORT = 8790;
 const BASE = `http://127.0.0.1:${PORT}`;
 const WS = `ws://127.0.0.1:${PORT}`;
-const ASO = process.env.IRIS_ASO ?? join(homedir(), "Downloads", "IRIS ASO");
+const ASO = process.env.IRIS_ASO ?? join(import.meta.dirname, "../../../aso");
 const key = /PC_KEY=(.+)/.exec(readFileSync(".dev.vars", "utf8"))?.[1]?.trim();
 if (!key) throw new Error("PC_KEY missing in .dev.vars");
 

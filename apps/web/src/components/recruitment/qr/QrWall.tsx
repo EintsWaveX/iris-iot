@@ -1,446 +1,407 @@
 /**
- * /recruitment/qr, the projector view (06, PRD 6 Attendance QR, mockup
- * r2-qr): no navbar, made for a wall. A QR that changes every 20 seconds, the
- * event, a count that rolls and one dot per candidate expected, lit as they
- * arrive, and a lobby with the full name of each CaAs who has checked in (the
- * attendance keepers' screen only; the user chose full names, 4 Nov). Six
- * characters under the QR serve a phone whose camera will not scan. The token comes from the server for the
- * current period (qr-token, the attendance right); the count follows the
- * reccandidates topic, so nothing here polls for it.
+ * /recruitment/qr, the attendance screen for a projector: no menu, a QR the back row can scan, the code for a phone
+ * whose camera will not, the count, and (for those who keep the attendance) who has come. The token is the server's and
+ * lives twenty seconds. A QR that no longer counts is never left on the wall: its age is read against the server's
+ * clock every second, so a lost request, a hanging one and a laptop that slept all end the same way.
+ * An event keeps the wall until somebody picks another, also when the list changes or the event is over.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
-import qrcode from "qrcode-generator";
-import gsap from "gsap";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { qrSvg } from "../../../lib/qr";
 import { GearSixIcon, XIcon } from "@phosphor-icons/react";
-import Dropdown from "../../ui/Dropdown";
-import IconButton from "../../ui/IconButton";
 import { href, useTick } from "../../../lib/app";
-import { useRecOrang } from "../../../lib/recruitment/latihan-client";
+import { selisihJam } from "../../../lib/jam";
 import type { Lang } from "../../../lib/kelas";
 import {
   isFail,
   recGet,
-  recPost,
+  ubahQr,
   useRecAttendance,
   useRecEdition,
   useRecQrEvents,
   useRecQrRecent,
 } from "../../../lib/recruitment/client";
-import { tanggalWib } from "../../../lib/recruitment/gates";
-import { PERIOD_MS } from "../../../lib/recruitment/qr";
-import type { QrTokenResponse, SettingsResponse } from "../../../lib/recruitment/types";
-import { qrDengan, qrUntuk, type QrMap, type QrSetting } from "../../../lib/recruitment/qr-luar";
+import { eventLive, tanggalWib } from "../../../lib/recruitment/gates";
+import { useLatihanMode, useRecOrang } from "../../../lib/recruitment/latihan-client";
+import { GRACE_MS, PERIOD_MS } from "../../../lib/recruitment/qr";
+import type { QrTokenResponse } from "../../../lib/recruitment/types";
+import StateView from "../../v2/StateView";
 import { judulAcara, tempatAcara } from "../judul";
-import { S2 } from "../s2Strings";
-import { kapanAcara } from "../shared";
-import { useRevealMotion } from "../reveal/fx";
-import { Roll } from "../candidate/PilihJadwal";
 import { REC } from "../recruitmentStrings";
+import { LAT } from "../latihanStrings";
+import { S2 } from "../s2Strings";
+import { kapanAcara } from "../waktu";
 import QrAtur from "./QrAtur";
-import { Lobby, Stars, Ticker } from "./QrWallFx";
-import Skeleton from "../../ui/Skeleton";
 
-function qrSvg(text: string): string {
-  const q = qrcode(0, "M");
-  q.addData(text);
-  q.make();
-  return q.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
-}
-
-const p2 = (n: number) => String(n).padStart(2, "0");
-
-function WallClock() {
-  const now = useTick(1000);
-  const w = tanggalWib(new Date(now));
-  const [h, m] = w.jam.split(":");
-  const s = p2(new Date(now).getSeconds());
-  return (
-    <b className="r2proj__clock num" role="timer">
-      {h}:{m}:{s} <small>WIB</small>
-    </b>
-  );
-}
+/** How many names the wall has room for at 1920x1080: three rows of seven. */
+const NAMA_MAKS = 21;
 
 export default function QrWall({ lang }: { lang: Lang }) {
   const t = S2[lang].qr;
   const me = useRecOrang();
+  const latihan = useLatihanMode();
   const edisi = useRecEdition(me?.role === "asisten");
-  // The attendance keepers, or the outside PJ of a shift (the server then lists only their own shifts)
-  const izin = edisi.data?.rights?.attendance === true || edisi.data?.qrShift === true;
+  const penjaga = edisi.data?.rights?.attendance === true;
+  // The attendance keepers, or the outside PJ of a shift (the server then lists only their own shifts).
+  const izin = penjaga || edisi.data?.qrShift === true;
   const events = useRecQrEvents(izin);
-  const motion = useRevealMotion();
   const [pilih, setPilih] = useState<number | null>(null);
-  const [tok, setTok] = useState<QrTokenResponse | null>(null);
+  const [tok, setTok] = useState<(QrTokenResponse & { untuk: number }) | null>(null);
   const [gagal, setGagal] = useState(false);
-  const ring = useRef<SVGRectElement>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const prevHere = useRef(0);
-  /** server clock minus this device's, measured at the last token */
-  const selisih = useRef(0);
-  const [baru, setBaru] = useState<number | null>(null);
   const [atur, setAtur] = useState(false);
-  /** counts up on every new check-in; each step plays one rainbow pulse around the QR */
-  const [pulse, setPulse] = useState(0);
-  const [sibukBuka, setSibukBuka] = useState(false);
+  const [sibuk, setSibuk] = useState(false);
+  const kini = useTick(1000) + selisihJam();
 
-  const daftar = events.data?.events ?? [];
-  const aktif = daftar.find((e) => e.id === pilih) ?? daftar[0] ?? null;
-  const eventId = aktif?.id ?? null;
-  // A Google Form QR: made from the pasted link, no IRIS token, the last scans read from its sheet
-  const luar = aktif?.qr.mode === "luar";
-  // Not running yet: an Asisten may open the wall a few days ahead to prepare the QR (no token, no count)
-  const belum = aktif !== null && !aktif.live;
-  // A gathering takes attendance at its end: until its closing window (or Panitia opening it) there is no QR
-  const jamBuka = aktif?.opensAt ?? null;
-  const tutupAkhir = aktif !== null && aktif.opensAt !== null && !aktif.open;
-  const linkLuar = luar ? aktif.qr.link : "";
-  const adaSheet = luar && aktif.qr.sheet !== "";
-  const terbaru = useRecQrRecent(eventId, izin && adaSheet);
-  // The lobby lists who has checked in (the attendance keepers only; an outside PJ sees the count)
-  const bisaDaftar = edisi.data?.rights?.attendance === true;
-  const kehadiran = useRecAttendance(eventId, izin && bisaDaftar && !luar && !belum);
-
-  // The token for the current period: fetched now, and again as the period ends.
+  const daftar = events.data?.events;
   useEffect(() => {
-    if (!izin || eventId === null || luar || belum || tutupAkhir) return;
-    let alive = true;
+    if (pilih === null && daftar?.length) setPilih(daftar[0].id);
+  }, [pilih, daftar]);
+  const acara = daftar?.find((e) => e.id === pilih) ?? null;
+  const id = acara?.id ?? null;
+  const luar = acara?.qr.mode === "luar";
+  const buka = !!acara?.live && acara.open;
+  const adaSheet = luar && acara.qr.sheet !== "";
+  const scan = useRecQrRecent(id, acara?.qr.sheet ?? "", izin && adaSheet);
+  const hadir = useRecAttendance(id, penjaga && buka && !luar);
+
+  // An event opens and ends on the clock, not on somebody's change: ask again as each server minute turns (two seconds after, so a small error of the clock does not ask too early).
+  const menit = Math.floor((kini - 2000) / 60_000);
+  // The edition too: it is what tells a sign-in that ended (three hours, no renewal) from a lost connection.
+  const segarkan = events.refresh;
+  useEffect(() => {
+    if (!izin) return;
+    segarkan();
+    edisi.refresh();
+  }, [menit, izin]);
+
+  const pakaiToken = izin && id !== null && buka && !luar;
+  useEffect(() => {
+    if (!pakaiToken || id === null) return;
+    let hidup = true;
     let timer = 0;
+    setGagal(false);
     const ambil = async () => {
-      const r = await recGet<QrTokenResponse>("qr-token", { event: String(eventId) });
-      if (!alive) return;
+      const r = await recGet<QrTokenResponse>("qr-token", { event: String(id) });
+      if (!hidup) return;
+      setGagal(isFail(r));
       if (isFail(r)) {
-        setGagal(true);
-        timer = window.setTimeout(ambil, 4000);
+        if (r.kode !== "offline") segarkan(); // closed or changed: the list says how
+        timer = window.setTimeout(ambil, 2500);
         return;
       }
-      setGagal(false);
-      // The swap is timed from the server's clock: the code just replaced counts for only
-      // a few seconds more, so a projector whose own clock is off must not show it late.
-      selisih.current = Date.parse(r.now) - Date.now();
-      setTok(r);
-      const sisa = Date.parse(r.until) - Date.parse(r.now);
-      timer = window.setTimeout(ambil, Math.min(PERIOD_MS + 500, Math.max(250, sisa + 150)));
+      setTok({ ...r, untuk: id });
+      timer = window.setTimeout(
+        ambil,
+        Math.min(PERIOD_MS + 500, Math.max(250, Date.parse(r.until) - Date.parse(r.now) + 150)),
+      );
     };
     void ambil();
     return () => {
-      alive = false;
+      hidup = false;
       window.clearTimeout(timer);
     };
-  }, [izin, eventId, luar, belum, tutupAkhir]);
+  }, [pakaiToken, id]);
 
-  const svg = useMemo(
+  const token =
+    pakaiToken && tok?.untuk === id && kini < Date.parse(tok.until) + GRACE_MS ? tok : null;
+  const isi = luar
+    ? acara.qr.link
+    : token
+      ? `${location.origin}/recruitment/hadir?t=${token.token}`
+      : "";
+  const svg = useMemo(() => (isi ? qrSvg(isi) : ""), [isi]);
+  const datang = useMemo(
     () =>
-      linkLuar
-        ? qrSvg(linkLuar)
-        : tok
-          ? qrSvg(`${location.origin}/recruitment/hadir?t=${tok.token}`)
-          : "",
-    [tok?.token, linkLuar],
+      (hadir.data?.rows ?? [])
+        .filter((r) => r.present)
+        .sort((a, b) => (b.at ?? "").localeCompare(a.at ?? "")),
+    [hadir.data],
   );
 
-  // A new code fades in; the ring drains over what is left of its 20 seconds.
-  useEffect(() => {
-    if (!tok) return;
-    const left = Math.max(0, Date.parse(tok.until) - (Date.now() + selisih.current));
-    if (ring.current) {
-      ring.current.style.animation = "none";
-      void ring.current.getBoundingClientRect();
-      ring.current.style.animation = "";
-      ring.current.style.animationDelay = `-${PERIOD_MS - left}ms`;
-    }
-    if (box.current && motion !== "reduce" && prevHere.current > 0)
-      gsap.fromTo(
-        box.current,
-        { opacity: 0, scale: 0.98 },
-        { opacity: 1, scale: 1, duration: 0.24, ease: "power3.out" },
-      );
-  }, [tok?.token, motion]);
+  /** Opens the attendance before its hour, or hands it back to the schedule. */
+  async function ubahBuka(v: boolean) {
+    setSibuk(true);
+    const r = await ubahQr(id!, ({ buka: _, ...q }) => (v ? { ...q, buka: true } : q));
+    setSibuk(false);
+    if (isFail(r)) return window.Toast?.show(t.openFail, "danger");
+    segarkan();
+  }
 
-  const hadir = aktif?.here ?? tok?.here ?? 0;
-  const diharap = aktif?.expected ?? tok?.expected ?? 0;
-  useEffect(() => {
-    if (hadir > prevHere.current && prevHere.current > 0) {
-      setBaru(hadir - 1);
-      setPulse((p) => p + 1);
-    }
-    prevHere.current = hadir;
-  }, [hadir]);
-
-  if (me === undefined || (me?.role === "asisten" && edisi.updatedAt === null))
-    return <Skeleton height={520} />;
-  if (!me || me.role !== "asisten")
-    return (
-      <div className="r2proj">
-        <div className="r2proj__info">
-          <h1 className="r2proj__t">{t.attendance}</h1>
-          <span className="r2proj__when">{t.signIn}</span>
-        </div>
-      </div>
-    );
-  if (!izin)
-    return (
-      <div className="r2proj">
-        <div className="r2proj__info">
-          <h1 className="r2proj__t">{t.attendance}</h1>
-          <span className="r2proj__when">{t.noRight}</span>
-        </div>
-      </div>
-    );
-
-  /** Panitia open the attendance early, or hand it back to the schedule (the `buka` flag of the event's QR setting) */
-  const ubahBuka = async (v: boolean) => {
-    if (!aktif) return;
-    setSibukBuka(true);
-    const s = await recGet<SettingsResponse>("settings");
-    if (isFail(s)) {
-      setSibukBuka(false);
-      return void window.Toast?.show(t.openFail, "danger");
-    }
-    const peta = s.settings.find((x) => x.key === "qr")?.value as QrMap | undefined;
-    const baru: QrSetting = { ...qrUntuk(peta, aktif.id) };
-    if (v) baru.buka = true;
-    else delete baru.buka;
-    const r = await recPost<{ ok: true }>("setting-save", {
-      key: "qr",
-      value: qrDengan(peta, aktif.id, baru),
-    });
-    setSibukBuka(false);
-    if (isFail(r)) return void window.Toast?.show(t.openFail, "danger");
-    setTok(null);
-    events.refresh();
-  };
-  const tombolManual =
-    bisaDaftar && aktif && aktif.opensAt !== null && aktif.live ? (
-      aktif.open ? (
-        aktif.manual && (
-          <div className="r2proj__manual">
-            <span className="hint">{t.manualOn}</span>
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              disabled={sibukBuka}
-              onClick={() => void ubahBuka(false)}
-            >
-              <span className="btn__label">{t.backToSchedule}</span>
-            </button>
-          </div>
-        )
-      ) : (
+  const jam = tanggalWib(new Date(kini)).jam;
+  // Once the real window is open the server counts a scan as real, also with the test mode left on.
+  const sungguh =
+    !!acara &&
+    eventLive(acara, new Date(kini)) &&
+    (acara.opensAt === null || acara.manual || jam >= acara.opensAt);
+  const uji = acara?.test
+    ? luar
+      ? t.luar.testBannerLuar
+      : sungguh
+        ? t.luar.testReal
+        : t.luar.testBanner
+    : null;
+  const kepala = (
+    <header className="rkq__kepala">
+      <img src="/brand/iris-logo-mark.png" alt={t.logoAlt} width="198" height="90" />
+      <span className="rkq__edisi">{REC[lang].eyebrow}</span>
+      {daftar && daftar.length > 0 && (daftar.length > 1 || !acara) && (
+        <span className="fld">
+          <select
+            aria-label={t.pick}
+            value={acara ? acara.id : ""}
+            onChange={(e) => (setAtur(false), setPilih(Number(e.target.value)))}
+          >
+            {!acara && <option value="">{t.pick}</option>}
+            {daftar.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.live ? judulAcara(e, lang) : `${judulAcara(e, lang)} · ${t.soon}`}
+              </option>
+            ))}
+          </select>
+        </span>
+      )}
+      {me !== undefined && ( // not in the server's HTML, whose second would be another
+        <b className="rkq__jam" role="timer">
+          {`${jam}:${String(new Date(kini).getSeconds()).padStart(2, "0")}`} <small>WIB</small>
+        </b>
+      )}
+      {penjaga && acara && (
         <button
           type="button"
-          className="btn btn--primary"
-          disabled={sibukBuka}
-          onClick={() => void ubahBuka(true)}
+          className="icon-btn"
+          aria-label={t.luar.settings}
+          title={t.luar.settings}
+          onClick={() => setAtur(true)}
         >
-          <span className="btn__label">{t.openNow}</span>
+          <GearSixIcon aria-hidden="true" />
         </button>
-      )
-    ) : null;
-  // A Google Form QR still writes to the form's own sheet in a test, so its banner says to clean that up
-  const bannerUji = luar ? t.luar.testBannerLuar : t.luar.testBanner;
-  const baris = !aktif
-    ? []
-    : [
-        // Test mode: the strip says so too, so nobody takes a test run for the real thing
-        ...(aktif.test ? [bannerUji] : []),
-        ...(tutupAkhir
-          ? belum
-            ? t.tickSoonAkhir(judulAcara(aktif, lang), jamBuka)
-            : t.tickWait(judulAcara(aktif, lang), jamBuka)
-          : luar
-            ? t.tickLuar(judulAcara(aktif, lang))
-            : belum
-              ? t.tickSoon(judulAcara(aktif, lang))
-              : t.tickIris(judulAcara(aktif, lang), location.host)),
-      ];
-  const kode = tok?.code ?? "";
-  const titik = Math.min(Math.max(diharap, 0), 160);
-  return (
-    <div
-      className="r2proj"
-      data-still={motion === "full" ? "no" : "yes"}
-      data-calm={motion === "reduce" ? "yes" : "no"}
-    >
-      {motion !== "reduce" && <Stars />}
-      <div className="r2proj__top">
-        <img src="/brand/iris-logo-mark.png" alt={t.logoAlt} width="198" height="90" />
-        <span className="r2proj__ev">{REC[lang].eyebrow}</span>
-        {aktif?.test && (
-          <span className="r2proj__test" role="status">
-            {t.luar.testPill}
-          </span>
-        )}
-        <span style={{ flex: 1 }} />
-        {daftar.length > 1 && (
-          <div style={{ minWidth: 220 }}>
-            <Dropdown
-              id="qr-acara"
-              label={t.pick}
-              hideLabel
-              value={String(aktif?.id ?? "")}
-              options={daftar.map((e) => ({
-                value: String(e.id),
-                label: e.live ? judulAcara(e, lang) : `${judulAcara(e, lang)} · ${t.soon}`,
-              }))}
-              onChange={(v) => {
-                setTok(null);
-                setPilih(Number(v));
-              }}
-            />
-          </div>
-        )}
-        <WallClock />
-        {edisi.data?.rights?.attendance === true && aktif && (
-          <IconButton
-            icon={GearSixIcon}
-            label={t.luar.settings}
-            tipSide="bottom"
-            onClick={() => setAtur(true)}
-          />
-        )}
-        <IconButton
-          icon={XIcon}
-          label={t.close}
-          tipSide="bottom"
-          onClick={() => location.assign(href(lang, "/recruitment/panel"))}
-        />
+      )}
+      <a
+        className="icon-btn"
+        href={href(lang, "/recruitment/panel")}
+        aria-label={t.close}
+        title={t.close}
+      >
+        <XIcon aria-hidden="true" />
+      </a>
+    </header>
+  );
+  const layar = (isi: ReactNode) => (
+    <div className="v2">
+      <div className="rkq">
+        {kepala}
+        {isi}
       </div>
-      {!aktif ? (
-        <div className="r2proj__info">
-          <h1 className="r2proj__t">{t.none}</h1>
-          <span className="r2proj__when">{t.noneHint}</span>
-        </div>
-      ) : (
-        <div className="r2proj__main">
-          <div className="r2proj__qrbox">
-            {(tok || luar) && !tutupAkhir && (
-              <div className="r2proj__qr" ref={box} dangerouslySetInnerHTML={{ __html: svg }} />
-            )}
-            {((belum && !luar) || tutupAkhir) && (
-              <div className="r2proj__qr r2proj__qr--wait">
-                <span>{belum ? t.soon : t.waitBox(jamBuka ?? "")}</span>
-              </div>
-            )}
-            {pulse > 0 && motion !== "reduce" && !luar && !belum && !tutupAkhir && (
-              <span key={pulse} className="r2proj__pulse" aria-hidden="true" />
-            )}
-            {!luar && !belum && !tutupAkhir && (
-              <svg className="r2proj__ring" viewBox="0 0 100 100" aria-hidden="true">
-                <rect x="1.5" y="1.5" width="97" height="97" rx="7" pathLength={100} ref={ring} />
-              </svg>
-            )}
-          </div>
-          <div className="r2proj__info">
-            <span className="r2proj__eyebrow">
-              {aktif.stage ? `${t.attendance} · ${REC[lang].stage[aktif.stage]}` : t.attendance}
-              {belum ? ` · ${t.soon}` : tutupAkhir ? ` · ${t.waitTag}` : ""}
-            </span>
-            <h1 className="r2proj__t">{judulAcara(aktif, lang)}</h1>
-            <span className="r2proj__when">
-              {kapanAcara(aktif, lang)}
-              {aktif.place ? ` · ${tempatAcara(aktif.place, lang)}` : ""}
-            </span>
-            {aktif.test && <p className="r2proj__testnote">{bannerUji}</p>}
-            {tutupAkhir ? (
-              <div className="r2proj__how">
-                <span>{belum ? t.soonHintAkhir(jamBuka) : t.waitHint(jamBuka)}</span>
-                {tombolManual}
-              </div>
-            ) : luar ? (
-              <>
-                <div className="r2proj__recent" aria-live="polite">
-                  <span className="r2proj__eyebrow">{t.luar.recent}</span>
-                  {!adaSheet ? (
-                    <p className="empty-note empty-note--sm">{t.luar.recentNoSheet}</p>
-                  ) : terbaru.data && terbaru.data.scans.length > 0 ? (
-                    <ol>
-                      {terbaru.data.scans.map((x, i) => (
-                        <li
-                          key={`${x.nama}-${x.jam}-${i}`}
-                          data-first={i === 0 ? "yes" : undefined}
-                        >
-                          <b>{x.nama}</b>
-                          <span className="num">{x.jam}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : terbaru.data ? (
-                    <p className="empty-note empty-note--sm">{t.luar.recentNone}</p>
-                  ) : terbaru.errors > 0 ? (
-                    <span className="hint">{t.luar.recentFail}</span>
-                  ) : (
-                    <Skeleton height={120} />
-                  )}
-                </div>
-                <div className="r2proj__how">
-                  <span>{t.luar.scanForm}</span>
-                  <span className="hint">{belum ? t.soonHintLuar : t.luar.formNote}</span>
-                </div>
-                {tombolManual}
-              </>
-            ) : belum ? (
-              <div className="r2proj__how">
-                <span>{t.soonHint}</span>
-              </div>
-            ) : (
-              <>
-                <div className="r2proj__count">
-                  <b className="num">
-                    <Roll n={hadir} />
-                  </b>
-                  <span>{t.outOf(diharap)}</span>
-                </div>
-                <div className="r2proj__dots" aria-hidden="true">
-                  {Array.from({ length: titik }, (_, i) => (
-                    <i
-                      key={i}
-                      data-on={i < hadir ? "yes" : undefined}
-                      data-new={i === baru ? "yes" : undefined}
-                    />
-                  ))}
-                </div>
-                <div className="r2proj__how">
-                  <span>
-                    {t.scanHow} <b>{`${location.host}/recruitment/hadir`}</b> {t.andType}
-                  </span>
-                  <b className="r2proj__code mono">
-                    {kode ? `${kode.slice(0, 3)} ${kode.slice(3)}` : "..."}
-                  </b>
-                  <span className="hint">{gagal ? t.scan.gagal : t.codeChanges}</span>
-                </div>
-                {tombolManual}
-              </>
-            )}
-          </div>
-        </div>
-      )}
-      {aktif && !luar && (belum || bisaDaftar) && (
-        <Lobby
-          title={t.lobby}
-          empty={belum ? t.lobbySoon : t.lobbyEmpty}
-          rows={belum ? null : (kehadiran.data?.rows ?? null)}
-          waiting={belum}
-        />
-      )}
-      {aktif && <Ticker still={motion === "reduce"} lines={baris} />}
-      {aktif && (
-        <QrAtur
-          lang={lang}
-          open={atur}
-          onOpenChange={setAtur}
-          eventId={aktif.id}
-          judul={judulAcara(aktif, lang)}
-          mode={aktif.qr.mode}
-          link={aktif.qr.link}
-          sheet={aktif.qr.sheet}
-          uji={aktif.test}
-          ujiCount={aktif.testCount}
-          onSaved={() => {
-            setTok(null);
-            events.refresh();
-          }}
-        />
-      )}
     </div>
+  );
+  const coba = (f: () => void) => (
+    <button type="button" className="btn btn--primary" onClick={f}>
+      {t.retry}
+    </button>
+  );
+
+  const keluar = !!edisi.data && edisi.data.viewer !== "asisten" && edisi.data.viewer !== "panitia";
+  if (me === null || (me && (me.role !== "asisten" || keluar)))
+    return layar(
+      <StateView
+        kind="forbidden"
+        title={t.signIn}
+        action={
+          <a className="btn btn--primary" href={href(lang, "/login?next=/recruitment/qr")}>
+            {t.signInBtn}
+          </a>
+        }
+      />,
+    );
+  if (me === undefined || (!edisi.data && !edisi.errors && edisi.updatedAt === null))
+    return layar(<StateView kind="loading" title={t.loading} />);
+  if (!edisi.data && edisi.errors)
+    return layar(<StateView kind="error" title={t.listFail} action={coba(edisi.refresh)} />);
+  if (!izin) return layar(<StateView kind="forbidden" title={t.noRight} />);
+  if (!daftar)
+    return layar(
+      events.errors || events.updatedAt !== null ? (
+        <StateView kind="error" title={t.listFail} action={coba(events.refresh)} />
+      ) : (
+        <StateView kind="loading" title={t.loading} />
+      ),
+    );
+  if (!acara)
+    return layar(
+      pilih === null ? (
+        <StateView kind="empty" title={t.none} body={t.noneHint} />
+      ) : (
+        <StateView kind="empty" title={t.ended} body={daftar.length ? t.endedNext : t.noneHint} />
+      ),
+    );
+
+  const tunggu = !buka && acara.opensAt !== null;
+  const petunjuk = buka
+    ? null
+    : tunggu
+      ? acara.live
+        ? t.waitHint(acara.opensAt)
+        : t.soonHintAkhir(acara.opensAt)
+      : luar
+        ? t.soonHintLuar
+        : t.soonHint;
+  const tampilQr = luar ? !tunggu : !!token;
+  return layar(
+    <>
+      {latihan && (
+        <p className="rkq__uji" role="status">
+          <b>{LAT[lang].title}</b> {t.practice}
+        </p>
+      )}
+      {uji && (
+        <p className="rkq__uji" role="status">
+          <b>{t.luar.testPill}</b> {uji}
+        </p>
+      )}
+      <div className="rkq__isi">
+        <div className="rkq__kiri">
+          {tampilQr ? (
+            <div
+              className="rkq__qr"
+              role="img"
+              aria-label={`${t.attendance} ${judulAcara(acara, lang)}`}
+              dangerouslySetInnerHTML={{ __html: svg }}
+            />
+          ) : (
+            <div className="rkq__qr rkq__qr--tunggu">
+              <span role="status">
+                {tunggu
+                  ? t.waitBox(acara.opensAt!)
+                  : !buka
+                    ? t.soon
+                    : gagal || tok?.untuk === id
+                      ? t.tokenFail
+                      : t.loading}
+              </span>
+            </div>
+          )}
+          {token && (
+            <span className="rkq__sisa" aria-hidden="true">
+              <i
+                key={token.token}
+                style={{
+                  animationDuration: `${Math.max(0, Date.parse(token.until) - Date.parse(token.now))}ms`,
+                }}
+              />
+            </span>
+          )}
+        </div>
+        <div className="rkq__info">
+          <span className="eyebrow">
+            {acara.stage ? `${t.attendance} · ${REC[lang].stage[acara.stage]}` : t.attendance}
+          </span>
+          <h1>{judulAcara(acara, lang)}</h1>
+          <p className="rkq__kapan">
+            {kapanAcara(acara, lang)}
+            {acara.place ? ` · ${tempatAcara(acara.place, lang)}` : ""}
+          </p>
+          {buka && !luar && (
+            <p className="rkq__n">
+              <b>{acara.here}</b> {t.outOf(acara.expected)}
+            </p>
+          )}
+          {petunjuk && <p className="rkq__cara">{petunjuk}</p>}
+          {luar && !tunggu && <p className="rkq__cara">{t.luar.scanForm}</p>}
+          {token && (
+            <div className="rkq__cara">
+              <p>
+                {t.scanHow} <b>{`${location.host}/recruitment/hadir`}</b> {t.andType}
+              </p>
+              <b className="rkq__kode">{`${token.code.slice(0, 3)} ${token.code.slice(3)}`}</b>
+              <p className="small">{t.codeChanges}</p>
+            </div>
+          )}
+          {penjaga && acara.live && acara.opensAt !== null && (!acara.open || acara.manual) && (
+            <div className="acts">
+              {acara.open && <span className="small">{t.manualOn}</span>}
+              <button
+                type="button"
+                className={`btn ${acara.open ? "" : "btn--primary"}`}
+                disabled={sibuk}
+                onClick={() => void ubahBuka(!acara.open)}
+              >
+                {acara.open ? t.backToSchedule : t.openNow}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+      {luar && !tunggu ? (
+        <Nama
+          judul={t.luar.recent}
+          kosong={
+            !adaSheet
+              ? t.luar.recentNoSheet
+              : scan.data
+                ? t.luar.recentNone
+                : scan.errors || scan.updatedAt !== null
+                  ? t.luar.recentFail
+                  : t.loading
+          }
+          nama={(scan.data?.scans ?? []).map((x, i) => ({
+            id: `${i} ${x.nama} ${x.jam}`,
+            nama: x.nama,
+            jam: x.jam,
+          }))}
+          lagi={t.more}
+        />
+      ) : (
+        penjaga &&
+        buka && (
+          <Nama
+            judul={t.lobby}
+            kosong={
+              hadir.data
+                ? t.lobbyEmpty
+                : hadir.errors || hadir.updatedAt !== null
+                  ? t.listFail
+                  : t.loading
+            }
+            nama={datang.map((r) => ({ id: r.id, nama: r.nama }))}
+            lagi={t.more}
+          />
+        )
+      )}
+      {atur && (
+        <QrAtur lang={lang} acara={acara} onClose={() => setAtur(false)} onSaved={segarkan} />
+      )}
+    </>,
+  );
+}
+
+/** Who has come, the newest first; what does not fit is counted. */
+function Nama({
+  judul,
+  kosong,
+  nama,
+  lagi,
+}: {
+  judul: string;
+  kosong: string;
+  nama: { id: number | string; nama: string; jam?: string }[];
+  lagi(n: number): string;
+}) {
+  const muat = nama.length > NAMA_MAKS ? NAMA_MAKS - 1 : nama.length;
+  return (
+    <section className="rkq__nama" aria-label={judul}>
+      <h2>{judul}</h2>
+      {nama.length === 0 ? (
+        <p>{kosong}</p>
+      ) : (
+        <ul>
+          {nama.slice(0, muat).map((x) => (
+            <li key={x.id}>
+              <span>{x.nama}</span>
+              {x.jam && <small> {x.jam}</small>}
+            </li>
+          ))}
+          {nama.length > muat && <li className="rkq__lagi">{lagi(nama.length - muat)}</li>}
+        </ul>
+      )}
+    </section>
   );
 }

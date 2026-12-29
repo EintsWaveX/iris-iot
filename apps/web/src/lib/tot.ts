@@ -64,6 +64,10 @@ export function isNimTot(nim: string): boolean {
   return NIM_TOT.has(nim.trim().toUpperCase());
 }
 
+/** What a greeting calls a praktikan: the first name. A TOT dummy is "TOT ASO 01", whose first word alone would greet "Halo, TOT". */
+export const panggilan = (p: { nim: string; nama: string }) =>
+  isNimTot(p.nim) ? p.nama : p.nama.split(/\s+/)[0] || p.nama;
+
 /** The division a TOT group stands for (1 = ASO .. 6 = ARM). */
 export function divisiKelompokTot(nomor: number): Divisi | null {
   return DIVISI[nomor - 1] ?? null;

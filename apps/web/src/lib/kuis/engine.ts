@@ -14,16 +14,14 @@
  * What a player may learn is decided in `lihat()` alone: the right answer and
  * the spread of answers only exist in a player's view once the phase is buka
  * or later, so a player's socket never holds them while a question is open.
+ * Points are counted when the question closes, for the same reason: a score
+ * that moves would say "right" too early.
  */
 import type { BahasaKonten } from "../kelas.js";
 import { nilaiTA, unitTA } from "./ta.js";
+import { ATURAN_BAWAAN, bacaAturan, BATAS_ATURAN, type AturanKuis } from "./aturan.js";
+import { isiBank, type IsiBank } from "./bank.js";
 import {
-  BATAS_DETIK,
-  BONUS_STREAK,
-  BONUS_STREAK_MAKS,
-  MAKS_PEMAIN,
-  PENGATURAN_AWAL,
-  POIN_MAKS,
   type Fase,
   type PengaturanKuis,
   type SoalKuis,
@@ -31,14 +29,14 @@ import {
   TIPE_SOAL,
 } from "./types.js";
 
-export const MS_HITUNG = 3000;
-
 export interface OpsiRuang {
   sesiId: number;
   soal: readonly SoalKuis[];
   now?: () => number;
   /** A random number in [0, 1), for the shuffle. */
   acak?: () => number;
+  /** The quiz's rules (Kelola TP); the defaults when left out. */
+  aturan?: AturanKuis;
 }
 
 export interface Pemain {
@@ -53,6 +51,8 @@ export interface Pemain {
   /** Summed TA units of the right answers (see ta.ts); the TA score is worked out from this. */
   poinTA: number;
   online: boolean;
+  /** Was here while a question ran: only they get a TA score. */
+  ikut: boolean;
 }
 
 interface JawabanSoal {
@@ -68,13 +68,15 @@ export type Galat =
   | "penuh"
   | "bukan-lobi"
   | "tanpa-pemain"
+  | "soal-kosong"
   | "fase-salah"
   | "sudah-jawab"
   | "terlambat"
   | "pilihan-salah"
   | "bukan-pemain"
   | "dijeda"
-  | "pengaturan-salah";
+  | "pengaturan-salah"
+  | "dikeluarkan";
 
 const ok: Hasil = { ok: true };
 const gagal = (galat: Galat): Hasil => ({ ok: false, galat });
@@ -90,8 +92,12 @@ export interface BarisPapan {
   naik: number;
   streak: number;
   online: boolean;
-  /** The TA score so far, 0 to 100, over the whole deck (see ta.ts). */
+  /** Right answers so far. Not called `benar`: a player's view of an open question holds no such word (a test looks for it). */
+  tepat: number;
+  /** The TA score so far, 0 to 100, over the questions that were closed (see ta.ts). */
   ta: number;
+  /** Played at least one question; without it `ta` means nothing. */
+  ikut: boolean;
 }
 
 export interface BarisKelompok {
@@ -100,9 +106,20 @@ export interface BarisKelompok {
   jumlah: number;
 }
 
+export interface CatatanTA {
+  masuk: number;
+  sudah: number;
+  /** Whose score went in. */
+  nim: string[];
+}
+
 /** What every view has. */
 interface DasarLihat {
   fase: Fase;
+  /** Names this screen ("soal-6"); the host's presses carry it, so one meant for another screen is dropped. */
+  posisi: string;
+  /** Questions closed so far: what TA is divided by. */
+  dinilai: number;
   /** The server's clock when this view was made, for the client's offset. */
   waktu: number;
   /** When the current timed phase ends (server clock), or null. */
@@ -127,18 +144,31 @@ export interface Pembukaan {
 }
 
 export interface LihatHost extends DasarLihat {
+  /** TA was put into Nilai: how many cells were filled, and how many were filled already. */
+  ta: Omit<CatatanTA, "nim"> | null;
+  /** The rules its texts name. */
+  maksPemain: number;
+  taCepat: number;
   peran: "host";
   /** How many have answered the open question (players do not get this, so a phone is not resent on every answer). */
   terjawab: number;
   pengaturan: PengaturanKuis;
+  /** How many questions each source holds. */
+  bank: IsiBank;
   soal: SoalPublik | null;
   buka: Pembukaan | null;
   pemain: { nim: string; nama: string; kelompok: number | null; online: boolean }[];
+  /** Removed, and out until put back. */
+  dikeluarkan: { nim: string; nama: string }[];
   papan: BarisPapan[];
   kelompok: BarisKelompok[];
 }
 
 export interface LihatPemain extends DasarLihat {
+  /** TA was put into Nilai: this player's went in (true) or their cell was filled already (false). Null: not yet, or they did not play. */
+  taMasuk: boolean | null;
+  /** The next one: right behind when first (`depan`), otherwise right ahead. Null alone, or before a question closed. */
+  selisih: { nama: string; poin: number; depan: boolean } | null;
   peran: "pemain";
   soal: SoalPublik | null;
   /** The option this player picked for the open question, or null. */
@@ -160,15 +190,20 @@ export interface LihatPemain extends DasarLihat {
 export type Lihat = LihatHost | LihatPemain;
 
 export interface Simpanan {
-  v: 1;
+  v: 3;
   sesiId: number;
   fase: Fase;
   pengaturan: PengaturanKuis;
-  dek: string[];
+  /** The questions themselves: the bank may change while a game runs. */
+  dek: SoalKuis[];
   indeks: number;
   pemain: Pemain[];
   jawaban: Record<string, JawabanSoal>;
   rankAwal: Record<string, number>;
+  aturan: AturanKuis;
+  dinilai: number;
+  dikeluarkan: Pemain[];
+  ta: CatatanTA | null;
 }
 
 function terbatas(n: number, min: number, max: number): number {
@@ -177,17 +212,21 @@ function terbatas(n: number, min: number, max: number): number {
 
 export class RuangKuis {
   readonly sesiId: number;
-  private readonly bank: readonly SoalKuis[];
+  private bank: readonly SoalKuis[];
   private readonly now: () => number;
   private readonly acak: () => number;
 
   private fase: Fase = "lobi";
-  private pengaturan: PengaturanKuis = { ...PENGATURAN_AWAL };
+  private aturan: AturanKuis;
+  private pengaturan: PengaturanKuis;
   private dek: SoalKuis[] = [];
   private indeks = -1;
   private pemain = new Map<string, Pemain>();
   private jawaban = new Map<string, JawabanSoal>();
   private rankAwal = new Map<string, number>();
+  private keluar = new Map<string, Pemain>();
+  private dinilai = 0;
+  private ta: CatatanTA | null = null;
   private mulaiSoal = 0;
   private akhirFase: number | null = null;
   private sisaJeda: number | null = null;
@@ -198,6 +237,14 @@ export class RuangKuis {
     this.bank = opsi.soal;
     this.now = opsi.now ?? Date.now;
     this.acak = opsi.acak ?? Math.random;
+    this.aturan = opsi.aturan ?? ATURAN_BAWAAN;
+    const { sumber, jumlah, detik, acak } = this.aturan;
+    this.pengaturan = { sumber, jumlah: Math.min(jumlah, this.isi(sumber)), detik, acak };
+  }
+
+  /** How many questions a source holds. */
+  private isi(s: PengaturanKuis["sumber"]): number {
+    return isiBank(this.bank)[s];
   }
 
   // ---------- who is in the room ----------
@@ -210,7 +257,8 @@ export class RuangKuis {
       ada.kelompok = p.kelompok;
       return ok;
     }
-    if (this.pemain.size >= MAKS_PEMAIN) return gagal("penuh");
+    if (this.keluar.has(p.nim)) return gagal("dikeluarkan");
+    if (this.pemain.size >= this.aturan.pemain) return gagal("penuh");
     this.pemain.set(p.nim, {
       nim: p.nim,
       nama: p.nama,
@@ -221,6 +269,7 @@ export class RuangKuis {
       msBenar: 0,
       poinTA: 0,
       online: true,
+      ikut: false,
     });
     return ok;
   }
@@ -231,10 +280,24 @@ export class RuangKuis {
     if (p) p.online = false;
   }
 
+  /** Takes somebody out until `kembalikan`; their score waits for them. */
   tendang(nim: string): Hasil {
-    if (!this.pemain.delete(nim)) return gagal("bukan-pemain");
+    const p = this.pemain.get(nim);
+    if (!p) return gagal("bukan-pemain");
+    this.pemain.delete(nim);
+    this.keluar.set(nim, { ...p, online: false });
     this.jawaban.delete(nim);
     this.rankAwal.delete(nim);
+    // They may have been the last one the room was waiting for.
+    if (this.fase === "soal" && !this.dijeda && this.semuaMenjawab()) this.tutupSoal();
+    return ok;
+  }
+
+  kembalikan(nim: string): Hasil {
+    const p = this.keluar.get(nim);
+    if (!p) return gagal("bukan-pemain");
+    this.keluar.delete(nim);
+    this.pemain.set(nim, p);
     return ok;
   }
 
@@ -244,6 +307,24 @@ export class RuangKuis {
 
   get faseSaatIni(): Fase {
     return this.fase;
+  }
+
+  get posisi(): string {
+    return `${this.fase}-${this.indeks + 1}`;
+  }
+
+  /** TA went into Nilai (server/kuis-db.ts); the screens say so until the next game. */
+  catatTA(h: CatatanTA): void {
+    this.ta = h;
+  }
+
+  /** Questions closed so far. */
+  get jumlahDinilai(): number {
+    return this.dinilai;
+  }
+
+  get sudahTA(): boolean {
+    return this.ta !== null;
   }
 
   // ---------- host actions ----------
@@ -261,19 +342,26 @@ export class RuangKuis {
     ) {
       return gagal("pengaturan-salah");
     }
-    baru.detik = terbatas(baru.detik, BATAS_DETIK.min, BATAS_DETIK.max);
-    baru.jumlah = terbatas(baru.jumlah, 1, this.bank.length);
+    baru.detik = terbatas(baru.detik, BATAS_ATURAN.detik.min, BATAS_ATURAN.detik.max);
+    // Another source starts from the usual number again, as far as it holds that many.
+    if (p.jumlah === undefined && p.sumber !== undefined && p.sumber !== this.pengaturan.sumber)
+      baru.jumlah = this.aturan.jumlah;
+    baru.jumlah = terbatas(baru.jumlah, 1, this.isi(baru.sumber));
     this.pengaturan = baru;
     return ok;
   }
 
-  mulai(): Hasil {
+  /** Starts by the rules and the questions as they are now; they stay the same until the next game. */
+  mulai(aturan: AturanKuis = this.aturan, bank: readonly SoalKuis[] = this.bank): Hasil {
     if (this.fase !== "lobi") return gagal("bukan-lobi");
     if (![...this.pemain.values()].some((p) => p.online)) return gagal("tanpa-pemain");
+    this.bank = bank;
+    const ada = this.isi(this.pengaturan.sumber);
+    if (!ada) return gagal("soal-kosong");
+    this.pengaturan.jumlah = terbatas(this.pengaturan.jumlah, 1, ada);
     this.dek = bangunDek(this.bank, this.pengaturan, this.acak);
-    this.indeks = -1;
-    for (const p of this.pemain.values())
-      Object.assign(p, { skor: 0, streak: 0, benar: 0, msBenar: 0, poinTA: 0 });
+    this.aturan = aturan;
+    this.kosongkan();
     this.mulaiSoalBerikut();
     return ok;
   }
@@ -313,6 +401,8 @@ export class RuangKuis {
     if (!this.dijeda) return ok;
     this.dijeda = false;
     this.akhirFase = this.now() + (this.sisaJeda ?? 0);
+    // The start moves with the end, or the pause would cost everybody their speed.
+    if (this.fase === "soal") this.mulaiSoal = this.akhirFase - this.pengaturan.detik * 1000;
     this.sisaJeda = null;
     return ok;
   }
@@ -320,6 +410,7 @@ export class RuangKuis {
   akhiri(): Hasil {
     if (this.fase === "lobi" || this.fase === "podium") return gagal("fase-salah");
     this.dijeda = false;
+    if (this.fase === "soal") this.tutupSoal();
     this.keAkhir();
     return ok;
   }
@@ -329,20 +420,15 @@ export class RuangKuis {
     if (this.fase !== "podium") return gagal("fase-salah");
     this.fase = "lobi";
     this.dek = [];
-    this.indeks = -1;
-    this.jawaban.clear();
-    this.rankAwal.clear();
     this.akhirFase = null;
-    for (const p of this.pemain.values())
-      Object.assign(p, { skor: 0, streak: 0, benar: 0, msBenar: 0, poinTA: 0 });
+    this.kosongkan();
     return ok;
   }
 
   // ---------- player action ----------
 
   jawab(nim: string, pilih: unknown): Hasil {
-    const p = this.pemain.get(nim);
-    if (!p) return gagal("bukan-pemain");
+    if (!this.pemain.has(nim)) return gagal("bukan-pemain");
     if (this.fase !== "soal") return gagal("fase-salah");
     if (this.dijeda) return gagal("dijeda");
     const soal = this.dek[this.indeks];
@@ -358,21 +444,7 @@ export class RuangKuis {
     const t = this.now();
     if (this.akhirFase !== null && t > this.akhirFase) return gagal("terlambat");
     const ms = Math.max(0, t - this.mulaiSoal);
-    const benar = pilih === soal.benar;
-    let poin = 0;
-    let bonus = 0;
-    if (benar) {
-      poin = hitungPoin(ms, this.pengaturan.detik * 1000);
-      p.streak += 1;
-      bonus = Math.min(BONUS_STREAK_MAKS, (p.streak - 1) * BONUS_STREAK);
-      p.skor += poin + bonus;
-      p.benar += 1;
-      p.msBenar += ms;
-      p.poinTA += unitTA(poin);
-    } else {
-      p.streak = 0;
-    }
-    this.jawaban.set(nim, { pilih, ms, benar, poin, bonus });
+    this.jawaban.set(nim, { pilih, ms, benar: pilih === soal.benar, poin: 0, bonus: 0 });
     // Everyone who is here has answered: do not make the room wait for the clock.
     if (this.semuaMenjawab()) this.tutupSoal();
     return ok;
@@ -401,6 +473,8 @@ export class RuangKuis {
     const soal = this.dek[this.indeks] ?? null;
     const dasar: DasarLihat = {
       fase: this.fase,
+      posisi: this.posisi,
+      dinilai: this.dinilai,
       waktu: this.now(),
       akhir: this.akhirFase,
       dijeda: this.dijeda,
@@ -412,11 +486,7 @@ export class RuangKuis {
       jumlahOnline: [...this.pemain.values()].filter((p) => p.online).length,
     };
     const tampilSoal =
-      soal &&
-      (this.fase === "soal" ||
-        this.fase === "buka" ||
-        this.fase === "papan" ||
-        this.fase === "hitung")
+      soal && (this.fase === "soal" || this.fase === "buka" || this.fase === "papan")
         ? publik(soal, bahasa)
         : null;
     const sudahBuka = this.fase === "buka" || this.fase === "papan";
@@ -427,8 +497,12 @@ export class RuangKuis {
       return {
         ...dasar,
         peran: "host",
+        ta: this.ta && { masuk: this.ta.masuk, sudah: this.ta.sudah },
+        maksPemain: this.aturan.pemain,
+        taCepat: this.aturan.taCepat,
         terjawab: this.jawaban.size,
         pengaturan: { ...this.pengaturan },
+        bank: isiBank(this.bank),
         soal: tampilSoal,
         buka: soal && sudahBuka ? this.pembukaan(soal, bahasa) : null,
         pemain: [...this.pemain.values()].map((p) => ({
@@ -437,16 +511,24 @@ export class RuangKuis {
           kelompok: p.kelompok,
           online: p.online,
         })),
+        dikeluarkan: [...this.keluar.values()].map(({ nim, nama }) => ({ nim, nama })),
         papan,
         kelompok,
       };
     }
 
     const saya = nim ? (papan.find((b) => b.nim === nim) ?? null) : null;
+    const lain =
+      saya && this.dinilai ? papan[saya.peringkat === 1 ? 1 : saya.peringkat - 2] : undefined;
     const jawabanSaya = nim ? this.jawaban.get(nim) : undefined;
     return {
       ...dasar,
       peran: "pemain",
+      taMasuk: nim && this.ta && saya?.ikut ? this.ta.nim.includes(nim) : null,
+      selisih:
+        saya && lain
+          ? { nama: lain.nama, poin: Math.abs(saya.skor - lain.skor), depan: saya.peringkat === 1 }
+          : null,
       soal: tampilSoal,
       pilih: this.fase === "soal" ? (jawabanSaya?.pilih ?? null) : null,
       hasil:
@@ -461,45 +543,56 @@ export class RuangKuis {
             }
           : null,
       saya,
-      papan: this.fase === "papan" || this.fase === "podium" ? papan.slice(0, 5) : [],
+      papan:
+        this.fase === "podium"
+          ? diPodium(papan, this.dinilai).slice(0, 5)
+          : this.fase === "papan"
+            ? papan.slice(0, 5)
+            : [],
       kelompok: this.fase === "papan" || this.fase === "podium" ? kelompok : [],
     };
   }
 
-  /** The final standings, for saving. */
+  /** The final standings of who played, for saving. */
   hasilAkhir(): {
     nim: string;
     nama: string;
     kelompok: number | null;
     skor: number;
-    benar: number;
+    tepat: number;
     ta: number;
     peringkat: number;
   }[] {
-    return this.papan().map((b) => ({
-      nim: b.nim,
-      nama: b.nama,
-      kelompok: b.kelompok,
-      skor: b.skor,
-      benar: this.pemain.get(b.nim)?.benar ?? 0,
-      ta: b.ta,
-      peringkat: b.peringkat,
-    }));
+    return this.papan()
+      .filter((b) => b.ikut)
+      .map((b) => ({
+        nim: b.nim,
+        nama: b.nama,
+        kelompok: b.kelompok,
+        skor: b.skor,
+        tepat: b.tepat,
+        ta: b.ta,
+        peringkat: b.peringkat,
+      }));
   }
 
   // ---------- saving and restoring ----------
 
   simpan(): Simpanan {
     return {
-      v: 1,
+      v: 3,
       sesiId: this.sesiId,
       fase: this.fase,
       pengaturan: { ...this.pengaturan },
-      dek: this.dek.map((s) => s.id),
+      dek: this.dek,
       indeks: this.indeks,
       pemain: [...this.pemain.values()].map((p) => ({ ...p })),
       jawaban: Object.fromEntries(this.jawaban),
       rankAwal: Object.fromEntries(this.rankAwal),
+      aturan: this.aturan,
+      dinilai: this.dinilai,
+      dikeluarkan: [...this.keluar.values()],
+      ta: this.ta,
     };
   }
 
@@ -508,29 +601,21 @@ export class RuangKuis {
    * timed phase comes back paused, so the host decides when to go on.
    */
   static pulihkan(s: Simpanan, opsi: Omit<OpsiRuang, "sesiId">): RuangKuis | null {
-    if (s?.v !== 1 || !Array.isArray(s.dek) || !Array.isArray(s.pemain)) return null;
-    const r = new RuangKuis({ ...opsi, sesiId: s.sesiId });
-    const peta = new Map(opsi.soal.map((q) => [q.id, q]));
-    const dek: SoalKuis[] = [];
-    for (const id of s.dek) {
-      const q = peta.get(id);
-      if (!q) return null;
-      dek.push(q);
-    }
+    if (s?.v !== 3 || !Array.isArray(s.dek) || !Array.isArray(s.pemain)) return null;
+    const r = new RuangKuis({ ...opsi, sesiId: s.sesiId, aturan: bacaAturan(s.aturan) });
     r.fase = s.fase;
-    r.pengaturan = { ...PENGATURAN_AWAL, ...s.pengaturan };
-    r.dek = dek;
+    r.pengaturan = { ...r.pengaturan, ...s.pengaturan };
+    r.dek = s.dek;
     r.indeks = s.indeks;
-    // A save from before TA units existed: count each right answer at its lowest (4000).
-    for (const p of s.pemain) {
-      const poinTA = typeof p.poinTA === "number" ? p.poinTA : (p.benar ?? 0) * 4000;
-      r.pemain.set(p.nim, { ...p, poinTA, online: false });
-    }
+    for (const p of s.pemain) r.pemain.set(p.nim, { ...p, online: false });
+    for (const p of s.dikeluarkan ?? []) r.keluar.set(p.nim, p);
+    r.dinilai = s.dinilai ?? 0;
+    r.ta = s.ta ?? null;
     r.jawaban = new Map(Object.entries(s.jawaban ?? {}));
     r.rankAwal = new Map(Object.entries(s.rankAwal ?? {}));
     if (s.fase === "hitung" || s.fase === "soal") {
       r.dijeda = true;
-      r.sisaJeda = s.fase === "hitung" ? MS_HITUNG : r.pengaturan.detik * 1000;
+      r.sisaJeda = s.fase === "hitung" ? r.aturan.hitung * 1000 : r.pengaturan.detik * 1000;
       r.mulaiSoal = r.now();
     }
     return r;
@@ -538,13 +623,25 @@ export class RuangKuis {
 
   // ---------- internals ----------
 
+  /** Everybody back to nothing, also who was taken out: they may be put back in the next game. */
+  private kosongkan(): void {
+    this.indeks = -1;
+    this.dinilai = 0;
+    this.ta = null;
+    this.jawaban.clear();
+    this.rankAwal.clear();
+    for (const p of [...this.pemain.values(), ...this.keluar.values()])
+      Object.assign(p, { skor: 0, streak: 0, benar: 0, msBenar: 0, poinTA: 0, ikut: false });
+  }
+
   private mulaiSoalBerikut(): void {
     this.indeks += 1;
     if (this.indeks >= this.dek.length) return this.keAkhir();
     this.jawaban.clear();
-    this.rankAwal = new Map(this.papan().map((b) => [b.nim, b.peringkat]));
+    // Before the first question the order is only the NIM's: nobody can have moved from there.
+    this.rankAwal = new Map(this.dinilai ? this.papan().map((b) => [b.nim, b.peringkat]) : []);
     this.fase = "hitung";
-    this.akhirFase = this.now() + MS_HITUNG;
+    this.akhirFase = this.now() + this.aturan.hitung * 1000;
   }
 
   private bukaSoal(): void {
@@ -554,8 +651,24 @@ export class RuangKuis {
   }
 
   private tutupSoal(): void {
-    // Whoever did not answer loses their streak.
-    for (const p of this.pemain.values()) if (!this.jawaban.has(p.nim)) p.streak = 0;
+    const { bonus, bonusMaks, taCepat } = this.aturan;
+    const batas = this.pengaturan.detik * 1000;
+    for (const p of this.pemain.values()) {
+      const j = this.jawaban.get(p.nim);
+      if (p.online || j) p.ikut = true;
+      if (!j?.benar) {
+        p.streak = 0;
+        continue;
+      }
+      j.poin = hitungPoin(j.ms, batas, this.aturan);
+      j.bonus = Math.min(bonusMaks, p.streak * bonus);
+      p.streak += 1;
+      p.skor += j.poin + j.bonus;
+      p.benar += 1;
+      p.msBenar += j.ms;
+      p.poinTA += unitTA(1 - j.ms / batas, taCepat);
+    }
+    this.dinilai += 1;
     this.fase = "buka";
     this.akhirFase = null;
   }
@@ -597,7 +710,9 @@ export class RuangKuis {
         naik: sebelum === undefined ? 0 : sebelum - (i + 1),
         streak: p.streak,
         online: p.online,
-        ta: nilaiTA(p.poinTA, this.dek.length),
+        tepat: p.benar,
+        ta: nilaiTA(p.poinTA, this.dinilai),
+        ikut: p.ikut,
       };
     });
   }
@@ -617,10 +732,19 @@ export class RuangKuis {
   }
 }
 
-/** Kahoot's speed score: full points at once, half points at the last moment. */
-export function hitungPoin(ms: number, batasMs: number): number {
+/** Who can stand on the podium: whoever played, once a question was closed. */
+export function diPodium(papan: BarisPapan[], dinilai: number): BarisPapan[] {
+  return dinilai ? papan.filter((b) => b.ikut) : papan;
+}
+
+/** Kahoot's speed score: the most points at once, the lowest at the last moment. */
+export function hitungPoin(
+  ms: number,
+  batasMs: number,
+  { poin, poinMin }: Pick<AturanKuis, "poin" | "poinMin"> = ATURAN_BAWAAN,
+): number {
   const bagian = Math.min(1, Math.max(0, ms / batasMs));
-  return Math.round(POIN_MAKS * (1 - bagian / 2));
+  return Math.round(poin - (poin - poinMin) * bagian);
 }
 
 export function publik(s: SoalKuis, bahasa: BahasaKonten): SoalPublik {

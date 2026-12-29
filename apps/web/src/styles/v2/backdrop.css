@@ -1,0 +1,450 @@
+/* IRIS web v2: the backdrop (Tampilan: Latar, Gerak latar) and the foreground smoke. Ported from docs/design/v2/latar.css with
+   English names: html[data-bg] is plain, grid, dots, circuit, mist or current (Arus, the default); html[data-bg-motion] is still or
+   live. The backdrop paints html and body on every page; the smoke sits under .v2 (DECISIONS 42). */
+
+html {
+  --backdrop-ink: color-mix(in srgb, var(--text) 7%, transparent);
+  --circuit-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M0 40h50l20 20h50M120 60v50l20 20h20M30 160v-40l20-20h40M90 100V0M10 0v20M140 0v30M160 90h-20'/%3E%3Cg fill='%23000' stroke='none'%3E%3Ccircle cx='50' cy='40' r='3'/%3E%3Ccircle cx='120' cy='60' r='3'/%3E%3Ccircle cx='90' cy='100' r='3'/%3E%3Ccircle cx='30' cy='120' r='3'/%3E%3Ccircle cx='140' cy='130' r='3'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-theme="light"] {
+  --backdrop-ink: color-mix(in srgb, var(--text) 6%, transparent);
+}
+html:is(
+    [data-bg="grid"],
+    [data-bg="dots"],
+    [data-bg="circuit"],
+    [data-bg="mist"],
+    [data-bg="current"]
+  )
+  body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+html:is(
+    [data-bg="grid"],
+    [data-bg="dots"],
+    [data-bg="circuit"],
+    [data-bg="mist"],
+    [data-bg="current"]
+  )
+  body {
+  isolation: isolate;
+}
+html[data-bg="grid"] body::before {
+  background-image:
+    linear-gradient(to right, var(--backdrop-ink) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--backdrop-ink) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+html[data-bg="dots"] body::before {
+  background-image: radial-gradient(circle, var(--backdrop-ink) 1.25px, transparent 1.75px);
+  background-size: 24px 24px;
+}
+/* thin orthogonal traces with pads, as a mask over the ink colour so the theme decides the colour */
+html[data-bg="circuit"] body::before {
+  background-color: var(--backdrop-ink);
+  -webkit-mask-image: var(--circuit-tile);
+  mask-image: var(--circuit-tile);
+  mask-size: 160px 160px;
+  -webkit-mask-size: 160px 160px;
+}
+html[data-bg="mist"] body::before {
+  background-image:
+    radial-gradient(
+      60vmax 40vmax at 12% 8%,
+      color-mix(in srgb, var(--accent) 9%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      50vmax 40vmax at 92% 96%,
+      color-mix(in srgb, var(--accent) 6%, transparent),
+      transparent 70%
+    );
+}
+/* Arus (owner, 2026-12-20: "holographic-electrical", the default). Three parts, all in the gradient template (holo.css):
+   an aurora of soft colour pools under everything; a hand-routed circuit board (src/circuit.py, a 960 px tile so the
+   repeat is hard to see) lit by a wide diagonal sweep of the gradient, so different parts of the board run blue, mint,
+   violet or pink; and with Gerak latar Hidup the sweep roams slowly and a dim band of current runs along the traces. Kept low: it sits behind text. */
+html {
+  --current-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='960' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate%280 0%29'%3E%3Crect x='320' y='144' width='64' height='32' rx='3'/%3E%3Cpath d='M320 144v-10M320 176v10M336 144v-10M336 176v10M352 144v-10M352 176v10M368 144v-10M368 176v10M384 144v-10M384 176v10'/%3E%3C/g%3E%3Cg transform='translate%280 0%29'%3E%3Crect x='64' y='832' width='80' height='32' rx='3'/%3E%3Cpath d='M64 832v-10M64 864v10M80 832v-10M80 864v10M96 832v-10M96 864v10M112 832v-10M112 864v10M128 832v-10M128 864v10M144 832v-10M144 864v10'/%3E%3C/g%3E%3Cg transform='translate%280 0%29'%3E%3Crect x='368' y='592' width='48' height='32' rx='3'/%3E%3Cpath d='M368 592v-10M368 624v10M384 592v-10M384 624v10M400 592v-10M400 624v10M416 592v-10M416 624v10'/%3E%3C/g%3E%3Cg transform='translate%280 0%29'%3E%3Crect x='32' y='80' width='64' height='48' rx='3'/%3E%3Cpath d='M32 80v-10M32 128v10M48 80v-10M48 128v10M64 80v-10M64 128v10M80 80v-10M80 128v10M96 80v-10M96 128v10'/%3E%3C/g%3E%3Cg transform='translate%280 0%29'%3E%3Crect x='64' y='240' width='48' height='48' rx='3'/%3E%3Cpath d='M64 240v-10M64 288v10M80 240v-10M80 288v10M96 240v-10M96 288v10M112 240v-10M112 288v10'/%3E%3C/g%3E%3Cg transform='translate%280 0%29'%3E%3Crect x='224' y='640' width='80' height='32' rx='3'/%3E%3Cpath d='M224 640v-10M224 672v10M240 640v-10M240 672v10M256 640v-10M256 672v10M272 640v-10M272 672v10M288 640v-10M288 672v10M304 640v-10M304 672v10'/%3E%3C/g%3E%3Cg transform='translate%280 0%29'%3E%3Crect x='576' y='592' width='64' height='32' rx='3'/%3E%3Cpath d='M576 592v-10M576 624v10M592 592v-10M592 624v10M608 592v-10M608 624v10M624 592v-10M624 624v10M640 592v-10M640 624v10'/%3E%3C/g%3E%3Cpath d='M720 64 L816 160 L816 304'/%3E%3Ccircle cx='720' cy='64' r='2.5'/%3E%3Ccircle cx='816' cy='304' r='3.5' fill='%23000'/%3E%3Cpath d='M704 80 L800 176 L800 320'/%3E%3Ccircle cx='704' cy='80' r='2.5'/%3E%3Ccircle cx='800' cy='320' r='3.5' fill='%23000'/%3E%3Cpath d='M-256 352 L-96 512 L-32 512 L128 672'/%3E%3Cpath d='M704 352 L864 512 L928 512 L1088 672'/%3E%3Ccircle cx='704' cy='352' r='2.5'/%3E%3Cpath d='M112 496 L224 496 L320 400'/%3E%3Ccircle cx='112' cy='496' r='2.5'/%3E%3Cpath d='M112 512 L224 512 L320 416'/%3E%3Ccircle cx='112' cy='512' r='2.5'/%3E%3Ccircle cx='320' cy='416' r='3.5' fill='%23000'/%3E%3Cpath d='M400 400 L544 400 L640 304 L640 208'/%3E%3Ccircle cx='400' cy='400' r='2.5'/%3E%3Ccircle cx='640' cy='208' r='3.5' fill='%23000'/%3E%3Cpath d='M608 48 L688 48 L816 -80'/%3E%3Cpath d='M608 1008 L688 1008 L816 880'/%3E%3Ccircle cx='608' cy='48' r='2.5'/%3E%3Cpath d='M320 80 L240 80 L176 16'/%3E%3Ccircle cx='320' cy='80' r='2.5'/%3E%3Cpath d='M288 736 L368 816 L512 816 L560 768 L560 704'/%3E%3Ccircle cx='288' cy='736' r='2.5'/%3E%3Ccircle cx='560' cy='704' r='3.5' fill='%23000'/%3E%3Cpath d='M368 96 L368 48 L272 -48 L272 -160'/%3E%3Cpath d='M368 1056 L368 1008 L272 912 L272 800'/%3E%3Ccircle cx='368' cy='96' r='2.5'/%3E%3Cpath d='M384 96 L384 48 L288 -48 L288 -160'/%3E%3Cpath d='M384 1056 L384 1008 L288 912 L288 800'/%3E%3Ccircle cx='384' cy='96' r='2.5'/%3E%3Cpath d='M512 -48 L576 16 L576 128'/%3E%3Cpath d='M512 912 L576 976 L576 1088'/%3E%3Ccircle cx='512' cy='912' r='2.5'/%3E%3Ccircle cx='576' cy='128' r='3.5' fill='%23000'/%3E%3Cpath d='M688 96 L528 256 L416 256'/%3E%3Ccircle cx='688' cy='96' r='2.5'/%3E%3Ccircle cx='416' cy='256' r='3.5' fill='%23000'/%3E%3Cpath d='M672 80 L512 240 L400 240'/%3E%3Ccircle cx='672' cy='80' r='2.5'/%3E%3Ccircle cx='400' cy='240' r='3.5' fill='%23000'/%3E%3Cpath d='M912 896 L912 848 L864 800 L864 640'/%3E%3Ccircle cx='912' cy='896' r='2.5'/%3E%3Cpath d='M384 -80 L512 48 L512 160'/%3E%3Cpath d='M384 880 L512 1008 L512 1120'/%3E%3Ccircle cx='384' cy='880' r='2.5'/%3E%3Ccircle cx='512' cy='160' r='3.5' fill='%23000'/%3E%3Cpath d='M848 -64 L848 32 L896 80 L896 192'/%3E%3Cpath d='M848 896 L848 992 L896 1040 L896 1152'/%3E%3Ccircle cx='848' cy='896' r='2.5'/%3E%3Ccircle cx='896' cy='192' r='3.5' fill='%23000'/%3E%3Cpath d='M784 832 L784 672 L848 608'/%3E%3Ccircle cx='784' cy='832' r='2.5'/%3E%3Ccircle cx='848' cy='608' r='3.5' fill='%23000'/%3E%3Cpath d='M848 528 L800 576 L704 576'/%3E%3Ccircle cx='848' cy='528' r='2.5'/%3E%3Ccircle cx='704' cy='576' r='3.5' fill='%23000'/%3E%3Cpath d='M240 208 L240 256 L304 320'/%3E%3Ccircle cx='240' cy='208' r='2.5'/%3E%3Ccircle cx='304' cy='320' r='3.5' fill='%23000'/%3E%3Cpath d='M224 208 L224 256 L288 320'/%3E%3Ccircle cx='224' cy='208' r='2.5'/%3E%3Ccircle cx='288' cy='320' r='3.5' fill='%23000'/%3E%3Cpath d='M32 256 L-16 256 L-128 368'/%3E%3Cpath d='M992 256 L944 256 L832 368'/%3E%3Ccircle cx='32' cy='256' r='2.5'/%3E%3Ccircle cx='832' cy='368' r='3.5' fill='%23000'/%3E%3Cpath d='M192 464 L96 464 L48 416 L48 368'/%3E%3Ccircle cx='192' cy='464' r='2.5'/%3E%3Ccircle cx='48' cy='368' r='3.5' fill='%23000'/%3E%3Cpath d='M832 688 L832 816 L784 864 L704 864 L656 816'/%3E%3Ccircle cx='832' cy='688' r='2.5'/%3E%3Ccircle cx='656' cy='816' r='3.5' fill='%23000'/%3E%3Cpath d='M512 592 L512 544 L640 416'/%3E%3Ccircle cx='512' cy='592' r='2.5'/%3E%3Cpath d='M-32 544 L-32 608 L64 704 L144 704'/%3E%3Cpath d='M928 544 L928 608 L1024 704 L1104 704'/%3E%3Ccircle cx='928' cy='544' r='2.5'/%3E%3Cpath d='M-48 544 L-48 608 L48 704 L128 704'/%3E%3Cpath d='M912 544 L912 608 L1008 704 L1088 704'/%3E%3Ccircle cx='912' cy='544' r='2.5'/%3E%3Cpath d='M-64 544 L-64 608 L32 704 L112 704'/%3E%3Cpath d='M896 544 L896 608 L992 704 L1072 704'/%3E%3Ccircle cx='896' cy='544' r='2.5'/%3E%3Ccircle cx='112' cy='704' r='3.5' fill='%23000'/%3E%3Cpath d='M-80 544 L-80 608 L16 704 L96 704'/%3E%3Cpath d='M880 544 L880 608 L976 704 L1056 704'/%3E%3Ccircle cx='880' cy='544' r='2.5'/%3E%3Ccircle cx='96' cy='704' r='3.5' fill='%23000'/%3E%3Cpath d='M144 544 L256 544 L304 496 L352 496'/%3E%3Ccircle cx='144' cy='544' r='2.5'/%3E%3Cpath d='M128 -32 L128 16 L240 128'/%3E%3Cpath d='M128 928 L128 976 L240 1088'/%3E%3Ccircle cx='128' cy='928' r='2.5'/%3E%3Cpath d='M496 864 L592 864 L640 912'/%3E%3Ccircle cx='496' cy='864' r='2.5'/%3E%3Cpath d='M496 880 L592 880 L640 928'/%3E%3Ccircle cx='496' cy='880' r='2.5'/%3E%3Cpath d='M112 336 L160 384 L208 384'/%3E%3Ccircle cx='112' cy='336' r='2.5'/%3E%3Ccircle cx='208' cy='384' r='3.5' fill='%23000'/%3E%3Cpath d='M96 352 L144 400 L192 400'/%3E%3Ccircle cx='96' cy='352' r='2.5'/%3E%3Ccircle cx='192' cy='400' r='3.5' fill='%23000'/%3E%3Cpath d='M80 368 L128 416 L176 416'/%3E%3Ccircle cx='80' cy='368' r='2.5'/%3E%3Ccircle cx='176' cy='416' r='3.5' fill='%23000'/%3E%3Cpath d='M160 720 L208 768 L208 832'/%3E%3Ccircle cx='160' cy='720' r='2.5'/%3E%3Ccircle cx='208' cy='832' r='3.5' fill='%23000'/%3E%3Cpath d='M576 448 L528 448 L448 528'/%3E%3Ccircle cx='576' cy='448' r='2.5'/%3E%3Ccircle cx='448' cy='528' r='3.5' fill='%23000'/%3E%3Cpath d='M720 160 L720 288 L608 400'/%3E%3Ccircle cx='720' cy='160' r='2.5'/%3E%3Ccircle cx='608' cy='400' r='3.5' fill='%23000'/%3E%3Cpath d='M16 352 L16 496 L96 576'/%3E%3Ccircle cx='16' cy='352' r='2.5'/%3E%3Ccircle cx='96' cy='576' r='3.5' fill='%23000'/%3E%3Cpath d='M432 320 L352 320 L288 384'/%3E%3Ccircle cx='432' cy='320' r='2.5'/%3E%3Cpath d='M512 624 L512 672 L416 768'/%3E%3Ccircle cx='512' cy='624' r='2.5'/%3E%3Cpath d='M560 304 L512 352 L368 352'/%3E%3Ccircle cx='560' cy='304' r='2.5'/%3E%3Ccircle cx='368' cy='352' r='3.5' fill='%23000'/%3E%3Cpath d='M736 336 L848 448 L896 448'/%3E%3Ccircle cx='736' cy='336' r='2.5'/%3E%3C/svg%3E");
+}
+html[data-bg="current"] body {
+  background-attachment: fixed;
+  background-image:
+    radial-gradient(
+      55vmax 40vmax at 8% 0%,
+      color-mix(in srgb, var(--holo-b) 13%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      45vmax 35vmax at 100% 35%,
+      color-mix(in srgb, var(--holo-v) 11%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      50vmax 35vmax at 30% 100%,
+      color-mix(in srgb, var(--holo-c) 7%, transparent),
+      transparent 70%
+    );
+}
+html[data-bg="current"] body::before {
+  background: linear-gradient(
+    130deg,
+    var(--holo-b),
+    var(--holo-c) 22%,
+    var(--holo-b) 40%,
+    var(--holo-v) 58%,
+    var(--holo-m) 76%,
+    var(--holo-p) 90%,
+    var(--holo-b)
+  );
+  background-size: 160% 160%;
+  opacity: 0.22;
+  -webkit-mask: var(--current-tile) 0 0 / 960px;
+  mask: var(--current-tile) 0 0 / 960px;
+}
+html[data-theme="light"][data-bg="current"] body::before {
+  opacity: 0.18;
+}
+/* the board glides one whole tile diagonally (seamless: the last frame is the first) while the colour sweep roams back and
+   forth; the current rides the same mask, so it always runs on the traces */
+html[data-bg-motion="live"][data-bg="current"] body::before {
+  animation:
+    current-roam 70s ease-in-out infinite alternate,
+    current-glide 160s linear infinite;
+}
+html[data-bg-motion="live"][data-bg="current"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.24;
+  background: linear-gradient(
+      115deg,
+      transparent 46%,
+      var(--holo-c) 49%,
+      var(--holo-v) 51%,
+      transparent 54%
+    )
+    0 0 / 300vw 100% repeat-x;
+  -webkit-mask: var(--current-tile) 0 0 / 960px;
+  mask: var(--current-tile) 0 0 / 960px;
+  animation:
+    current-run 22s linear infinite,
+    current-glide 160s linear infinite;
+}
+html[data-theme="light"][data-bg-motion="live"][data-bg="current"] body::after {
+  opacity: 0.3;
+}
+@keyframes current-roam {
+  to {
+    background-position: 100% 100%;
+  }
+}
+@keyframes current-glide {
+  to {
+    -webkit-mask-position: 960px 960px;
+    mask-position: 960px 960px;
+  }
+}
+@keyframes current-run {
+  to {
+    background-position: 300vw 0;
+  }
+}
+/* the Tes room stays still (as with the smoke) */
+html[data-sky="off"] body::after {
+  display: none;
+} /* a full-screen exam room keeps the board still (Base.astro sky={false}) */
+@keyframes backdrop-drift {
+  to {
+    background-position: 160px 160px;
+    mask-position: 160px 160px;
+    -webkit-mask-position: 160px 160px;
+  }
+}
+@keyframes mist-drift {
+  50% {
+    transform: translate(2vmax, 1.5vmax);
+  }
+}
+html[data-bg-motion="live"]:is([data-bg="grid"], [data-bg="dots"], [data-bg="circuit"])
+  body::before {
+  animation: backdrop-drift 90s linear infinite;
+}
+html[data-bg-motion="live"][data-bg="mist"] body::before {
+  animation: mist-drift 40s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  html body::before {
+    animation: none !important;
+  }
+  html body::after {
+    display: none;
+  }
+}
+html:is([data-detail="ldm"], [data-motion-tier="0"], [data-sky="still"]) body::before {
+  animation: none !important;
+} /* Low Detail, a slow machine (motion-tier.ts), a still page */
+html:is([data-detail="ldm"], [data-motion-tier="0"], [data-sky="still"]) body::after {
+  display: none;
+}
+
+/* Foreground smoke (owner, 2026-12-19, after the mist of the game Silver Palace, coloured blue): a grainy cloud sea fixed to the
+   bottom of the screen. Three layers with rolling tops at uneven heights, each thick in places and thin in others (a slow
+   low-frequency density mask), drift sideways at different speeds: deep navy behind, mid blue, glittering sky-blue specks in
+   front. Light theme: pale blue-grey. Under the phone tab bar (z-10), over the page; no pointer events. Reduced motion keeps
+   it still; Low Detail removes it. */
+.v2 {
+  .smoke {
+    position: fixed;
+    inset: auto 0 0 0;
+    height: clamp(160px, 30vh, 340px);
+    z-index: 2147483647; /* over everything, footer and tooltips included (owner, 2026-12-21); it takes no clicks */
+    pointer-events: none;
+    overflow: hidden;
+    --smoke-deep: 24, 58, 140;
+    --smoke-mid: 56, 130, 230;
+    --smoke-hi: 150, 205, 255;
+    --smoke-o: 1;
+  }
+  html[data-theme="light"] & .smoke {
+    --smoke-deep: 140, 175, 225;
+    --smoke-mid: 160, 195, 235;
+    --smoke-hi: 90, 140, 210;
+    --smoke-o: 0.7;
+  }
+  .smoke i {
+    position: absolute;
+    inset: 0;
+    opacity: var(--smoke-o);
+  }
+  .smoke i:nth-child(1) {
+    background: linear-gradient(
+      to top,
+      rgba(var(--smoke-deep), 0.55),
+      rgba(var(--smoke-deep), 0.2) 60%,
+      transparent
+    );
+    animation: smoke-back 45s linear infinite;
+    -webkit-mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2300' height='300' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-50%25' y='-40%25' width='200%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='26'/%3E%3C/filter%3E%3Cpath filter='url%28%23b%29' d='M-2300 145 L-2280 147 L-2260 148 L-2240 149 L-2220 149 L-2200 148 L-2180 146 L-2160 142 L-2140 138 L-2120 132 L-2100 128 L-2080 123 L-2060 121 L-2040 120 L-2020 122 L-2000 126 L-1980 132 L-1960 139 L-1940 146 L-1920 153 L-1900 158 L-1880 162 L-1860 163 L-1840 163 L-1820 161 L-1800 157 L-1780 153 L-1760 148 L-1740 144 L-1720 141 L-1700 138 L-1680 136 L-1660 135 L-1640 134 L-1620 132 L-1600 130 L-1580 128 L-1560 126 L-1540 124 L-1520 123 L-1500 123 L-1480 124 L-1460 127 L-1440 131 L-1420 136 L-1400 142 L-1380 148 L-1360 153 L-1340 157 L-1320 159 L-1300 158 L-1280 155 L-1260 151 L-1240 145 L-1220 139 L-1200 133 L-1180 128 L-1160 125 L-1140 123 L-1120 122 L-1100 122 L-1080 122 L-1060 122 L-1040 122 L-1020 119 L-1000 115 L-980 110 L-960 103 L-940 95 L-920 86 L-900 78 L-880 70 L-860 62 L-840 56 L-820 50 L-800 44 L-780 39 L-760 33 L-740 28 L-720 22 L-700 17 L-680 13 L-660 10 L-640 9 L-620 10 L-600 14 L-580 21 L-560 31 L-540 42 L-520 54 L-500 67 L-480 78 L-460 88 L-440 96 L-420 102 L-400 106 L-380 109 L-360 110 L-340 111 L-320 112 L-300 114 L-280 117 L-260 121 L-240 125 L-220 130 L-200 135 L-180 139 L-160 142 L-140 144 L-120 145 L-100 145 L-80 145 L-60 144 L-40 144 L-20 144 L0 145 L20 147 L40 148 L60 149 L80 149 L100 148 L120 146 L140 142 L160 138 L180 132 L200 128 L220 123 L240 121 L260 120 L280 122 L300 126 L320 132 L340 139 L360 146 L380 153 L400 158 L420 162 L440 163 L460 163 L480 161 L500 157 L520 153 L540 148 L560 144 L580 141 L600 138 L620 136 L640 135 L660 134 L680 132 L700 130 L720 128 L740 126 L760 124 L780 123 L800 123 L820 124 L840 127 L860 131 L880 136 L900 142 L920 148 L940 153 L960 157 L980 159 L1000 158 L1020 155 L1040 151 L1060 145 L1080 139 L1100 133 L1120 128 L1140 125 L1160 123 L1180 122 L1200 122 L1220 122 L1240 122 L1260 122 L1280 119 L1300 115 L1320 110 L1340 103 L1360 95 L1380 86 L1400 78 L1420 70 L1440 62 L1460 56 L1480 50 L1500 44 L1520 39 L1540 33 L1560 28 L1580 22 L1600 17 L1620 13 L1640 10 L1660 9 L1680 10 L1700 14 L1720 21 L1740 31 L1760 42 L1780 54 L1800 67 L1820 78 L1840 88 L1860 96 L1880 102 L1900 106 L1920 109 L1940 110 L1960 111 L1980 112 L2000 114 L2020 117 L2040 121 L2060 125 L2080 130 L2100 135 L2120 139 L2140 142 L2160 144 L2180 145 L2200 145 L2220 145 L2240 144 L2260 144 L2280 144 L2300 145 L2320 147 L2340 148 L2360 149 L2380 149 L2400 148 L2420 146 L2440 142 L2460 138 L2480 132 L2500 128 L2520 123 L2540 121 L2560 120 L2580 122 L2600 126 L2620 132 L2640 139 L2660 146 L2680 153 L2700 158 L2720 162 L2740 163 L2760 163 L2780 161 L2800 157 L2820 153 L2840 148 L2860 144 L2880 141 L2900 138 L2920 136 L2940 135 L2960 134 L2980 132 L3000 130 L3020 128 L3040 126 L3060 124 L3080 123 L3100 123 L3120 124 L3140 127 L3160 131 L3180 136 L3200 142 L3220 148 L3240 153 L3260 157 L3280 159 L3300 158 L3320 155 L3340 151 L3360 145 L3380 139 L3400 133 L3420 128 L3440 125 L3460 123 L3480 122 L3500 122 L3520 122 L3540 122 L3560 122 L3580 119 L3600 115 L3620 110 L3640 103 L3660 95 L3680 86 L3700 78 L3720 70 L3740 62 L3760 56 L3780 50 L3800 44 L3820 39 L3840 33 L3860 28 L3880 22 L3900 17 L3920 13 L3940 10 L3960 9 L3980 10 L4000 14 L4020 21 L4040 31 L4060 42 L4080 54 L4100 67 L4120 78 L4140 88 L4160 96 L4180 102 L4200 106 L4220 109 L4240 110 L4260 111 L4280 112 L4300 114 L4320 117 L4340 121 L4360 125 L4380 130 L4400 135 L4420 139 L4440 142 L4460 144 L4480 145 L4500 145 L4520 145 L4540 144 L4560 144 L4580 144 L4600 145 V340 H-2300Z'/%3E%3C/svg%3E")
+        0 0 / 2300px 100% repeat-x,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2900' height='300' preserveAspectRatio='none'%3E%3Cfilter id='d' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .012' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.9 -.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23d%29'/%3E%3C/svg%3E")
+        0 0 / 2900px 100% repeat-x;
+    -webkit-mask-composite: source-in;
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2300' height='300' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-50%25' y='-40%25' width='200%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='26'/%3E%3C/filter%3E%3Cpath filter='url%28%23b%29' d='M-2300 145 L-2280 147 L-2260 148 L-2240 149 L-2220 149 L-2200 148 L-2180 146 L-2160 142 L-2140 138 L-2120 132 L-2100 128 L-2080 123 L-2060 121 L-2040 120 L-2020 122 L-2000 126 L-1980 132 L-1960 139 L-1940 146 L-1920 153 L-1900 158 L-1880 162 L-1860 163 L-1840 163 L-1820 161 L-1800 157 L-1780 153 L-1760 148 L-1740 144 L-1720 141 L-1700 138 L-1680 136 L-1660 135 L-1640 134 L-1620 132 L-1600 130 L-1580 128 L-1560 126 L-1540 124 L-1520 123 L-1500 123 L-1480 124 L-1460 127 L-1440 131 L-1420 136 L-1400 142 L-1380 148 L-1360 153 L-1340 157 L-1320 159 L-1300 158 L-1280 155 L-1260 151 L-1240 145 L-1220 139 L-1200 133 L-1180 128 L-1160 125 L-1140 123 L-1120 122 L-1100 122 L-1080 122 L-1060 122 L-1040 122 L-1020 119 L-1000 115 L-980 110 L-960 103 L-940 95 L-920 86 L-900 78 L-880 70 L-860 62 L-840 56 L-820 50 L-800 44 L-780 39 L-760 33 L-740 28 L-720 22 L-700 17 L-680 13 L-660 10 L-640 9 L-620 10 L-600 14 L-580 21 L-560 31 L-540 42 L-520 54 L-500 67 L-480 78 L-460 88 L-440 96 L-420 102 L-400 106 L-380 109 L-360 110 L-340 111 L-320 112 L-300 114 L-280 117 L-260 121 L-240 125 L-220 130 L-200 135 L-180 139 L-160 142 L-140 144 L-120 145 L-100 145 L-80 145 L-60 144 L-40 144 L-20 144 L0 145 L20 147 L40 148 L60 149 L80 149 L100 148 L120 146 L140 142 L160 138 L180 132 L200 128 L220 123 L240 121 L260 120 L280 122 L300 126 L320 132 L340 139 L360 146 L380 153 L400 158 L420 162 L440 163 L460 163 L480 161 L500 157 L520 153 L540 148 L560 144 L580 141 L600 138 L620 136 L640 135 L660 134 L680 132 L700 130 L720 128 L740 126 L760 124 L780 123 L800 123 L820 124 L840 127 L860 131 L880 136 L900 142 L920 148 L940 153 L960 157 L980 159 L1000 158 L1020 155 L1040 151 L1060 145 L1080 139 L1100 133 L1120 128 L1140 125 L1160 123 L1180 122 L1200 122 L1220 122 L1240 122 L1260 122 L1280 119 L1300 115 L1320 110 L1340 103 L1360 95 L1380 86 L1400 78 L1420 70 L1440 62 L1460 56 L1480 50 L1500 44 L1520 39 L1540 33 L1560 28 L1580 22 L1600 17 L1620 13 L1640 10 L1660 9 L1680 10 L1700 14 L1720 21 L1740 31 L1760 42 L1780 54 L1800 67 L1820 78 L1840 88 L1860 96 L1880 102 L1900 106 L1920 109 L1940 110 L1960 111 L1980 112 L2000 114 L2020 117 L2040 121 L2060 125 L2080 130 L2100 135 L2120 139 L2140 142 L2160 144 L2180 145 L2200 145 L2220 145 L2240 144 L2260 144 L2280 144 L2300 145 L2320 147 L2340 148 L2360 149 L2380 149 L2400 148 L2420 146 L2440 142 L2460 138 L2480 132 L2500 128 L2520 123 L2540 121 L2560 120 L2580 122 L2600 126 L2620 132 L2640 139 L2660 146 L2680 153 L2700 158 L2720 162 L2740 163 L2760 163 L2780 161 L2800 157 L2820 153 L2840 148 L2860 144 L2880 141 L2900 138 L2920 136 L2940 135 L2960 134 L2980 132 L3000 130 L3020 128 L3040 126 L3060 124 L3080 123 L3100 123 L3120 124 L3140 127 L3160 131 L3180 136 L3200 142 L3220 148 L3240 153 L3260 157 L3280 159 L3300 158 L3320 155 L3340 151 L3360 145 L3380 139 L3400 133 L3420 128 L3440 125 L3460 123 L3480 122 L3500 122 L3520 122 L3540 122 L3560 122 L3580 119 L3600 115 L3620 110 L3640 103 L3660 95 L3680 86 L3700 78 L3720 70 L3740 62 L3760 56 L3780 50 L3800 44 L3820 39 L3840 33 L3860 28 L3880 22 L3900 17 L3920 13 L3940 10 L3960 9 L3980 10 L4000 14 L4020 21 L4040 31 L4060 42 L4080 54 L4100 67 L4120 78 L4140 88 L4160 96 L4180 102 L4200 106 L4220 109 L4240 110 L4260 111 L4280 112 L4300 114 L4320 117 L4340 121 L4360 125 L4380 130 L4400 135 L4420 139 L4440 142 L4460 144 L4480 145 L4500 145 L4520 145 L4540 144 L4560 144 L4580 144 L4600 145 V340 H-2300Z'/%3E%3C/svg%3E")
+        0 0 / 2300px 100% repeat-x,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2900' height='300' preserveAspectRatio='none'%3E%3Cfilter id='d' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .012' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.9 -.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23d%29'/%3E%3C/svg%3E")
+        0 0 / 2900px 100% repeat-x;
+    mask-composite: intersect;
+  }
+  .smoke i:nth-child(2) {
+    top: 12%;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 4.2 -2.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E")
+        0 0 / 180px,
+      linear-gradient(
+        to top,
+        rgba(var(--smoke-mid), 0.32),
+        rgba(var(--smoke-mid), 0.1) 65%,
+        transparent
+      );
+    background-blend-mode: soft-light, normal;
+    animation: smoke-mid 32s linear infinite reverse;
+    -webkit-mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1900' height='300' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-50%25' y='-40%25' width='200%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='20'/%3E%3C/filter%3E%3Cpath filter='url%28%23b%29' d='M-1900 212 L-1880 208 L-1860 202 L-1840 195 L-1820 189 L-1800 184 L-1780 183 L-1760 186 L-1740 193 L-1720 202 L-1700 211 L-1680 219 L-1660 223 L-1640 223 L-1620 219 L-1600 212 L-1580 203 L-1560 194 L-1540 186 L-1520 178 L-1500 171 L-1480 164 L-1460 156 L-1440 148 L-1420 139 L-1400 130 L-1380 122 L-1360 116 L-1340 113 L-1320 111 L-1300 111 L-1280 111 L-1260 110 L-1240 108 L-1220 106 L-1200 103 L-1180 101 L-1160 102 L-1140 106 L-1120 113 L-1100 122 L-1080 132 L-1060 141 L-1040 147 L-1020 150 L-1000 148 L-980 143 L-960 137 L-940 130 L-920 126 L-900 124 L-880 124 L-860 127 L-840 132 L-820 137 L-800 142 L-780 147 L-760 152 L-740 158 L-720 165 L-700 172 L-680 179 L-660 184 L-640 187 L-620 186 L-600 181 L-580 174 L-560 165 L-540 155 L-520 148 L-500 144 L-480 143 L-460 144 L-440 148 L-420 150 L-400 152 L-380 152 L-360 149 L-340 146 L-320 144 L-300 143 L-280 145 L-260 150 L-240 157 L-220 166 L-200 175 L-180 183 L-160 190 L-140 195 L-120 199 L-100 203 L-80 206 L-60 210 L-40 212 L-20 213 L0 212 L20 208 L40 202 L60 195 L80 189 L100 184 L120 183 L140 186 L160 193 L180 202 L200 211 L220 219 L240 223 L260 223 L280 219 L300 212 L320 203 L340 194 L360 186 L380 178 L400 171 L420 164 L440 156 L460 148 L480 139 L500 130 L520 122 L540 116 L560 113 L580 111 L600 111 L620 111 L640 110 L660 108 L680 106 L700 103 L720 101 L740 102 L760 106 L780 113 L800 122 L820 132 L840 141 L860 147 L880 150 L900 148 L920 143 L940 137 L960 130 L980 126 L1000 124 L1020 124 L1040 127 L1060 132 L1080 137 L1100 142 L1120 147 L1140 152 L1160 158 L1180 165 L1200 172 L1220 179 L1240 184 L1260 187 L1280 186 L1300 181 L1320 174 L1340 165 L1360 155 L1380 148 L1400 144 L1420 143 L1440 144 L1460 148 L1480 150 L1500 152 L1520 152 L1540 149 L1560 146 L1580 144 L1600 143 L1620 145 L1640 150 L1660 157 L1680 166 L1700 175 L1720 183 L1740 190 L1760 195 L1780 199 L1800 203 L1820 206 L1840 210 L1860 212 L1880 213 L1900 212 L1920 208 L1940 202 L1960 195 L1980 189 L2000 184 L2020 183 L2040 186 L2060 193 L2080 202 L2100 211 L2120 219 L2140 223 L2160 223 L2180 219 L2200 212 L2220 203 L2240 194 L2260 186 L2280 178 L2300 171 L2320 164 L2340 156 L2360 148 L2380 139 L2400 130 L2420 122 L2440 116 L2460 113 L2480 111 L2500 111 L2520 111 L2540 110 L2560 108 L2580 106 L2600 103 L2620 101 L2640 102 L2660 106 L2680 113 L2700 122 L2720 132 L2740 141 L2760 147 L2780 150 L2800 148 L2820 143 L2840 137 L2860 130 L2880 126 L2900 124 L2920 124 L2940 127 L2960 132 L2980 137 L3000 142 L3020 147 L3040 152 L3060 158 L3080 165 L3100 172 L3120 179 L3140 184 L3160 187 L3180 186 L3200 181 L3220 174 L3240 165 L3260 155 L3280 148 L3300 144 L3320 143 L3340 144 L3360 148 L3380 150 L3400 152 L3420 152 L3440 149 L3460 146 L3480 144 L3500 143 L3520 145 L3540 150 L3560 157 L3580 166 L3600 175 L3620 183 L3640 190 L3660 195 L3680 199 L3700 203 L3720 206 L3740 210 L3760 212 L3780 213 L3800 212 V340 H-1900Z'/%3E%3C/svg%3E")
+        0 0 / 1900px 100% repeat-x,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='300' preserveAspectRatio='none'%3E%3Cfilter id='d' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .012' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.9 -.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23d%29'/%3E%3C/svg%3E")
+        0 0 / 2600px 100% repeat-x;
+    -webkit-mask-composite: source-in;
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1900' height='300' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-50%25' y='-40%25' width='200%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='20'/%3E%3C/filter%3E%3Cpath filter='url%28%23b%29' d='M-1900 212 L-1880 208 L-1860 202 L-1840 195 L-1820 189 L-1800 184 L-1780 183 L-1760 186 L-1740 193 L-1720 202 L-1700 211 L-1680 219 L-1660 223 L-1640 223 L-1620 219 L-1600 212 L-1580 203 L-1560 194 L-1540 186 L-1520 178 L-1500 171 L-1480 164 L-1460 156 L-1440 148 L-1420 139 L-1400 130 L-1380 122 L-1360 116 L-1340 113 L-1320 111 L-1300 111 L-1280 111 L-1260 110 L-1240 108 L-1220 106 L-1200 103 L-1180 101 L-1160 102 L-1140 106 L-1120 113 L-1100 122 L-1080 132 L-1060 141 L-1040 147 L-1020 150 L-1000 148 L-980 143 L-960 137 L-940 130 L-920 126 L-900 124 L-880 124 L-860 127 L-840 132 L-820 137 L-800 142 L-780 147 L-760 152 L-740 158 L-720 165 L-700 172 L-680 179 L-660 184 L-640 187 L-620 186 L-600 181 L-580 174 L-560 165 L-540 155 L-520 148 L-500 144 L-480 143 L-460 144 L-440 148 L-420 150 L-400 152 L-380 152 L-360 149 L-340 146 L-320 144 L-300 143 L-280 145 L-260 150 L-240 157 L-220 166 L-200 175 L-180 183 L-160 190 L-140 195 L-120 199 L-100 203 L-80 206 L-60 210 L-40 212 L-20 213 L0 212 L20 208 L40 202 L60 195 L80 189 L100 184 L120 183 L140 186 L160 193 L180 202 L200 211 L220 219 L240 223 L260 223 L280 219 L300 212 L320 203 L340 194 L360 186 L380 178 L400 171 L420 164 L440 156 L460 148 L480 139 L500 130 L520 122 L540 116 L560 113 L580 111 L600 111 L620 111 L640 110 L660 108 L680 106 L700 103 L720 101 L740 102 L760 106 L780 113 L800 122 L820 132 L840 141 L860 147 L880 150 L900 148 L920 143 L940 137 L960 130 L980 126 L1000 124 L1020 124 L1040 127 L1060 132 L1080 137 L1100 142 L1120 147 L1140 152 L1160 158 L1180 165 L1200 172 L1220 179 L1240 184 L1260 187 L1280 186 L1300 181 L1320 174 L1340 165 L1360 155 L1380 148 L1400 144 L1420 143 L1440 144 L1460 148 L1480 150 L1500 152 L1520 152 L1540 149 L1560 146 L1580 144 L1600 143 L1620 145 L1640 150 L1660 157 L1680 166 L1700 175 L1720 183 L1740 190 L1760 195 L1780 199 L1800 203 L1820 206 L1840 210 L1860 212 L1880 213 L1900 212 L1920 208 L1940 202 L1960 195 L1980 189 L2000 184 L2020 183 L2040 186 L2060 193 L2080 202 L2100 211 L2120 219 L2140 223 L2160 223 L2180 219 L2200 212 L2220 203 L2240 194 L2260 186 L2280 178 L2300 171 L2320 164 L2340 156 L2360 148 L2380 139 L2400 130 L2420 122 L2440 116 L2460 113 L2480 111 L2500 111 L2520 111 L2540 110 L2560 108 L2580 106 L2600 103 L2620 101 L2640 102 L2660 106 L2680 113 L2700 122 L2720 132 L2740 141 L2760 147 L2780 150 L2800 148 L2820 143 L2840 137 L2860 130 L2880 126 L2900 124 L2920 124 L2940 127 L2960 132 L2980 137 L3000 142 L3020 147 L3040 152 L3060 158 L3080 165 L3100 172 L3120 179 L3140 184 L3160 187 L3180 186 L3200 181 L3220 174 L3240 165 L3260 155 L3280 148 L3300 144 L3320 143 L3340 144 L3360 148 L3380 150 L3400 152 L3420 152 L3440 149 L3460 146 L3480 144 L3500 143 L3520 145 L3540 150 L3560 157 L3580 166 L3600 175 L3620 183 L3640 190 L3660 195 L3680 199 L3700 203 L3720 206 L3740 210 L3760 212 L3780 213 L3800 212 V340 H-1900Z'/%3E%3C/svg%3E")
+        0 0 / 1900px 100% repeat-x,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='300' preserveAspectRatio='none'%3E%3Cfilter id='d' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .012' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.9 -.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23d%29'/%3E%3C/svg%3E")
+        0 0 / 2600px 100% repeat-x;
+    mask-composite: intersect;
+  }
+  .smoke i:nth-child(3) {
+    top: 30%;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 4.2 -2.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E")
+        0 0 / 120px,
+      linear-gradient(to top, rgba(var(--smoke-hi), 0.18), transparent 70%);
+    opacity: calc(var(--smoke-o) * 0.7);
+    filter: drop-shadow(0 0 2px rgba(var(--smoke-hi), 0.9));
+    animation: smoke-front 26s linear infinite;
+    -webkit-mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1500' height='300' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-50%25' y='-40%25' width='200%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='14'/%3E%3C/filter%3E%3Cpath filter='url%28%23b%29' d='M-1500 201 L-1480 200 L-1460 200 L-1440 199 L-1420 195 L-1400 187 L-1380 176 L-1360 169 L-1340 168 L-1320 174 L-1300 183 L-1280 190 L-1260 191 L-1240 187 L-1220 179 L-1200 173 L-1180 171 L-1160 170 L-1140 171 L-1120 173 L-1100 178 L-1080 189 L-1060 204 L-1040 223 L-1020 238 L-1000 247 L-980 247 L-960 241 L-940 235 L-920 232 L-900 232 L-880 231 L-860 228 L-840 222 L-820 214 L-800 208 L-780 207 L-760 208 L-740 210 L-720 210 L-700 210 L-680 213 L-660 219 L-640 229 L-620 238 L-600 243 L-580 240 L-560 232 L-540 223 L-520 219 L-500 221 L-480 227 L-460 234 L-440 238 L-420 240 L-400 239 L-380 238 L-360 235 L-340 227 L-320 214 L-300 196 L-280 179 L-260 166 L-240 162 L-220 166 L-200 172 L-180 177 L-160 178 L-140 178 L-120 180 L-100 185 L-80 192 L-60 199 L-40 203 L-20 203 L0 201 L20 200 L40 200 L60 199 L80 195 L100 187 L120 176 L140 169 L160 168 L180 174 L200 183 L220 190 L240 191 L260 187 L280 179 L300 173 L320 171 L340 170 L360 171 L380 173 L400 178 L420 189 L440 204 L460 223 L480 238 L500 247 L520 247 L540 241 L560 235 L580 232 L600 232 L620 231 L640 228 L660 222 L680 214 L700 208 L720 207 L740 208 L760 210 L780 210 L800 210 L820 213 L840 219 L860 229 L880 238 L900 243 L920 240 L940 232 L960 223 L980 219 L1000 221 L1020 227 L1040 234 L1060 238 L1080 240 L1100 239 L1120 238 L1140 235 L1160 227 L1180 214 L1200 196 L1220 179 L1240 166 L1260 162 L1280 166 L1300 172 L1320 177 L1340 178 L1360 178 L1380 180 L1400 185 L1420 192 L1440 199 L1460 203 L1480 203 L1500 201 L1520 200 L1540 200 L1560 199 L1580 195 L1600 187 L1620 176 L1640 169 L1660 168 L1680 174 L1700 183 L1720 190 L1740 191 L1760 187 L1780 179 L1800 173 L1820 171 L1840 170 L1860 171 L1880 173 L1900 178 L1920 189 L1940 204 L1960 223 L1980 238 L2000 247 L2020 247 L2040 241 L2060 235 L2080 232 L2100 232 L2120 231 L2140 228 L2160 222 L2180 214 L2200 208 L2220 207 L2240 208 L2260 210 L2280 210 L2300 210 L2320 213 L2340 219 L2360 229 L2380 238 L2400 243 L2420 240 L2440 232 L2460 223 L2480 219 L2500 221 L2520 227 L2540 234 L2560 238 L2580 240 L2600 239 L2620 238 L2640 235 L2660 227 L2680 214 L2700 196 L2720 179 L2740 166 L2760 162 L2780 166 L2800 172 L2820 177 L2840 178 L2860 178 L2880 180 L2900 185 L2920 192 L2940 199 L2960 203 L2980 203 L3000 201 V340 H-1500Z'/%3E%3C/svg%3E")
+        0 0 / 1500px 100% repeat-x,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2100' height='300' preserveAspectRatio='none'%3E%3Cfilter id='d' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .012' numOctaves='2' seed='29' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.9 -.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23d%29'/%3E%3C/svg%3E")
+        0 0 / 2100px 100% repeat-x;
+    -webkit-mask-composite: source-in;
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1500' height='300' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-50%25' y='-40%25' width='200%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='14'/%3E%3C/filter%3E%3Cpath filter='url%28%23b%29' d='M-1500 201 L-1480 200 L-1460 200 L-1440 199 L-1420 195 L-1400 187 L-1380 176 L-1360 169 L-1340 168 L-1320 174 L-1300 183 L-1280 190 L-1260 191 L-1240 187 L-1220 179 L-1200 173 L-1180 171 L-1160 170 L-1140 171 L-1120 173 L-1100 178 L-1080 189 L-1060 204 L-1040 223 L-1020 238 L-1000 247 L-980 247 L-960 241 L-940 235 L-920 232 L-900 232 L-880 231 L-860 228 L-840 222 L-820 214 L-800 208 L-780 207 L-760 208 L-740 210 L-720 210 L-700 210 L-680 213 L-660 219 L-640 229 L-620 238 L-600 243 L-580 240 L-560 232 L-540 223 L-520 219 L-500 221 L-480 227 L-460 234 L-440 238 L-420 240 L-400 239 L-380 238 L-360 235 L-340 227 L-320 214 L-300 196 L-280 179 L-260 166 L-240 162 L-220 166 L-200 172 L-180 177 L-160 178 L-140 178 L-120 180 L-100 185 L-80 192 L-60 199 L-40 203 L-20 203 L0 201 L20 200 L40 200 L60 199 L80 195 L100 187 L120 176 L140 169 L160 168 L180 174 L200 183 L220 190 L240 191 L260 187 L280 179 L300 173 L320 171 L340 170 L360 171 L380 173 L400 178 L420 189 L440 204 L460 223 L480 238 L500 247 L520 247 L540 241 L560 235 L580 232 L600 232 L620 231 L640 228 L660 222 L680 214 L700 208 L720 207 L740 208 L760 210 L780 210 L800 210 L820 213 L840 219 L860 229 L880 238 L900 243 L920 240 L940 232 L960 223 L980 219 L1000 221 L1020 227 L1040 234 L1060 238 L1080 240 L1100 239 L1120 238 L1140 235 L1160 227 L1180 214 L1200 196 L1220 179 L1240 166 L1260 162 L1280 166 L1300 172 L1320 177 L1340 178 L1360 178 L1380 180 L1400 185 L1420 192 L1440 199 L1460 203 L1480 203 L1500 201 L1520 200 L1540 200 L1560 199 L1580 195 L1600 187 L1620 176 L1640 169 L1660 168 L1680 174 L1700 183 L1720 190 L1740 191 L1760 187 L1780 179 L1800 173 L1820 171 L1840 170 L1860 171 L1880 173 L1900 178 L1920 189 L1940 204 L1960 223 L1980 238 L2000 247 L2020 247 L2040 241 L2060 235 L2080 232 L2100 232 L2120 231 L2140 228 L2160 222 L2180 214 L2200 208 L2220 207 L2240 208 L2260 210 L2280 210 L2300 210 L2320 213 L2340 219 L2360 229 L2380 238 L2400 243 L2420 240 L2440 232 L2460 223 L2480 219 L2500 221 L2520 227 L2540 234 L2560 238 L2580 240 L2600 239 L2620 238 L2640 235 L2660 227 L2680 214 L2700 196 L2720 179 L2740 166 L2760 162 L2780 166 L2800 172 L2820 177 L2840 178 L2860 178 L2880 180 L2900 185 L2920 192 L2940 199 L2960 203 L2980 203 L3000 201 V340 H-1500Z'/%3E%3C/svg%3E")
+        0 0 / 1500px 100% repeat-x,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2100' height='300' preserveAspectRatio='none'%3E%3Cfilter id='d' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .012' numOctaves='2' seed='29' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.9 -.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23d%29'/%3E%3C/svg%3E")
+        0 0 / 2100px 100% repeat-x;
+    mask-composite: intersect;
+  }
+  /* the owner's gradient template (holo.css, 2026-12-20) in the smoke, never pale: the mid cloud carries slow pools of deep,
+     saturated colour (each stop mixed toward navy, no white) that slide sideways through it, and the front layer's glitter
+     specks shimmer in the bright stops. The parent layers' own density masks shape both. */
+  .smoke {
+    --sm-b: color-mix(in oklab, var(--holo-b) 80%, var(--hex-0a1440));
+    --sm-c: color-mix(in oklab, var(--holo-c) 65%, var(--hex-0a1440));
+    --sm-m: color-mix(in oklab, var(--holo-m) 70%, var(--hex-0a1440));
+    --sm-v: color-mix(in oklab, var(--holo-v) 75%, var(--hex-0a1440));
+  }
+  html[data-theme="light"] & .smoke {
+    --sm-b: var(--holo-b);
+    --sm-c: var(--holo-c);
+    --sm-m: var(--holo-m);
+    --sm-v: var(--holo-v);
+  }
+  .smoke i:nth-child(2)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0.7;
+    animation: smoke-hue 60s linear infinite;
+    background: linear-gradient(
+        90deg,
+        var(--sm-b),
+        var(--sm-v) 20%,
+        var(--sm-b) 38%,
+        var(--sm-c) 55%,
+        var(--sm-b) 70%,
+        var(--sm-m) 85%,
+        var(--sm-b)
+      )
+      0 0 / 300vw 100%;
+    -webkit-mask: linear-gradient(to top, var(--hex-000000) 5%, transparent 80%);
+    mask: linear-gradient(to top, var(--hex-000000) 5%, transparent 80%);
+  }
+  html[data-theme="light"] & .smoke i:nth-child(2)::after {
+    opacity: 0.4;
+  }
+  .smoke i:nth-child(3)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0.85;
+    animation:
+      smoke-hue 38s linear infinite,
+      smoke-glit 26s linear infinite;
+    background: linear-gradient(
+        90deg,
+        var(--holo-b),
+        var(--holo-c),
+        var(--holo-m),
+        var(--holo-v),
+        var(--holo-p),
+        var(--holo-b)
+      )
+      0 0 / 300vw 100%;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 4.2 -2.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E")
+      0 0 / 120px;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 4.2 -2.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E")
+      0 0 / 120px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .smoke i:nth-child(n),
+    .smoke i::after {
+      animation: none;
+    }
+  }
+  html[data-motion-tier="0"] & .smoke :is(i:nth-child(n), i::after) {
+    animation: none;
+  } /* a slow machine keeps it still */ /* :nth-child(n) to outrank each layer's own animation */
+  html[data-detail="ldm"] & .smoke {
+    display: none;
+  }
+  /* Parting at the footer (Smoke.astro): the side bands are the bottom band turned so its dense edge faces the screen edge (90deg
+     for the left, -90deg for the right), centred on that edge, as long as the screen is tall and half the earlier depth. --off pushes any band out
+     past its own dense edge (translateY in the band's own frame) and fades it; the transition eases both ways. */
+  .smoke {
+    --side: clamp(28px, 6vw, 100px);
+    transition:
+      transform 1.4s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 1s ease;
+  }
+  .smoke--l,
+  .smoke--r {
+    inset: auto;
+    top: 50%;
+    width: 100dvh;
+    height: var(--side);
+    translate: -50% -50%;
+  }
+  .smoke--l {
+    left: calc(var(--side) / 2);
+    rotate: 90deg;
+  }
+  .smoke--r {
+    left: calc(100% - var(--side) / 2);
+    rotate: -90deg;
+  }
+  .smoke--off {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .smoke {
+      transition: opacity 0.3s;
+    }
+  }
+}
+
+@keyframes smoke-back {
+  to {
+    -webkit-mask-position:
+      2300px 0,
+      2900px 0;
+    mask-position:
+      2300px 0,
+      2900px 0;
+  }
+}
+@keyframes smoke-mid {
+  to {
+    -webkit-mask-position:
+      1900px 0,
+      -2600px 0;
+    mask-position:
+      1900px 0,
+      -2600px 0;
+    background-position:
+      360px 0,
+      0 0;
+  }
+}
+@keyframes smoke-front {
+  to {
+    -webkit-mask-position:
+      3000px 0,
+      2100px 0;
+    mask-position:
+      3000px 0,
+      2100px 0;
+    background-position:
+      240px 0,
+      0 0;
+  }
+}
+@keyframes smoke-hue {
+  to {
+    background-position: 300vw 0;
+  }
+}
+@keyframes smoke-glit {
+  to {
+    -webkit-mask-position: 240px 0;
+    mask-position: 240px 0;
+  }
+} /* with the layer's own specks: 2 tiles per 26 s */

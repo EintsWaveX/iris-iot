@@ -184,6 +184,12 @@ export function validateProblem(p: CProblemDraft): FieldError[] {
     if (!p.body[k].trim()) bad(`body.${k}`, "kosong");
     else if (tooLong(p.body[k], C_LIMITS.text)) bad(`body.${k}`, "terlalu_panjang");
   }
+  // Half an English text would leave an English seat with a hole in its problem.
+  const en = p.body.en;
+  if (en && ![en.statement, en.input, en.output].every((x) => x.trim()))
+    bad("body.en", "en_tidak_lengkap");
+  else if (en && [en.statement, en.input, en.output].some((x) => tooLong(x, C_LIMITS.text)))
+    bad("body.en", "terlalu_panjang");
   if (tooLong(p.body.starter, C_LIMITS.code)) bad("body.starter", "terlalu_panjang");
   const t = p.limits.timeMs;
   if (!Number.isInteger(t) || t < C_LIMITS.timeMs.min || t > C_LIMITS.timeMs.max)
@@ -251,6 +257,23 @@ export function repairHiddenTests(
   }
   return { tests, dropped, added };
 }
+
+/** What the judge ran the key against: changing any of it means the key must be checked again. */
+export const judgedPart = (d: CProblemDraft): string =>
+  JSON.stringify([
+    d.tier,
+    // Named one by one: Postgres jsonb hands object keys back shortest first ({ memKb, timeMs }),
+    // the parsed draft has { timeMs, memKb }, and a plain stringify of the two never matches.
+    // That made every save look "changed", wiped the check and refused Siap (6 Nov 2026).
+    [d.limits.timeMs, d.limits.memKb],
+    d.samples.map((s) => [s.input, s.output]),
+    d.tests.map((t) => [t.input, t.output]),
+    d.reference,
+  ]);
+
+/** A dealt problem keeps what its scores are worked out from: the judged part and its own points. */
+export const breaksDealt = (old: CProblemDraft, d: CProblemDraft): boolean =>
+  judgedPart(old) !== judgedPart(d) || old.body.points !== d.body.points;
 
 /* --------------------------------------------------------------- parsing */
 
@@ -341,6 +364,8 @@ export interface Run {
   total: number;
   /** When it was sent, in ms: the earlier of two equal runs is the one that counts */
   at: number;
+  /** Handed in by itself when the room was finished: it may add points, it is never a failure */
+  auto?: boolean;
 }
 
 export const passedOf = (verdicts: readonly TestVerdict[]) =>
@@ -387,7 +412,8 @@ export const NO_PENALTY: Penalty = { free: 0, step: 0, max: 0 };
 export function failedSubmits(runs: readonly Run[]): number {
   const solved = runs.filter((r) => r.total > 0 && r.passed >= r.total).map((r) => r.at);
   const until = solved.length ? Math.min(...solved) : Infinity;
-  return runs.filter((r) => r.at < until && !(r.total > 0 && r.passed >= r.total)).length;
+  return runs.filter((r) => !r.auto && r.at < until && !(r.total > 0 && r.passed >= r.total))
+    .length;
 }
 
 /** The percent a problem loses for `fails` failed Submits. */

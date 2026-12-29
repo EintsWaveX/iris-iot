@@ -1,0 +1,679 @@
+/* IRIS web v2, page 11 Laporan (/reports). Names end in 11. A bar carries one measure with its number beside it, and the
+   Per Modul pair is named on every row, so colour never carries it alone. */
+.v2 {
+  .lap11 .ph {
+    @apply mt-10;
+  }
+  .lap11 .btn svg,
+  .menu11 svg {
+    @apply size-[18px] flex-none fill-current;
+  }
+  .acts--wrap11 {
+    @apply flex-wrap;
+  }
+  .panel11 {
+    @apply pt-5;
+  }
+  .panel11 > * + .card,
+  .panel11 > .card + .card {
+    @apply mt-5;
+  }
+  .hp11 {
+    @apply desktop:hidden;
+  }
+
+  /* ---------- filters and menus ---------- */
+  .fbar11 {
+    @apply flex flex-wrap items-center gap-2 mb-5;
+  }
+  .btn.pick11 {
+    @apply grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0 justify-items-start h-auto min-h-12 py-1 pl-3 pr-2.5;
+  }
+  .pick11 .small {
+    @apply text-muted text-[0.75rem] leading-tight;
+  }
+  .pick11 b {
+    @apply col-start-1 font-semibold leading-snug truncate max-w-64;
+  }
+  .btn.pick11 svg {
+    @apply col-start-2 row-start-1 row-span-2 size-3.5;
+  }
+  .btn.pick11[data-set] {
+    @apply border-accent;
+  }
+  .menu11 {
+    @apply w-72 max-w-[calc(100vw-16px)] p-1.5 grid max-h-[var(--radix-popover-content-available-height,70dvh)] overflow-y-auto rounded-card bg-elevated border border-hairline shadow-panel;
+  }
+  .menu11--wide {
+    @apply w-80;
+  }
+  .menu11 .seg {
+    @apply h-auto max-w-full flex-wrap;
+  }
+  .menu11__i {
+    font: inherit;
+    @apply w-full flex items-center gap-3 min-h-11 py-2 px-3 rounded-ctl border-0 bg-transparent text-text text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus;
+  }
+  .menu11__i > span:first-child {
+    @apply flex-1;
+  }
+  .menu11__i .small {
+    @apply text-muted;
+  }
+  .menu11__i[aria-pressed="true"] {
+    @apply font-semibold;
+  }
+  .menu11__i[aria-pressed="true"] svg {
+    @apply text-accent;
+  }
+  .menu11__form {
+    @apply grid gap-3 p-3;
+  }
+  .menu11__i + .menu11__form {
+    @apply mt-1.5 border-t border-hairline-faint;
+  }
+  .fld select {
+    font: inherit;
+    @apply w-full h-11 px-3 rounded-ctl border border-hairline-strong bg-page text-text font-normal focus-visible:outline-2 focus-visible:outline-focus;
+  }
+
+  .tbar11 {
+    @apply flex flex-wrap items-center justify-between gap-3 mb-4;
+  }
+  .tbar11 > .small {
+    @apply text-muted;
+  }
+  .tbar11__r {
+    @apply flex items-center gap-2;
+  }
+  .lbl11 {
+    @apply t-label text-muted max-tablet:sr-only;
+  }
+  .tbar11 .seg {
+    @apply max-w-full overflow-x-auto;
+  }
+  .tbar11 .seg button {
+    @apply flex-none;
+  }
+  .lagi11 {
+    @apply mt-5;
+  }
+
+  /* ---------- tables ---------- */
+  .tw11 {
+    @apply overflow-x-auto rounded-card border border-hairline bg-surface-1;
+  }
+  .card .tw11 {
+    @apply rounded-ctl;
+  }
+  .t11 th {
+    @apply static px-4 tablet:max-desktop:px-1.5;
+  }
+  .t11 td {
+    @apply px-4 tablet:max-desktop:px-1.5 align-middle;
+  }
+  .t11 thead + tbody tr:first-child td {
+    @apply border-t-0;
+  }
+  .t11 td.mono {
+    @apply tabular-nums;
+  }
+  .t11 th,
+  .t11 td.who,
+  .t11 .who11 {
+    @apply tablet:max-desktop:whitespace-normal;
+  }
+  .t11 .grp11h td {
+    @apply bg-page t-label text-muted py-2 max-tablet:p-0 max-tablet:bg-transparent;
+  }
+  .t11 .who .small {
+    @apply text-muted;
+  }
+  .row11 {
+    @apply grid gap-0.5 text-text no-underline whitespace-normal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus;
+  }
+  .klik11 {
+    @apply cursor-pointer;
+  }
+  .t11 td[data-k="hadir"] {
+    @apply font-mono font-bold;
+  }
+  .t11 td[data-k="lab"] {
+    @apply font-mono;
+  }
+  .t11 .muted {
+    @apply text-muted font-normal font-body;
+  }
+  .nil11 {
+    @apply inline-flex flex-wrap items-center gap-x-3 gap-y-1 max-tablet:justify-end;
+  }
+  .nil11 .small {
+    @apply text-muted max-tablet:hidden;
+  }
+  .chips11 {
+    @apply m-0 flex flex-wrap gap-1.5;
+  }
+  .sort11 {
+    font: inherit;
+    @apply inline-flex items-center gap-1.5 p-0 min-h-8 border-0 bg-transparent text-text cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
+  }
+  .sort11 svg {
+    @apply size-3.5 fill-current text-faint;
+  }
+  .sort11[data-on] svg {
+    @apply text-accent;
+  }
+  .sort11[data-asc] svg {
+    @apply rotate-180;
+  }
+  .who11 {
+    @apply inline-flex items-center gap-2 max-tablet:whitespace-normal;
+  }
+  .who11 + .small {
+    @apply mt-1 block whitespace-normal;
+  }
+  .lebar11 {
+    @apply max-tablet:hidden;
+  }
+
+  /* ---------- Ringkasan ---------- */
+  .figs11 {
+    @apply mb-5;
+  }
+  .figs11s {
+    @apply grid-cols-3 max-tablet:grid-cols-1;
+  }
+  .figs11m {
+    @apply grid-cols-2;
+  }
+  .figs11m > div:first-child {
+    @apply col-span-2;
+  }
+  .figs11s dd,
+  .figs11m dd {
+    @apply text-[1.15rem];
+  }
+  .figs11m > div:first-child dd {
+    @apply text-[1.6rem];
+  }
+  .ring11 {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-5 desktop:grid-cols-2 items-start;
+  }
+  .legend11 {
+    @apply m-0 p-0 list-none flex flex-wrap gap-x-4 gap-y-1 text-[0.85rem] text-muted;
+  }
+  .legend11 li {
+    @apply flex items-center gap-1.5;
+  }
+  .sw11 {
+    @apply inline-block size-2.5 rounded-full bg-accent;
+  }
+  .sw11--b {
+    @apply bg-muted;
+  }
+  .pm11 {
+    @apply m-0 p-0 list-none grid gap-5;
+  }
+  .pm11 li {
+    @apply grid grid-cols-[6rem_minmax(0,1fr)] gap-3 items-center max-tablet:grid-cols-[minmax(0,1fr)] max-tablet:gap-2;
+  }
+  .pm11 li > .badge {
+    @apply justify-self-start;
+  }
+  .pm11__bars {
+    @apply grid gap-1.5;
+  }
+  .bar11 {
+    @apply grid grid-cols-[6.5rem_minmax(0,1fr)_5rem] items-center gap-3;
+  }
+  .bar11 > .small {
+    @apply text-muted;
+  }
+  :is(.bar11, .dist11, .prog11) i {
+    @apply block h-2 rounded-full bg-surface-2 overflow-hidden;
+  }
+  :is(.bar11, .dist11, .prog11) i b {
+    @apply block h-full rounded-full bg-accent;
+  }
+  .bar11--b i b {
+    @apply bg-muted;
+  }
+  .bar11 > :last-child {
+    @apply text-right tabular-nums;
+  }
+  .bar11--none i {
+    @apply bg-transparent border border-dashed border-hairline;
+  }
+  .bar11--in {
+    @apply inline-grid grid-cols-[8rem_minmax(2rem,auto)] max-tablet:grid-cols-[4rem_auto];
+  }
+  .big11 {
+    @apply font-display text-[2rem] leading-none;
+  }
+  .dist11 {
+    @apply m-0 p-0 list-none grid gap-2;
+  }
+  .dist11 li {
+    @apply grid grid-cols-[1rem_minmax(0,1fr)_2.5rem] items-center gap-3;
+  }
+  .dist11 li > :last-child {
+    @apply text-right text-muted;
+  }
+  .cm11 {
+    @apply m-0 p-0 list-none grid gap-2;
+  }
+  .cm11 li {
+    @apply py-2.5 px-3 rounded-ctl border border-hairline-faint bg-page;
+  }
+  .cm11 p {
+    @apply m-0 [overflow-wrap:anywhere];
+  }
+  .cm11 .small {
+    @apply text-muted;
+  }
+
+  /* ---------- Kejadian, Pembayaran, Audit, Data Semester ---------- */
+  .kej11 h2 a {
+    @apply text-text no-underline;
+  }
+  .inc11 {
+    @apply m-0 p-0 list-none grid;
+  }
+  .inc11 li {
+    @apply grid grid-cols-[4rem_7rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 min-h-14 py-2 border-t border-hairline-faint first:border-t-0 max-tablet:grid-cols-[auto_minmax(0,1fr)_auto];
+  }
+  .inc11 .small {
+    @apply text-muted;
+  }
+  .inc11__t {
+    @apply grid gap-0.5 [overflow-wrap:anywhere] max-tablet:col-span-3;
+  }
+  .inc11__a {
+    @apply flex gap-1 max-tablet:row-start-1 max-tablet:col-start-3;
+  }
+  .inc11__a svg {
+    @apply size-[18px] fill-current;
+  }
+  .tag11 {
+    @apply justify-self-start;
+  }
+  .tag11[data-k="asisten"] {
+    @apply bg-accent-soft text-accent-bright;
+  }
+  .tag11[data-k="seelabs"] {
+    @apply bg-warn-soft text-warn;
+  }
+  .pay11 {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-5 wide:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] items-start;
+  }
+  .pay11 .card + .card {
+    @apply mt-0;
+  }
+  .pay11--satu {
+    @apply desktop:grid-cols-[minmax(0,1fr)];
+  }
+  .me11 {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-5;
+  }
+  .me11 > div {
+    @apply grid gap-3 content-start;
+  }
+  .pay11--satu .me11 {
+    @apply desktop:grid-cols-2;
+  }
+  .pay11 .badge svg {
+    @apply size-3.5 fill-current;
+  }
+  .uang11 {
+    @apply m-0 p-0 list-none grid;
+  }
+  .uang11 li {
+    @apply flex items-center justify-between gap-4 py-2.5 border-t border-hairline-faint first:border-t-0;
+  }
+  .uang11 li > span {
+    @apply grid gap-1 justify-items-start;
+  }
+  .uang11 .small {
+    @apply text-muted;
+  }
+  .uang11 .mono {
+    @apply whitespace-nowrap;
+  }
+  .uang11__min,
+  .uang11 s {
+    @apply text-danger;
+  }
+  .prog11 {
+    @apply grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 max-tablet:grid-cols-1;
+  }
+  .prog11 .small {
+    @apply text-muted;
+  }
+  .prog11 i {
+    @apply col-span-full;
+  }
+  .aud11 {
+    @apply m-0 p-0 list-none grid;
+  }
+  .aud11 li {
+    @apply grid grid-cols-[17rem_1.25rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 min-h-12 py-2.5 border-t border-hairline-faint first:border-t-0 max-desktop:grid-cols-[1.25rem_minmax(0,1fr)_auto];
+  }
+  .aud11 li > svg {
+    @apply size-5 fill-current text-muted;
+  }
+  .aud11 li > .small {
+    @apply text-muted max-desktop:col-span-3;
+  }
+  .aud11 li > span:not(.small) {
+    @apply [overflow-wrap:anywhere];
+  }
+  .aud11 li[data-danger] > svg {
+    @apply text-danger;
+  }
+  .aud11 li > .btn {
+    @apply max-tablet:col-start-2 max-tablet:justify-self-start;
+  }
+  .ds11 {
+    @apply m-0 p-0 list-none grid gap-2;
+  }
+  .ds11 li {
+    @apply flex items-center gap-3 p-3 rounded-ctl border border-hairline;
+  }
+  .ds11 li b {
+    @apply flex-1;
+  }
+
+  /* ---------- one session ---------- */
+  .lap11 .back10 + .ph {
+    @apply mt-0;
+  }
+  .head11 {
+    @apply mt-1;
+  }
+  .tabs11 {
+    @apply mt-6 scroll-mt-24;
+  }
+  .note11 {
+    font: inherit;
+    @apply w-full min-h-64 p-4 rounded-ctl border border-hairline-strong bg-page text-text leading-relaxed resize-y field-sizing-content focus-visible:outline-2 focus-visible:outline-focus placeholder:text-muted;
+  }
+  .note11__f {
+    @apply flex flex-wrap items-center gap-3;
+  }
+  .beda11 {
+    @apply grid gap-3;
+  }
+  .kutip11 {
+    @apply m-0 p-4 rounded-ctl border border-hairline bg-page whitespace-pre-wrap [overflow-wrap:anywhere] max-h-80 overflow-y-auto;
+  }
+  .teks11 summary {
+    @apply min-h-11 w-fit pt-2.5 font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-focus;
+  }
+  .log11 {
+    @apply m-0 p-0 list-none grid gap-1 text-muted;
+  }
+
+  /* ---------- written reports ---------- */
+  .docs11 {
+    @apply m-0 p-0 list-none grid gap-3;
+  }
+  .docs11 li {
+    @apply grid;
+  }
+  .card.doc11 {
+    @apply m-0 grid grid-cols-[minmax(0,1fr)_15rem_14rem] items-center gap-x-6 gap-y-2 text-text no-underline focus-visible:outline-2 focus-visible:outline-focus max-desktop:grid-cols-[minmax(0,1fr)_auto] max-tablet:grid-cols-1;
+  }
+  .doc11__t {
+    @apply grid gap-1.5 [overflow-wrap:anywhere];
+  }
+  .doc11__t .small {
+    @apply flex flex-wrap items-center gap-2 text-muted;
+  }
+  .doc11__j {
+    @apply text-muted max-desktop:col-start-1 max-desktop:row-start-2;
+  }
+  .doc11__st {
+    @apply flex flex-wrap items-center gap-2 desktop:justify-end;
+  }
+  .doc11__k {
+    @apply inline-flex items-center gap-1 text-muted;
+  }
+  .doc11__k svg {
+    @apply size-4 fill-current;
+  }
+  .badge--accent {
+    @apply bg-accent-soft text-accent-bright;
+  }
+  .pilih11 {
+    @apply m-0 p-0 list-none grid gap-1 max-h-[50dvh] overflow-y-auto;
+  }
+  .pilih11 .menu11__i > span:first-child,
+  .isi11 .menu11__i > span {
+    @apply grid gap-0.5;
+  }
+  .pilih11 .menu11__i b,
+  .isi11 .menu11__i b {
+    @apply font-semibold;
+  }
+  .isi11 {
+    @apply grid gap-1;
+  }
+  .isi11 > div {
+    @apply grid gap-1 tablet:grid-cols-2;
+  }
+  .isi11 .menu11__i svg {
+    @apply size-5 flex-none fill-current text-muted;
+  }
+
+  .ed11 {
+    @apply mt-2 grid grid-cols-[minmax(0,1fr)] gap-6 desktop:grid-cols-[minmax(0,1fr)_22rem] items-start;
+  }
+  .ed11 > .card {
+    @apply m-0;
+  }
+  .ed11__main {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-4 content-start min-w-0;
+  }
+  .ed11__title {
+    font: inherit;
+    @apply w-full p-0 border-0 bg-transparent text-text font-display font-bold text-[1.9rem]/[1.3] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus placeholder:text-muted;
+  }
+  .ed11__ctx {
+    @apply m-0 flex flex-wrap items-center gap-2.5 text-muted;
+  }
+  .ctx11 {
+    @apply inline-flex items-center gap-1 pl-3 min-h-10 rounded-pill border border-hairline text-muted;
+  }
+  .ctx11--a {
+    @apply text-text font-mono;
+  }
+  .ctx11 .icon-btn {
+    @apply border-0 bg-transparent;
+  }
+  .ctx11 .icon-btn svg {
+    @apply size-3.5;
+  }
+  .beda11d {
+    @apply sticky top-20 z-10;
+  }
+  .blks11 {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-2;
+  }
+  .blk11 {
+    @apply relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2 items-start py-2 px-2 rounded-ctl border border-hairline-faint bg-surface-1 focus-within:border-hairline-strong;
+  }
+  .blk11[data-angkat] {
+    @apply z-10 shadow-panel border-accent;
+  }
+  .blk11 > .icon-btn {
+    @apply border-0 bg-transparent text-muted;
+  }
+  .blk11 > .icon-btn svg {
+    @apply size-[18px] fill-current;
+  }
+  .blk11__grip {
+    @apply cursor-grab touch-none;
+  }
+  .blk11__body {
+    @apply min-w-0 py-1;
+  }
+  .blk11 :is(textarea, input:not([type])) {
+    font: inherit;
+    @apply block w-full p-0 border-0 bg-transparent text-text resize-none field-sizing-content focus-visible:outline-none placeholder:text-muted;
+  }
+  .blk11__p {
+    @apply m-0 leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere];
+  }
+  .blk11__h,
+  .blk11 input.blk11__h {
+    @apply m-0 font-display font-bold text-[1.25rem]/[1.4] [overflow-wrap:anywhere];
+  }
+  ul.blk11__l {
+    @apply m-0 pl-5 leading-relaxed;
+  }
+  textarea.blk11__l {
+    @apply leading-relaxed;
+  }
+  .blk11__cs {
+    @apply grid gap-2.5 justify-items-start;
+  }
+  .blk11__c {
+    @apply w-full flex items-center gap-2.5;
+  }
+  .chk11 {
+    @apply size-5 flex-none m-0 accent-accent cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
+  }
+  .chk11:checked + * {
+    @apply line-through text-muted;
+  }
+  .blk11__call {
+    @apply flex gap-3 p-3 rounded-ctl border border-warn/50 bg-warn-soft;
+  }
+  .blk11__call > svg {
+    @apply size-5 fill-warn flex-none mt-0.5;
+  }
+  .blk11__call > :last-child {
+    @apply flex-1 min-w-0;
+  }
+  .blk11__div {
+    @apply my-3 border-0 border-t border-hairline-strong;
+  }
+  .blk11__data {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-1.5 p-4 rounded-ctl border border-hairline bg-page [overflow-wrap:anywhere];
+  }
+  .blk11__data .small {
+    @apply text-muted;
+  }
+  .blk11__kej {
+    @apply flex flex-wrap items-center gap-2.5;
+  }
+  .blk11__kej svg {
+    @apply size-[18px] fill-current text-muted;
+  }
+  .grafik11 {
+    @apply w-full h-auto max-h-64;
+  }
+  .skor11 {
+    @apply overflow-x-auto focus-visible:outline-2 focus-visible:outline-focus;
+  }
+  .skor11 table {
+    @apply w-full border-collapse text-left;
+  }
+  .skor11 :is(th, td) {
+    @apply py-1.5 pr-4 border-t border-hairline-faint whitespace-nowrap;
+  }
+  .skor11 th {
+    @apply t-label text-muted border-t-0;
+  }
+  .skor11 td + td {
+    @apply font-mono;
+  }
+  .serial11 {
+    @apply m-0 max-h-64 overflow-auto font-mono text-[0.85rem] whitespace-pre focus-visible:outline-2 focus-visible:outline-focus;
+  }
+  .blk11__foto {
+    @apply m-0 grid gap-2 justify-items-start;
+  }
+  .blk11__foto img {
+    @apply block max-w-full max-h-[28rem] rounded-ctl border border-hairline;
+  }
+  .blk11__file {
+    @apply grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 p-3 rounded-ctl border border-hairline bg-page text-text no-underline [overflow-wrap:anywhere];
+  }
+  .blk11__file svg {
+    @apply size-7 fill-current row-span-2;
+  }
+  .blk11__file .small {
+    @apply text-muted;
+  }
+  .addblk11 {
+    @apply justify-self-start;
+  }
+  .ed11__side {
+    @apply grid gap-5 desktop:sticky desktop:top-24;
+  }
+  .kv11 {
+    @apply m-0 grid gap-5;
+  }
+  .kv11 dt {
+    @apply t-label text-muted mb-1.5;
+  }
+  .kv11 dd {
+    @apply m-0 grid gap-2 justify-items-start [overflow-wrap:anywhere];
+  }
+  .kv11 dd.chips11 {
+    @apply flex;
+  }
+  .kv11 dd p {
+    @apply m-0;
+  }
+  .kv11 a {
+    @apply text-text;
+  }
+  .simpan11[data-st="gagal"] {
+    @apply text-danger;
+  }
+  .langkah11 {
+    @apply m-0 p-0 list-none grid gap-2 text-muted;
+  }
+  .langkah11 li {
+    @apply flex items-center gap-2.5 before:content-[''] before:size-2.5 before:rounded-full before:border-2 before:border-hairline-strong;
+  }
+  .langkah11 li[data-st] {
+    @apply text-text before:border-accent before:bg-accent;
+  }
+  .langkah11 li[data-st="kini"] {
+    @apply font-semibold;
+  }
+  .ed11__acts {
+    @apply grid gap-2;
+  }
+  .ed11__acts .btn {
+    @apply justify-center;
+  }
+  .ed11__h1 {
+    @apply m-0 font-display font-bold text-[1.8rem]/[1.2] [overflow-wrap:anywhere];
+  }
+  .ed11__sub {
+    @apply m-0 text-[1.1rem];
+  }
+  article.ed11__main section {
+    @apply mt-2 pt-5 border-t border-hairline-faint grid gap-3;
+  }
+  article.ed11__main section .btn {
+    @apply justify-self-start;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .menu11__i:hover {
+      @apply bg-surface-2;
+    }
+    .klik11:hover .row11 b,
+    .kej11 h2 a:hover {
+      @apply underline;
+    }
+    .card.doc11:hover {
+      @apply border-hairline-strong;
+    }
+  }
+}

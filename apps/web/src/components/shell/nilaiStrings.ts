@@ -44,14 +44,6 @@ export const N = dict({
     token: "Masukkan Token Khusus",
     sandi: "Perbarui Kata Sandi",
     // Konsol home rows
-    tagSeelabs: "SEELABS",
-    tagLupa: "LUPA INPUT",
-    tagPj: "PJ",
-    simpanLine: (m: string, when: string, g: string, robot: string) =>
-      `${m} · ${when} · ${g} sudah dikirim, belum tersimpan di SeeLabs. Batas 23:59.${robot}`,
-    robotAntre: " Robot masih antre.",
-    lupaLine: (m: string, when: string, g: string, kurang: string) =>
-      `${m} · ${when} · ${g} tercatat Lupa Input Nilai, belum ${kurang}.`,
     pjLine: (m: string, when: string, g: string, pegang: string) =>
       `${m} · ${when} · ${g} belum selesai, dipegang ${pegang}. Kamu PJ sesi ini.`,
     kurangKirim: "Kirim Nilai",
@@ -104,14 +96,6 @@ export const N = dict({
     akun: "Pick a SeeLabs Account",
     token: "Enter a Token Khusus",
     sandi: "Update the Password",
-    tagSeelabs: "SEELABS",
-    tagLupa: "LUPA INPUT",
-    tagPj: "PJ",
-    simpanLine: (m: string, when: string, g: string, robot: string) =>
-      `${m} · ${when} · ${g} sent, not saved in SeeLabs yet. Limit 23:59.${robot}`,
-    robotAntre: " The robot is still queued.",
-    lupaLine: (m: string, when: string, g: string, kurang: string) =>
-      `${m} · ${when} · ${g} recorded as Lupa Input Nilai, ${kurang} still missing.`,
     pjLine: (m: string, when: string, g: string, pegang: string) =>
       `${m} · ${when} · ${g} not done, held by ${pegang}. You are this session's PJ.`,
     kurangKirim: "Kirim Nilai",
@@ -155,14 +139,6 @@ export const N = dict({
     akun: "选择 SeeLabs 账号",
     token: "输入 Token Khusus",
     sandi: "更新密码",
-    tagSeelabs: "SEELABS",
-    tagLupa: "漏录成绩",
-    tagPj: "PJ",
-    simpanLine: (m: string, when: string, g: string, robot: string) =>
-      `${m} · ${when} · ${g}已提交，但还没保存到 SeeLabs。截止 23:59。${robot}`,
-    robotAntre: "机器人仍在排队。",
-    lupaLine: (m: string, when: string, g: string, kurang: string) =>
-      `${m} · ${when} · ${g}已记为 Lupa Input Nilai，还缺${kurang}。`,
     pjLine: (m: string, when: string, g: string, pegang: string) =>
       `${m} · ${when} · ${g}未完成，由 ${pegang} 负责。你是这节课的 PJ。`,
     kurangKirim: "提交成绩",

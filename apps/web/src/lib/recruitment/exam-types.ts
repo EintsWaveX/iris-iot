@@ -49,7 +49,7 @@ export const PROTOCOLS = ["ble", "httpws", "mqtt"] as const;
 /** @deprecated see PROTOCOLS. */
 export type Protocol = (typeof PROTOCOLS)[number];
 
-/** The test is always out of 4000 (Cutting's `tes_tulis` cut is set on this scale). */
+/** What the test is out of unless the settings say another total (Cutting's `tes_tulis` line is on that scale). */
 export const TOTAL_SCORE = 4000;
 
 /** The three Live Coding tiers a problem can have: Mudah, Sedang, Susah. */
@@ -244,6 +244,8 @@ export interface LivecodePlan {
   penaltyFree: number;
   penaltyStep: number;
   penaltyMax: number;
+  /** What was typed and never sent goes to the judge when the room is finished, without a penalty */
+  autoSubmit: boolean;
 }
 /** How one kind of violation counts: whether it counts at all, and how heavy one strike of it is. */
 export interface KindRule {
@@ -265,6 +267,17 @@ export interface ViolationRules {
   warnAt: [number, number, number];
   capPerPart: number;
 }
+/** The bonus round: what a bonus question is worth, percent of a normal one, and how often it is offered. */
+export interface BonusRules {
+  nilaiPersen: number;
+  tanya: number;
+}
+/** When a seat's clock changes colour, seconds left. */
+export interface ClockRules {
+  emasDetik: number;
+  merahDetik: number;
+}
+
 export interface ExamConfig {
   v: 2;
   /** The room's budget bar, minutes (PRD 7.1: a budget, not a cap). */
@@ -273,12 +286,16 @@ export interface ExamConfig {
   order: PartKey[];
   parts: Record<Phase1Part, PartPlan>;
   livecode: LivecodePlan;
-  /** Percent of TOTAL_SCORE for the written parts and for Live Coding. They add up to 100. */
+  /** What the whole test is out of */
+  total: number;
+  /** Percent of the total for the written parts and for Live Coding. They add up to 100. */
   weights: { written: number; livecode: number };
   /** Percent of the written share each written part carries. They add up to 100. */
   shares: Record<Phase1Part, number>;
   /** What counts as a violation and what it costs (9 Nov 2026) */
   violations: ViolationRules;
+  bonus: BonusRules;
+  jam: ClockRules;
 }
 
 export const DEFAULT_EXAM_CONFIG: ExamConfig = {
@@ -301,9 +318,13 @@ export const DEFAULT_EXAM_CONFIG: ExamConfig = {
     penaltyFree: 1,
     penaltyStep: 5,
     penaltyMax: 30,
+    autoSubmit: true,
   },
+  total: TOTAL_SCORE,
   weights: { written: 40, livecode: 60 },
   shares: { logika: 40, fitb: 40, kodingan: 20 },
+  bonus: { nilaiPersen: 50, tanya: 2 },
+  jam: { emasDetik: 120, merahDetik: 30 },
   violations: {
     kinds: {
       layar: { counts: true, weight: 1 },

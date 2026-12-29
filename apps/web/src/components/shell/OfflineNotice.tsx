@@ -3,6 +3,7 @@
  * p-states "offline"). Code answers typed meanwhile stay on the page and
  * are sent when the connection returns (BlankFile listens for "online").
  */
+import RailRow from "../v2/shell/RailRow";
 import { useEffect, useState } from "react";
 import { WifiSlashIcon } from "@phosphor-icons/react";
 import { dict } from "../../lib/app";
@@ -47,10 +48,11 @@ export default function OfflineNotice({ lang }: { lang: Lang }) {
   const pres = usePresence(off);
   if (!pres.shown) return null;
   return (
-    <div className={`offline banner banner--warn ${pres.className}`} role="status">
-      <WifiSlashIcon size={20} aria-hidden="true" />
-      <b>{t.h}</b>
-      <span className="hint">{t.p}</span>
-    </div>
+    <RailRow
+      className={pres.className}
+      icon={<WifiSlashIcon size={20} aria-hidden="true" />}
+      title={t.h}
+      text={t.p}
+    />
   );
 }

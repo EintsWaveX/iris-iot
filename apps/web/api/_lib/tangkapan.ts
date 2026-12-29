@@ -12,7 +12,7 @@ import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
 import { getDb } from "../../src/lib/db.js";
 import { anggota, jurnalTangkapan, kelompok, serialCermin } from "../../src/lib/schema.js";
-import { currentSesi, sesiUntukNomor } from "../../src/lib/sesi.js";
+import { sesiBerjalanSemua, sesiUntukNomor } from "../../src/lib/sesi.js";
 import type { SessionPayload } from "../../src/lib/auth.js";
 import { sesiDiikuti } from "./phase8.js";
 import { antreSesi } from "./aliran.js";
@@ -44,8 +44,9 @@ export function barisValid(v: unknown): v is Record<string, Sel> {
 }
 
 async function sesiPraktikan(res: ApiResponse, who: SessionPayload) {
-  const running = await currentSesi();
-  if (!running || who.sesiId !== running.id || !who.kelompokId || !who.kelompokNomor) {
+  // Theirs, not the one currentSesi picks for an Asisten: several may run
+  const running = (await sesiBerjalanSemua()).find((s) => s.id === who.sesiId);
+  if (!running || !who.kelompokId || !who.kelompokNomor) {
     res.status(200).json({ ok: false, kode: "tidak_ada_sesi" });
     return null;
   }

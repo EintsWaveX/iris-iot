@@ -1,11 +1,12 @@
 /**
  * Mode TOT banner (2026-10-05): under the nav on every Asisten page while
- * TOT is on, so nobody forgets that real Praktikan are locked out. Links to
+ * TOT is on, so nobody forgets that real Praktikan cannot join a session. Links to
  * the Mode TOT page (/tot). useTotAktif keeps the state for the nav's TOT
  * chip and this banner, refreshed on the `tot` live update.
  */
+import RailRow from "../v2/shell/RailRow";
 import { useCallback, useEffect, useState } from "react";
-import { CaretRightIcon, ChalkboardTeacherIcon } from "@phosphor-icons/react";
+import { ChalkboardTeacherIcon } from "@phosphor-icons/react";
 import { dict, getJson, href } from "../../lib/app";
 import { useSiaran } from "../../lib/siaran";
 import type { Lang } from "../../lib/kelas";
@@ -17,17 +18,17 @@ export const TOT_BERUBAH = "iris:tot";
 const T = dict({
   id: {
     h: "Mode TOT aktif",
-    p: "Praktikan asli tidak bisa masuk sampai Mode TOT dimatikan.",
+    p: "Praktikan asli tidak bisa ikut sesi sampai Mode TOT dimatikan.",
     go: "Buka Mode TOT",
   },
   en: {
     h: "TOT Mode is on",
-    p: "Real Praktikan can't sign in until TOT Mode is switched off.",
+    p: "Real Praktikan can't join a session until TOT Mode is switched off.",
     go: "Open TOT Mode",
   },
   zh: {
     h: "TOT 模式已开启",
-    p: "在关闭 TOT 模式之前，正式学生无法登录。",
+    p: "在关闭 TOT 模式之前，正式学生不能参加实验课。",
     go: "打开 TOT 模式",
   },
 });
@@ -55,14 +56,15 @@ export default function TotNotice({ lang, on }: { lang: Lang; on: boolean }) {
   const pres = usePresence(on);
   if (!pres.shown) return null;
   return (
-    <div className={`offline banner banner--warn ${pres.className}`} role="status">
-      <ChalkboardTeacherIcon size={20} aria-hidden="true" />
-      <b>{t.h}</b>
-      <span className="hint">{t.p}</span>
-      <a className="btn btn--ghost btn--sm" href={href(lang, "/tot")}>
+    <RailRow
+      className={pres.className}
+      icon={<ChalkboardTeacherIcon size={20} aria-hidden="true" />}
+      title={t.h}
+      text={t.p}
+    >
+      <a className="btn btn--small" href={href(lang, "/tot")}>
         {t.go}
-        <CaretRightIcon size={16} weight="bold" className="btn__go" aria-hidden="true" />
       </a>
-    </div>
+    </RailRow>
   );
 }

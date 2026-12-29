@@ -1,6 +1,6 @@
 /** The browser side of Penerimaan (api/_lib/recruitment-s5.ts). */
 import { usePoll } from "../hooks";
-import { isFail, recGet } from "./client";
+import { isFail, leaf, recGet } from "./client";
 
 export interface PnRow {
   id: number;
@@ -33,7 +33,6 @@ export interface PnClose {
   closeAt: string | null;
   keepUntil: string | null;
   closeDays: number;
-  retentionMonths: number;
   autoClose: boolean;
 }
 
@@ -89,12 +88,8 @@ export function useRecPn(enabled = true) {
 /** Only whether the edition is closed, for the read-only banner on every tab. */
 export function useRecPnState(enabled = true) {
   return usePoll(
-    async () => {
-      const r = await recGet<{ ok: true; canConfirm: boolean; close: PnClose }>("pn-state");
-      if (!isFail(r)) return r;
-      if (r.kode === "offline" || r.status >= 500) throw new Error(String(r.status || 408));
-      return null;
-    },
+    // A sign-in that ran out keeps the banner as it stands.
+    () => leaf(recGet<{ ok: true; canConfirm: boolean; close: PnClose }>("pn-state"), true),
     300_000,
     enabled,
     ["recpn", "recedition"],

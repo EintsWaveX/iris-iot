@@ -33,6 +33,45 @@ export const seatLeft = (r: PartRun, seat: string | number, now: number) =>
   Math.max(0, r.durMs + (r.extra[String(seat)] ?? 0) - clock(r, now));
 const maxExtra = (r: PartRun) => Math.max(0, ...Object.values(r.extra));
 
+/**
+ * How long the part's clock ran while a seat was held: what its release gives back. A pause stops everyone, so it is
+ * left out, and a reopened part starts the count again. `log` holds the room's actions since the hold, oldest first;
+ * `berakhir` on one that set an ended part running again is when that part had ended.
+ */
+export function heldRunMs(
+  heldAt: number,
+  run: PartRun,
+  riwayat: readonly { act: string; at: number; berakhir?: number }[],
+  now: number,
+): number {
+  // From an end to a new start the clock stood still, as in a pause.
+  const log = riwayat.flatMap((x) =>
+    x.berakhir === undefined
+      ? [x]
+      : [
+          { act: "pause", at: x.berakhir },
+          { act: "resume", at: x.at },
+        ],
+  );
+  const buka = log.filter((x) => x.act === "reopen").at(-1)?.at ?? 0;
+  const dari = Math.max(heldAt, run.startedAt, buka);
+  const sampai = run.endedAt ?? now;
+  const jeda = log.filter((x) => x.at >= dari && (x.act === "pause" || x.act === "resume"));
+  // Before its first line the room was in the state that line changed, or in the one it is in now.
+  let mulai: number | null = (jeda[0] ? jeda[0].act === "pause" : run.state !== "paused")
+    ? dari
+    : null;
+  let ms = 0;
+  for (const x of jeda) {
+    if (x.act === "resume") mulai ??= x.at;
+    else if (mulai !== null) {
+      ms += x.at - mulai;
+      mulai = null;
+    }
+  }
+  return ms + (mulai === null ? 0 : Math.max(0, sampai - mulai));
+}
+
 /** Ends a running part whose clock passed durMs + max(extra), at that exact instant. */
 export function normalize(s: RoomState, now: number): RoomState {
   const part = s.cur;
@@ -134,7 +173,8 @@ export type Action = Seq &
     | { act: "open" | "start" | "pause" | "resume" | "skip" }
     | { act: "reopen"; addMs: number }
     | { act: "time"; deltaMs: number }
-    | { act: "seat-time"; seatId: number; deltaMs: number }
+    /** `kembali`: time a held seat lost, given back; only the server's release sends it */
+    | { act: "seat-time"; seatId: number; deltaMs: number; kembali?: boolean }
     | { act: "finish"; early?: boolean; reason?: string }
     | { act: "reroll"; seatId: number; what: "topic" | "protocol"; reason: string }
     | { act: "claim" | "ask" | "decline" | "release" }
@@ -324,10 +364,12 @@ function controlAct(s: RoomState, a: Action, ctx: ActCtx): ActResult {
       if (!r) return fail("tahap_salah");
       const seat = String(a.seatId);
       if (r.state !== "ended") {
-        const c = clock(r, now);
+        // A gift starts from now when the seat's own time is over; time given back only fills what the hold took.
+        const punya = r.extra[seat] ?? 0;
+        const dari = a.kembali ? punya : Math.max(punya, clock(r, now) - r.durMs);
         return withRun({
           ...r,
-          extra: { ...r.extra, [seat]: Math.max(r.extra[seat] ?? 0, c - r.durMs) + a.deltaMs },
+          extra: { ...r.extra, [seat]: dari + a.deltaMs },
         });
       }
       // Over for everyone: the part runs again for this seat alone, exactly deltaMs.

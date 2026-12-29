@@ -1,38 +1,51 @@
 /**
- * The Updates card (Phase 9 Stage 5, mockup v-ready Updates). The agent
- * reports what is installed (its protocol, the bundle's commits, apt's
- * upgradable count) and the site compares that with what is newest: the
- * bundle CI built, signed and published. Since 2026-10-07 each row that is
- * behind has an Update button that sends the command to the PC: the three
- * bundle rows install that one signed bundle (root on the PC checks the
- * signature first), the apt row runs apt upgrade. Never during a session.
+ * Pembaruan: what the agent says is installed against what is newest (the bundle CI built, signed and published; the PC's own
+ * packages). The three bundle rows install the one signed bundle, so they share one button; root on the PC checks the
+ * signature first. Never during a session. Below it, installing the agent again.
  */
 import { useState } from "react";
-import { ArrowsClockwiseIcon, CircleNotchIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
-import Confirm from "../ui/Confirm";
+import { ArrowsClockwiseIcon, DownloadSimpleIcon, TerminalWindowIcon } from "@phosphor-icons/react";
+import Badge from "../v2/Badge";
+import Confirm from "../v2/Confirm";
+import Lalu from "../ui/Lalu";
 import { useTick } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
 import {
   bacaHasilPembaruan,
   barisPembaruan,
+  LANGKAH_PASANG,
   pengelolaPaket,
+  posisiPasang,
   type BarisPembaruan,
 } from "../../lib/server-shared";
-import { kirim, sedangBerjalan, type Bisa, type Detail } from "./data";
+import { kirim, sedangBerjalan, type Detail } from "./data";
+import { bacaPerintah } from "./Enroll";
+import type { PanelProps } from "./Overview";
 import { S, type SStrings } from "./strings";
-import Lalu from "../ui/Lalu";
 
-const TONE = {
-  terbaru: "pill--ok",
-  perlu: "pill--warn",
-  beda: "pill--accent",
-  tidak_tahu: "",
-} as const;
+type Aksi = BarisPembaruan["aksi"];
+const TONE = { terbaru: "ok", perlu: "warn", beda: "warn", tidak_tahu: "muted" } as const;
 
-function Baris({ t, b }: { t: SStrings; b: BarisPembaruan }) {
-  if (b.k === "agen") return <>{t.updProto(b.sekarang, b.baru ?? "")}</>;
-  if (b.k === "apt") return <>{t.updApt(b.sekarang, b.keamanan ?? 0)}</>;
-  return <>{t.updSite(b.sekarang, b.baru)}</>;
+function versi(t: SStrings, b: BarisPembaruan): string {
+  if (b.k === "agen") return t.updProto(b.sekarang, b.baru ?? "");
+  if (b.k === "apt") return t.updApt(b.sekarang, b.keamanan ?? 0);
+  return t.updSite(b.sekarang, b.baru && b.baru.slice(0, 7));
+}
+
+/** One line on how this server's install stands. */
+function SetupState({ lang, id, data }: { lang: Lang; id: number; data: Detail }) {
+  const t = S[lang];
+  const s = data.server;
+  const pos = posisiPasang(
+    data.pasang,
+    s.terdaftarPada ?? null,
+    data.denyutTerakhir?.pada ?? null,
+    bacaPerintah(id)?.dibuat ?? null,
+  );
+  if (pos.gagal) return t.setupFail;
+  if (pos.langkah === 4) return t.setupBeat;
+  if (pos.langkah !== LANGKAH_PASANG && data.pasang) return t.setupRun(t.wizRows[pos.langkah]);
+  return s.terdaftar ? <Lalu iso={s.terdaftarPada} lang={lang} fmt={t.setupDone} /> : t.setupNone;
 }
 
 export default function Updates({
@@ -41,143 +54,150 @@ export default function Updates({
   data,
   refresh,
   bisa,
-}: {
-  lang: Lang;
-  id: number;
-  data: Detail;
-  refresh: () => void;
-  bisa: Bisa;
-}) {
+  onSetup,
+}: PanelProps & { onSetup: () => void }) {
   const t = S[lang];
-  const now = useTick(1_000);
-  const [ask, setAsk] = useState<BarisPembaruan["aksi"] | null>(null);
+  const now = useTick(5_000);
+  const [ask, setAsk] = useState<Aksi | null>(null);
   const s = data.server;
   const terbit = data.bundelTerbit;
   const rows = barisPembaruan(s.infoSistem, s.agenVersi, data.situsIot, terbit);
-  // apt, dnf, pacman or zypper: whatever the PC's Linux uses (agent infoSistem.distro)
   const pm = pengelolaPaket(s.infoSistem);
-  const checking = sedangBerjalan(data, "info.segarkan");
+  const memeriksa = sedangBerjalan(data, "info.segarkan");
   const hasil = {
     "pembaruan.bundel": bacaHasilPembaruan(s.infoSistem, "bundel", now),
     "pembaruan.apt": bacaHasilPembaruan(s.infoSistem, "apt", now),
   };
   // Sent and not yet picked up, or picked up and still installing.
-  const jalan = (a: BarisPembaruan["aksi"]) =>
-    sedangBerjalan(data, a) || hasil[a]?.status === "berjalan";
+  const jalan = (a: Aksi) => sedangBerjalan(data, a) || hasil[a]?.status === "berjalan";
+  const tertinggal = (a: Aksi) =>
+    rows.some((b) => b.aksi === a && (b.status === "perlu" || b.status === "beda"));
   const sesi = data.sesiModul !== null;
 
-  return (
-    <section className="panel">
-      <div className="panel__head">
-        <div className="stack stack--sm">
-          <h2 className="panel__title">{t.upd}</h2>
-          <span className="hint">
-            {s.infoSistemPada ? (
-              <Lalu iso={s.infoSistemPada} lang={lang} fmt={t.updHint} />
-            ) : (
-              t.updNever
-            )}
-          </span>
-        </div>
-        {bisa.server && (
-          <button
-            type="button"
-            className="btn btn--sm"
-            disabled={checking}
-            onClick={() => void kirim(id, "info.segarkan", {}, lang, t.updChecking).then(refresh)}
-          >
-            {checking ? (
-              <CircleNotchIcon size={16} className="ctl-spin" aria-hidden="true" />
-            ) : (
-              <ArrowsClockwiseIcon size={16} aria-hidden="true" />
-            )}
-            {t.updCheck}
-          </button>
-        )}
-      </div>
-      <div className="tabstops tabstops--3 srv-upd">
-        {rows.map((b) => {
-          const behind = b.status === "perlu" || b.status === "beda";
-          const tanpaBundel = b.aksi === "pembaruan.bundel" && !terbit;
-          const busy = jalan(b.aksi);
-          const alasan = sesi ? t.updInSession : tanpaBundel ? t.updNoBundle : undefined;
-          return (
-            <div key={b.k} className="tabstops__row">
-              <span className={`pill ${TONE[b.status]}`}>{t.updSt[b.status]}</span>
-              <span className="stack" style={{ gap: 0 }}>
-                <b>{b.k === "apt" ? t.updPkg(pm) : t.updRow[b.k]}</b>
-                <span className="hint mono">
-                  <Baris t={t} b={b} />
+  const kelompok = (a: Aksi) => {
+    const h = hasil[a];
+    const alasan = sesi
+      ? t.updInSession
+      : a === "pembaruan.bundel" && !terbit
+        ? t.updNoBundle
+        : null;
+    const perlu = tertinggal(a) || jalan(a);
+    return (
+      <div className="upd10__grup" key={a}>
+        <ul className="rows">
+          {rows
+            .filter((b) => b.aksi === a)
+            .map((b) => (
+              <li key={b.k}>
+                <span>
+                  <b>{b.k === "apt" ? t.updPkg(pm) : t.updRow[b.k]}</b>
+                  <span className="small mono">{versi(t, b)}</span>
                 </span>
-              </span>
-              {bisa.server && (behind || busy) ? (
-                <button
-                  type="button"
-                  className="btn btn--sm btn--primary"
-                  disabled={busy || !!alasan}
-                  title={alasan}
-                  onClick={() => setAsk(b.aksi)}
-                >
-                  {busy ? (
-                    <CircleNotchIcon size={16} className="ctl-spin" aria-hidden="true" />
-                  ) : (
-                    <DownloadSimpleIcon size={16} aria-hidden="true" />
-                  )}
-                  {t.updDo}
-                </button>
-              ) : (
-                <span />
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {(["pembaruan.bundel", "pembaruan.apt"] as const).map((a) => {
-        const h = hasil[a];
-        if (!h) return null;
-        return (
-          <p key={a} className="hint">
+                <Badge tone={TONE[b.status]}>{t.updSt[b.status]}</Badge>
+              </li>
+            ))}
+        </ul>
+        {h && (
+          <p className={h.status === "gagal" ? "note note--warn" : "small"}>
             {a === "pembaruan.bundel" ? t.updLast.bundel : t.updLastPkg(pm)}:{" "}
             {t.updHasilSt[h.status]}
-            {h.pada ? (
+            {h.pada && (
               <Lalu
                 iso={new Date(h.pada * 1000).toISOString()}
                 lang={lang}
-                fmt={(s) => ` · ${s}`}
+                fmt={(x) => ` · ${x}`}
               />
-            ) : (
-              ""
             )}
-            {h.status === "gagal" && h.pesan ? (
-              <>
-                <br />
-                <span className="mono">{h.pesan}</span>
-              </>
-            ) : null}
+            {h.status === "gagal" && h.pesan && (
+              <span className="mono upd10__galat">{h.pesan}</span>
+            )}
           </p>
-        );
-      })}
-      <span className="hint panel__actions">{sesi ? t.updInSession : t.updNote}</span>
-      <Confirm
-        open={ask !== null}
-        onOpenChange={(o) => !o && setAsk(null)}
-        title={ask === "pembaruan.apt" ? t.updAskApt : t.updAskBundle}
-        body={
-          ask === "pembaruan.apt"
-            ? t.updAptBody(pm)
-            : t.updBundleBody(terbit?.aso ?? "", terbit?.iot ?? "")
-        }
-        confirmLabel={t.updDo}
-        cancelLabel={t.updCancel}
-        tone="primary"
-        lang={lang}
-        onConfirm={async () => {
-          if (!ask) return false;
-          const ok = await kirim(id, ask, {}, lang, t.updSent);
-          refresh();
-          return ok;
-        }}
-      />
-    </section>
+        )}
+        {bisa.server && perlu && (
+          <div className="upd10__do">
+            <button
+              type="button"
+              className="btn btn--primary btn--small"
+              disabled={jalan(a) || !!alasan}
+              aria-busy={jalan(a) || undefined}
+              onClick={() => setAsk(a)}
+            >
+              <DownloadSimpleIcon aria-hidden="true" />
+              {t.updDo}
+            </button>
+            {alasan && <span className="small">{alasan}</span>}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="duo10">
+      <section className="card" aria-labelledby="pb-h">
+        <div className="card__head">
+          <div>
+            <h2 id="pb-h">{t.upd}</h2>
+            <p className="small">
+              {s.infoSistemPada ? (
+                <Lalu iso={s.infoSistemPada} lang={lang} fmt={t.updHint} />
+              ) : (
+                t.updNever
+              )}
+            </p>
+          </div>
+          {bisa.server && (
+            <button
+              type="button"
+              className="btn btn--small"
+              disabled={memeriksa}
+              aria-busy={memeriksa || undefined}
+              onClick={() => void kirim(id, "info.segarkan", {}, lang, t.updChecking).then(refresh)}
+            >
+              <ArrowsClockwiseIcon aria-hidden="true" />
+              {t.updCheck}
+            </button>
+          )}
+        </div>
+        {kelompok("pembaruan.bundel")}
+        {kelompok("pembaruan.apt")}
+        <p className="small">{bisa.server ? t.updNote : t.needServer}</p>
+      </section>
+      {bisa.full && (
+        <section className="card" aria-labelledby="ps-h">
+          <div>
+            <h2 id="ps-h" className="h2x">
+              {t.setupTitle}
+            </h2>
+            <p className="note" role="status">
+              <SetupState lang={lang} id={id} data={data} />
+            </p>
+          </div>
+          <p className="small">{t.setupSub}</p>
+          <button type="button" className="btn upd10__pasang" onClick={onSetup}>
+            <TerminalWindowIcon aria-hidden="true" />
+            {s.terdaftar ? t.setupOpen : t.setupContinue}
+          </button>
+        </section>
+      )}
+      {ask && (
+        <Confirm
+          title={ask === "pembaruan.apt" ? t.updAskApt : t.updAskBundle}
+          body={
+            ask === "pembaruan.apt"
+              ? t.updAptBody(pm)
+              : t.updBundleBody((terbit?.aso ?? "").slice(0, 7), (terbit?.iot ?? "").slice(0, 7))
+          }
+          no={t.cancel}
+          yes={t.updDo}
+          lang={lang}
+          onNo={() => setAsk(null)}
+          onYes={() => {
+            void kirim(id, ask, {}, lang, t.updSent).then(refresh);
+            setAsk(null);
+          }}
+        />
+      )}
+    </div>
   );
 }

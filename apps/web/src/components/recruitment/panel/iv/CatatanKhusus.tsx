@@ -5,12 +5,14 @@
  * CaAs never overwrite each other. A note and the conclusion are saved while they are typed (as the sheet's
  * answers are), so the other examiner reads them as they are written; leaving the box still saves at once.
  * Used in the interview sheet, in the PJ's room list and in Penilaian.
+ * Its look is v2's: whoever shows it stands inside `.v2`.
  */
 import { useEffect, useRef, useState } from "react";
-import Dropdown from "../../../ui/Dropdown";
 import Pill from "../../../ui/Pill";
-import { Checkbox } from "../../../ui/Controls";
+import Badge from "../../../v2/Badge";
+import Field from "../../../v2/Field";
 import type { Lang } from "../../../../lib/kelas";
+import { useTahanPergi } from "../../../../lib/belum-simpan";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
 import { endsWord, saveDelay } from "../../../../lib/recruitment/iv-sync";
 import { useCatatan, type CatatanResponse } from "../../../../lib/recruitment/iv-client";
@@ -30,6 +32,14 @@ export function LabelPill({ label, lang }: { label: Label; lang: Lang }) {
   return <Pill tone={LABEL_TONE[label]}>{CK[lang].labels[label]}</Pill>;
 }
 
+interface Ketikan {
+  note: string | null;
+  fin: string | null;
+}
+/** What is typed about a CaAs and not stored yet. It outlives the card: a step further or a closed drawer loses nothing. */
+const BELUM = new Map<string, Ketikan>();
+export const adaCatatanBelum = (stage: IvStage, id: number) => BELUM.has(`${stage}:${id}`);
+
 export default function CatatanKhusus({
   stage,
   id,
@@ -48,18 +58,42 @@ export default function CatatanKhusus({
   const t = CK[lang];
   const q = useCatatan(stage, id);
   const d = q.data;
+  const kunci = `${stage}:${id}`;
+  const [sisa] = useState(() => (readOnly ? undefined : BELUM.get(kunci)));
   // What is typed and not yet saved; null means "show what the server holds".
-  const [note, setNote] = useState<string | null>(null);
-  const [fin, setFin] = useState<string | null>(null);
-  const [state, setState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
+  const [note, setNote] = useState<string | null>(sisa?.note ?? null);
+  const [fin, setFin] = useState<string | null>(sisa?.fin ?? null);
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "failed">(
+    sisa ? "failed" : "idle",
+  );
   const latest = useRef({ note, fin });
   latest.current = { note, fin };
   const busy = useRef(false);
+  const lagi = useRef(false);
+  /** The last refusal was final: trying again changes nothing */
+  const tolak = useRef(false);
   const flushRef = useRef<() => void>(() => {});
+  // Closed right after typing: the last words still go out, once more if a save was on its way.
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      flushRef.current();
+    };
+  }, []);
   const mineNow = d?.catatan.notes.find((n) => n.mine)?.text ?? "";
   const finNow = d?.catatan.final ?? "";
   const dirty =
     (note !== null && note.trim() !== mineNow) || (fin !== null && fin.trim() !== finNow);
+  const ketikan = useRef<Ketikan | undefined>(undefined);
+  useEffect(() => {
+    if (readOnly) return;
+    ketikan.current = dirty ? { note, fin } : undefined;
+    if (ketikan.current) BELUM.set(kunci, ketikan.current);
+    else BELUM.delete(kunci);
+  }, [kunci, dirty, note, fin, readOnly]);
+  useTahanPergi(dirty && state === "failed");
 
   // Typed text goes out soon after a word, or after a short pause, while it is typed. The local copy stays
   // until the box loses focus: the server keeps the text trimmed, and swapping it in mid-typing would eat a space.
@@ -72,9 +106,11 @@ export default function CatatanKhusus({
 
   if (!d)
     return (
-      <section className="panel r4p ck" aria-live="polite">
-        <h3 className="h3">{t.title}</h3>
-        <span className="hint">{q.ditolak ? t.refused : t.loading}</span>
+      <section className="card pan-ck" aria-live="polite">
+        <div className="card__head">
+          <h3>{t.title}</h3>
+        </div>
+        <p className="small">{q.ditolak ? t.refused : t.loading}</p>
       </section>
     );
 
@@ -87,21 +123,29 @@ export default function CatatanKhusus({
 
   const patch = (f: (o: CatatanResponse) => CatatanResponse) => q.ubah((o) => (o ? f(o) : o));
   flushRef.current = () => {
-    if (busy.current) return;
+    if (busy.current) return void (lagi.current = gone.current);
+    lagi.current = false;
     const { note: n, fin: f } = latest.current;
     const body: Record<string, unknown> = {};
     if (n !== null && n.trim() !== mine) body.note = n;
     if (f !== null && f.trim() !== c.final) body.final = f;
     if (!Object.keys(body).length) return;
     busy.current = true;
-    void send(body).finally(() => {
+    void send(body).then((ok) => {
       busy.current = false;
+      if (lagi.current) return flushRef.current();
+      // The card is gone, and no newer one took the text over: it is this one's to clear, or to try again.
+      if (!gone.current || BELUM.get(kunci) !== ketikan.current) return;
+      if (ok) BELUM.delete(kunci);
+      else if (!tolak.current) setTimeout(() => flushRef.current(), 5000);
     });
   };
 
   const send = async (body: Record<string, unknown>): Promise<boolean> => {
     setState("saving");
     const r = await recPost<CatatanResponse>("iv-catatan-save", { stage, id, ...body });
+    tolak.current =
+      isFail(r) && r.status >= 400 && r.status < 500 && ![401, 408, 429].includes(r.status);
     if (isFail(r)) {
       setState("failed");
       q.refresh();
@@ -127,108 +171,97 @@ export default function CatatanKhusus({
   };
 
   const column = (list: "red" | "plus", tags: IvTag[]) => (
-    <div className="ck__col" data-tone={list === "red" ? "danger" : "ok"}>
-      <b className="ck__h">{list === "red" ? t.red : t.plus}</b>
-      <span className="hint">{list === "red" ? t.redHint : t.plusHint}</span>
+    <fieldset className="pan-ck__kol">
+      <legend>{list === "red" ? t.red : t.plus}</legend>
       {tags.map((g) => (
-        <Checkbox
-          key={g.key}
-          checked={c[list].includes(g.key)}
-          disabled={closed}
-          onChange={(v) => tick(list, g.key, v)}
-          label={bi(g.label, lang)}
-        />
+        <label key={g.key}>
+          <input
+            type="checkbox"
+            checked={c[list].includes(g.key)}
+            disabled={closed}
+            onChange={(e) => tick(list, g.key, e.target.checked)}
+          />
+          {bi(g.label, lang)}
+        </label>
       ))}
-    </div>
+    </fieldset>
   );
 
   return (
-    <section className="panel r4p ck">
-      <div className="ck__top">
-        <h3 className="h3">{t.title}</h3>
-        <span className="ck__label">
-          <LabelPill label={eff} lang={lang} />
-          <span className="hint">{t.counts(c.red.length, c.plus.length)}</span>
+    <section className="card pan-ck">
+      <div className="card__head">
+        <h3>{t.title}</h3>
+        <span className="pan-ck__label">
+          <span className="small">{t.counts(c.red.length, c.plus.length)}</span>
+          <Badge tone={LABEL_TONE[eff] ?? "muted"}>{t.labels[eff]}</Badge>
         </span>
       </div>
-      <span className="hint">{t.hint}</span>
-      <div className="ck__cols">
+      <div className="pan-ck__kols">
         {column("red", d.tags.red)}
         {column("plus", d.tags.plus)}
       </div>
-
       {!readOnly && (
-        <label className="stack stack--sm">
-          <b className="ck__h">{t.myNote}</b>
+        <Field label={t.myNote}>
           <textarea
-            className="field__input"
-            rows={2}
             maxLength={800}
             value={note ?? mine}
-            disabled={closed}
+            readOnly={closed}
             placeholder={t.myNotePh}
             onChange={(e) => setNote(e.target.value)}
             onBlur={() => {
               if (note === null || note.trim() === mine) return setNote(null);
-              void send({ note }).then((ok) => ok && setNote(null));
+              void send({ note }).then((ok) => ok && setNote((x) => (x === note ? null : x)));
             }}
           />
-        </label>
+        </Field>
       )}
-
       {(readOnly || others.length > 0) && (
-        <div className="stack stack--sm">
-          <b className="ck__h">{readOnly ? t.allNotes : t.otherNotes}</b>
-          {readOnly && c.notes.length === 0 && <span className="hint">{t.noNotes}</span>}
+        <div className="pan-ck__lain">
+          <h4>{readOnly ? t.allNotes : t.otherNotes}</h4>
+          {readOnly && c.notes.length === 0 && <p className="small">{t.noNotes}</p>}
           {(readOnly ? c.notes : others).map((n) => (
-            <p key={n.key} className="ck__note">
+            <p key={n.key}>
               <b>{t.roles[n.who] ?? n.who}</b> {n.text}
             </p>
           ))}
         </div>
       )}
-
       {readOnly && c.final && (
-        <div className="stack stack--sm">
-          <b className="ck__h">{t.final}</b>
-          <p className="ck__note">{c.final}</p>
+        <div className="pan-ck__lain">
+          <h4>{t.final}</h4>
+          <p>{c.final}</p>
         </div>
       )}
       {d.semua && !readOnly && (
-        <div className="ck__ctl">
-          <div className="ck__pick">
-            <Dropdown
-              id={`ck-label-${stage}-${id}`}
-              label={t.labelPick}
-              options={[
-                { value: "", label: `${t.labelAuto}: ${t.labels[auto]}` },
-                ...(["jago", "perhatian", "banyak", "standar"] as const).map((l) => ({
-                  value: l,
-                  label: t.labels[l],
-                })),
-              ]}
+        <>
+          <Field label={t.labelPick}>
+            <select
               value={c.label ?? ""}
-              onChange={(v) => void send({ label: v || null })}
-            />
-          </div>
-          <label className="stack stack--sm">
-            <b className="ck__h">{t.final}</b>
+              onChange={(e) => void send({ label: e.target.value || null })}
+            >
+              <option value="">{`${t.labelAuto}: ${t.labels[auto]}`}</option>
+              {(["jago", "perhatian", "banyak", "standar"] as const).map((l) => (
+                <option key={l} value={l}>
+                  {t.labels[l]}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t.final}>
             <textarea
-              className="field__input"
-              rows={3}
               maxLength={1500}
               value={fin ?? c.final}
               placeholder={t.finalPh}
               onChange={(e) => setFin(e.target.value)}
               onBlur={() => {
                 if (fin === null || fin.trim() === c.final) return setFin(null);
-                void send({ final: fin }).then((ok) => ok && setFin(null));
+                void send({ final: fin }).then((ok) => ok && setFin((x) => (x === fin ? null : x)));
               }}
             />
-          </label>
-        </div>
+          </Field>
+        </>
       )}
-      <span className="hint ck__state" aria-live="polite">
+      <p className="small pan-ck__status" aria-live="polite">
         {state === "saving"
           ? t.saving
           : state === "saved"
@@ -236,7 +269,7 @@ export default function CatatanKhusus({
             : state === "failed"
               ? t.failed
               : ""}
-      </span>
+      </p>
     </section>
   );
 }

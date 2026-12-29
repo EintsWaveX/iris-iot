@@ -1,24 +1,25 @@
 /**
- * A message to one Praktikan about their TP (2026-10-21, the LMS's Kirim
- * Pesan, inside IRIS now): only they see it, on their Dasbor TP card and in
- * the module's TP step, titled with the sender's code. The grader opens it
- * for whoever grades that TP, the TP right and Admins; the earlier messages
- * to them sit below, and a sender takes back their own.
- * POST /api/tp/kabar { sasaran: "satu" }.
+ * A message to one Praktikan about their TP (2026-10-21, the LMS's Kirim Pesan, inside IRIS now): only they see it, on
+ * their Dasbor TP card and in the module's TP step, titled with the sender's code. The grader opens it for whoever grades
+ * that TP, the TP right and Admins; the earlier messages to them sit below, and a sender takes back their own.
+ * POST /api/tp/kabar { sasaran: "satu" }. Mockup 02's dialog, plus v1's show-until time and earlier messages.
  */
 import { useEffect, useState } from "react";
-import Dialog from "../ui/Dialog";
-import { DateField, TimeField } from "../ui/Controls";
 import { getJson, postJson } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
 import type { Lang } from "../../lib/kelas";
 import { bagiWib, isoWib } from "../../lib/tp";
 import { ISI_MAKS } from "../../lib/tp-kabar";
+import Dialog from "../v2/Dialog";
 import { waktuPanjang } from "../tp/shared";
 import { KS } from "./kabarStrings";
 import type { KabarDiKelola } from "./KabarTab";
+import { PEN } from "./penilaianStrings";
 
-const tigaHari = () => bagiWib(new Date(Date.now() + 3 * 86_400_000).toISOString());
+const threeDays = () => {
+  const w = bagiWib(new Date(Date.now() + 3 * 86_400_000).toISOString());
+  return `${w.tanggal}T${w.jam}`;
+};
 
 export default function PesanDialog({
   open,
@@ -36,8 +37,9 @@ export default function PesanDialog({
   nama: string;
 }) {
   const t = KS[lang];
+  const p = PEN[lang];
   const [isi, setIsi] = useState("");
-  const [sampai, setSampai] = useState(tigaHari);
+  const [sampai, setSampai] = useState(threeDays);
   const [sibuk, setSibuk] = useState(false);
   // Live: another Asisten's message or take-back shows at once.
   const poll = usePoll(
@@ -54,8 +56,11 @@ export default function PesanDialog({
   useEffect(() => {
     if (!open) return;
     setIsi("");
-    setSampai(tigaHari());
+    setSampai(threeDays());
   }, [open, nim]);
+  const until = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(sampai)
+    ? isoWib(sampai.slice(0, 10), sampai.slice(11))
+    : null;
 
   const kirim = async () => {
     setSibuk(true);
@@ -64,7 +69,7 @@ export default function PesanDialog({
       sasaran: "satu",
       nim,
       isi: { id: isi, en: "" },
-      sampai: isoWib(sampai.tanggal, sampai.jam),
+      sampai: until,
     }).catch(() => ({ ok: false, kode: "" }));
     setSibuk(false);
     window.Toast?.show(r.ok ? t.pesanOk : (t.galat[r.kode ?? ""] ?? t.gagal), r.ok ? "ok" : "warn");
@@ -79,68 +84,56 @@ export default function PesanDialog({
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => !sibuk && onOpenChange(o)}
-      title={t.pesanH(nama)}
-      description={t.pesanDesc(modul)}
-      lang={lang}
-      actions={
-        <>
-          <button type="button" className="btn btn--ghost" onClick={() => onOpenChange(false)}>
-            {t.batal}
-          </button>
-          <button
-            type="button"
-            className="btn btn--primary"
-            disabled={sibuk || !isi.trim()}
-            onClick={() => void kirim()}
-          >
-            {t.pesanKirim}
-          </button>
-        </>
-      }
-    >
-      <div className="tpwinform">
-        <label className="field">
-          <span className="field__label">{t.pesanIsi}</span>
+    <div className="v2">
+      <Dialog
+        open={open}
+        onClose={() => onOpenChange(false)}
+        title={t.pesanH(nama)}
+        lang={lang}
+        actions={
+          <>
+            <button type="button" className="btn" onClick={() => onOpenChange(false)}>
+              {t.batal}
+            </button>
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={sibuk || !isi.trim() || !until}
+              onClick={() => void kirim()}
+            >
+              {t.pesanKirim}
+            </button>
+          </>
+        }
+      >
+        <p className="small">{t.pesanDesc(modul)}</p>
+        <label className="fld">
+          <span>{t.pesanIsi}</span>
           <textarea
-            className="field__input field__textarea"
-            rows={4}
+            rows={3}
             maxLength={ISI_MAKS}
+            placeholder={p.messagePh}
             value={isi}
             onChange={(e) => setIsi(e.target.value)}
           />
-          <span className="hint">{t.pesanIsiHint}</span>
+          <span className="small">{t.pesanIsiHint}</span>
         </label>
-        <div className="field">
-          <span className="field__label">{t.sampai}</span>
-          <div className="tpwinform__row">
-            <DateField
-              value={sampai.tanggal}
-              onChange={(v) => setSampai({ ...sampai, tanggal: v })}
-              label={t.tglSampai}
-              lang={lang}
-            />
-            <TimeField
-              value={sampai.jam}
-              onChange={(v) => setSampai({ ...sampai, jam: v })}
-              label={t.jamSampai}
-              lang={lang}
-            />
-          </div>
-        </div>
+        <label className="fld">
+          <span>{t.sampai}</span>
+          <input type="datetime-local" value={sampai} onChange={(e) => setSampai(e.target.value)} />
+        </label>
         {lama.length > 0 && (
-          <div className="field">
-            <span className="field__label">{t.pesanLama}</span>
-            <ul className="tppeserta__list">
+          <div className="fld">
+            <span>{t.pesanLama}</span>
+            <ul className="rows">
               {lama.map((k) => {
                 const tampil = !k.sampai || Date.parse(k.sampai) > Date.now();
                 return (
-                  <li key={k.id} data-selesai={tampil ? undefined : "yes"}>
-                    <span className="grow stack" style={{ gap: 0 }}>
-                      <span className="tpkabar__isi">{k.isi.id}</span>
-                      <span className="hint">
+                  <li key={k.id}>
+                    <span>
+                      <span>{k.isi.id}</span>
+                      <br />
+                      <span className="small">
                         {[
                           tampil
                             ? k.sampai
@@ -154,7 +147,7 @@ export default function PesanDialog({
                     {tampil && (boleh || k.milikku) && (
                       <button
                         type="button"
-                        className="btn btn--sm"
+                        className="btn btn--small"
                         onClick={() => void tarik(k.id)}
                       >
                         {t.pesanTarik}
@@ -166,7 +159,7 @@ export default function PesanDialog({
             </ul>
           </div>
         )}
-      </div>
-    </Dialog>
+      </Dialog>
+    </div>
   );
 }

@@ -36,7 +36,6 @@ const modules = defineCollection({
         jumlah: z.string(),
       }),
     ),
-    skema: z.string(),
     pin: z.object({
       judul: z.string(),
       kolom: z.array(z.string()),

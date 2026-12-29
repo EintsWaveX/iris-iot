@@ -1,46 +1,124 @@
 /**
- * The Server page's log dialogs (Phase 9 Stage 5, mockup v-over LogModal):
- * All Commands (filters, paging, retry or cancel, CSV, clear) and Full
- * History (7 days of reboots, offline gaps and service changes, CSV,
- * clear). Clear log sits on the left and asks first, on top of the dialog;
- * Esc closes only that top layer. Plus OutputDialog, which shows one
- * command's output (a service log, a diagnostic) with fetch-again and
- * download.
+ * The Server page's lists in full: every command (filters, paging, retry or cancel, CSV, clear) and the PC's week (reboots,
+ * offline gaps, service changes, CSV, clear). Clearing asks first, on top of the list. Plus OutputDialog: one command's
+ * output (a service log, a diagnostic) with fetch-again and download.
  */
 import { useEffect, useMemo, useState } from "react";
-import { ArrowClockwiseIcon, CircleNotchIcon } from "@phosphor-icons/react";
-import Dialog from "../ui/Dialog";
-import Confirm from "../ui/Confirm";
-import { getJson, localeOf, postJson } from "../../lib/app";
-import { useSegar } from "../../lib/siaran";
+import { ArrowClockwiseIcon } from "@phosphor-icons/react";
+import Badge from "../v2/Badge";
+import Confirm from "../v2/Confirm";
+import Dialog from "../v2/Dialog";
+import StateView from "../v2/StateView";
+import Lalu from "../ui/Lalu";
+import { getJson, HttpError, localeOf, postJson } from "../../lib/app";
 import { unduhCsv } from "../../lib/csv";
 import type { Lang } from "../../lib/kelas";
+import { useSegar } from "../../lib/siaran";
 import type { Perintah } from "../console/types";
-import { statusTampil } from "./ops";
-import { BERJALAN, kejadianDari, unduhTeks, type Riwayat } from "./data";
+import { AKSI_FULL } from "../../lib/server-shared";
+import { BERJALAN, type Bisa, kejadianDari, unduhTeks, waktuPendek, type Riwayat } from "./data";
+import { labelPerintah, statusTampil, StatusBadge } from "./ops";
 import { S, pesan, type SStrings } from "./strings";
-import Lalu from "../ui/Lalu";
 
 type Filter = "all" | "selesai" | "gagal" | "kedaluwarsa" | "menunggu";
 
-export function labelPerintah(t: SStrings, p: Perintah): string {
-  const a = t.aksi[p.aksi] ?? p.aksi;
-  const l = p.argumen?.layanan;
-  const m = p.argumen?.modul;
-  return `${a}${l ? ` · ${t.svc[l] ?? l}` : ""}${m ? ` · ${t.readyMod(m)}` : ""}`;
+/** Sends a finished command again, or takes back one that still waits. */
+export async function ulang(
+  t: SStrings,
+  p: Perintah,
+  tipe: "perintah_ulang" | "perintah_batal",
+  refresh: () => void,
+) {
+  try {
+    const r = await postJson<{ ok: boolean; kode?: string }>("/api/action", { tipe, id: p.id });
+    if (!r.ok) window.Toast?.show(pesan(t, r.kode), "danger");
+    else if (tipe === "perintah_ulang") window.Toast?.show(t.cmdRetried, "ok");
+    refresh();
+  } catch (e) {
+    window.Toast?.show(e instanceof HttpError && e.kode ? pesan(t, e.kode) : t.fail, "danger");
+  }
 }
 
-export function StatusPill({ t, p }: { t: SStrings; p: Perintah }) {
-  const st = statusTampil(p);
-  const tone =
-    st === "selesai"
-      ? "pill--ok"
-      : st === "gagal"
-        ? "pill--danger"
-        : BERJALAN(p)
-          ? "pill--accent"
-          : "";
-  return <span className={`pill ${tone}`}>{t.status[st] ?? st}</span>;
+/** Cancel while it waits, retry once it failed: what this person may send again (a console has its own request). */
+export function TombolPerintah({
+  t,
+  p,
+  bisa,
+  refresh,
+}: {
+  t: SStrings;
+  p: Perintah;
+  bisa: Bisa;
+  refresh: () => void;
+}) {
+  const [sibuk, setSibuk] = useState(false);
+  const batal = p.status === "menunggu";
+  if (!bisa.server || (!batal && p.status !== "gagal" && p.status !== "kedaluwarsa")) return null;
+  if (!batal && (p.aksi.startsWith("konsol.") || (AKSI_FULL.has(p.aksi) && !bisa.full)))
+    return null;
+  return (
+    <button
+      type="button"
+      className="btn btn--small"
+      disabled={sibuk}
+      onClick={() => {
+        setSibuk(true);
+        void ulang(t, p, batal ? "perintah_batal" : "perintah_ulang", refresh).then(() =>
+          setSibuk(false),
+        );
+      }}
+    >
+      {batal ? t.cancelCmd : t.retryCmd}
+    </button>
+  );
+}
+
+/** Clears one of the two lists, after asking; true when it did. */
+function Kosongkan({
+  lang,
+  serverId,
+  tipe,
+  onDone,
+}: {
+  lang: Lang;
+  serverId: number;
+  tipe: "perintah_hapus" | "riwayat_hapus";
+  onDone: () => void;
+}) {
+  const t = S[lang];
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <>
+      <button type="button" className="btn btn--danger dlg__left" onClick={() => setAsk(true)}>
+        {t.clearLog}
+      </button>
+      {ask && (
+        <Confirm
+          title={t.clearAsk}
+          body={t.clearBody}
+          no={t.cancel}
+          yes={t.clear}
+          danger
+          busy={busy}
+          lang={lang}
+          onNo={() => setAsk(false)}
+          onYes={async () => {
+            setBusy(true);
+            const r = await postJson<{ ok: boolean; kode?: string }>("/api/action", {
+              tipe,
+              serverId,
+            }).catch(() => ({ ok: false, kode: undefined }));
+            setBusy(false);
+            if (!r.ok) return window.Toast?.show(pesan(t, r.kode), "danger");
+            setAsk(false);
+            window.Toast?.show(t.cleared, "ok");
+            onDone();
+          }}
+        />
+      )}
+    </>
+  );
 }
 
 function waktu(iso: string, lang: Lang) {
@@ -52,8 +130,7 @@ export function CommandsDialog({
   serverId,
   nama,
   awal,
-  bisaHapus,
-  bisaKendali,
+  bisa,
   siapa,
   onClose,
   refresh,
@@ -63,8 +140,7 @@ export function CommandsDialog({
   nama: string;
   /** The newest page, from the detail poll. */
   awal: Perintah[];
-  bisaHapus: boolean;
-  bisaKendali: boolean;
+  bisa: Bisa;
   siapa: (nim: string | null) => string;
   onClose: () => void;
   refresh: () => void;
@@ -74,7 +150,6 @@ export function CommandsDialog({
   const [older, setOlder] = useState<Perintah[]>([]);
   const [lagi, setLagi] = useState(awal.length >= 20);
   const [busy, setBusy] = useState(false);
-  const [ask, setAsk] = useState(false);
   const [kosong, setKosong] = useState(false);
 
   const rows = useMemo(() => {
@@ -107,17 +182,6 @@ export function CommandsDialog({
     }
   }
 
-  async function ulang(p: Perintah, tipe: "perintah_ulang" | "perintah_batal") {
-    try {
-      const r = await postJson<{ ok: boolean; kode?: string }>("/api/action", { tipe, id: p.id });
-      if (!r.ok) window.Toast?.show(pesan(t, r.kode), "danger");
-      else if (tipe === "perintah_ulang") window.Toast?.show(t.cmdRetried, "ok");
-      refresh();
-    } catch {
-      window.Toast?.show(t.fail, "danger");
-    }
-  }
-
   const csv = () => {
     unduhCsv(
       `perintah-${nama}.csv`,
@@ -144,133 +208,86 @@ export function CommandsDialog({
   return (
     <Dialog
       open
-      onOpenChange={(o) => !o && onClose()}
+      onClose={onClose}
       title={t.cmdTitle}
-      description={t.cmdDesc(nama)}
-      size="xl"
+      sub={t.cmdDesc(nama)}
+      size="sheet"
       lang={lang}
-      alt={
-        bisaHapus ? (
-          <button type="button" className="btn btn--danger" onClick={() => setAsk(true)}>
-            {t.clearLog}
-          </button>
-        ) : undefined
-      }
       actions={
         <>
-          <button type="button" className="btn btn--ghost" onClick={onClose}>
-            {t.close}
-          </button>
-          <button type="button" className="btn btn--primary" disabled={!shown.length} onClick={csv}>
+          {bisa.full && (
+            <Kosongkan
+              lang={lang}
+              serverId={serverId}
+              tipe="perintah_hapus"
+              onDone={() => {
+                setKosong(true);
+                setLagi(false);
+                refresh();
+              }}
+            />
+          )}
+          <button type="button" className="btn" disabled={!shown.length} onClick={csv}>
             {t.saveCsv}
           </button>
         </>
       }
     >
-      <div className="stack">
-        <div className="seg" role="group" aria-label={t.cStatus}>
-          {filters.map(([v, l]) => (
-            <button key={v} type="button" aria-pressed={f === v} onClick={() => setF(v)}>
-              {l}
-            </button>
-          ))}
-        </div>
-        <div className="srv-scroll" style={{ maxHeight: 420 }}>
-          <table className="srv-table">
-            <thead>
-              <tr>
-                <th>{t.cCmd}</th>
-                <th>{t.cBy}</th>
-                <th>{t.cStatus}</th>
-                <th>{t.cWhen}</th>
-                {bisaKendali && <th aria-label={t.retryCmd} />}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((p) => (
-                <tr key={p.id}>
-                  <td>
-                    <b>{labelPerintah(t, p)}</b>
-                    {p.status === "gagal" && p.keluaran && (
-                      <div className="hint mono truncate" style={{ maxWidth: 420 }}>
-                        {p.keluaran.split("\n")[0]}
-                      </div>
-                    )}
-                  </td>
-                  <td>{siapa(p.dimintaOleh) || "·"}</td>
-                  <td>
-                    <StatusPill t={t} p={p} />
-                  </td>
-                  <td className="hint" style={{ whiteSpace: "nowrap" }}>
-                    <Lalu iso={p.selesaiPada ?? p.dimintaPada} lang={lang} />
-                  </td>
-                  {bisaKendali && (
-                    <td>
-                      {p.status === "menunggu" ? (
-                        <button
-                          type="button"
-                          className="btn btn--ghost btn--sm"
-                          onClick={() => void ulang(p, "perintah_batal")}
-                        >
-                          {t.cancelCmd}
-                        </button>
-                      ) : p.status === "gagal" || p.status === "kedaluwarsa" ? (
-                        <button
-                          type="button"
-                          className="btn btn--sm"
-                          onClick={() => void ulang(p, "perintah_ulang")}
-                        >
-                          {t.retryCmd}
-                        </button>
-                      ) : null}
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {shown.length === 0 && (
-            <p className="hint" style={{ textAlign: "center", padding: 20 }}>
-              {t.logEmpty}
-            </p>
-          )}
-        </div>
-        {lagi && !kosong && (
-          <div>
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              disabled={busy}
-              onClick={() => void more()}
-            >
-              {busy && <CircleNotchIcon size={15} className="ctl-spin" aria-hidden="true" />}
-              {t.more}
-            </button>
-          </div>
-        )}
+      <div className="seg seg10" role="group" aria-label={t.cStatus}>
+        {filters.map(([v, l]) => (
+          <button key={v} type="button" aria-pressed={f === v} onClick={() => setF(v)}>
+            {l}
+          </button>
+        ))}
       </div>
-      <Confirm
-        open={ask}
-        onOpenChange={setAsk}
-        title={t.clearAsk}
-        body={t.clearBody}
-        confirmLabel={t.clear}
-        lang={lang}
-        onConfirm={async () => {
-          const r = await postJson<{ ok: boolean; kode?: string }>("/api/action", {
-            tipe: "perintah_hapus",
-            serverId,
-          }).catch(() => ({ ok: false, kode: undefined }));
-          if (!r.ok) {
-            window.Toast?.show(pesan(t, r.kode), "danger");
-            return false;
-          }
-          setKosong(true);
-          setLagi(false);
-          window.Toast?.show(t.cleared, "ok");
-          refresh();
-        }}
-      />
+      {shown.length === 0 ? (
+        <p className="note">{t.logEmpty}</p>
+      ) : (
+        <table className="tab10">
+          <thead>
+            <tr>
+              <th>{t.cWhen}</th>
+              <th>{t.cCmd}</th>
+              <th>{t.cBy}</th>
+              <th>{t.cStatus}</th>
+              {bisa.server && <th aria-label={t.retryCmd} />}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((p) => (
+              <tr key={p.id}>
+                <td className="small">{waktuPendek(p.selesaiPada ?? p.dimintaPada, lang)}</td>
+                <td>
+                  <b>{labelPerintah(t, p)}</b>
+                  {p.status === "gagal" && p.keluaran && (
+                    <span className="small mono">{p.keluaran.split("\n")[0]}</span>
+                  )}
+                </td>
+                <td>{siapa(p.dimintaOleh) || "·"}</td>
+                <td>
+                  <StatusBadge t={t} p={p} />
+                </td>
+                {bisa.server && (
+                  <td>
+                    <TombolPerintah t={t} p={p} bisa={bisa} refresh={refresh} />
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {lagi && !kosong && (
+        <button
+          type="button"
+          className="btn btn--small dlg10__lagi"
+          disabled={busy}
+          aria-busy={busy || undefined}
+          onClick={() => void more()}
+        >
+          {t.more}
+        </button>
+      )}
     </Dialog>
   );
 }
@@ -292,7 +309,6 @@ export function HistoryDialog({
 }) {
   const t = S[lang];
   const [h, setH] = useState<Riwayat | null>(null);
-  const [ask, setAsk] = useState(false);
   const segar = useSegar(["server"]);
   useEffect(() => {
     let alive = true;
@@ -308,31 +324,27 @@ export function HistoryDialog({
   return (
     <Dialog
       open
-      onOpenChange={(o) => !o && onClose()}
+      onClose={onClose}
       title={t.histTitle}
-      description={t.histDesc(nama)}
-      size="lg"
+      sub={t.histDesc(nama)}
+      size="sheet"
       lang={lang}
-      alt={
-        bisaHapus ? (
-          <button
-            type="button"
-            className="btn btn--danger"
-            disabled={!rows.length}
-            onClick={() => setAsk(true)}
-          >
-            {t.clearLog}
-          </button>
-        ) : undefined
-      }
       actions={
         <>
-          <button type="button" className="btn btn--ghost" onClick={onClose}>
-            {t.close}
-          </button>
+          {bisaHapus && rows.length > 0 && (
+            <Kosongkan
+              lang={lang}
+              serverId={serverId}
+              tipe="riwayat_hapus"
+              onDone={() => {
+                setH((x) => (x ? { ...x, reboot: [], gap: [], timelineLayanan: [] } : x));
+                refresh();
+              }}
+            />
+          )}
           <button
             type="button"
-            className="btn btn--primary"
+            className="btn"
             disabled={!rows.length}
             onClick={() => {
               unduhCsv(
@@ -348,63 +360,30 @@ export function HistoryDialog({
         </>
       }
     >
-      <div className="srv-scroll" style={{ maxHeight: 420 }}>
-        {h === null ? (
-          <span className="skeleton" style={{ height: 160, display: "block" }} />
-        ) : rows.length === 0 ? (
-          <p className="hint" style={{ textAlign: "center", padding: 20 }}>
-            {t.logEmpty}
-          </p>
-        ) : (
-          <table className="srv-table">
-            <thead>
-              <tr>
-                <th>{t.cEvent}</th>
-                <th>{t.cWhen}</th>
+      {h === null ? (
+        <StateView kind="loading" title={t.histLoad} />
+      ) : rows.length === 0 ? (
+        <p className="note">{t.logEmpty}</p>
+      ) : (
+        <table className="tab10">
+          <thead>
+            <tr>
+              <th>{t.cWhen}</th>
+              <th>{t.cEvent}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i}>
+                <td className="small">{waktuPendek(r.pada, lang)}</td>
+                <td>
+                  <Badge tone={r.tone}>{r.teks}</Badge>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={i}>
-                  <td>
-                    <span className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
-                      <span
-                        className={`dot dot--${r.tone === "danger" ? "danger" : r.tone}`}
-                        aria-hidden="true"
-                      />
-                      {r.teks}
-                    </span>
-                  </td>
-                  <td className="hint" style={{ whiteSpace: "nowrap" }}>
-                    <Lalu iso={r.pada} lang={lang} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-      <Confirm
-        open={ask}
-        onOpenChange={setAsk}
-        title={t.clearAsk}
-        body={t.clearBody}
-        confirmLabel={t.clear}
-        lang={lang}
-        onConfirm={async () => {
-          const r = await postJson<{ ok: boolean; kode?: string }>("/api/action", {
-            tipe: "riwayat_hapus",
-            serverId,
-          }).catch(() => ({ ok: false, kode: undefined }));
-          if (!r.ok) {
-            window.Toast?.show(pesan(t, r.kode), "danger");
-            return false;
-          }
-          setH((x) => (x ? { ...x, reboot: [], gap: [], timelineLayanan: [] } : x));
-          window.Toast?.show(t.cleared, "ok");
-          refresh();
-        }}
-      />
+            ))}
+          </tbody>
+        </table>
+      )}
     </Dialog>
   );
 }
@@ -435,31 +414,28 @@ export function OutputDialog({
   return (
     <Dialog
       open
-      onOpenChange={(o) => !o && onClose()}
+      onClose={onClose}
       title={title}
-      description={desc}
-      size="lg"
+      sub={desc}
+      size="wide"
       lang={lang}
-      alt={
-        run ? (
-          <button type="button" className="btn btn--ghost" disabled={jalan} onClick={run}>
-            {jalan ? (
-              <CircleNotchIcon size={18} className="ctl-spin" aria-hidden="true" />
-            ) : (
-              <ArrowClockwiseIcon size={18} aria-hidden="true" />
-            )}
-            {t.refresh}
-          </button>
-        ) : undefined
-      }
       actions={
         <>
-          <button type="button" className="btn btn--ghost" onClick={onClose}>
-            {t.close}
-          </button>
+          {run && (
+            <button
+              type="button"
+              className="btn"
+              disabled={jalan}
+              aria-busy={jalan || undefined}
+              onClick={run}
+            >
+              <ArrowClockwiseIcon aria-hidden="true" />
+              {t.refresh}
+            </button>
+          )}
           <button
             type="button"
-            className="btn btn--primary"
+            className="btn"
             disabled={!teks}
             onClick={() => unduhTeks(file, teks)}
           >
@@ -468,18 +444,20 @@ export function OutputDialog({
         </>
       }
     >
-      <div className="stack stack--sm">
-        <span className="hint" aria-live="polite">
-          {jalan ? (
-            t.logWait
-          ) : hasil ? (
-            <Lalu iso={hasil.selesaiPada ?? hasil.dimintaPada} lang={lang} fmt={t.logAt} />
-          ) : (
-            t.neverRun
-          )}
-        </span>
-        <pre className="srv-log srv-log--tall">{teks || "·"}</pre>
-      </div>
+      <p className="small dlg10__kapan" aria-live="polite">
+        {jalan ? (
+          t.logWait
+        ) : hasil ? (
+          <Lalu iso={hasil.selesaiPada ?? hasil.dimintaPada} lang={lang} fmt={t.logAt} />
+        ) : (
+          t.neverRun
+        )}
+      </p>
+      {teks && (
+        <pre className="out10 out10--tall mono" tabIndex={0}>
+          {teks}
+        </pre>
+      )}
     </Dialog>
   );
 }

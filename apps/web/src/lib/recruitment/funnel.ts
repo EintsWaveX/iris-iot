@@ -4,6 +4,8 @@
  * candidate list the Panitia member may see; withdrawn candidates never count.
  * Pure.
  */
+import { addDays } from "./calendar.js";
+import { tanggalWib } from "./gates.js";
 import { STAGES, type CandidateRow, type StageKey } from "./types.js";
 
 export interface FunnelRow {
@@ -29,13 +31,23 @@ export function funnelOf(rows: readonly CandidateRow[]): FunnelRow[] {
   });
 }
 
-/** The Berkas state of the applicants: how many wait, need a fix, or are verified. */
+/** The Berkas state of the applicants: how many wait, need a fix, are verified, or were cut there. */
 export function berkasCounts(rows: readonly CandidateRow[]) {
   const live = rows.filter((c) => c.status !== "withdrawn");
-  return {
-    total: live.length,
-    waiting: live.filter((c) => c.status === "applied").length,
-    fix: live.filter((c) => c.status === "revision").length,
-    verified: live.filter((c) => c.status !== "applied" && c.status !== "revision").length,
-  };
+  const n = (f: (c: CandidateRow) => boolean) => live.filter(f).length;
+  const waiting = n((c) => c.status === "applied");
+  const fix = n((c) => c.status === "revision");
+  const out = n((c) => c.status === "out" && c.stage === "berkas");
+  return { total: live.length, waiting, fix, verified: live.length - waiting - fix - out, out };
+}
+
+/** Sign-ups per WIB day over the last `n` days, today last. */
+export function perHari(rows: readonly CandidateRow[], hariIni: string, n: number): number[] {
+  const hari = rows
+    .filter((c) => c.appliedAt)
+    .map((c) => tanggalWib(new Date(c.appliedAt)).tanggal);
+  return Array.from({ length: n }, (_, i) => {
+    const d = addDays(hariIni, i - n + 1);
+    return hari.filter((h) => h === d).length;
+  });
 }

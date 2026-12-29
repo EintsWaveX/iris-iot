@@ -14,7 +14,7 @@
  * flow here.
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, ClockIcon } from "@phosphor-icons/react";
 import { getJson, href, postJson, tanggalPanjang, type Me } from "../../lib/app";
 import { useBatas, useSiaran } from "../../lib/siaran";
 import {
@@ -152,9 +152,9 @@ function CaraHitung({
       className="hadir-rule__panel"
       label={t.cara}
       trigger={
-        <button type="button" className="btn btn--ghost btn--sm">
+        <button type="button" className="btn btn--small">
           {t.cara}
-          <CaretDownIcon size={16} weight="bold" className="btn__go" aria-hidden="true" />
+          <CaretDownIcon size={16} weight="bold" aria-hidden="true" />
         </button>
       }
     >
@@ -238,7 +238,7 @@ export default function HadirNotice({ lang, me }: { lang: Lang; me: Me }) {
   const sesiNama = s.slot === null ? t.susulan : t.sesi(s.slot);
   const jumat = s.slot === 3 && new Date(`${s.tanggal}T00:00:00Z`).getUTCDay() === 5;
   const tgl = tanggalPanjang(s.tanggal, lang);
-  const head = <span className="eyebrow">{`${tgl} · ${sesiNama}`}</span>;
+  const head = <span className="attendance__eyebrow">{`${tgl} · ${sesiNama}`}</span>;
 
   /* ------------------------------------------------------------ actions */
   async function masuk(): Promise<boolean> {
@@ -332,7 +332,7 @@ export default function HadirNotice({ lang, me }: { lang: Lang; me: Me }) {
   ) => (
     <button
       type="button"
-      className={`btn btn--${kind} btn--sm ${cls}`.trim()}
+      className={`btn btn--small${kind === "primary" || kind === "danger" ? ` btn--${kind}` : ""} ${cls}`.trim()}
       disabled={sibuk}
       onClick={onClick}
     >
@@ -400,19 +400,19 @@ export default function HadirNotice({ lang, me }: { lang: Lang; me: Me }) {
       : pay(h);
     tone = h.status === "tepat" ? "ok" : h.status === "telat" ? "warn" : "danger";
     main = (
-      <span className="hadir__big">
+      <span className="attendance__big">
         {t.tercatat} <b className="mono">{jamWib(hadirMs, true)}</b>
       </span>
     );
     sub = (
-      <span className="hadir__facts">
+      <span className="attendance__facts">
         <Pill tone={toneStatus(h.status)}>{labelStatus(h)}</Pill>
         {p.tx && (
-          <span className="hadir__pay" data-tone={p.tone}>
+          <span className="attendance__pay" data-tone={p.tone}>
             {p.tx}
           </span>
         )}
-        {saya.izin && <span className="hint">{t.izinP}</span>}
+        {saya.izin && <span className="small">{t.izinP}</span>}
       </span>
     );
     acts =
@@ -421,22 +421,22 @@ export default function HadirNotice({ lang, me }: { lang: Lang; me: Me }) {
         : tombol(t.tutup, () => setTutup(s.kunci), "ghost");
   } else if (saya.izin) {
     tone = "violet";
-    main = <span className="hadir__big">{t.izinH(sesiNama)}</span>;
-    sub = <span className="hint">{t.izinP}</span>;
+    main = <span className="attendance__big">{t.izinH(sesiNama)}</span>;
+    sub = <span className="small">{t.izinP}</span>;
     acts = btnHadir("inverse");
   } else if (!sudahJalan) {
     tone = "accent";
     main = (
-      <span className="hadir__big">
+      <span className="attendance__big">
         {jumat ? t.autoJumat : t.autoH} <b className="mono">{jamWib(base)}</b>
       </span>
     );
     sub = (
-      <span className="hadir__facts">
-        <span className="hadir__count mono" role="timer" aria-label={t.timer}>
+      <span className="attendance__facts">
+        <span className="attendance__count mono" role="timer" aria-label={t.timer}>
           {mmss(base - now)}
         </span>
-        <span className="hint">
+        <span className="small">
           {t.autoHint(jamWib(base), jamWib(base + 60_000), rp(pot.perMenit))}
         </span>
       </span>
@@ -451,9 +451,9 @@ export default function HadirNotice({ lang, me }: { lang: Lang; me: Me }) {
     // IRIS tried at the base clock and could not: say why, point at the fix
     tone = "danger";
     const kode = s.otomatisTolak.kode;
-    main = <span className="hadir__big">{t.tolakH(sesiNama, jamWib(base))}</span>;
+    main = <span className="attendance__big">{t.tolakH(sesiNama, jamWib(base))}</span>;
     sub = (
-      <span className="hint">
+      <span className="small">
         {kode === "mode_tot"
           ? t.tolakTot
           : kode.startsWith("modul") && s.modul !== null
@@ -467,11 +467,11 @@ export default function HadirNotice({ lang, me }: { lang: Lang; me: Me }) {
       <>
         {btnHadir("inverse")}
         {kode.startsWith("modul") || kode === "roster_kosong" ? (
-          <a className="btn btn--primary btn--sm" href={href(lang, "/preparation")}>
+          <a className="btn btn--small btn--primary" href={href(lang, "/preparation")}>
             {kode === "roster_kosong" ? t.isiRoster : t.bukaAkses}
           </a>
         ) : (
-          <a className="btn btn--primary btn--sm" href={href(lang, "/session")}>
+          <a className="btn btn--small btn--primary" href={href(lang, "/session")}>
             {t.mulaiSesi}
           </a>
         )}
@@ -481,23 +481,23 @@ export default function HadirNotice({ lang, me }: { lang: Lang; me: Me }) {
     const lewat = live.status === "lewat";
     tone = lewat ? "danger" : "warn";
     main = (
-      <span className="hadir__big">
+      <span className="attendance__big">
         {s.sesi?.status === "berjalan" && now < base ? t.jalanSaja : t.jalanSendiri(jamWib(base))}
       </span>
     );
     const m = live.menit ?? 0;
     sub =
       live.status === "belum" ? (
-        <span className="hint">{t.masihTepat(jamWib(base + 60_000))}</span>
+        <span className="small">{t.masihTepat(jamWib(base + 60_000))}</span>
       ) : (
-        <span className="hadir__facts">
-          <span className="hadir__meter" aria-hidden="true">
+        <span className="attendance__facts">
+          <span className="attendance__meter" aria-hidden="true">
             {Array.from({ length: 10 }, (_, i) => (
               <i key={i} data-on={i < m ? "yes" : undefined} />
             ))}
           </span>
           <Pill tone={toneStatus(live.status)}>{labelStatus(live)}</Pill>
-          <span className="hadir__pay" data-tone={lewat ? "danger" : "warn"}>
+          <span className="attendance__pay" data-tone={lewat ? "danger" : "warn"}>
             {lewat
               ? t.lewat(jamWib(base + 600_000))
               : t.potong(
@@ -511,24 +511,24 @@ export default function HadirNotice({ lang, me }: { lang: Lang; me: Me }) {
     acts = btnHadir(lewat ? "danger" : "primary");
   }
 
-  const kelas =
-    tone === "violet" ? "hadir--violet" : tone === "accent" ? "banner--accent" : `banner--${tone}`;
   return (
     <div
-      className={`offline banner hadir ${kelas}`}
+      className="wrap rail__in attendance"
+      data-tone={tone}
       role="region"
       aria-live="polite"
       aria-label={t.region}
     >
-      <div className="hadir__text">
+      <ClockIcon size={20} aria-hidden="true" />
+      <div className="attendance__text">
         {head}
         {main}
         {sub}
       </div>
-      <div className="hadir__acts">
+      <span className="attendance__acts">
         {acts}
         {cara}
-      </div>
+      </span>
     </div>
   );
 }

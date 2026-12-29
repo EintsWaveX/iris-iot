@@ -21,7 +21,7 @@ import time
 import types
 import urllib.request
 
-ASO = pathlib.Path(os.environ.get("IRIS_ASO", pathlib.Path.home() / "Downloads" / "IRIS ASO"))
+ASO = pathlib.Path(os.environ.get("IRIS_ASO", pathlib.Path(__file__).resolve().parents[3] / "aso"))
 UMQTT_DIR = os.environ.get("UMQTT_DIR", "")
 GATEWAY_PORT = 8791
 BROKER_PORT = 18830

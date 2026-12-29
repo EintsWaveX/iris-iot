@@ -165,6 +165,15 @@
     return isFinite(n) ? Math.min(100, Math.max(0, n)) : 60;
   }
 
+  // v2 Latar and Gerak latar (Tampilan): the backdrop behind every page (styles/v2/backdrop.css). Arus, moving, unless chosen otherwise.
+  function background() {
+    var v = get("iris-bg");
+    return /^(plain|current|grid|dots|circuit|mist)$/.test(v || "") ? v : "current";
+  }
+  function backgroundMotion() {
+    return get("iris-bg-motion") === "still" ? "still" : "live";
+  }
+
   // Phone status bar and browser chrome follow the nav colour of the theme.
   var BAR = { dark: "#0a0c14", light: "#f6faff" };
 
@@ -198,6 +207,8 @@
     var bar = root.querySelector('meta[name="theme-color"]');
     if (bar) bar.setAttribute("content", BAR[t]);
     root.setAttribute("data-detail", detail());
+    root.setAttribute("data-bg", background());
+    root.setAttribute("data-bg-motion", backgroundMotion());
     root.style.setProperty("--bg-blur", String(bgBlur()));
     // Signed in or not: the page being left knows (app.ts loadMe keeps data-masuk current); a first paint guesses from
     // "was ever signed in here", and loadMe corrects it a moment later.

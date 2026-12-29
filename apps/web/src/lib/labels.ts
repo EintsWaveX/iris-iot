@@ -4,7 +4,14 @@
  * INTER, Prep or mnt anywhere in the interface). Browser-safe.
  */
 import type { Kelas, Lang } from "./kelas.js";
-import { divisiKepala, type Inti, type Kategori, type StatusOrang, type Tier } from "./hak.js";
+import {
+  divisiKepala,
+  type HakKey,
+  type Inti,
+  type Kategori,
+  type StatusOrang,
+  type Tier,
+} from "./hak.js";
 import { tampil } from "./nomor-tampil.js";
 
 /** "Modul 2", "Module 2", "模块 2" */
@@ -29,12 +36,9 @@ export function slotLabel(n: number, lang: Lang): string {
 }
 
 /** "Kelompok 3", "Group 3", "第 3 组" */
-export function kelompokLabel(n: number, lang: Lang): string {
-  return lang === "en"
-    ? `Group ${tampil(n)}`
-    : lang === "zh"
-      ? `第 ${tampil(n)} 组`
-      : `Kelompok ${tampil(n)}`;
+export function kelompokLabel(n: number, lang: Lang, kelompokDari?: number): string {
+  const no = tampil(n, kelompokDari);
+  return lang === "en" ? `Group ${no}` : lang === "zh" ? `第 ${no} 组` : `Kelompok ${no}`;
 }
 
 /** A group's SeeLabs KLP, "KLP 6" (null when not matched yet). A value
@@ -188,3 +192,20 @@ export function divisiLabel(d: { id: string; en: string }, lang: Lang): string {
   };
   return tetap[d.en] ?? d.en;
 }
+
+const HAK_NAMA: Record<HakKey, Tri> = {
+  own: ["Slot Sendiri", "Own Slot", "自己的时段"],
+  pair: ["Pasangan", "Pairing", "搭配"],
+  jadwal: ["Jadwal", "Schedule", "课表"],
+  server: ["Kendali Server", "Server Control", "服务器控制"],
+  full: ["Server Lengkap", "Full Server", "完整服务器"],
+  tim: ["Tim", "Team", "团队"],
+  kode: ["Kode Jurnal", "Journal Code", "实验报告代码"],
+  tp: ["Kelola TP", "Run TP", "管理预习作业"],
+  hadir: ["Kehadiran", "Attendance", "出勤"],
+  audit: ["Audit", "Audit", "Audit"],
+  profil: ["Profil Lab", "Lab Profile", "实验室简介"],
+};
+
+/** A right's short name. */
+export const hakLabel = (k: HakKey, lang: Lang): string => pick(HAK_NAMA[k], lang);

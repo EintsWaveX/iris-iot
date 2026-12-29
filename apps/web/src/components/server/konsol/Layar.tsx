@@ -24,11 +24,11 @@ import {
   KeyboardIcon,
 } from "@phosphor-icons/react";
 import type { KonsolTarget } from "../../../lib/konsol";
-import Dialog from "../../ui/Dialog";
-import IconButton from "../../ui/IconButton";
-import Popover from "../../ui/Popover";
+import Badge from "../../v2/Badge";
+import Dialog from "../../v2/Dialog";
 import type { Lang } from "../../../lib/kelas";
 import type { KStrings } from "./strings";
+import { Tool } from "./Terminal";
 
 /** The shape noVNC's Websock.attach() checks for. */
 export class Saluran {
@@ -69,6 +69,7 @@ interface RfbLike {
   viewOnly: boolean;
   scaleViewport: boolean;
   resizeSession: boolean;
+  background: string;
   disconnect(): void;
   sendCtrlAltDel(): void;
   sendKey(keysym: number, code: string | null, down?: boolean): void;
@@ -157,15 +158,21 @@ export default function Layar({
   const [klip, setKlip] = useState(false);
   const [teksKlip, setTeksKlip] = useState("");
   const [menu, setMenu] = useState(false);
+  const pembuka = useRef<HTMLButtonElement | null>(null);
   // No picture yet on this connection: a waking monitor (KDE) or a slow
   // first frame shows a quiet wait instead of a black box.
   const [gambar, setGambar] = useState(false);
   const guac = protokol === "guac";
 
+  const tutupMenu = () => {
+    setMenu(false);
+    pembuka.current?.focus();
+  };
+
   /** Presses the keys in order, then lets them go in reverse. */
   function kirimPintas(p: (typeof PINTAS)[number]) {
     const k = kemudi.current;
-    setMenu(false);
+    tutupMenu();
     if (!k) return;
     for (const x of p.keys) k.tekan(XK[x][0], XK[x][1], true);
     for (const x of [...p.keys].reverse()) k.tekan(XK[x][0], XK[x][1], false);
@@ -198,6 +205,7 @@ export default function Layar({
       }) as unknown as RfbLike;
       r.scaleViewport = true;
       r.resizeSession = false;
+      r.background = "transparent";
       r.viewOnly = !pegangRef.current;
       r.addEventListener("credentialsrequired", () => r.sendCredentials({ password: sandi }));
       r.addEventListener("clipboard", (e) => setTeksKlip(String(e.detail?.text ?? "")));
@@ -325,50 +333,52 @@ export default function Layar({
   return (
     <div className="vnc">
       <div className="vnc__bar">
-        <span className="pill pill--violet">{target === ":0" ? t.screen0 : t.screen1}</span>
-        <span className={`pill${pegang ? " pill--ok" : ""}`}>
-          {pegang ? (
-            <HandIcon size={14} aria-hidden="true" />
-          ) : (
-            <EyeIcon size={14} aria-hidden="true" />
+        <span className="acts">
+          {full && <b>{t.pick[target][0]}</b>}
+          {(full || !pegang) && (
+            <Badge tone={pegang ? "ok" : "muted"}>
+              {pegang ? <HandIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
+              {pegang ? t.controls : kendali && hp ? t.phoneView : t.watching}
+            </Badge>
           )}
-          {pegang ? t.controls : kendali && hp ? t.phoneView : t.watching}
+          <span className="small">{target === ":0" ? t.hint0 : t.hint1}</span>
         </span>
         <span className="vnc__tools">
-          <Popover
-            open={menu && pegang}
-            onOpenChange={setMenu}
-            align="end"
-            trigger={
-              <IconButton sm kind="ghost" icon={KeyboardIcon} label={t.keys} disabled={!pegang} />
-            }
+          <span
+            onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setMenu(false)}
+            onKeyDown={(e) => {
+              if (e.key !== "Escape" || !menu) return;
+              e.preventDefault();
+              tutupMenu();
+            }}
           >
-            <div className="vnc__keys" role="menu" aria-label={t.keysTitle}>
-              <b className="vnc__keys-h">{t.keysTitle}</b>
-              <span className="hint">{t.keysHint}</span>
-              {PINTAS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="menuitem"
-                  className="vnc__key"
-                  onClick={() => kirimPintas(p)}
-                >
-                  {t.keyNames[p.id]}
-                </button>
-              ))}
-            </div>
-          </Popover>
-          <IconButton
-            sm
-            kind="ghost"
-            icon={ClipboardTextIcon}
-            label={t.clipboard}
-            onClick={() => setKlip(true)}
-          />
-          <IconButton
-            sm
-            kind="ghost"
+            <Tool
+              ref={pembuka}
+              icon={KeyboardIcon}
+              label={t.keys}
+              aria-expanded={menu && pegang}
+              disabled={!pegang}
+              onClick={() => setMenu(!menu)}
+            />
+            {menu && pegang && (
+              <div className="vnc__keys kpc-keys" role="group" aria-label={t.keysTitle}>
+                <b className="vnc__keys-h">{t.keysTitle}</b>
+                <span className="small">{t.keysHint}</span>
+                {PINTAS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="vnc__key"
+                    onClick={() => kirimPintas(p)}
+                  >
+                    {t.keyNames[p.id]}
+                  </button>
+                ))}
+              </div>
+            )}
+          </span>
+          <Tool icon={ClipboardTextIcon} label={t.clipboard} onClick={() => setKlip(true)} />
+          <Tool
             icon={full ? ArrowsInIcon : ArrowsOutIcon}
             label={full ? t.exitFull : t.full}
             onClick={onFull}
@@ -402,17 +412,15 @@ export default function Layar({
           </span>
         )}
       </div>
-      <span className="hint">{target === ":0" ? t.hint0 : t.hint1}</span>
       <Dialog
         open={klip}
-        onOpenChange={setKlip}
+        onClose={() => setKlip(false)}
         title={t.clipTitle}
-        description={t.clipDesc}
-        size="sm"
+        sub={t.clipDesc}
         lang={lang}
         actions={
           <>
-            <button type="button" className="btn btn--ghost" onClick={() => setKlip(false)}>
+            <button type="button" className="btn dlg__left" onClick={() => setKlip(false)}>
               {t.cancel}
             </button>
             <button
@@ -430,13 +438,15 @@ export default function Layar({
           </>
         }
       >
-        <textarea
-          className="field__input field__textarea vnc__clip"
-          aria-label={t.clipboard}
-          value={teksKlip}
-          onChange={(e) => setTeksKlip(e.target.value)}
-          rows={5}
-        />
+        <div className="fld">
+          <textarea
+            className="vnc__clip"
+            aria-label={t.clipboard}
+            value={teksKlip}
+            onChange={(e) => setTeksKlip(e.target.value)}
+            rows={5}
+          />
+        </div>
       </Dialog>
     </div>
   );

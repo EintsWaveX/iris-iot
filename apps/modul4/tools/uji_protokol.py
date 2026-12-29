@@ -182,6 +182,14 @@ async def tunggu_tipe(ws, tipe: str, timeout: float = 2.0) -> dict | None:
         return None
 
 
+def status_http(url: str) -> int:
+    try:
+        with urllib.request.urlopen(url) as resp:
+            return resp.status
+    except urllib.error.HTTPError as err:
+        return err.code
+
+
 def ambil_json(url: str):
     with urllib.request.urlopen(url) as resp:
         return resp.status, resp.headers.get("Content-Type", ""), resp.read()
@@ -324,6 +332,24 @@ async def uji_permainan(args, T: str) -> None:
         cek("sapuan tersimpan dengan arah terkuat",
             sw.get("terkuat") == 1 and sw.get("oleh") == "Ani", json.dumps(sw)[:80])
 
+        # Papan boleh ditonton tanpa kode, tetapi tanpa nama siapa pun dan tanpa alamat ponsel siapa pun
+        def bernama(b) -> bool:
+            return any(s.get("oleh") for s in ((b or {}).get("sapuan") or {}).values())
+        async with connect(args.url + "/live") as tamu, connect(args.url + "/live") as berkode:
+            await berkode.send(json.dumps({"aksi": "halo", "kode_papan": kode_sekarang()}))
+            await balas(berkode, "halo")
+            lihat = [await bingkai(tamu), await bingkai(tamu)]
+            cek("tamu tanpa kode tidak mendapat nama",
+                all(b and b["sapuan"].get("1") and not bernama(b)
+                    and all("dari" not in e for e in b["peristiwa"]) for b in lihat),
+                json.dumps((lihat[-1] or {}).get("sapuan"))[:80])
+            cek("tamu tidak mendapat alamat ponsel yang memancar",
+                all(b and all("ip" not in g and "ip" not in g["beacon"] for g in b["grup"])
+                    for b in lihat), "tanpa ip")
+            b = await bingkai_sampai(berkode, bernama)
+            cek("yang membawa kode papan tetap melihat siapa yang menyapu", bernama(b),
+                "nama depan ada")
+
         # ---- pengumuman ---------------------------------------------------
         async with connect(args.url + "/live") as tamu:
             await tamu.send(json.dumps({"aksi": "pengumuman", "teks": "halo"}))
@@ -390,7 +416,7 @@ async def uji_permainan(args, T: str) -> None:
             bool(menang) and all(g["kemajuan"] == 1 for g in menang),
             json.dumps([g["kemajuan"] for g in menang]))
 
-        status, tipe, body = ambil_json(f"{args.http}/jejak.json")
+        status, tipe, body = ambil_json(f"{args.http}/jejak.json?k={kode_sekarang()}")
         data = json.loads(body)
         mentah = body.decode("utf-8")
         cek("GET /jejak.json", status == 200 and "json" in tipe
@@ -406,12 +432,12 @@ async def uji_permainan(args, T: str) -> None:
         cek("/jejak.json memuat peristiwa klaim, tolak, temuan dan sapuan",
             {"klaim", "tolak", "ditemukan", "sapuan"} <= jenis, json.dumps(sorted(jenis)))
 
-        status, _, body = ambil_json(f"{args.http}/jejak.json?grup=2&detik=90")
+        status, _, body = ambil_json(f"{args.http}/jejak.json?grup=2&detik=90&k={kode_sekarang()}")
         satu = json.loads(body)
         cek("/jejak.json?grup=2 hanya kelompok 2",
             list(satu["grup"].keys()) in ([], ["2"]), json.dumps(list(satu["grup"].keys())))
 
-        status, tipe, body = ambil_json(f"{args.http}/jejak.csv")
+        status, tipe, body = ambil_json(f"{args.http}/jejak.csv?k={kode_sekarang()}")
         cek("GET /jejak.csv", status == 200 and tipe.startswith("text/csv")
             and body.decode("utf-8").startswith("grup,detik,jarak_m,kemajuan,panas"),
             f"{status} {tipe}")
@@ -428,7 +454,7 @@ async def uji_permainan(args, T: str) -> None:
             (f or {}).get("panggil") == {} and (f or {}).get("sapuan") == {}
             and (f or {}).get("pengumuman") is None,
             json.dumps({k: (f or {}).get(k) for k in ("panggil", "sapuan", "pengumuman")}))
-        _, _, body = ambil_json(f"{args.http}/jejak.json")
+        _, _, body = ambil_json(f"{args.http}/jejak.json?k={kode_sekarang()}")
         cek("ronde baru membuang jejak", json.loads(body)["grup"] == {},
             body.decode("utf-8")[:60])
         f = await bingkai(asisten)
@@ -1084,18 +1110,24 @@ async def main() -> int:
 
     # ---- HTTP: foto dan lintas jalur ------------------------------------
     if berkas:
-        with urllib.request.urlopen(f"{args.http}/foto/{berkas}") as resp:
+        with urllib.request.urlopen(f"{args.http}/foto/{berkas}?k={kode_sekarang()}") as resp:
             body = resp.read()
             cek("GET /foto mengembalikan gambar",
                 resp.status == 200
                 and resp.headers.get("Content-Type") == "image/jpeg"
                 and body.startswith(bytes.fromhex("ffd8ff")),
                 f"{resp.status} {len(body)} bait")
+            cek("foto tidak boleh disimpan perantara",
+                "private" in (resp.headers.get("Cache-Control") or ""),
+                resp.headers.get("Cache-Control") or "")
+        for kueri in ("", "?k=AAAAAA"):
+            cek(f"GET /foto{kueri or ' tanpa kode'} ditolak",
+                status_http(f"{args.http}/foto/{berkas}{kueri}") == 403)
 
     for jahat in ["../server.py", "..%2Fserver.py", "../../etc/passwd",
                   "GRUP1.JPG", "a.php", "%2e%2e%2fserver.py"]:
         try:
-            with urllib.request.urlopen(f"{args.http}/foto/{jahat}") as resp:
+            with urllib.request.urlopen(f"{args.http}/foto/{jahat}?k={kode_sekarang()}") as resp:
                 ok = False
                 catatan = f"status {resp.status}"
         except urllib.error.HTTPError as err:
@@ -1287,7 +1319,7 @@ async def main() -> int:
 
     if berkas:
         try:
-            with urllib.request.urlopen(f"{args.http}/foto/{berkas}") as resp:
+            with urllib.request.urlopen(f"{args.http}/foto/{berkas}?k={kode_sekarang()}") as resp:
                 ok, catatan = False, f"status {resp.status}"
         except urllib.error.HTTPError as err:
             ok, catatan = err.code == 404, "404"
@@ -1349,14 +1381,11 @@ async def main() -> int:
             str(r))
     TANPA_KODE[0] = False
 
-    # Roster: nama praktikan hanya untuk yang membawa kode
-    for nama, kueri in [("tanpa kode", ""), ("dengan kode salah", "?k=AAAAAA")]:
-        try:
-            with urllib.request.urlopen(f"{args.http}/roster.json{kueri}") as resp:
-                status = resp.status
-        except urllib.error.HTTPError as err:
-            status = err.code
-        cek(f"/roster.json {nama} ditolak", status == 403, str(status))
+    # Nama praktikan, jejak, dan foto hanya untuk yang membawa kode
+    for rute in ("/roster.json", "/jejak.json", "/jejak.csv", "/foto/g01-0001-aaaaaaaa.jpg"):
+        for nama, kueri in [("tanpa kode", ""), ("dengan kode salah", "?k=AAAAAA")]:
+            status = status_http(f"{args.http}{rute}{kueri}")
+            cek(f"{rute} {nama} ditolak", status == 403, str(status))
 
     # Lewat tunnel semuanya tampak datang dari 127.0.0.1; header tunnel yang
     # membedakan agent di PC ini dari tamu di internet
@@ -1402,6 +1431,60 @@ async def main() -> int:
             r is not None and r.get("peran") == "asisten", str((r or {}).get("peran")))
         cek("halo asisten membawa kode papan",
             bool((r or {}).get("kode_papan")), "kode_papan ada")
+
+    # Satu alamat dipakai bersama (hotspot, seluruh kampus): tautan basi di satu ponsel tidak menutup papan untuk
+    # yang membawa kode yang benar.
+    def status_dari(ip: str, rute: str) -> int:
+        req = urllib.request.Request(f"{args.http}{rute}", headers={"CF-Connecting-IP": ip})
+        try:
+            with urllib.request.urlopen(req) as resp:
+                return resp.status
+        except urllib.error.HTTPError as err:
+            return err.code
+
+    for kueri in ("?k=", "?k=AAAAAA") * 35:
+        status_dari("203.0.113.91", f"/roster.json{kueri}")
+    status = status_dari("203.0.113.91", f"/roster.json?k={kode_sekarang()}")
+    cek("kode yang benar tetap terbuka dari alamat itu", status == 200, str(status))
+    async with connect(args.url + "/live",
+                       additional_headers={"CF-Connecting-IP": "203.0.113.91"}) as ws:
+        await ws.send(json.dumps({"aksi": "masuk", "nim": "0000", "dev": "UJIALAMATBERSAMA"}))
+        r = await balas(ws, "masuk")
+        cek("dan NIM dari alamat itu tetap dicoba dengan kode yang benar",
+            (r or {}).get("kode") != "terlalu_sering", str(r))
+
+    # Blokir token tidak menutup papan untuk orang lain di alamat yang sama
+    async with connect(args.url + "/live", additional_headers=penyerang) as ws:
+        r = await bingkai(ws)
+        cek("alamat yang salah token tetap boleh menonton", r is not None, str(ws.close_code))
+
+    # Satu pelanggan IPv6 memegang seluruh /64, jadi alamatnya dihitung per /64
+    async def token_dari(ip: str, *token: str) -> str | None:
+        async with connect(args.url + "/live", additional_headers={"CF-Connecting-IP": ip}) as ws:
+            r = None
+            try:
+                for t in token:
+                    await ws.send(json.dumps({"aksi": "halo", "token": t}))
+                    r = await balas(ws, "halo", timeout=1.5)
+            except Exception:                      # noqa: BLE001  (ditutup server)
+                pass
+            return (r or {}).get("peran")
+    for i in range(4):
+        await token_dari(f"2001:db8:7:1::{i + 1:x}", *["SALAHX"] * (MAX_GAGAL_TOKEN - 1))
+    cek("berganti alamat di satu /64 tidak menolong penebak token",
+        await token_dari("2001:db8:7:1:ffff::1", T) != "asisten", "tetap diblokir")
+    cek("/64 lain tidak ikut diblokir",
+        await token_dari("2001:db8:7:2::1", T) == "asisten", "asisten")
+
+    status = status_http(f"{args.http}/roster.json?k=%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9")
+    cek("kode papan dengan huruf aneh ditolak biasa", status == 403, str(status))
+    async with connect(args.url + "/live") as ws:
+        await ws.send(json.dumps({"aksi": "halo", "token": "ééééé"}))
+        r = await balas(ws, "halo")
+        cek("token dengan huruf aneh ditolak biasa",
+            r is not None and r.get("ok") is False, str(r))
+
+    cek("kode papan delapan huruf", len(kode_sekarang()) == 8, str(len(kode_sekarang())))
 
     # ---- kunci papan: tiap pesan Beacon/Hunter membawa kunci kelompoknya ----
     async def kelompok_di_papan() -> tuple[list, list]:

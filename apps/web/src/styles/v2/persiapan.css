@@ -1,0 +1,516 @@
+/* Persiapan (page 06, docs/design/v2/06-persiapan.html): what is ready for a slot, and a tab for each part. Status colours mean state, never a group. */
+.v2 {
+  .prep {
+    @apply w-full pb-12;
+  }
+  .prep .ph {
+    @apply mt-8 mb-5;
+  }
+  .prep__panel {
+    @apply grid gap-5 content-start;
+  }
+  .prep__panel[hidden] {
+    @apply hidden;
+  }
+  .prep__panel > * {
+    @apply min-w-0;
+  }
+  .prep .sv {
+    @apply border-t rounded-card;
+  }
+  .prep__skel {
+    @apply h-96 rounded-card bg-surface-1 motion-safe:animate-pulse;
+  }
+
+  /* the slot picker sits in the page header: a button that reads like a field */
+  .slotbtn {
+    @apply h-auto min-h-12 py-2 grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-left;
+  }
+  .slotbtn .small {
+    @apply col-span-2 m-0 leading-none;
+  }
+  .slotbtn svg {
+    @apply size-4 self-center rotate-90;
+  }
+
+  /* readiness: a sentence, one cell a check, and what is left */
+  .ready {
+    @apply grid grid-cols-2 gap-6 items-center mb-6 p-5 rounded-card border border-hairline bg-surface-1 max-desktop:grid-cols-1 max-tablet:p-4;
+  }
+  .ready:not(:has(.ready__todo)) {
+    @apply grid-cols-1;
+  }
+  .ready h2 {
+    @apply m-0 font-display font-bold text-[1.25rem];
+  }
+  .ready .small {
+    @apply m-0 mt-1;
+  }
+  .ready__bar {
+    @apply mt-3 mb-0 mx-0 p-0 list-none grid grid-flow-col auto-cols-fr gap-1.5;
+  }
+  .ready__bar li {
+    @apply h-2 rounded-full bg-ok;
+  }
+  .ready__bar li[data-tone="warn"] {
+    @apply bg-warn;
+  }
+  .ready__bar li[data-tone="bad"] {
+    @apply bg-danger;
+  }
+  .ready__todo {
+    @apply m-0 p-0 list-none grid gap-2;
+  }
+  .ready__todo li {
+    --t: var(--warn);
+    --s: var(--warn-soft);
+    border-color: color-mix(in srgb, var(--t) 45%, transparent);
+    background: var(--s);
+    @apply flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2.5 px-3.5 rounded-ctl border;
+  }
+  .ready__todo li[data-tone="bad"] {
+    --t: var(--danger);
+    --s: var(--danger-soft);
+  }
+  .ready__todo span {
+    @apply text-muted;
+  }
+
+  /* how a tab's part stands */
+  .ptabs6 {
+    @apply mb-6;
+  }
+  .ptabs6 .tabs {
+    @apply overflow-x-auto;
+  }
+  .ptabs6 [role="tab"] {
+    @apply max-tablet:flex-none;
+  }
+  .tdot {
+    @apply size-2 rounded-full bg-ok flex-none;
+  }
+  .tdot[data-tone="warn"] {
+    @apply bg-warn;
+  }
+  .tdot[data-tone="bad"] {
+    @apply bg-danger;
+  }
+
+  /* Roster: the groups, and the list of praktikan beside them */
+  .rost {
+    @apply grid grid-cols-[minmax(0,1fr)_380px] gap-6 items-start max-desktop:grid-cols-1;
+  }
+  .rost__main {
+    @apply grid gap-4 content-start min-w-0;
+  }
+  .rbar {
+    @apply flex flex-wrap items-center gap-x-6 gap-y-3 p-4 rounded-card border border-hairline bg-surface-1;
+  }
+  .rbar__n {
+    @apply grid gap-1;
+  }
+  .rbar__acts {
+    @apply flex flex-wrap gap-2 ml-auto max-tablet:ml-0;
+  }
+  .rsay {
+    @apply m-0;
+  }
+  .rsay b {
+    @apply text-text;
+  }
+  .rostergrid {
+    @apply grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4 max-tablet:grid-cols-1;
+  }
+  .rg {
+    @apply grid content-start gap-2 p-4 rounded-card border border-hairline bg-surface-1 transition-[border-color,opacity] duration-150;
+  }
+  .rg[data-over] {
+    @apply border-accent;
+  }
+  .rg[data-off] :is(.rg__list, .grp, .rg__head > b) {
+    @apply opacity-55;
+  }
+  .rg__head {
+    @apply flex items-center gap-2.5 mb-1;
+  }
+  .rg__head .grp {
+    @apply font-semibold whitespace-nowrap;
+  }
+  .rg__head b {
+    @apply font-display truncate;
+  }
+  .rg__n {
+    @apply ml-auto;
+  }
+  .rg__list {
+    @apply m-0 p-0 list-none grid gap-1.5;
+  }
+  .rg__empty {
+    @apply m-0 py-2.5 px-3 rounded-ctl border border-dashed border-hairline-strong text-center;
+  }
+  .rm {
+    @apply rounded-ctl;
+  }
+  .rm button {
+    font: inherit;
+    @apply w-full grid grid-cols-[16px_minmax(0,1fr)_20px] items-center gap-2.5 py-2 px-2.5 rounded-ctl border border-hairline-faint bg-page text-text text-left cursor-pointer transition-colors duration-150 disabled:cursor-default;
+  }
+  .rm button:focus-visible {
+    @apply outline-2 outline-focus;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .rm button:not(:disabled):hover {
+      @apply border-hairline-strong;
+    }
+  }
+  .rm button > svg {
+    @apply size-5 fill-faint;
+  }
+  .rm button > .rm__grip {
+    @apply size-4;
+  }
+  .rm button:disabled > svg {
+    @apply invisible;
+  }
+  .rm__who {
+    @apply grid min-w-0;
+  }
+  .rm__who b {
+    @apply font-medium truncate;
+  }
+  .rm__nim {
+    @apply text-[0.8rem] text-muted;
+  }
+  .rm[data-over] {
+    @apply shadow-[0_-3px_0_var(--accent)];
+  }
+  :is(.rm, .pool__list li)[data-lift] {
+    @apply opacity-40;
+  }
+  .rm--lift {
+    @apply py-2.5 px-3.5 border border-accent bg-elevated text-text font-medium shadow-panel cursor-grabbing;
+  }
+  .pool {
+    @apply sticky top-20 max-desktop:static max-desktop:order-first;
+  } /* below desktop the unplaced praktikan come before the placed ones */
+  .pool[data-over] {
+    @apply border-accent;
+  }
+  .pool > .small {
+    @apply m-0;
+  }
+  .pool .seg {
+    @apply w-full;
+  }
+  .pool .seg button {
+    @apply flex-auto px-3;
+  }
+  .pool__list {
+    @apply m-0 p-0 list-none grid gap-1.5 max-h-[52dvh] overflow-auto max-desktop:max-h-80;
+  }
+  .pool__list li {
+    @apply flex items-center justify-between gap-3 py-2 px-3 rounded-ctl bg-page;
+  }
+  .pool__who {
+    @apply grid min-w-0;
+  }
+  .pool__who b {
+    @apply font-medium truncate;
+  }
+  .savebar {
+    @apply sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 py-3 px-4 rounded-card border border-accent bg-elevated shadow-panel max-tablet:bottom-20;
+  }
+
+  /* dialogs: the slot list, moving someone, comparing, adding people, KLP */
+  .slotlist {
+    @apply m-0 p-0 list-none grid gap-1.5 max-h-[55dvh] overflow-auto;
+  }
+  .slotlist li {
+    @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 max-tablet:grid-cols-1;
+  }
+  .slotrow {
+    font: inherit;
+    @apply w-full flex items-center gap-3 min-h-12 py-2 px-3.5 rounded-ctl border border-hairline bg-page text-text text-left cursor-pointer aria-pressed:border-accent disabled:cursor-default disabled:opacity-60;
+  }
+  .slotrow:only-child {
+    @apply col-span-full;
+  }
+  .slotrow b {
+    @apply font-medium;
+  }
+  .slotrow .badge,
+  .slotrow > .small {
+    @apply ml-auto;
+  }
+  .slotrow > svg {
+    @apply size-4.5 fill-current flex-none;
+  }
+  .slotrow--out {
+    @apply text-danger;
+  }
+  .slotrow:focus-visible {
+    @apply outline-2 -outline-offset-2 outline-focus;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .slotrow:not(:disabled):hover {
+      @apply border-hairline-strong;
+    }
+  }
+  .cmp2 {
+    @apply grid grid-cols-2 gap-5 max-tablet:grid-cols-1;
+  }
+  .cmp2 h3 {
+    @apply m-0 mb-2 text-[1rem];
+  }
+  .cmp2 ul {
+    @apply m-0 p-0 list-none grid gap-3;
+  }
+  .cmp2 .grp {
+    @apply font-semibold;
+  }
+  .cmp2__who {
+    @apply grid gap-0.5 mt-1;
+  }
+  .cmp2 mark {
+    @apply justify-self-start px-1 rounded-[4px] bg-warn-soft text-text;
+  }
+  .addp {
+    @apply grid gap-4;
+  }
+  .addp .seg button {
+    @apply flex-1;
+  }
+  .addp > .small {
+    @apply m-0;
+  }
+  .addp select {
+    font: inherit;
+    @apply w-full h-11 px-3 rounded-ctl border border-hairline-strong bg-page text-text font-normal;
+  }
+  .dropbox {
+    @apply grid justify-items-center gap-1.5 p-6 rounded-card border border-dashed border-hairline-strong bg-page text-center cursor-pointer;
+  }
+  .dropbox > svg {
+    @apply size-7 fill-faint;
+  }
+  .dropbox[data-over] {
+    @apply border-accent;
+  }
+  .dropbox:has(:focus-visible) {
+    @apply outline-2 outline-focus;
+  }
+  .prev {
+    @apply max-h-[40dvh] overflow-auto;
+  }
+  .prev table {
+    @apply w-full border-collapse;
+  }
+  .prev :is(th, td) {
+    @apply py-2 px-2.5 border-b border-hairline-faint text-left whitespace-nowrap;
+  }
+  .prev th {
+    @apply sticky top-0 bg-elevated t-label text-muted;
+  }
+  .prev td[data-bad] {
+    @apply text-danger;
+  }
+  .klpm {
+    @apply m-0 p-0 list-none grid;
+  }
+  .klpm li {
+    @apply grid grid-cols-[8rem_minmax(0,1fr)_auto_auto] items-center gap-3 py-3 border-b border-hairline-faint max-tablet:grid-cols-[auto_minmax(0,1fr)];
+  }
+  .klpm__beda {
+    @apply col-span-full grid gap-1.5 p-3 rounded-ctl bg-page;
+  }
+  .klpm__beda p {
+    @apply m-0;
+  }
+
+  /* two cards side by side, one under the other on a narrow screen */
+  .pr2 {
+    @apply grid grid-cols-2 gap-5 items-start max-desktop:grid-cols-1;
+  }
+  .pr2--wide {
+    @apply desktop:grid-cols-[minmax(0,3fr)_minmax(0,2fr)];
+  }
+  .prep .card > .small {
+    @apply m-0;
+  }
+  .endrow {
+    @apply flex flex-wrap items-center justify-between gap-3;
+  }
+  .endrow > .small {
+    @apply m-0 flex-[1_1_24rem];
+  }
+  .endrow .acts {
+    @apply flex flex-wrap gap-2;
+  }
+
+  /* Akses Modul */
+  .acm {
+    @apply m-0 p-0 list-none grid;
+  }
+  .acm li {
+    @apply flex flex-wrap items-center justify-between gap-3 min-h-14 py-2 border-b border-hairline-faint last:border-b-0;
+  }
+  .acm__id {
+    @apply flex items-center gap-3;
+  }
+  .acm .switch span {
+    @apply min-w-[5.5rem];
+  }
+
+  /* Ringkasan: the preview as the praktikan's card */
+  .prbar {
+    @apply flex flex-wrap items-center gap-3;
+  }
+  .prbar > .small {
+    @apply m-0 ml-auto max-tablet:ml-0;
+  }
+  .prbar .seg .badge {
+    @apply ml-1.5;
+  }
+  .briefed {
+    @apply grid gap-4;
+  }
+  .brief__card {
+    @apply p-5 rounded-card border border-hairline bg-page;
+  }
+  .brief__card p:not(.eyebrow) {
+    @apply m-0 mt-2 leading-relaxed;
+  }
+  .brief__card ol {
+    @apply mt-3 mb-0 pl-5 list-decimal grid gap-1.5 text-muted;
+  }
+
+  /* Server: two lamps */
+  .srvlights {
+    @apply m-0 p-0 list-none grid grid-cols-2 gap-3 max-tablet:grid-cols-1;
+  }
+  .srvlights li {
+    @apply flex items-start gap-3 p-4 rounded-ctl border border-hairline bg-page;
+  }
+  .srvlights i {
+    @apply size-3 mt-1.5 rounded-full bg-ok flex-none;
+  }
+  .srvlights li[data-tone="warn"] i {
+    @apply bg-warn;
+  }
+  .srvlights li[data-tone="bad"] i {
+    @apply bg-danger;
+  }
+  .srvlights span {
+    @apply grid gap-0.5;
+  }
+
+  /* Presentasi and Skema: a card per module */
+  .prsub {
+    @apply m-0;
+  }
+  .decks {
+    @apply grid grid-cols-4 gap-4 max-wide:grid-cols-2 max-tablet:grid-cols-1;
+  }
+  .deck {
+    @apply grid content-start gap-3 min-w-0;
+  }
+  .deck[data-tone="warn"] {
+    @apply border-warn/50;
+  }
+  .deck .seg {
+    @apply w-full;
+  }
+  .deck .seg button {
+    @apply flex-1;
+  }
+  .deck > .acts,
+  .oldlist .acts {
+    @apply flex flex-wrap items-center gap-2;
+  }
+  .pthumb {
+    @apply grid place-items-center content-center gap-2 aspect-[4/3] p-3 rounded-ctl border border-hairline bg-page text-center overflow-hidden min-w-0;
+  }
+  .pthumb svg {
+    @apply size-8 fill-faint;
+  }
+  .pthumb .mono {
+    @apply max-w-full break-all;
+  }
+  .pthumb--link {
+    background: linear-gradient(135deg, var(--accent-soft), transparent 60%), var(--bg);
+  }
+  .pthumb--none {
+    @apply border border-dashed border-hairline-strong text-muted text-[0.9rem];
+  }
+  .pthumb--img {
+    @apply p-0;
+  }
+  .pthumb--img img {
+    @apply size-full object-contain bg-[var(--hex-ffffff)];
+  }
+  .deck .ctl-drop {
+    @apply flex flex-wrap items-center justify-start gap-2.5 p-3 rounded-ctl border border-dashed border-hairline-strong bg-page text-left;
+  }
+  .deck .ctl-drop[data-over="yes"] {
+    @apply border-accent bg-accent-soft;
+  }
+  .deck .ctl-drop__error {
+    @apply w-full;
+  }
+  .deck__link {
+    @apply grid gap-3;
+  }
+  .deck__link .btn {
+    @apply justify-self-start;
+  }
+  .prframe {
+    @apply w-full h-[70vh] rounded-ctl border border-hairline;
+  }
+  .oldlist {
+    @apply m-0 p-0 list-none;
+  }
+  .oldlist li {
+    @apply flex flex-wrap items-center justify-between gap-3 py-3 border-b border-hairline-faint last:border-b-0;
+  }
+  .oldlist li > span:first-child {
+    @apply grid gap-0.5 min-w-0 break-words;
+  }
+
+  /* Pin Modul */
+  .pingrid {
+    @apply grid grid-cols-2 gap-4 items-start max-desktop:grid-cols-1;
+  }
+  .pincard {
+    @apply grid content-start gap-3 p-4 rounded-card border border-hairline bg-page min-w-0;
+  }
+  .pincard .acm__id {
+    @apply flex-wrap;
+  }
+  .pincard table {
+    @apply w-full border-collapse table-fixed;
+  }
+  .pincard :is(th, td) {
+    @apply py-2 px-0 border-b border-hairline-faint text-left font-normal static bg-transparent;
+  }
+  .pincard :is(th, td):first-child {
+    @apply w-[50%] pr-2;
+  }
+  .pincard thead th {
+    @apply t-label text-muted;
+  }
+  .pincard :is(td, th):nth-child(3) {
+    @apply text-right text-muted break-words;
+  }
+  .pinv {
+    @apply inline-block max-w-full break-words py-0.5 px-2 rounded-[6px] font-semibold text-accent-bright;
+    background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg);
+  }
+  .pinv[data-p="pwr"] {
+    @apply text-danger;
+    background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--bg);
+  }
+  .pinv[data-p="gnd"] {
+    @apply text-muted;
+    background: var(--surface-2);
+  }
+}

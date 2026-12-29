@@ -11,6 +11,7 @@
  * variants and the final set's pick; with no row a module uses the default
  * bank in tp-bawaan.ts.
  */
+import { randomInt } from "node:crypto";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import { getDb } from "../../src/lib/db.js";
 import {
@@ -47,6 +48,7 @@ import {
   jendelaPribadi,
   masukPerpanjangan,
   nomorUntuk,
+  poinNomor,
   statusTp,
   tambahHari,
   telatMenit,
@@ -210,6 +212,8 @@ export interface AnggotaTp {
   telatMenit: number | null;
   /** Their own extension's end, when the file came in on it. */
   perpanjangan: string | null;
+  /** Their own extension's end, used or not (Siapa Sudah dan Belum: "Diperpanjang sampai …"). */
+  panjangSampai: string | null;
   terimaTelat: boolean | null;
   berkas: number;
   kirimanId: number | null;
@@ -240,6 +244,7 @@ export interface SlotTp {
 }
 
 export interface Kursi {
+  jadwalId: number;
   hari: number;
   slot: number;
   kelas: string;
@@ -364,6 +369,7 @@ export async function kursiModul(db: Db, set: SetTp, modul: number): Promise<Kur
     }
     if (!anggota.size) continue;
     out.push({
+      jadwalId: r.id,
       hari: r.hari,
       slot: r.slot,
       kelas: r.kelas,
@@ -376,6 +382,21 @@ export async function kursiModul(db: Db, set: SetTp, modul: number): Promise<Kur
     });
   }
   return out;
+}
+
+/** Why "Pegang Kelompok Ini" is refused, or null (owner, 2026-12-21): the group must be in that session and nobody may
+ *  hold its TP. `row`: the presser's own penugasan_slot row there that date (one row per person per session date); only
+ *  an accepted helper with no group may take one, as the Jadwal's bantu/minta refuse anyone already on the slot — a
+ *  pending request, an offer the PJ has not answered or a regular seat is never overwritten. */
+export function pegangTolak(
+  k: Kursi | undefined,
+  nomor: number,
+  row: { jenis: string; status: string; kelompokNomor: number | null } | undefined,
+): "tidak_ditemukan" | "sudah_dipegang" | "sudah_di_slot" | null {
+  if (!k?.anggota.has(nomor)) return "tidak_ditemukan";
+  if (k.pemegang.get(nomor)) return "sudah_dipegang";
+  const helper = row?.status === "diterima" && row.kelompokNomor == null && row.jenis !== "tetap";
+  return row && !helper ? "sudah_di_slot" : null;
 }
 
 /** Who holds `nim`'s TP for `modul`: their group's Per Modul seat, or the
@@ -398,6 +419,35 @@ interface SkorBaris {
   skor: number;
   catatan: string | null;
   diubahOleh: string;
+}
+
+/** "Soal paling sulit sejauh ini" (Penilaian v2): the question whose graded answers reach the lowest share of its points;
+ *  null under five graded files. A tie goes to the lower number. */
+export function hardestQuestion(
+  rows: { nim: string; nomor: number; skor: number }[],
+): { nomor: number; rata: number; maks: number; n: number } | null {
+  const n = new Set(rows.map((r) => r.nim)).size;
+  if (n < 5) return null;
+  const sums = new Map<number, { total: number; count: number }>();
+  for (const r of rows) {
+    const s = sums.get(r.nomor) ?? { total: 0, count: 0 };
+    s.total += r.skor;
+    s.count += 1;
+    sums.set(r.nomor, s);
+  }
+  let best: { nomor: number; share: number; mean: number } | null = null;
+  for (const [nomor, { total, count }] of [...sums].sort((a, b) => a[0] - b[0])) {
+    const mean = total / count;
+    const share = mean / poinNomor(nomor);
+    if (!best || share < best.share) best = { nomor, share, mean };
+  }
+  if (!best) return null;
+  return {
+    nomor: best.nomor,
+    rata: Math.round(best.mean * 10) / 10,
+    maks: poinNomor(best.nomor),
+    n,
+  };
 }
 
 export async function skorModul(db: Db, semester: string, modul: number, nims?: string[]) {
@@ -460,6 +510,7 @@ export async function kelompokTp(db: Db, set: SetTp, modul: number, meNim: strin
         lengkap: tpLengkap(s, nomor),
       }),
       perpanjangan: panjang ? sampai! : null,
+      panjangSampai: sampai ?? null,
       total: totalTp(s, nomor),
       dinilai: nomor.filter((no) => s[no] != null).length,
       jumlah: nomor.length,
@@ -515,6 +566,7 @@ export async function kelompokTp(db: Db, set: SetTp, modul: number, meNim: strin
   return {
     slot,
     tanpaKelompok: tanpa,
+    sulit: hardestQuestion(skor.rows),
     hitung: {
       peserta: semua.length,
       masuk: semua.filter((a) => a.berkas > 0).length,
@@ -731,6 +783,8 @@ export function periksaPetunjuk(v: unknown): Record<BahasaTp, string> | null {
 /**
  * Saves a module's bank when `versiLama` is still the latest (0 for the
  * default); otherwise nothing changes and the caller gets the newer one.
+ * A new row starts at a random number: a reset deletes the row, and starting
+ * again at 1 would let a page opened before the reset overwrite the new bank.
  */
 export async function simpanPaket(
   db: Db,
@@ -744,7 +798,7 @@ export async function simpanPaket(
     versiLama === 0
       ? await db
           .insert(tpPaket)
-          .values({ modul, ...nilaiBaru, versi: 1 })
+          .values({ modul, ...nilaiBaru, versi: randomInt(1, 2 ** 30) })
           .onConflictDoNothing()
           .returning({ versi: tpPaket.versi })
       : await db
@@ -756,7 +810,11 @@ export async function simpanPaket(
   return { ok: false, terbaru: await muatPaket(db, modul) };
 }
 
-/** Back to the default bank (the row goes). */
-export async function hapusPaket(db: Db, modul: number) {
-  await db.delete(tpPaket).where(eq(tpPaket.modul, modul));
+/** Back to the default bank (the row goes), if `versi` is still the latest; false when it is not. */
+export async function hapusPaket(db: Db, modul: number, versi: number): Promise<boolean> {
+  const r = await db
+    .delete(tpPaket)
+    .where(and(eq(tpPaket.modul, modul), eq(tpPaket.versi, versi)))
+    .returning({ modul: tpPaket.modul });
+  return r.length > 0;
 }

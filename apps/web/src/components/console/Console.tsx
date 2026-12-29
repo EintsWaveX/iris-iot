@@ -4,90 +4,87 @@
  *
  * - no session: Asisten home (schedule, start form, my feedback), with
  *   Persiapan reachable before anything starts
- * - a running session (Phase 9 mockup c-run): the session bar band, then
- *   Persiapan | Papan | Tabel Nilai with "Kamu: Full Name (CODE)" and the
- *   tier on the right. Papan is the group list beside the inspector of one
- *   group (stacked under 1024; picking a row scrolls to it). A group is
- *   always open: the picked one, else my first, else the first.
+ * - a running session (v2 mockup 04): the band, then the floor. On the left
+ *   the room, a desk per group; on the right the open group, one blank
+ *   across every group, or what the room is doing. Under 1100 px the right
+ *   side is a sheet. No group is open until one is picked.
  * - just ended: "Sesi selesai" with the feedback QR
  *
- * Keys: 1 to 9 and 0 (Group 10) pick a group; the Ctrl+K palette
- * (AsistenCommands) talks to this component through `iris:console` events
- * or the URL hash.
+ * Keys: 1 to 9 and 0 (Group 10) open a group, Esc closes it; the URL hash
+ * (#k3, #matrix, #table) opens a group or a view, by the number people read.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { namaAsisten } from "../../lib/people";
-import BackButton from "../ui/BackButton";
-import Fade from "../ui/Fade";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { shortcutsOn } from "../../lib/prefs";
-import { ShieldWarningIcon, WarningIcon } from "@phosphor-icons/react";
+import {
+  ArrowLeftIcon,
+  ClipboardTextIcon,
+  PlusIcon,
+  ShieldWarningIcon,
+  UsersIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import { OfflineBanner, StateView } from "../ui/Display";
 import { isTypingTarget } from "../ui/ShortcutSheet";
 import {
   aturSesiPilihan,
-  getJson,
   href,
+  jamMenit,
   menitBerjalan,
   sesiPilihanSekarang,
   useMe,
   useTick,
 } from "../../lib/app";
 import { durasiSesi } from "../../lib/jadwal";
-import {
-  blankMacet,
-  Counters,
-  Feed,
-  feedRows,
-  kolomDari,
-  Matrix,
-  Rail,
-  SessionTrack,
-  useMatriks,
-  type GoTo,
-  type WorkTab,
-} from "./RunBoard";
-import HelpDrawer, { adaMasalah } from "./HelpDrawer";
-import { R } from "./runStrings";
+import { cellOf, kolomDari, SessionTrack, useMatriks, type GoTo } from "./RunBoard";
+import HelpDrawer, { jumlahMasalah } from "./HelpDrawer";
 import "./run.css";
-import { masukProyektor } from "../../lib/proyektor";
 import { useMinWidth } from "../../lib/hooks";
 import type { Lang } from "../../lib/kelas";
-import { CONSOLE_EVENT, type ConsoleCommand } from "../shell/AsistenCommands";
 import { S } from "./strings";
 import { useAssignment, useCurrent, useLaporan, useNilaiLive, useServers } from "./data";
-import SessionBar from "./SessionBar";
+import SessionBar, { OfflineBand } from "./SessionBar";
 import ViewAsDialog from "./ViewAsDialog";
-import TierBadge from "../ui/TierBadge";
-import GroupInspector from "./GroupInspector";
-import NilaiTable from "./NilaiTable";
-import PrepView, { type PrepTab } from "./PrepView";
-import { prepHref } from "./PreparationPage";
-import LivePrep from "./LivePrep";
+import Room, { BlankHeads, type Desk } from "./Room";
+import BlankCompare from "./BlankCompare";
+import TambahPraktikan from "./TambahPraktikan";
+import { ROOM } from "./roomStrings";
+import Dialog from "../v2/Dialog";
+import { jamServer, selisihJam } from "../../lib/jam";
+import { emptyLeft } from "../../lib/score-entry";
+import { deskSays, roomOf, type Lens } from "../../lib/konsol-room";
+import { depan, riwayatDari, tugasDari, type Aksi, type Part } from "../../lib/konsol-tugas";
+import GroupPage from "./group/GroupPage";
+import Riwayat from "./Riwayat";
+import SeelabsSheet from "./SeelabsSheet";
+import { SIDE } from "./sideStrings";
+import Todo from "./Todo";
+import ScoreTable, { downloadScores } from "../grading/nilai/ScoreTable";
+import { SC } from "../grading/nilai/scoreStrings";
+import { prepHref, type PrepTab } from "../../lib/persiapan";
+import { useHadirSlot } from "./useHadirSlot";
 import ServerDrawer from "./ServerDrawer";
 import EndFlow from "./EndFlow";
-import EndPage from "./EndPage";
-import NextView from "./NextView";
-import AsistenHome from "./AsistenHome";
-import SeelabsView from "./seelabs/SeelabsView";
+import SelesaiBar from "./SelesaiBar";
+import BerikutnyaDialog from "./BerikutnyaDialog";
+import { AFTER } from "./afterStrings";
+import KonsolHome from "./home/KonsolHome";
 import { useSeelabs } from "./seelabs/data";
 import { SL } from "./seelabs/strings";
-import type { AsistenRef, SesiRunning, View } from "./types";
+import type { AsistenRef, Laporan, SesiRunning, View } from "./types";
 import "./console.css";
 import "../ui/Tabs.css";
 import { openSignIn } from "../../lib/signin";
 import { aturKelompokDari, tampil } from "../../lib/nomor-tampil";
+import { batasNilai } from "../../lib/lupa-nilai";
 import PilihSesi, { PS } from "./PilihSesi";
-
-const DONE_KEY = "iris-console-done";
-
-function readDone(): (SesiRunning & { hadir: number }) | null {
-  try {
-    const v = JSON.parse(sessionStorage.getItem(DONE_KEY) || "null");
-    return v && typeof v.id === "number" ? v : null;
-  } catch {
-    return null;
-  }
-}
 
 function readHash(): {
   view?: View;
@@ -103,7 +100,8 @@ function readHash(): {
   const pr = /^persiapan(?:=(roster|akses|brief|kode|slides|skema|server))?$/.exec(h);
   if (pr) return { prep: (pr[1] as PrepTab | undefined) ?? "roster" };
   if (h === "tot") return { tot: true };
-  if (h === "prep" || h === "board" || h === "table" || h === "matrix") return { view: h };
+  if (h === "prep") return { prep: "roster" };
+  if (h === "board" || h === "table" || h === "matrix") return { view: h };
   // #seelabs (the Account page's "Cara Pakai"; older links name a tab).
   if (/^seelabs(=\w+)?$/.test(h)) return { seelabs: true };
   const g = /^k([1-9]|10)$/.exec(h);
@@ -113,154 +111,221 @@ function readHash(): {
   return {};
 }
 
-// Phase 10 (c12-run): Papan, Matriks Blank, Tabel Nilai, Persiapan.
-const VIEWS = ["board", "matrix", "table", "prep"] as const;
-
 export default function Console({ lang }: { lang: Lang }) {
   const t = S[lang];
   const me = useMe();
   const isAsisten = me?.role === "asisten";
   const current = useCurrent(isAsisten);
-  const sesi = isAsisten ? (current.data?.sesi ?? null) : null;
+  const jalan = isAsisten ? (current.data?.sesi ?? null) : null;
   const berjalan = current.data?.berjalan ?? [];
   // Beranda while sessions run, to start another (parallel sessions, src/lib/sesi-paralel.ts).
   const [sesiLain, setSesiLain] = useState(false);
+  // An ended session in view (?sesi=ID; Penilaian's ?tabel=ID and ?seelabs=ID open its table or SeeLabs over it): it stays,
+  // also while the next class runs, until its reader leaves it.
+  const [lama, setLama] = useState<number | null>(() => {
+    const q = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
+    const id = Number(q.get("sesi") ?? q.get("tabel") ?? q.get("seelabs"));
+    return Number.isInteger(id) && id > 0 ? id : null;
+  });
+  const idSesi = lama ?? jalan?.id ?? null;
+  const poll = useLaporan(isAsisten && idSesi !== null, idSesi, lama !== null);
+  // Until an ended session's own report is here, the last one read while it ran stands in for it (offline too).
+  const tadi = useRef<{ L: Laporan; pada: number | null } | null>(null);
+  const L = useMemo((): Laporan | null => {
+    if (lama === null || poll.data) return poll.data;
+    const x = tadi.current?.L;
+    return x?.sesi?.id === lama
+      ? {
+          ...x,
+          sesi: { ...x.sesi, status: "selesai", selesaiPada: new Date(jamServer()).toISOString() },
+        }
+      : null;
+  }, [lama, poll.data]);
+  const lap = {
+    ...poll,
+    data: L,
+    updatedAt: poll.data ? poll.updatedAt : (tadi.current?.pada ?? null),
+  };
+  useEffect(() => {
+    if (lama === null && poll.data?.sesi) tadi.current = { L: poll.data, pada: poll.updatedAt };
+  }, [lama, poll.data, poll.updatedAt]);
+  const akhir = lama !== null && L?.sesi?.status === "selesai" ? L.sesi : null;
+  const ended = lama !== null;
+  const sesi: SesiRunning | null = ended ? akhir : jalan;
   // The session in view sets the group numbers people see (src/lib/nomor-tampil.ts); Beranda shows none.
   aturKelompokDari(sesi && !sesiLain ? sesi.kelompokDari : 0);
-  const roster = current.data?.roster ?? [];
-  const [view, setView] = useState<View>("board");
-  // In a running session Preparation is the live view; its Module Access
-  // and Slides buttons open the full tabs, with a way back.
-  const [prepFull, setPrepFull] = useState<PrepTab | null>(null);
-  const [done, setDone] = useState<(SesiRunning & { hadir: number; selesaiPada?: string }) | null>(
-    null,
+  // The room, or Persiapan in its place.
+  const [lens, setLens] = useState<Lens>(lama === null ? "semua" : "nilai");
+  // One blank compared across every group (its question code), the whole score table, Tambah Praktikan.
+  const [blank, setBlank] = useState<string | null>(null);
+  const [table, setTable] = useState(
+    () => typeof location !== "undefined" && new URLSearchParams(location.search).has("tabel"),
   );
-  const [nextOpen, setNextOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  // The hint Umumkan opens with, from a blank's comparison.
+  const [draft, setDraft] = useState<string>();
   const [sel, setSel] = useState<number | null>(null);
+  // The group number a link asked for (#k3), until the groups are here.
+  const [mau, setMau] = useState<number | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [endOpen, setEndOpen] = useState(false);
   const [announce, setAnnounce] = useState(false);
   const [asP, setAsP] = useState<number | null>(null);
-  const wide = useMinWidth(1024);
-  const [doneTable, setDoneTable] = useState(false);
-  // Phase 10 (c11-home): an ended session's Score Table or Kirim ke SeeLabs,
-  // opened from the Konsol home's launch panel or inbox.
-  // Phase 13: Penilaian opens a past session's table or SeeLabs page here
-  // with ?tabel=ID or ?seelabs=ID.
-  const [lalu, setLalu] = useState<{ id: number; view: "table" | "seelabs" } | null>(() => {
-    if (typeof location === "undefined") return null;
-    const q = new URLSearchParams(location.search);
-    const id = Number(q.get("tabel") ?? q.get("seelabs"));
-    return Number.isInteger(id) && id > 0
-      ? { id, view: q.has("seelabs") ? "seelabs" : "table" }
-      : null;
-  });
+  const wide = useMinWidth(1100);
   // Kirim ke SeeLabs, over whatever view is open (Phase 9 Stage 3g).
-  const [see, setSee] = useState(false);
+  const [berikut, setBerikut] = useState(false);
+  const [see, setSee] = useState(
+    () => typeof location !== "undefined" && new URLSearchParams(location.search).has("seelabs"),
+  );
   // Phase 10 (c12-run): the workspace tab, a blank to bring into view, the
   // shared Show the Keys switch, Ada Masalah? and the class matrix.
-  const [tab, setTab] = useState<WorkTab>("ringkasan");
+  const [tab, setTab] = useState<Part>(lama === null ? "blank" : "nilai");
   const [fokus, setFokus] = useState<string | null>(null);
   const [kunci, setKunci] = useState(false);
   const [help, setHelp] = useState(false);
-  const rs = R[lang];
+  const [riwayat, setRiwayat] = useState(false);
+  const [absen, setAbsen] = useState(false);
+  const rt = ROOM[lang];
   const now = useTick(15_000);
 
-  const lap = useLaporan(!!sesi, sesi?.id ?? null);
-  const assign = useAssignment(sesi?.id ?? lalu?.id ?? done?.id ?? null);
-  const seelabs = useSeelabs(sesi?.id ?? done?.id ?? null);
+  const assign = useAssignment(idSesi);
+  const seelabs = useSeelabs(idSesi);
   const servers = useServers(!!sesi, drawer || help);
-  const mtx = useMatriks(!!sesi, lang, sesi?.id ?? null);
+  const mtx = useMatriks(!!sesi, lang, idSesi, ended);
   const kolom = useMemo(() => kolomDari(mtx.data ?? null), [mtx.data]);
   const asisten = useMemo(
     () => new Map<string, AsistenRef>((assign.data?.asisten ?? []).map((a) => [a.nim, a])),
     [assign.data],
   );
-  const namaOf = useCallback(
-    (nim: string | null) => (nim ? namaAsisten(asisten.get(nim), nim) : "?"),
-    [asisten],
-  );
 
-  const nilai = useNilaiLive(
-    sesi?.id ?? (lalu?.view === "table" ? lalu.id : null) ?? done?.id ?? null,
-    me?.nim,
-  );
-  const seelabsLalu = useSeelabs(lalu?.view === "seelabs" ? lalu.id : null);
+  const nilai = useNilaiLive(idSesi, me?.nim);
 
-  // Restore the done screen after a reload.
-  useEffect(() => setDone(readDone()), []);
-
-  // Ended elsewhere (another tab, device or Asisten): the closed screen, as
-  // after this Console's own Akhiri, not a jump to Home mid-scoring
-  // (2026-10-07). A cancelled session (batal) just goes back to Home.
-  const tadi = useRef<{ s: SesiRunning; hadir: number } | null>(null);
+  /** Shows an ended session (it ended here, or Rekap, Tabel Nilai and SeeLabs on the home): its room, on Nilai. */
+  const bukaSesi = useCallback((id: number, di?: "table" | "seelabs") => {
+    setLama(id);
+    setSesiLain(false);
+    setSel(null);
+    setBlank(null);
+    setLens("nilai");
+    setTab("nilai");
+    setTable(di === "table");
+    setSee(di === "seelabs");
+    window.scrollTo({ top: 0 });
+  }, []);
+  // The address follows, so a reload and a shared link open the same.
   useEffect(() => {
-    if (sesi) {
-      const hadir = (lap.data?.kelompok ?? []).reduce((n, g) => n + (g.hadir ?? 0), 0);
-      tadi.current = { s: sesi, hadir };
-      return;
-    }
-    const lama = tadi.current;
-    tadi.current = null;
-    if (!lama || readDone()?.id === lama.s.id) return;
-    void getJson<{ ok: boolean; sesi?: { status?: string; selesaiPada?: string | null } | null }>(
-      `/api/session/laporan?sesiId=${lama.s.id}`,
-    )
-      .then((d) => {
-        if (d.ok && d.sesi?.status === "batal") window.Toast?.show(t.cancelledElsewhere, "warn");
-        if (!d.ok || d.sesi?.status !== "selesai") return;
-        const snap = {
-          ...lama.s,
-          hadir: lama.hadir,
-          selesaiPada: d.sesi.selesaiPada ?? new Date().toISOString(),
-        };
-        try {
-          sessionStorage.setItem(DONE_KEY, JSON.stringify(snap));
-        } catch {
-          /* ignore */
-        }
-        setDone(snap);
-        window.Toast?.show(t.endedElsewhere, "warn");
-      })
-      .catch(() => {});
-  }, [sesi?.id, lap.data]);
+    const q = new URLSearchParams(location.search);
+    for (const k of ["sesi", "tabel", "seelabs"]) q.delete(k);
+    if (lama !== null) q.set("sesi", String(lama));
+    history.replaceState(null, "", location.pathname + (q.size ? `?${q}` : "") + location.hash);
+  }, [lama]);
 
-  // An ended session's wrap up opened again from Home (another device, a
-  // closed tab, the other Asisten): the snapshot comes from its report.
-  async function bukaRekap(id: number) {
-    try {
-      const d = await getJson<{
-        ok: boolean;
-        sesi?: (SesiRunning & { selesaiPada?: string | null }) | null;
-        kelompok?: { hadir?: number }[];
-      }>(`/api/session/laporan?sesiId=${id}`);
-      if (!d.ok || !d.sesi || d.sesi.status !== "selesai") {
-        window.Toast?.show(t.fail, "danger");
-        return;
-      }
-      const snap = {
-        ...d.sesi,
-        hadir: (d.kelompok ?? []).reduce((n, g) => n + (g.hadir ?? 0), 0),
-        selesaiPada: d.sesi.selesaiPada ?? new Date().toISOString(),
-      };
-      try {
-        sessionStorage.setItem(DONE_KEY, JSON.stringify(snap));
-      } catch {
-        /* ignore */
-      }
-      setDone(snap);
-      window.scrollTo({ top: 0 });
-    } catch {
-      window.Toast?.show(t.fail, "danger");
+  // The running session in view stopped: another tab, device or Asisten ended it, or its time ran out. Its room stays, ended, not a
+  // jump to the home mid-scoring (2026-10-07). `pindah`: this Asisten left it themselves (another session, Batalkan Sesi).
+  const terakhir = useRef<number | null>(null);
+  const pindah = useRef(false);
+  useEffect(() => {
+    const id = terakhir.current;
+    if (!isAsisten || id === jalan?.id) return;
+    terakhir.current = jalan?.id ?? null;
+    const sendiri = pindah.current;
+    pindah.current = false;
+    if (id === null || lama !== null || sendiri || berjalan.some((x) => x.id === id)) return;
+    bukaSesi(id);
+  }, [isAsisten, jalan?.id, berjalan]);
+  // What the address or that change named may not be an ended session.
+  useEffect(() => {
+    if (lama === null || !poll.data) return;
+    const st = poll.data.ok ? poll.data.sesi?.status : undefined;
+    if (st === "selesai") return;
+    setLama(null);
+    if (st === "berjalan") return gantiSesi(lama);
+    setTable(false);
+    setSee(false);
+    window.Toast?.show(
+      st === "batal" ? t.cancelledElsewhere : t.fail,
+      st === "batal" ? "warn" : "danger",
+    );
+  }, [lama, poll.data]);
+
+  // The four v1 views as places: the matrix is the Blank lens, the table a sheet over the room.
+  const go = useCallback((v: View) => {
+    setTable(v === "table");
+    if (v === "matrix") setLens("blank");
+    if (v === "board") {
+      setSel(null);
+      setBlank(null);
     }
-  }
+    history.replaceState(null, "", `#${v}`);
+  }, []);
+
+  const pick = useCallback(
+    (id: number | null, part?: Part) => {
+      setSel(id);
+      setBlank(null);
+      setFokus(null);
+      if (part) setTab(part);
+      const nomor = lap.data?.kelompok.find((g) => g.id === id)?.nomor;
+      history.replaceState(null, "", nomor ? `#k${tampil(nomor)}` : "#board");
+    },
+    [lap.data],
+  );
+  useEffect(() => {
+    if (mau === null || !lap.data) return;
+    const g = lap.data.kelompok.find((k) => tampil(k.nomor) === mau);
+    if (g) pick(g.id);
+    setMau(null);
+  }, [mau, lap.data, pick]);
+
+  // Where the feed, a drawer or the comparison leads: a view, a group, its tab and one blank.
+  const goTo = useCallback(
+    (o: GoTo) => {
+      if (o.g === undefined) return go(o.view ?? "board");
+      pick(o.g, o.tab);
+      setFokus(o.b ?? null);
+      requestAnimationFrame(() =>
+        document.querySelector(".side")?.scrollIntoView({ behavior: "smooth", block: "nearest" }),
+      );
+    },
+    [go, pick],
+  );
+
+  const pickLens = useCallback((l: Lens) => {
+    setLens(l);
+    if (l !== "blank") setBlank(null);
+    if (l !== "semua") setTab(l);
+  }, []);
+
+  // What the side shows: a blank or a group that is no longer in the session shows nothing.
+  const kolomBlank = kolom.find((k) => k.soal === blank) ?? null;
+  const selGroup = lap.data?.kelompok.find((g) => g.id === sel) ?? null;
+  // Closes what is on top at the right: the comparison first, then the group, and what opened it takes the focus back.
+  const closeSide = useCallback(() => {
+    const asal = kolomBlank
+      ? `.bh[data-soal="${kolomBlank.soal}"]`
+      : `.desk__open[data-g="${sel}"]`;
+    if (kolomBlank) setBlank(null);
+    else pick(null);
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(asal)?.focus({ preventScroll: true }),
+    );
+  }, [kolomBlank, sel, pick]);
+  const sideOpen = !!(kolomBlank || selGroup);
+  // As a sheet it covers the room, so the focus goes into it.
+  useEffect(() => {
+    if (sideOpen && !wide) document.querySelector<HTMLElement>(".side__close")?.focus();
+  }, [sideOpen, wide, sel, blank]);
+  // Each group and each part starts at its top.
+  useEffect(() => {
+    document.querySelector(".side")?.scrollTo(0, 0);
+  }, [sel, blank, tab]);
 
   // Hash routing (views, #k3, #cmd=announce from the palette elsewhere).
   useEffect(() => {
     const apply = () => {
       const h = readHash();
-      if (h.view) setView(h.view);
-      if (h.group) setSel(h.group);
+      if (h.group) setMau(h.group);
+      else if (h.view) go(h.view);
       if (h.cmd === "announce") setAnnounce(true);
       if (h.cmd === "drawer") setDrawer(true);
       if (h.cmd === "end") setEndOpen(true);
@@ -291,57 +356,17 @@ export default function Console({ lang }: { lang: Lang }) {
     };
   }, []);
 
-  const go = useCallback((v: View) => {
-    setView(v);
-    history.replaceState(null, "", `#${v}`);
-  }, []);
-
-  const pick = useCallback((id: number | null) => {
-    setSel(id);
-    if (id !== null) {
-      setView("board");
-      history.replaceState(null, "", `#k${id}`);
-    } else history.replaceState(null, "", "#board");
-  }, []);
-
-  // Where a counter, the feed or the matrix leads: a view, a group, its
-  // tab and one blank.
-  const goTo = useCallback(
-    (o: GoTo) => {
-      if (o.g !== undefined) pick(o.g);
-      if (o.view && o.view !== "board") go(o.view);
-      else if (o.g === undefined) go("board");
-      if (o.tab) setTab(o.tab);
-      setFokus(o.b ?? null);
-      if (o.g !== undefined)
-        requestAnimationFrame(() =>
-          document
-            .querySelector(".kboard .work")
-            ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-        );
-    },
-    [go, pick],
-  );
-
-  // Palette commands.
-  useEffect(() => {
-    const on = (e: Event) => {
-      const c = (e as CustomEvent<ConsoleCommand>).detail;
-      if (c.type === "group") pick(c.n);
-      else if (c.type === "announce") setAnnounce(true);
-      else if (c.type === "drawer") setDrawer(true);
-      else if (c.type === "end") setEndOpen(true);
-      else if (c.type === "view") go(c.view);
-    };
-    window.addEventListener(CONSOLE_EVENT, on);
-    return () => window.removeEventListener(CONSOLE_EVENT, on);
-  }, [go, pick]);
-
   // Keys 1-9, 0 for Group 10, and Esc.
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (!sesi || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
-      if (document.querySelector("[role=dialog]")) return;
+      if (!sesi || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector("[role=dialog], dialog[open]")) return;
+      const el = e.target as HTMLElement | null;
+      if (isTypingTarget(el) && (el as HTMLInputElement).type !== "checkbox") return;
+      if (e.key === "Escape" && sideOpen) {
+        e.preventDefault();
+        return closeSide();
+      }
       if (/^[0-9]$/.test(e.key) && shortcutsOn()) {
         const nomor = e.key === "0" ? 10 : Number(e.key);
         const g = lap.data?.kelompok.find((k) => tampil(k.nomor) === nomor);
@@ -353,7 +378,7 @@ export default function Console({ lang }: { lang: Lang }) {
     };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
-  }, [sesi, lap.data, pick]);
+  }, [sesi, lap.data, pick, sideOpen, closeSide]);
 
   // The sky follows the session (the "sesi" scene is deliberately calm).
   const inSesiScene = useRef(false);
@@ -378,16 +403,19 @@ export default function Console({ lang }: { lang: Lang }) {
     assign.refresh();
     seelabs.refresh();
   }, [current, lap, assign, seelabs]);
+  const hadirSlot = useHadirSlot(t, ended ? null : (sesi?.id ?? null), refreshAll);
 
   // Parallel sessions: show another running session; a pick that stopped running is dropped.
   const gantiSesi = useCallback(
     (id: number | null) => {
       aturSesiPilihan(id);
+      pindah.current = id !== jalan?.id; // the one already behind an ended session: nothing changes, so nothing would clear it
+      setLama(null);
       setSesiLain(false);
       pick(null);
       refreshAll();
     },
-    [pick, refreshAll],
+    [pick, refreshAll, jalan?.id],
   );
   useEffect(() => {
     const p = sesiPilihanSekarang();
@@ -398,7 +426,6 @@ export default function Console({ lang }: { lang: Lang }) {
   const openSeelabs = useCallback(() => {
     setSee(true);
     history.replaceState(null, "", "#seelabs");
-    window.scrollTo({ top: 0 });
   }, []);
   const closeSeelabs = useCallback(() => {
     setSee(false);
@@ -406,9 +433,23 @@ export default function Console({ lang }: { lang: Lang }) {
     history.replaceState(null, "", location.pathname + location.search);
   }, [seelabs]);
 
+  /** As a sheet the side covers the room, so Tab goes round inside it. */
+  function jagaTab(e: ReactKeyboardEvent<HTMLElement>) {
+    if (e.key !== "Tab" || wide || !sideOpen || (e.target as Element).closest("dialog")) return;
+    const f = [
+      ...e.currentTarget.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea"),
+    ].filter((x) => x.tabIndex >= 0 && !x.matches(":disabled") && x.getClientRects().length > 0);
+    if (document.activeElement !== (e.shiftKey ? f[0] : f.at(-1))) return;
+    e.preventDefault();
+    (e.shiftKey ? f.at(-1) : f[0])?.focus();
+  }
+
   /* ------------------------------------------------------------ render */
 
-  if (me === undefined || (isAsisten && current.data === null && current.errors < 2)) {
+  if (
+    me === undefined ||
+    (isAsisten && (ended ? !akhir && lap.errors < 2 : current.data === null && current.errors < 2))
+  ) {
     return (
       <div className="console-loading" aria-busy="true">
         <span className="skeleton" style={{ height: 96 }} />
@@ -439,209 +480,100 @@ export default function Console({ lang }: { lang: Lang }) {
     );
   }
 
+  const gagal = current.ditolak || lap.ditolak ? 0 : Math.max(current.errors, lap.errors);
   const offline = (
-    <OfflineBanner
-      errors={current.ditolak || lap.ditolak ? 0 : Math.max(current.errors, lap.errors)}
-      text={t.offline}
-      retry={refreshAll}
-      retryLabel={t.retry}
-    />
+    <OfflineBanner errors={gagal} text={t.offline} retry={refreshAll} retryLabel={t.retry} />
   );
 
-  // No running session.
-  if (!sesi) {
-    if (lalu) {
-      const tutupLalu = () => {
-        setLalu(null);
-        const q = new URLSearchParams(location.search);
-        q.delete("tabel");
-        q.delete("seelabs");
-        history.replaceState(null, "", location.pathname + (q.size ? `?${q}` : ""));
-      };
-      return (
-        <div className="console">
-          {offline}
-          {lalu.view === "seelabs" ? (
-            <SeelabsView
-              lang={lang}
-              onBack={tutupLalu}
-              backLabel={SL[lang].backHome}
-              seelabs={seelabsLalu.data}
-              meNim={me!.nim}
-              onChanged={seelabsLalu.refresh}
-            />
-          ) : (
-            <>
-              <div className="console__modes">
-                <BackButton lang={lang} label={SL[lang].backHome} onClick={tutupLalu} />
-              </div>
-              <NilaiTable
-                t={t}
-                lang={lang}
-                sesiId={lalu.id}
-                nilai={nilai}
-                groups={[]}
-                asisten={asisten}
-                meNim={me!.nim}
-                seelabs={seelabsLalu.data}
-                onSeelabs={() => setLalu({ id: lalu.id, view: "seelabs" })}
-              />
-            </>
-          )}
-        </div>
-      );
-    }
-    if (see) {
-      return (
-        <div className="console">
-          {offline}
-          <SeelabsView
-            lang={lang}
-            onBack={closeSeelabs}
-            backLabel={done ? undefined : SL[lang].backHome}
-            seelabs={seelabs.data}
-            meNim={me?.nim ?? ""}
-            onChanged={seelabs.refresh}
-          />
-        </div>
-      );
-    }
-    if (done && doneTable) {
-      return (
-        <div className="console">
-          {offline}
-          <div className="console__modes">
-            <BackButton lang={lang} label={t.back} onClick={() => setDoneTable(false)} />
-            <h1 className="console__h">
-              {t.doneTitle} · {t.modul(done.modul)}
-            </h1>
-          </div>
-          <NilaiTable
-            t={t}
-            lang={lang}
-            sesiId={done.id}
-            nilai={nilai}
-            groups={[]}
-            asisten={asisten}
-            meNim={me!.nim}
-            seelabs={seelabs.data}
-            onSeelabs={openSeelabs}
-          />
-        </div>
-      );
-    }
-    if (done && nextOpen) {
-      return (
-        <div className="console">
-          {offline}
-          <NextView
-            t={t}
-            lang={lang}
-            sesi={done}
-            seelabs={seelabs.data}
-            onSeelabs={openSeelabs}
-            onBack={() => setNextOpen(false)}
-            onPrep={(pilih) => {
-              sessionStorage.removeItem(DONE_KEY);
-              location.assign(prepHref(lang, pilih));
-            }}
-            onHome={() => {
-              sessionStorage.removeItem(DONE_KEY);
-              setNextOpen(false);
-              setDone(null);
-            }}
-          />
-        </div>
-      );
-    }
-    if (done) {
-      return (
-        <div className="console">
-          {offline}
-          <EndPage
-            t={t}
-            lang={lang}
-            sesi={done}
-            hadir={done.hadir}
-            seelabs={seelabs.data}
-            nilai={nilai}
-            asisten={asisten}
-            meNim={me!.nim}
-            seelabsKode={seelabs.kode}
-            onSeelabs={openSeelabs}
-            onScores={() => setDoneTable(true)}
-            onNext={() => setNextOpen(true)}
-            onResumed={() => {
-              sessionStorage.removeItem(DONE_KEY);
-              setDone(null);
-              refreshAll();
-            }}
-            onNew={() => {
-              sessionStorage.removeItem(DONE_KEY);
-              setDone(null);
-            }}
-          />
-        </div>
-      );
-    }
+  // The score table (page 03), the same one Penilaian's sheet shows: SeeLabs and XLSX beside its title.
+  const aksiNilai = (
+    sesiId: number,
+    rows: Parameters<typeof downloadScores>[2],
+    onSeelabs: () => void,
+  ) => (
+    <>
+      <button type="button" className="btn btn--small" onClick={onSeelabs}>
+        {SL[lang].howItWorks}
+      </button>
+      <button
+        type="button"
+        className="btn btn--small"
+        disabled={!nilai.data}
+        onClick={() => nilai.data && downloadScores(sesiId, nilai.data, rows)}
+      >
+        {SC[lang].xlsx}
+      </button>
+    </>
+  );
+  const home = (
+    <KonsolHome
+      t={t}
+      lang={lang}
+      me={me!}
+      berjalan={berjalan}
+      onStarted={(id) => gantiSesi(id ?? null)}
+      onPrep={(pilih, tab) => location.assign(prepHref(lang, pilih, tab))}
+      onTable={(id) => bukaSesi(id, "table")}
+      onSeelabsSesi={(id) => bukaSesi(id, "seelabs")}
+      onRekap={(id) => bukaSesi(id)}
+    />
+  );
+  const groups = L?.kelompok ?? [];
+  // Also without a session: the Account page's "Cara Pakai" leads here.
+  const seeSheet = see && (
+    <SeelabsSheet
+      lang={lang}
+      seelabs={seelabs.data}
+      menunggu={idSesi !== null && !seelabs.data && !seelabs.kode}
+      meNim={me!.nim}
+      asisten={asisten}
+      onOpen={(nomor) => {
+        closeSeelabs();
+        goTo({ g: groups.find((g) => g.nomor === nomor)!.id, tab: "nilai" });
+      }}
+      onChanged={seelabs.refresh}
+      onClose={closeSeelabs}
+    />
+  );
+  if (!sesi)
     return (
       <div className="console">
         {offline}
-        <AsistenHome
-          t={t}
-          lang={lang}
-          me={me!}
-          onStarted={(id) => gantiSesi(id ?? null)}
-          onPrep={(pilih, tab) => location.assign(prepHref(lang, pilih, tab))}
-          onTable={(id) => {
-            setLalu({ id, view: "table" });
-            window.scrollTo({ top: 0 });
-          }}
-          onSeelabsSesi={(id) => {
-            setLalu({ id, view: "seelabs" });
-            window.scrollTo({ top: 0 });
-          }}
-          onRekap={(id) => void bukaRekap(id)}
-        />
+        {ended ? (
+          <div className="v2">
+            <button type="button" className="btn" onClick={() => setLama(null)}>
+              {AFTER[lang].home}
+            </button>
+          </div>
+        ) : (
+          home
+        )}
+        <div className="v2">{seeSheet}</div>
       </div>
     );
-  }
 
   // Beranda while sessions run: start another next to them (parallel sessions).
   if (sesiLain) {
     return (
       <div className="console">
         {offline}
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setSesiLain(false)}>
-          {PS[lang].kembali}
-        </button>
-        <AsistenHome
-          t={t}
-          lang={lang}
-          me={me!}
-          onStarted={(id) => gantiSesi(id ?? null)}
-          onPrep={(pilih, tab) => location.assign(prepHref(lang, pilih, tab))}
-          onTable={() => setSesiLain(false)}
-          onSeelabsSesi={() => setSesiLain(false)}
-          onRekap={(id) => void bukaRekap(id)}
-        />
+        <div className="v2">
+          <div className="wrap sesis">
+            <button type="button" className="btn btn--small" onClick={() => setSesiLain(false)}>
+              <ArrowLeftIcon aria-hidden="true" />
+              {PS[lang].kembali}
+            </button>
+          </div>
+        </div>
+        {home}
       </div>
     );
   }
 
-  const L = lap.data;
-  const groups = L?.kelompok ?? [];
   const stuck = L?.stuck ?? [];
   const pemilik = L?.pemilik ?? {};
-  // The workspace always shows a group (mockup c-run): the picked one, else
-  // the first group I hold, else the first group.
   // Projector mode shows the first group I hold (ruled 2026-10-04).
   const milikku = groups.find((g) => pemilik[g.id] === me?.nim) ?? null;
-  const selGroup =
-    groups.find((g) => g.id === sel) ??
-    groups.find((g) => pemilik[g.id] === me?.nim) ??
-    groups[0] ??
-    null;
   const durasi = durasiSesi(sesi);
   const sisa = Math.max(0, durasi - menitBerjalan(sesi.mulaiPada, now));
   const kode = [
@@ -653,272 +585,487 @@ export default function Console({ lang }: { lang: Lang }) {
   ];
   const meKode = (me?.kode ?? "").toUpperCase();
   const announceOk = sesi.kendali !== false;
-
-  if (see) {
-    return (
-      <div className="console" style={{ "--mod-hue": `var(--mod-${sesi.modul})` } as CSSProperties}>
-        {offline}
-        <SeelabsView
-          lang={lang}
-          onBack={closeSeelabs}
-          seelabs={seelabs.data}
-          meNim={me?.nim ?? ""}
-          onChanged={seelabs.refresh}
-        />
-      </div>
-    );
-  }
+  const umumkan = (text?: string) => {
+    setDraft(text);
+    setAnnounce(true);
+  };
+  const belumDatang = new Set(
+    (hadirSlot.data?.hadir?.baris ?? [])
+      .filter((b) => b.diharapkan && !b.hadirPada && ["mangkir", "lewat"].includes(b.status))
+      .map((b) => b.nim),
+  );
+  const desks: Desk[] = groups.map((g) => {
+    const owner = pemilik[g.id] ?? null;
+    const n = nilai.data?.kelompok.find((k) => k.id === g.id);
+    const total = n ? n.anggota.length * nilai.data!.komponen.length : 0;
+    const kode = owner ? (asisten.get(owner)?.kode?.toUpperCase() ?? null) : null;
+    return {
+      g,
+      kode,
+      facts: {
+        aktif: g.sesiAktif,
+        cells: mtx.data
+          ? kolom.map((k) => {
+              const c = mtx.data!.sel[g.id]?.[k.soal];
+              return { label: k.label, state: cellOf(c), tries: c ? c.salah || c.percobaan : 0 };
+            })
+          : null,
+        benar: g.benar,
+        total: g.total,
+        members: g.anggota,
+        data: g.telemetri
+          ? {
+              count: g.telemetri.count,
+              delayMs: g.telemetri.delayMedianMs,
+              terakhir: g.telemetri.terakhir ?? null,
+            }
+          : null,
+        owner: owner && (kode ?? owner),
+        mine: owner !== null && owner === me?.nim,
+        ownerAbsent: owner !== null && belumDatang.has(owner),
+        scores: n
+          ? {
+              terisi: total - emptyLeft(n, nilai.data!.komponen),
+              total,
+              terkirim: nilai.data!.terkirim[g.nomor]?.pada ?? null,
+            }
+          : null,
+        butuhAkun: seelabs.data?.kelompok.find((k) => k.nomor === g.nomor)?.status === "butuh_akun",
+        berakhir: ended,
+      },
+    };
+  });
+  const aktif = groups.filter((g) => g.sesiAktif);
+  // An ended class is judged at the moment it ended.
+  const dibaca = akhir?.selesaiPada
+    ? Date.parse(akhir.selesaiPada)
+    : (lap.updatedAt ?? now) + selisihJam(); // desks are judged when they were read: offline, a board has not stopped
+  const deskTerbuka = desks.find((d) => d.g.id === sel);
+  const salahDi = (id: number) =>
+    kolom.flatMap((k) => {
+      const c = mtx.data?.sel[id]?.[k.soal];
+      return c && cellOf(c) === "w" ? [{ soal: k.soal, label: k.label, isi: c.isi }] : [];
+    });
+  const tugas = ended
+    ? []
+    : tugasDari(
+        {
+          desks: desks.map((d) => ({
+            id: d.g.id,
+            nomor: d.g.nomor,
+            mine: d.facts.mine,
+            aktif: d.facts.aktif,
+            owner: d.facts.owner,
+            ownerAbsent: d.facts.ownerAbsent,
+            butuhAkun: d.facts.butuhAkun,
+            members: d.g.anggota,
+            wrong: salahDi(d.g.id),
+          })),
+          tawaran: (hadirSlot.data?.mengajar ?? []).filter(
+            (m) => m.jenis === "sukarela" && m.status === "diminta",
+          ),
+          meKode,
+          menit: Math.floor(menitBerjalan(sesi.mulaiPada, now)),
+          halfIn: roomOf(desks.map((d) => d.facts)).halfIn,
+          umumkan: announceOk,
+        },
+        lang,
+      );
+  const aksi = (a: Aksi) => {
+    if (a.k === "hadir")
+      return hadirSlot.kirim({ aksi: "praktikan", nim: a.nim }, SIDE[lang].marked(a.nama));
+    if (a.k === "umumkan") umumkan(rt.draft(a.blank));
+    else if (a.k === "absensi") setAbsen(true);
+    else goTo({ g: a.g, tab: a.part, b: a.soal });
+  };
+  const bukaServer = () => {
+    // One lab PC and no session server picked: go straight to it.
+    const list = servers.data?.list ?? [];
+    if (!servers.data?.detail && list.length === 1)
+      location.assign(href(lang, `/servers?id=${list[0].id}`));
+    else setDrawer(true);
+  };
+  const orang = aktif.flatMap((g) =>
+    g.anggota.map((m) => ({
+      ...m,
+      g,
+      absen: !!nilai.data?.kelompok.find((k) => k.id === g.id)?.anggota.find((x) => x.nim === m.nim)
+        ?.absen,
+    })),
+  );
+  const faktaSelesai = akhir &&
+    nilai.data && {
+      tot: akhir.jenis === "tot",
+      hadir: orang.filter((m) => m.hadir).length,
+      absen: orang.filter((m) => !m.hadir && m.absen).map((m) => depan(m.nama)),
+      belumTercatat: orang
+        .filter((m) => !m.hadir && !m.absen)
+        .map((m) => ({
+          nama: depan(m.nama),
+          g: m.g.id,
+          nomor: m.g.nomor,
+          bisa: [undefined, me!.nim].includes(pemilik[m.g.id]),
+        })),
+      groups: aktif
+        .filter((g) => g.anggotaTotal > 0)
+        .map((g) => {
+          const k = seelabs.data?.kelompok.find((x) => x.nomor === g.nomor);
+          const milik = pemilik[g.id];
+          return {
+            id: g.id,
+            nomor: g.nomor,
+            milik: !milik
+              ? ("kosong" as const)
+              : milik === me!.nim
+                ? ("saya" as const)
+                : ("lain" as const),
+            terkirim: !!nilai.data!.terkirim[g.nomor],
+            seelabs: k ? (k.manual ? ("terkirim" as const) : k.status) : null,
+            pinjam:
+              k?.pinjam && k.akun ? (asisten.get(k.akun)?.kode ?? k.akun).toUpperCase() : null,
+          };
+        }),
+      tanggal: akhir.tanggal,
+      lewat: now + selisihJam() > batasNilai(akhir.tanggal).getTime(),
+      alat: !!akhir.kit,
+    };
+  // Nobody can sign in (a susulan started before its roster was filled): say so and how to recover.
+  const kosong = !ended && !!lap.data && groups.every((g) => g.anggotaTotal === 0);
 
   return (
     <div
       className="console krun"
       style={{ "--mod-hue": `var(--mod-${sesi.modul})` } as CSSProperties}
     >
-      {offline}
-      <PilihSesi
-        lang={lang}
-        berjalan={berjalan}
-        aktif={sesi.id}
-        onPilih={gantiSesi}
-        onLain={() => setSesiLain(true)}
-      />
-      <SessionBar
-        t={t}
-        lang={lang}
-        sesi={sesi}
-        servers={servers.data}
-        onDrawer={() => {
-          // One lab PC and no session server picked: go straight to it.
-          const list = servers.data?.list ?? [];
-          if (!servers.data?.detail && list.length === 1)
-            location.assign(href(lang, `/servers?id=${list[0].id}`));
-          else setDrawer(true);
-        }}
-        onEnd={() => setEndOpen(true)}
-        onView={go}
-        onChanged={refreshAll}
-        onProjector={
-          milikku
-            ? () => {
-                masukProyektor(milikku.nomor);
-                location.assign(href(lang, "/dashboard"));
+      <OfflineBand lang={lang} errors={gagal} terakhir={current.updatedAt} retry={refreshAll} />
+      {(!ended || berjalan.length > 0) && (
+        <PilihSesi
+          lang={lang}
+          berjalan={berjalan}
+          aktif={sesi.id}
+          onPilih={gantiSesi}
+          onLain={() => (setLama(null), setSesiLain(true))}
+        />
+      )}
+      {akhir ? (
+        <SelesaiBar
+          key={akhir.id}
+          t={t}
+          lang={lang}
+          sesi={akhir}
+          facts={faktaSelesai}
+          oleh={
+            akhir.akhir?.cara === "asisten" && akhir.akhir.nim !== me!.nim
+              ? (asisten.get(akhir.akhir.nim)?.kode ?? akhir.akhir.nim).toUpperCase()
+              : null
+          }
+          pegang={!!milikku}
+          berjalan={berjalan}
+          now={now + selisihJam()}
+          onOpen={(g) => goTo({ g, tab: "nilai" })}
+          onResumed={() => gantiSesi(akhir.id)}
+          onChanged={refreshAll}
+          onNext={() => setBerikut(true)}
+          onSeelabs={openSeelabs}
+          onServer={bukaServer}
+          onHelp={() => setHelp(true)}
+          onHome={() => (setLama(null), pick(null))}
+        />
+      ) : (
+        <SessionBar
+          t={t}
+          lang={lang}
+          sesi={sesi}
+          servers={servers.data}
+          onDrawer={bukaServer}
+          onEnd={() => setEndOpen(true)}
+          onChanged={refreshAll}
+          onPov={() => setAsP(milikku?.id ?? groups[0]?.id ?? 0)}
+          slot={hadirSlot}
+          meNim={me!.nim}
+          hakHadir={me?.hak?.hadir === true}
+          benar={groups.reduce((n, g) => n + g.benar, 0)}
+          salah={groups.reduce(
+            (n, g) => n + (g.blankRinci ?? []).filter((x) => !x.benar).length,
+            0,
+          )}
+          announceOpen={announce && announceOk}
+          announceDraft={draft}
+          setAnnounceOpen={(o) => (o ? umumkan() : setAnnounce(false))}
+          track={
+            <SessionTrack
+              sesi={sesi}
+              durasi={durasi}
+              groups={groups}
+              mtx={mtx.data}
+              now={now}
+              lang={lang}
+            />
+          }
+          codes={
+            kode.length > 0 && (
+              <span className="hero__codes">
+                {kode.map((k) => (
+                  <span key={k} data-me={k === meKode || undefined}>
+                    {k}
+                  </span>
+                ))}
+              </span>
+            )
+          }
+          onSeelabs={() => openSeelabs()}
+          seelabsN={
+            seelabs.data?.kelompok.filter((k) => k.penilai === me?.nim && k.status === "butuh_akun")
+              .length ?? 0
+          }
+          absen={absen}
+          setAbsen={setAbsen}
+          onHelp={() => setHelp(true)}
+          helpN={jumlahMasalah(servers.data, groups)}
+        />
+      )}
+
+      <div className="v2">
+        <div className="wrap floor">
+          {lap.data ? (
+            <Room
+              lang={lang}
+              desks={desks}
+              now={dibaca}
+              lens={lens}
+              onLens={pickLens}
+              sel={sel}
+              onPick={(id, part) => (id === sel && !blank ? closeSide() : pick(id, part))}
+              stale={
+                gagal >= 2 ? jamMenit(new Date((lap.updatedAt ?? Date.now()) + selisihJam())) : null
               }
-            : undefined
-        }
-        announceOpen={announce && announceOk}
-        setAnnounceOpen={setAnnounce}
-        track={
-          <SessionTrack
-            sesi={sesi}
-            durasi={durasi}
-            groups={groups}
-            mtx={mtx.data}
-            now={now}
-            lang={lang}
-          />
-        }
-        codes={
-          kode.length > 0 && (
-            <span className="day__codes" style={{ display: "inline-flex", gap: 4 }}>
-              {kode.map((k) => (
-                <span key={k} className={`acode${k === meKode ? " acode--me" : ""}`}>
-                  {k}
-                </span>
-              ))}
-            </span>
-          )
-        }
-        onSeelabs={() => openSeelabs()}
-        onHelp={() => setHelp(true)}
-        helpWarn={adaMasalah(servers.data, groups)}
-      />
-
-      <Counters
-        groups={groups}
-        stuck={stuck}
-        mtx={mtx.data}
-        kolom={kolom}
-        nilai={nilai}
-        go={goTo}
-        lang={lang}
-      />
-
-      {/* The views as the Server page's underline tabs, sharing the full
-          width with the rainbow line under the open one (2026-10-09). */}
-      <div className="console__modes">
-        <span className="console__me">
-          <span className="hint">{t.youLabel}:</span>
-          <b>{namaOf(me!.nim)}</b>
-          {me?.tier && <TierBadge tier={me.tier} lang={lang} />}
-        </span>
-        <div className="tabs-scroll">
-          <nav className="tabs" role="tablist" aria-label={t.viewLabel}>
-            {VIEWS.map((v, i) => (
-              <button
-                key={v}
-                type="button"
-                role="tab"
-                className="tabs__tab"
-                aria-selected={view === v}
-                tabIndex={view === v ? 0 : -1}
-                onClick={() => go(v)}
-                onKeyDown={(e) => {
-                  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-                  const n =
-                    VIEWS[(i + (e.key === "ArrowRight" ? 1 : VIEWS.length - 1)) % VIEWS.length];
-                  go(n);
-                  const list = e.currentTarget.parentElement;
-                  requestAnimationFrame(() =>
-                    (list?.querySelector('[aria-selected="true"]') as HTMLElement | null)?.focus(),
-                  );
-                }}
-              >
-                {rs.views[v]}
-              </button>
-            ))}
-          </nav>
+              onTable={() => go("table")}
+              empty={
+                kosong && (
+                  <div className="room__empty">
+                    <UsersIcon aria-hidden="true" />
+                    <b>{rt.emptyH}</b>
+                    <p className="small">{rt.emptyP}</p>
+                    <div className="acts">
+                      <button
+                        type="button"
+                        className="btn btn--primary"
+                        onClick={() => setAdding(true)}
+                      >
+                        <PlusIcon aria-hidden="true" />
+                        {rt.add}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => location.assign(prepHref(lang))}
+                      >
+                        <ClipboardTextIcon aria-hidden="true" />
+                        {rt.prep}
+                      </button>
+                    </div>
+                  </div>
+                )
+              }
+            >
+              {lens === "blank" && !mtx.data && mtx.errors > 0 && (
+                <p className="kwarn" role="status">
+                  <WarningIcon aria-hidden="true" />
+                  {SIDE[lang].noAnswers}
+                </p>
+              )}
+              {lens === "blank" && (
+                <BlankHeads
+                  lang={lang}
+                  groups={aktif}
+                  mtx={mtx.data}
+                  kolom={kolom}
+                  blank={blank}
+                  onBlank={setBlank}
+                  kunci={kunci}
+                  onKunci={setKunci}
+                />
+              )}
+            </Room>
+          ) : (
+            <span className="skeleton" style={{ height: 420 }} aria-busy="true" />
+          )}
+          {sideOpen && !wide && <div className="scrim" onClick={closeSide} />}
+          <aside
+            className="side"
+            data-mode={kolomBlank && mtx.data ? "blank" : selGroup ? "group" : "todo"}
+            aria-label={rt.sideAria}
+            onKeyDown={jagaTab}
+          >
+            {kolomBlank && mtx.data ? (
+              <BlankCompare
+                lang={lang}
+                k={kolomBlank}
+                mtx={mtx.data}
+                groups={aktif}
+                kunci={kunci}
+                onOpen={(g, b) => goTo({ g, tab: "blank", b })}
+                onAnnounce={announceOk ? umumkan : undefined}
+                onClose={closeSide}
+              />
+            ) : deskTerbuka ? (
+              <GroupPage
+                key={deskTerbuka.g.id}
+                lang={lang}
+                sesi={sesi}
+                g={deskTerbuka.g}
+                groups={groups}
+                facts={deskTerbuka.facts}
+                says={deskSays(deskTerbuka.facts, roomOf(desks.map((d) => d.facts)), dibaca, lang)}
+                part={tab}
+                onPart={(x) => (setTab(x), setFokus(null))}
+                soal={fokus}
+                kunci={kunci}
+                onKunci={setKunci}
+                mtx={mtx.data}
+                kolom={kolom}
+                owner={pemilik[deskTerbuka.g.id] ?? null}
+                asisten={asisten}
+                me={{ nim: me!.nim, kode: meKode }}
+                bolehPasang={me?.hak?.pair !== false}
+                nilai={nilai}
+                seelabs={seelabs.data}
+                slot={hadirSlot}
+                ended={ended}
+                onChanged={refreshAll}
+                onPov={() => setAsP(deskTerbuka.g.id)}
+                onAdd={() => setAdding(true)}
+                onClose={closeSide}
+              />
+            ) : !lap.data ? (
+              <span className="skeleton" style={{ height: 320 }} aria-busy="true" />
+            ) : (
+              <Todo
+                key={sesi.id}
+                lang={lang}
+                sesiId={sesi.id}
+                tugas={tugas}
+                siap={ended || (!!mtx.data && !!hadirSlot.data && !!seelabs.data)}
+                tanpaJawaban={!ended && !mtx.data && mtx.errors > 0}
+                now={now + selisihJam()}
+                onAksi={aksi}
+                onRiwayat={() => setRiwayat(true)}
+              />
+            )}
+          </aside>
         </div>
       </div>
 
-      <Fade k={view} className="console__view">
-        {view === "prep" &&
-          (prepFull ? (
-            <div className="stack">
-              <BackButton lang={lang} label={t.lp.back} onClick={() => setPrepFull(null)} />
-              <PrepView
-                key={prepFull}
-                t={t}
-                lang={lang}
-                sesi={sesi}
-                roster={roster}
-                assign={assign.data}
-                meNim={me!.nim}
-                meKode={(me!.kode ?? "").toUpperCase()}
-                onChanged={refreshAll}
-                tab0={prepFull}
-              />
-            </div>
-          ) : (
-            <LivePrep
-              t={t}
+      <div className="v2">
+        <Dialog
+          open={table}
+          onClose={() => {
+            setTable(false);
+            if (location.hash === "#table") history.replaceState(null, "", "#board");
+          }}
+          title={t.tableTitle}
+          size="sheet"
+          lang={lang}
+          headActs={aksiNilai(sesi.id, groups, () => (setTable(false), openSeelabs()))}
+        >
+          {table && (
+            <ScoreTable
               lang={lang}
-              sesi={sesi}
-              assign={assign.data}
-              meNim={me!.nim}
-              onChanged={refreshAll}
-              onOpen={setPrepFull}
-              hakHadir={me?.hak?.hadir === true}
-            />
-          ))}
-
-        {view === "table" && (
-          <NilaiTable
-            t={t}
-            lang={lang}
-            sesiId={sesi.id}
-            nilai={nilai}
-            groups={groups}
-            asisten={asisten}
-            meNim={me!.nim}
-            seelabs={seelabs.data}
-            onSeelabs={openSeelabs}
-          />
-        )}
-
-        {view === "matrix" && (
-          <Matrix
-            groups={groups}
-            mtx={mtx.data}
-            kolom={kolom}
-            showKey={kunci}
-            setShowKey={setKunci}
-            onAnnounce={announceOk ? () => setAnnounce(true) : undefined}
-            go={goTo}
-            lang={lang}
-          />
-        )}
-
-        {/* A session with nobody in it (a susulan started before its roster
-            was filled): nobody can sign in, so say so and how to recover. */}
-        {view === "board" && lap.data && groups.length === 0 && (
-          <div className="banner banner--warn" role="status">
-            <WarningIcon size={20} aria-hidden="true" />
-            <span>
-              <b>{t.emptyRosterH}</b> {t.emptyRosterP}
-            </span>
-            <button type="button" className="btn btn--inverse" onClick={() => go("prep")}>
-              {t.emptyRosterGo}
-            </button>
-          </div>
-        )}
-        {view === "board" && (
-          <div className="kboard">
-            <Rail
+              sesiId={sesi.id}
+              modul={sesi.modul}
+              nilai={nilai}
               groups={groups}
-              stuck={stuck}
-              pemilik={pemilik}
               asisten={asisten}
               meNim={me!.nim}
-              mtx={mtx.data}
-              kolom={kolom}
-              terkirim={nilai.data?.terkirim ?? {}}
-              sel={selGroup?.id ?? null}
-              onPick={(id) => {
-                pick(id);
-                setFokus(null);
-                if (!wide)
-                  requestAnimationFrame(() =>
-                    document
-                      .querySelector(".kboard .work")
-                      ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-                  );
-              }}
-              lang={lang}
+              seelabs={seelabs.data}
             />
-            {selGroup ? (
-              <GroupInspector
-                key={selGroup.id}
-                t={t}
-                lang={lang}
-                sesiId={sesi.id}
-                modul={sesi.modul}
-                g={selGroup}
-                groups={groups}
-                stuck={stuck.filter((s) => s.kelompokId === selGroup.id)}
-                ownerNim={pemilik[selGroup.id] ?? null}
-                asisten={asisten}
-                meNim={me!.nim}
-                bolehPasang={me?.hak?.pair !== false}
-                nilai={nilai}
-                onChanged={refreshAll}
-                onAsPraktikan={(id) => setAsP(id)}
-                seelabs={seelabs.data}
-                onSeelabsChanged={seelabs.refresh}
-                tab={tab}
-                onTab={(x) => {
-                  setTab(x);
-                  setFokus(null);
-                }}
-                mtx={mtx.data}
-                kolom={kolom}
-                kunci={kunci}
-                onKunci={setKunci}
-                fokus={fokus}
-                onPrep={() => go("prep")}
-              />
-            ) : (
-              <span />
+          )}
+        </Dialog>
+      </div>
+      <div className="v2">
+        {riwayat && (
+          <Riwayat
+            lang={lang}
+            rows={riwayatDari(
+              {
+                mulai: sesi.mulaiPada,
+                pengumuman:
+                  sesi.pengumuman && sesi.pengumumanPada
+                    ? { teks: sesi.pengumuman, pada: sesi.pengumumanPada }
+                    : null,
+                groups: aktif.map((g) => ({
+                  nomor: g.nomor,
+                  id: g.id,
+                  total: g.total,
+                  cells: kolom.flatMap((k) => {
+                    const c = mtx.data?.sel[g.id]?.[k.soal];
+                    return c
+                      ? [
+                          {
+                            soal: k.soal,
+                            label: k.label,
+                            benar: c.benar,
+                            isi: c.isi,
+                            salah: c.salah,
+                            pada: c.pada,
+                          },
+                        ]
+                      : [];
+                  }),
+                  members: hadirSlot.data?.kelompok.find((x) => x.id === g.id)?.anggota ?? [],
+                  data: g.telemetri
+                    ? {
+                        pertama: g.telemetri.pertama ?? null,
+                        terakhir: g.telemetri.terakhir ?? null,
+                      }
+                    : null,
+                })),
+                now: dibaca,
+              },
+              lang,
             )}
-            <Feed
-              rows={feedRows(groups, mtx.data, kolom, rs)}
-              macet={blankMacet(mtx.data, kolom)}
-              onAnnounce={announceOk ? () => setAnnounce(true) : undefined}
-              go={goTo}
-              lang={lang}
-            />
-          </div>
+            groups={aktif.map((g) => g.nomor)}
+            onOpen={(nomor, part, soal) => {
+              setRiwayat(false);
+              goTo({ g: groups.find((g) => g.nomor === nomor)!.id, tab: part, b: soal });
+            }}
+            onClose={() => setRiwayat(false)}
+          />
         )}
-      </Fade>
+        {berikut && akhir && nilai.data && (
+          <BerikutnyaDialog
+            t={t}
+            lang={lang}
+            sesi={akhir}
+            belum={groups.flatMap((g) => {
+              const a = nilai.data!.kelompok.find((k) => k.id === g.id)?.anggota ?? [];
+              const x = {
+                nomor: g.nomor,
+                benar: g.benar,
+                total: g.total,
+                lengkap: a.filter((m) => m.lengkap).length,
+                anggota: a.length,
+              };
+              return x.anggota > 0 && (x.benar < x.total || x.lengkap < x.anggota) ? [x] : []; // a group nobody sits in has nothing to finish
+            })}
+            bolehDraf={me?.hak?.pair === true && akhir.jenis !== "tot"}
+            adaBerjalan={berjalan.length > 0}
+            servers={servers.data}
+            onPrep={(pilih) => location.assign(prepHref(lang, pilih))}
+            onHome={() => (setBerikut(false), setLama(null))}
+            onChanged={lap.refresh}
+            onClose={() => setBerikut(false)}
+          />
+        )}
+        {seeSheet}
+      </div>
+      <TambahPraktikan
+        lang={lang}
+        open={adding}
+        onOpenChange={setAdding}
+        groups={hadirSlot.data?.kelompok ?? []}
+        onAdded={() => (hadirSlot.refresh(), refreshAll())}
+      />
 
       {asP !== null && (
         <ViewAsDialog
@@ -927,7 +1074,6 @@ export default function Console({ lang }: { lang: Lang }) {
           modul={sesi.modul}
           groups={groups}
           pemilik={pemilik}
-          asisten={asisten}
           meNim={me!.nim}
           initial={asP}
           onClose={() => setAsP(null)}
@@ -942,6 +1088,8 @@ export default function Console({ lang }: { lang: Lang }) {
         servers={servers.data}
         refresh={servers.refresh}
         asisten={asisten}
+        groups={groups}
+        onGroup={(id) => goTo({ g: id, tab: "data" })}
       />
 
       <HelpDrawer
@@ -954,26 +1102,28 @@ export default function Console({ lang }: { lang: Lang }) {
         servers={servers.data}
         kunci={kunci}
         onKunci={setKunci}
-        onView={go}
-        onGroup={(id) => goTo({ g: id, tab: "ringkasan" })}
-        onAnnounce={() => setAnnounce(true)}
+        onAnggota={() => pickLens("anggota")}
+        onAbsensi={() => setAbsen(true)}
+        onGroup={(id) => goTo({ g: id, tab: "data" })}
+        onAnnounce={() => umumkan()}
         onServer={() => setDrawer(true)}
         onSeelabs={openSeelabs}
         onRefresh={refreshAll}
+        saya={meKode}
+        ended={ended}
       />
 
       <EndFlow
         t={t}
         lang={lang}
-        open={endOpen && sesi.kendali !== false}
+        open={endOpen && !ended && sesi.kendali !== false}
         onOpenChange={setEndOpen}
         sesi={sesi}
         groups={groups}
         stuck={stuck}
         nilai={nilai.data}
         meNim={me?.nim ?? ""}
-        onJumpGroup={(id) => pick(id)}
-        onJumpTable={() => go("table")}
+        onJumpGroup={(id, part) => goTo({ g: id, tab: part })}
         onMarkAbsent={async (nims) => {
           let ok = 0;
           let gagal = 0;
@@ -987,16 +1137,8 @@ export default function Console({ lang }: { lang: Lang }) {
           window.Toast?.show(t.markedAbsent(ok, gagal), gagal ? "danger" : "ok");
         }}
         onEnded={(kind) => {
-          if (kind === "end") {
-            const hadir = groups.reduce((a, g) => a + g.hadir, 0);
-            const snap = { ...sesi, hadir, selesaiPada: new Date().toISOString() };
-            try {
-              sessionStorage.setItem(DONE_KEY, JSON.stringify(snap));
-            } catch {
-              /* ignore */
-            }
-            setDone(snap);
-          }
+          if (kind === "end") bukaSesi(sesi.id);
+          else pindah.current = true;
           refreshAll();
         }}
       />

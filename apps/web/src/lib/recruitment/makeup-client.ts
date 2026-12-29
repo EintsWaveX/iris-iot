@@ -3,7 +3,7 @@
  * response shapes and the polled reads. Writes go through recPost.
  */
 import { usePoll } from "../hooks";
-import { isFail, recGet } from "./client";
+import { leaf, recGet } from "./client";
 import type { MakeupStage, MakeupState } from "./makeup";
 
 export interface MakeupRow {
@@ -65,22 +65,12 @@ export interface MakeupMineResponse {
   now: string;
 }
 
-async function leaf<T extends { ok: true }>(
-  aksi: string,
-  q?: Record<string, string>,
-): Promise<T | null> {
-  const r = await recGet<T>(aksi, q);
-  if (!isFail(r)) return r;
-  if (r.kode === "offline" || r.status >= 500) throw new Error(String(r.status || 408));
-  return null;
-}
-
-const TOPIK = ["recplotting", "reccutting", "reccandidates", "reccalendar"] as const;
+const TOPIK = ["recplotting", "reccutting", "reccandidates", "reccalendar", "recedition"] as const;
 
 /** Who needs the Susulan of a stage, and where they stand (Plotting right). */
 export const useMakeupList = (stage: MakeupStage, enabled = true) =>
   usePoll(
-    () => leaf<MakeupListResponse>("ms-list", { stage }),
+    () => leaf(recGet<MakeupListResponse>("ms-list", { stage }), true),
     300_000,
     enabled,
     TOPIK,
@@ -90,4 +80,4 @@ export const useMakeupList = (stage: MakeupStage, enabled = true) =>
 
 /** The Susulan offers made to me. */
 export const useMakeupMine = (enabled = true) =>
-  usePoll(() => leaf<MakeupMineResponse>("ms-mine"), 300_000, enabled, TOPIK, 1_000);
+  usePoll(() => leaf(recGet<MakeupMineResponse>("ms-mine")), 300_000, enabled, TOPIK, 1_000);

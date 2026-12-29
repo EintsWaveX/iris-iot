@@ -7,7 +7,7 @@ import { KeyIcon } from "@phosphor-icons/react";
 import { dict } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
 import Tooltip from "../ui/Tooltip";
-import "./SessionMiniBar.css";
+import "./KodeMasuk.css";
 
 const T = dict({
   id: { k: "Kode Masuk", tip: "Praktikan mengetik kode ini bersama NIM saat masuk." },

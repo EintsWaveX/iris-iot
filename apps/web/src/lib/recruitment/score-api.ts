@@ -5,7 +5,7 @@
  * candidate: every score action needs an Asisten session.
  */
 import type { Caps } from "./exam-config.js";
-import type { PartKey, Phase1Part } from "./exam-types.js";
+import type { Format, Lang, PartKey, Phase1Part } from "./exam-types.js";
 
 /** `absent`: the seat never opened the part. `empty`: it did, but every question it drew was voided. */
 export type PartFlag = "absent" | "empty";
@@ -42,7 +42,7 @@ export interface ScoreRow {
   liveCut?: { pct: number; was: number };
   /** Violation decisions: the cuts applied per part, and the parts whose suggested cut is still undecided */
   penalty?: { applied: Partial<Record<PartKey, number>>; pending: PartKey[] };
-  /** Out of 4000; a pending Live Coding counts as 0 and says so in liveFlag */
+  /** Out of the test's total; a pending Live Coding counts as 0 and says so in liveFlag */
   total: number;
 }
 
@@ -50,8 +50,8 @@ export interface ScoreRow {
 export interface StatRow {
   id: number;
   part: Phase1Part;
-  lang: string;
-  format: string;
+  lang: Lang;
+  format: Format;
   title: string;
   voided: boolean;
   /** Seats that started the part and drew it (voided questions are out of every sum, so these are 0) */
@@ -172,8 +172,8 @@ export interface ScoresResponse {
   /** What each score is out of, from the exam settings */
   caps: Caps;
   rooms: { id: number; title: string }[];
-  /** The bank right: statistics, void and Finalkan */
-  can: { bank: boolean };
+  /** The bank right: statistics, void and Finalkan. The board right: deciding a violation cut */
+  can: { bank: boolean; board: boolean };
   /** Why Finalkan would be refused right now, empty when it would go through */
   blockers: FinalBlocker[];
   now: string;

@@ -5,20 +5,11 @@
  *   title, body and optional actions (replaces the ad-hoc "Memuat…" and
  *   forbidden headings scattered across the islands)
  * - Skeleton: shimmer placeholder while data loads
- * - CountUp: a number that tweens to its new value (motion tier 1+ only)
  * - ProgressRing: a small conic ring with a centred label ("6/12")
- * - RatingPicker: five big tappable faces, a real radio group
  * - OfflineBanner / UpdatedAgo: poll health, from usePoll's state
  */
-import {
-  SmileyBlankIcon,
-  SmileyIcon,
-  SmileyMehIcon,
-  SmileySadIcon,
-  SmileyWinkIcon,
-} from "@phosphor-icons/react";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { useAgeSeconds, useMotionTier } from "../../lib/hooks";
+import { type CSSProperties, type ReactNode } from "react";
+import { useAgeSeconds } from "../../lib/hooks";
 import "./Display.css";
 
 /* ------------------------------------------------------------ StateView */
@@ -69,34 +60,6 @@ export function Skeleton({
   );
 }
 
-/* -------------------------------------------------------------- CountUp */
-
-export function CountUp({ value, duration = 700 }: { value: number; duration?: number }) {
-  const tier = useMotionTier();
-  const [shown, setShown] = useState(value);
-  const from = useRef(value);
-  useEffect(() => {
-    if (tier === 0) {
-      setShown(value);
-      from.current = value;
-      return;
-    }
-    const start = performance.now();
-    const a = from.current;
-    let raf = 0;
-    const step = (t: number) => {
-      const k = Math.min(1, (t - start) / duration);
-      const e = 1 - Math.pow(1 - k, 3);
-      setShown(Math.round(a + (value - a) * e));
-      if (k < 1) raf = requestAnimationFrame(step);
-      else from.current = value;
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [value, duration, tier]);
-  return <span className="num">{shown}</span>;
-}
-
 /* --------------------------------------------------------- ProgressRing */
 
 export function ProgressRing({
@@ -123,53 +86,6 @@ export function ProgressRing({
     >
       <span className="ring__label">{text}</span>
     </span>
-  );
-}
-
-/* --------------------------------------------------------- RatingPicker */
-
-const FACES = [SmileySadIcon, SmileyMehIcon, SmileyBlankIcon, SmileyIcon, SmileyWinkIcon];
-
-export function RatingPicker({
-  value,
-  onChange,
-  labels,
-  groupLabel,
-}: {
-  value: number;
-  onChange: (v: number) => void;
-  /** Five labels, worst to best. */
-  labels: [string, string, string, string, string];
-  groupLabel: string;
-}) {
-  return (
-    <div className="rating" role="radiogroup" aria-label={groupLabel}>
-      {labels.map((l, i) => {
-        const Face = FACES[i];
-        return (
-          <button
-            key={l}
-            type="button"
-            role="radio"
-            aria-checked={value === i + 1}
-            className="rating__face"
-            onClick={() => onChange(i + 1)}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowRight" || e.key === "ArrowUp")
-                onChange(Math.min(5, (value || 0) + 1));
-              else if (e.key === "ArrowLeft" || e.key === "ArrowDown")
-                onChange(Math.max(1, (value || 2) - 1));
-              else return;
-              e.preventDefault();
-            }}
-            tabIndex={value === i + 1 || (!value && i === 0) ? 0 : -1}
-          >
-            <Face size={32} weight={value === i + 1 ? "fill" : "regular"} aria-hidden="true" />
-            <span>{l}</span>
-          </button>
-        );
-      })}
-    </div>
   );
 }
 

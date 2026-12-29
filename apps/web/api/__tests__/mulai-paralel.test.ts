@@ -131,11 +131,10 @@ describe("mulaiSesi next to a running session", () => {
     });
   });
 
-  it("a TOT ends every running session and copies as before", async () => {
+  it("a TOT is refused, nobody is ended", async () => {
     const r = await mulaiSesi(db, masukan("tot", 2), "103");
-    expect(r.ok).toBe(true);
-    expect(diakhiri).toBe(1);
-    expect(paralelDiminta).toBeNull();
+    expect(r).toEqual({ ok: false, kode: "sesi_berjalan" });
+    expect(diakhiri).toBe(0);
   });
 
   it("a second Module 4 ends every running session", async () => {

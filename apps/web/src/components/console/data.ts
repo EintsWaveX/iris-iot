@@ -50,13 +50,22 @@ export function useCurrent(enabled = true) {
   return poll;
 }
 
-export function useLaporan(enabled: boolean, sesiId: number | null = null) {
-  const poll = usePoll(() => getJson<Laporan>("/api/session/laporan"), 60_000, enabled, [
-    "sesi",
-    "nilai",
-    "roster",
-    "tangkapan",
-  ]);
+/** `ended`: the report of an ended session, by its id; the room's live feed and its fallback stay off. */
+export function useLaporan(enabled: boolean, sesiId: number | null = null, ended = false) {
+  const poll = usePoll(
+    () =>
+      ended
+        ? getJson<Laporan>(`/api/session/laporan?sesiId=${sesiId}`).then((d) => ({
+            ...d,
+            untuk: sesiId,
+          }))
+        : getJson<Laporan>("/api/session/laporan"),
+    60_000,
+    enabled,
+    ["sesi", "nilai", "roster", "tangkapan"],
+    0,
+    ended ? sesiId : null,
+  );
   // The telemetry counts follow the readings in the session room, asked
   // again at most every 5 s while they flow (each ask reads the session's
   // telemetry counts in SQL since 15 Nov 2026), and every 5 s while the room is down.
@@ -65,7 +74,7 @@ export function useLaporan(enabled: boolean, sesiId: number | null = null) {
   const refreshRef = useRef(poll.refresh);
   refreshRef.current = poll.refresh;
   const status = useAliran(
-    { ruang: "sesi", sesiId, aktif: enabled && sesiId !== null },
+    { ruang: "sesi", sesiId, aktif: enabled && sesiId !== null && !ended },
     ["tel", "jawaban"],
     (m) => {
       // A checked blank lands in its group's row; asking again would read the
@@ -86,9 +95,11 @@ export function useLaporan(enabled: boolean, sesiId: number | null = null) {
     },
     [],
   );
-  useCadangan(poll.refresh, TEL_JARAK, enabled && sesiId !== null && status !== "live");
-  useSiaran(["jawaban"], poll.refresh, enabled && status !== "live");
-  return poll;
+  useCadangan(poll.refresh, TEL_JARAK, enabled && sesiId !== null && !ended && status !== "live");
+  useSiaran(["jawaban"], poll.refresh, enabled && !ended && status !== "live");
+  // In the render where the session in view changes, the answer here is still the other session's.
+  const cocok = (poll.data?.untuk ?? null) === (ended ? sesiId : null);
+  return { ...poll, data: cocok ? poll.data : null };
 }
 
 /** A run report with one checked blank applied to its group's row */
@@ -384,6 +395,11 @@ export function useNilaiLive(
     // Another Asisten's score lands at once.
     return dengar(["nilai"], () => void tick());
   }, [sesiId, meNim]);
+  // Someone moved, joined or left: a delta carries no names, so load the whole session again.
+  useEffect(
+    () => (sesiId === null ? undefined : dengar(["roster"], () => void loadRef.current())),
+    [sesiId],
+  );
 
   /** Changes some students locally; `ubah` gets a copy of each one's fields. */
   function applyLocal(

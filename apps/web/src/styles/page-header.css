@@ -51,8 +51,7 @@
 
 /* Already inside a panel or plate: no second plate. */
 .panel .page-header,
-.reading .page-header,
-.dash__sumhead .page-header {
+.reading .page-header {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background: none;

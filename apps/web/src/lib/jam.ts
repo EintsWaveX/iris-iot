@@ -137,15 +137,21 @@ export function useLewat(at: string | number | Date | null | undefined): boolean
   return lewat;
 }
 
+/** A moment as milliseconds since midnight in Bandung. */
+export const hariWib = (ms: number): number => (ms + 7 * 3_600_000) % 86_400_000;
+
+/** Minutes after midnight in WIB, on the server's clock. */
+export function menitWib(): number {
+  const d = new Date(jamServer() + 7 * 3600_000);
+  return d.getUTCHours() * 60 + d.getUTCMinutes();
+}
+
 /**
  * React: the minutes since midnight in WIB, turning over exactly on the
  * minute (the day strip, start windows).
  */
 export function useMenitWib(): number {
-  const baca = () => {
-    const d = new Date(jamServer() + 7 * 3600_000);
-    return d.getUTCHours() * 60 + d.getUTCMinutes();
-  };
+  const baca = menitWib;
   const [m, setM] = useState(baca);
   useEffect(() => {
     let batal = () => {};

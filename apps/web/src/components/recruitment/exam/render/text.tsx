@@ -31,7 +31,7 @@ export function Tokens({ tokens }: { tokens: readonly Token[] }) {
 /** One line of code on its own (a fix option, an order line) */
 export function HlLine({ text, lang }: { text: string; lang: CodeLang }) {
   const tokens = useMemo(() => highlightLines(text, lang)[0] ?? [], [text, lang]);
-  return <span className="r3hl">{tokens.length ? <Tokens tokens={tokens} /> : "​"}</span>;
+  return <span className="soal-hl">{tokens.length ? <Tokens tokens={tokens} /> : "​"}</span>;
 }
 
 /** Highlighted lines of a source, numbered from 1, cut once per source */
@@ -42,11 +42,11 @@ export function useCodeLines(src: string, lang: CodeLang) {
 export function CodeBlock({ src, lang }: { src: string; lang: CodeLang }) {
   const lines = useCodeLines(src, lang);
   return (
-    <pre className="r3code" data-lang={lang}>
+    <pre className="soal-kode" data-lang={lang}>
       {lines.map((toks, i) => (
-        <span key={i} className="r3code__l">
+        <span key={i} className="soal-kode__b">
           <span className="ln">{i + 1}</span>
-          <span className="r3hl">{toks.length ? <Tokens tokens={toks} /> : "​"}</span>
+          <span className="soal-hl">{toks.length ? <Tokens tokens={toks} /> : "​"}</span>
         </span>
       ))}
     </pre>
@@ -58,9 +58,7 @@ export function Inl({ text }: { text: string }) {
     <>
       {parseInline(text).map((p, i) =>
         p.t === "code" ? (
-          <code key={i} className="r3ic">
-            {p.s}
-          </code>
+          <code key={i}>{p.s}</code>
         ) : p.t === "b" ? (
           <b key={i}>{p.s}</b>
         ) : p.t === "i" ? (
@@ -90,7 +88,7 @@ export function Md({
 }) {
   const blocks = useMemo(() => parseMd(src), [src]);
   return (
-    <div className="r3md">
+    <div className="soal-md">
       {blocks.map((b, i) => {
         switch (b.t) {
           case "p":
@@ -101,7 +99,7 @@ export function Md({
           case "ol": {
             const List = b.t;
             return (
-              <List key={i} className="r3list">
+              <List key={i}>
                 {b.items.map((it, j) => (
                   <li key={j}>
                     <Inl text={it} />
@@ -112,8 +110,8 @@ export function Md({
           }
           case "table":
             return (
-              <div key={i} className="r3tablewrap">
-                <table className="r3table">
+              <div key={i} className="soal-md__tabel">
+                <table>
                   <thead>
                     <tr>
                       {b.head.map((h, j) => (
@@ -143,7 +141,6 @@ export function Md({
             return (
               <img
                 key={i}
-                className="r3img"
                 src={imageUrl(im.key)}
                 alt={im.alt || b.alt}
                 width={im.w}

@@ -49,9 +49,9 @@ function tangan(w: Write) {
   throw new Error("no hand in the write");
 }
 
-const tabel = (hand: object | null, rehearsal = true) =>
+const tabel = (hand: object | null, rehearsal = true, id = 5) =>
   new Map<unknown, unknown[]>([
-    [recExamSeat, [{ id: 5, editionId: 1, rehearsal, draw: hand ? { livecode: hand } : {} }]],
+    [recExamSeat, [{ id, editionId: 1, rehearsal, draw: hand ? { livecode: hand } : {} }]],
     [recExamConfig, [{ config: DEFAULT_EXAM_CONFIG, salt: "ab".repeat(32) }]],
     [recCProblem, pool],
   ]);
@@ -82,6 +82,17 @@ describe("roomHooks.reroll", () => {
     const two = tangan(b.writes.find((x) => x.table === recExamSeat)!);
     expect(two.attempt).toBeGreaterThanOrEqual(2);
     expect(two.prev).toEqual([one.problems]);
+  });
+
+  it("two neighbours re-rolled once each do not get the same problems", async () => {
+    const tangan5dan6 = await Promise.all(
+      [5, 6].map(async (id) => {
+        const f = fake(tabel(null, true, id));
+        await roomHooks.reroll(f.db, 3, id, "topic", "lainnya");
+        return tangan(f.writes.find((x) => x.table === recExamSeat)!).problems;
+      }),
+    );
+    expect(tangan5dan6[0]).not.toEqual(tangan5dan6[1]);
   });
 
   it("does nothing for the old protocol re-roll, and for a seat that is not in the room", async () => {

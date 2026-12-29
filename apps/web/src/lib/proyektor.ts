@@ -12,10 +12,24 @@ import type { Me } from "./app";
 const KUNCI = "iris-proyektor";
 const EVENT = "iris:proyektor";
 
+const grup = (v: number) => (Number.isInteger(v) && v >= 1 && v <= 10 ? v : null);
+
+/** `?proyektor=N`: the Konsol opens Projector mode in a new tab, where its sessionStorage does not reach. */
+export function proyektorDariUrl(search: string): number | null {
+  return grup(Number(new URLSearchParams(search).get("proyektor") || NaN));
+}
+
 export function bacaProyektor(): number | null {
   try {
-    const v = Number(sessionStorage.getItem(KUNCI));
-    return Number.isInteger(v) && v >= 1 && v <= 10 ? v : null;
+    const dariUrl = proyektorDariUrl(location.search);
+    if (dariUrl !== null) {
+      sessionStorage.setItem(KUNCI, String(dariUrl));
+      // read once: Keluar Proyektor must not find it again
+      const u = new URL(location.href);
+      u.searchParams.delete("proyektor");
+      history.replaceState(history.state, "", u);
+    }
+    return grup(Number(sessionStorage.getItem(KUNCI)));
   } catch {
     return null;
   }

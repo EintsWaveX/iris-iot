@@ -45,7 +45,6 @@
       "jumlah": "as needed"
     }
   ],
-  "skema": "/schematics/Module 1.png",
   "pin": {
     "judul": "Central/Client and Peripheral/Server",
     "kolom": ["Component (Central)", "Pin", "Component (Peripheral)", "Pin"],

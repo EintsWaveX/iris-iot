@@ -1,23 +1,18 @@
 /**
- * The four answer tiles. Each has a shape as well as a colour, so a colour
- * blind player (or a dim projector) can still tell them apart, and its own
- * text colour, fixed for both themes: a tile is a solid block either way.
- * The pairs are checked for 4.5:1 contrast in __tests__/kuis-warna.test.ts.
+ * The four answer tiles. Each has a shape as well as a tone, so a colour blind player (or a dim projector) can still tell them
+ * apart. The tones are the theme's own (styles/v2/kuis.css), checked for contrast in __tests__/kuis-warna.test.ts.
  */
+export type Nada = "danger" | "accent" | "warn" | "ok";
 export interface WarnaPilihan {
-  /** Tile background. */
-  bg: string;
-  /** Text and shape on the tile. */
-  ink: string;
+  nada: Nada;
   bentuk: "segitiga" | "belah-ketupat" | "lingkaran" | "kotak";
-  nama: { id: string; en: string };
 }
 
 export const WARNA_PILIHAN: readonly WarnaPilihan[] = [
-  { bg: "#c92a3a", ink: "#ffffff", bentuk: "segitiga", nama: { id: "Merah", en: "Red" } },
-  { bg: "#1a6fd1", ink: "#ffffff", bentuk: "belah-ketupat", nama: { id: "Biru", en: "Blue" } },
-  { bg: "#f5b544", ink: "#1b1300", bentuk: "lingkaran", nama: { id: "Emas", en: "Gold" } },
-  { bg: "#5eead4", ink: "#04201b", bentuk: "kotak", nama: { id: "Hijau Tosca", en: "Teal" } },
+  { nada: "danger", bentuk: "segitiga" },
+  { nada: "accent", bentuk: "belah-ketupat" },
+  { nada: "warn", bentuk: "lingkaran" },
+  { nada: "ok", bentuk: "kotak" },
 ];
 
 /** A Benar/Salah question uses blue and red, the way the answer reads. */

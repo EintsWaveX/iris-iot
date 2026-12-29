@@ -1,0 +1,403 @@
+/* IRIS web v2: the TP step on the module page (page 08c): the window, the questions, what IRIS has of mine, how to submit, and the asisten's side. */
+
+.v2 {
+  .mtp {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-5;
+  }
+  .mtp-tunggu {
+    @apply block h-96;
+  }
+  .mtp .card {
+    @apply content-start;
+  }
+  .mtp .card h2 {
+    @apply m-0 font-display font-bold text-[1.25rem];
+  }
+  .mtp .btn svg {
+    @apply size-4 fill-current;
+  }
+  .mtp__dua {
+    @apply grid grid-cols-[minmax(0,1fr)_minmax(26rem,30rem)] gap-5 items-start max-desktop:grid-cols-[minmax(0,1fr)];
+  }
+  .mtp__sisi {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-5;
+  }
+  .mtp__sisi:has(.mtp-ku) {
+    @apply max-desktop:order-first;
+  }
+
+  /* The window: time left at the left, the days it runs at the right */
+  .mtp-jen .eyebrow {
+    @apply mt-1.5 mb-0;
+  }
+  .mtp-jen__isi {
+    @apply grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-12 gap-y-5 items-center max-desktop:grid-cols-[minmax(0,1fr)];
+  }
+  .mtp-jen__isi > :only-child {
+    @apply col-span-full;
+  }
+  .mtp-jen__isi > div {
+    @apply min-w-0;
+  }
+  .mtp-jen [role="timer"] > p {
+    @apply m-0 mb-2;
+  }
+  .mtp-jen .figs {
+    @apply grid-cols-4;
+  }
+  .mtp-jen__kapan {
+    @apply m-0 mt-2 text-muted;
+  }
+  .mtp-jen__kaki {
+    @apply flex flex-wrap items-end justify-between gap-x-8 gap-y-4 pt-4 border-t border-hairline-faint;
+  }
+  .mtp-angka {
+    @apply m-0 grid grid-cols-2 gap-8 flex-1 max-w-[44rem] max-tablet:gap-4 max-tablet:flex-none max-tablet:w-full;
+  }
+  .mtp-angka div {
+    @apply grid gap-1.5;
+  }
+  .mtp-angka dt {
+    @apply t-label text-muted;
+  }
+  .mtp-angka dd {
+    @apply m-0 text-[1.6rem] leading-none font-bold;
+  }
+  .mtp-angka small {
+    @apply text-[0.6em] text-muted;
+  }
+  .mtp-bilah {
+    @apply block w-full h-1.5 appearance-none border-0 rounded-full overflow-hidden bg-elevated;
+  }
+  .mtp-bilah::-webkit-progress-bar {
+    @apply bg-elevated;
+  }
+  .mtp-bilah::-webkit-progress-value {
+    @apply bg-accent;
+  }
+  .mtp-bilah::-moz-progress-bar {
+    @apply bg-accent;
+  }
+
+  /* The questions */
+  .mtp-bar {
+    @apply flex flex-wrap items-center justify-between gap-x-6 gap-y-3;
+  }
+  .mtp-soal .card__head .acts {
+    @apply flex-wrap;
+  }
+  .mtp-nim {
+    @apply m-0 text-muted max-w-[80ch];
+  }
+  .mtp-daftar {
+    @apply m-0 p-0 list-none grid;
+  }
+  .mtp-daftar > li {
+    @apply grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 py-5 border-t border-hairline-faint;
+  }
+  .mtp-daftar > li > div {
+    @apply grid gap-2 max-w-[90ch];
+  }
+  .mtp-daftar p {
+    @apply m-0 leading-relaxed [overflow-wrap:anywhere];
+  }
+  .mtp-daftar__no {
+    @apply text-[1.35rem] leading-tight font-bold text-accent-bright;
+  }
+  .mtp-daftar ol {
+    @apply m-0 pl-6 grid gap-1.5 text-muted [list-style:lower-alpha];
+  }
+  .mtp-daftar > li[data-mine="false"] :is(.mtp-daftar__no, p, ol) {
+    @apply text-muted;
+  }
+  .mtp-kunci {
+    @apply grid gap-1.5 mt-1 py-3 px-4 rounded-ctl border border-hairline bg-surface-2;
+  }
+  .mtp-kunci .lbl {
+    @apply m-0;
+  }
+
+  /* Mine: the score, the file, the history */
+  .mtp-total {
+    @apply m-0 flex items-baseline gap-2;
+  }
+  .mtp-total b {
+    @apply text-[2.6rem] leading-none;
+  }
+  .mtp-skor {
+    @apply m-0 p-0 list-none grid;
+  }
+  .mtp-skor li {
+    @apply grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-baseline gap-2 py-2 border-b border-hairline-faint;
+  }
+  .mtp-skor li > :first-child {
+    @apply text-muted;
+  }
+  .mtp-ku > p {
+    @apply m-0;
+  }
+  .mtp-file {
+    @apply grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 py-3 px-3.5 rounded-ctl border border-hairline bg-surface-2;
+  }
+  .mtp-file > svg {
+    @apply size-6 fill-muted;
+  }
+  [role="timer"][data-mepet] dd {
+    @apply text-warn;
+  }
+  .mtp-file > span {
+    @apply grid gap-0.5 min-w-0;
+  }
+  .mtp-file b {
+    @apply truncate;
+  }
+  .mtp-riw summary {
+    @apply py-2 cursor-pointer text-muted;
+  }
+  .mtp-riw ol {
+    @apply m-0 mt-1 p-0 list-none grid gap-3;
+  }
+  .mtp-riw li {
+    @apply grid gap-0.5 [overflow-wrap:anywhere];
+  }
+
+  /* How to submit, with the upload in its second step */
+  .mtp-cara ol:not(.tpup__list) {
+    @apply m-0 p-0 list-none grid gap-4 [counter-reset:cara];
+  }
+  .mtp-cara ol:not(.tpup__list) > li {
+    @apply relative pl-8 [counter-increment:cara];
+  }
+  .mtp-cara ol:not(.tpup__list) > li::before {
+    content: counter(cara);
+    @apply absolute left-0 font-mono text-accent-bright;
+  }
+  .mtp-cara li > p {
+    @apply m-0 mt-2;
+  }
+  .mtp-tutup b {
+    @apply text-warn;
+  }
+  .mtp-cara__bantu {
+    @apply m-0 pt-4 border-t border-hairline-faint;
+  }
+
+  .tpup {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-3 mt-3 -ml-8;
+  }
+  .tpup p {
+    @apply m-0;
+  }
+  .tpup .btn {
+    @apply justify-center;
+  }
+  .tpup__list {
+    @apply m-0 p-0 list-none grid gap-2;
+  }
+  .tpup__item {
+    @apply relative grid grid-cols-[1.75rem_2.75rem_minmax(0,1fr)_auto] items-center gap-2 py-1.5 pr-2 pl-1 rounded-ctl border border-hairline bg-surface-2 touch-manipulation;
+  }
+  .tpup__item[data-drag="yes"] {
+    @apply z-2 shadow-panel;
+  }
+  .tpup__grip {
+    @apply grid place-items-center w-7 h-11 p-0 border-0 bg-transparent text-muted cursor-grab touch-none active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-focus;
+  }
+  .tpup__thumb {
+    @apply w-11 h-14 object-cover rounded-[6px] bg-elevated;
+  }
+  .tpup__thumb--pdf {
+    @apply grid place-items-center text-danger;
+  }
+  .tpup__ambil {
+    @apply grid gap-2;
+  }
+  .tpup__txt {
+    @apply grid gap-0 min-w-0;
+  }
+  .tpup__txt b {
+    @apply whitespace-nowrap;
+  }
+  .tpup__name {
+    @apply truncate;
+  }
+  .tpup__act {
+    @apply flex gap-1 max-[420px]:col-[3/-1];
+  } /* a narrow phone: under the name, which had no room beside four buttons */
+  .tpup__act [data-danger] svg {
+    @apply fill-danger;
+  }
+  .tpup > .tpup__err {
+    @apply text-danger text-[0.9rem];
+  }
+  .tpup__foot {
+    @apply grid grid-cols-[1fr_2fr] gap-2;
+  }
+  .tpup__cek {
+    @apply grid gap-1;
+  }
+  .tpup__pratinjau {
+    @apply h-[min(62vh,35rem)] min-h-70 rounded-ctl border border-hairline overflow-hidden;
+  }
+  .tpup__kirim {
+    @apply grid gap-2;
+  }
+  .tpup__terima {
+    @apply grid grid-cols-[1.5rem_minmax(0,1fr)] gap-3 py-3 px-3.5 rounded-ctl border border-ok bg-ok-soft text-ok;
+  }
+  .tpup__terima > div {
+    @apply grid gap-0.5 text-text;
+  }
+  .tpup__terima svg {
+    @apply fill-current;
+  }
+  .tpup .ctl-drop {
+    @apply rounded-ctl border-hairline-strong bg-surface-2;
+    background-image: none;
+  }
+  .tpup .ctl-drop__hint {
+    @apply text-muted;
+  }
+
+  /* The asisten's side column */
+  .mtp-kelas ul {
+    @apply m-0 p-0 list-none grid gap-3;
+  }
+  .mtp-kelas li {
+    @apply grid grid-cols-[5rem_minmax(0,1fr)_auto] items-center gap-3;
+  }
+  .mtp-kelas svg {
+    @apply size-4 fill-warn;
+  }
+  .mtp-salin p {
+    @apply m-0 grid gap-0.5;
+  }
+  .mtp-salin > p {
+    @apply flex justify-between gap-4;
+  }
+  .mtp-salin p .mono {
+    @apply [overflow-wrap:anywhere];
+  }
+  .mtp-galat {
+    @apply text-danger;
+  }
+  .mtp-atur {
+    @apply grid gap-1 text-text no-underline;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mtp-atur:hover {
+      @apply border-hairline-strong bg-surface-2;
+    }
+  }
+
+  /* Module 4: the strip over the steps, then Perburuan from waiting to the result */
+  .hari4 {
+    @apply grid grid-flow-col auto-cols-fr gap-0 p-0 mb-5 max-desktop:grid-flow-row;
+  }
+  .hari4 > div {
+    @apply grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3.5 px-4.5;
+  }
+  .hari4 > div + div {
+    @apply border-l border-hairline max-desktop:border-l-0 max-desktop:border-t;
+  }
+  .hari4 > div > svg {
+    @apply size-6 fill-accent-bright;
+  }
+  .hari4 p {
+    @apply m-0 grid gap-0.5;
+  }
+  .buru {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-5;
+  }
+  .buru-dua {
+    @apply grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-5 items-start max-desktop:grid-cols-[minmax(0,1fr)];
+  }
+  .buru p,
+  .buru-hp p,
+  .buru-siap,
+  .buru-tips {
+    @apply m-0;
+  }
+  .buru-siap {
+    @apply p-0 list-none grid gap-4;
+  }
+  .buru-siap li {
+    @apply relative grid gap-0.5 pl-6;
+  }
+  .buru-siap li::before {
+    content: "";
+    @apply absolute left-0 top-1.5 size-2.5 rounded-full border-2 border-hairline-strong;
+  }
+  .buru-hp {
+    @apply grid justify-items-start gap-4;
+  }
+  .buru-tips {
+    @apply pl-5 list-disc grid gap-2;
+  }
+  .buru-salin {
+    @apply grid grid-cols-[8rem_minmax(0,1fr)_auto] items-center gap-3 py-1.5 border-b border-hairline-faint max-tablet:grid-cols-[6rem_minmax(0,1fr)_auto];
+  }
+  .buru-salin b {
+    @apply [overflow-wrap:anywhere];
+  }
+  .buru-salin svg {
+    @apply size-4.5;
+  }
+  .buru-kode {
+    @apply grid grid-cols-[13rem_minmax(0,1fr)] items-center gap-6 max-tablet:grid-cols-[minmax(0,1fr)] max-tablet:justify-items-center;
+  }
+  .buru-qr {
+    @apply w-full max-w-52 h-auto rounded-ctl;
+  }
+  .buru details > summary {
+    @apply py-1.5 cursor-pointer font-semibold text-muted;
+  }
+  .buru details[open] > summary {
+    @apply mb-2;
+  }
+  .buru details > p + p {
+    @apply mt-2;
+  }
+  .buru-masuk > summary {
+    @apply py-3;
+  }
+  .buru-kru ul {
+    @apply m-0 p-0 list-none grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-x-8;
+  }
+  .buru-kru li {
+    @apply flex items-center justify-between gap-4 py-2.5 border-b border-hairline-faint;
+  }
+  .buru-kru li[data-hadir="true"] > .small {
+    @apply text-ok;
+  }
+  .buru-panas {
+    @apply m-0 p-0 list-none grid grid-cols-5 gap-1.5 max-tablet:grid-cols-[minmax(0,1fr)];
+  }
+  .buru-panas li {
+    @apply py-3 px-3 rounded-ctl border border-hairline text-muted text-center max-tablet:py-2;
+  }
+  .buru-panas li[aria-current] {
+    @apply border-accent bg-accent-soft text-accent-bright font-bold;
+  }
+  .buru-panas :is([data-p="hangat"], [data-p="panas"])[aria-current] {
+    @apply border-warn bg-warn-soft text-warn;
+  }
+  .buru-panas [data-p="membara"][aria-current] {
+    @apply border-danger bg-danger-soft text-danger;
+  }
+  .buru-angka {
+    @apply grid-cols-3 max-tablet:grid-cols-3;
+  }
+  .buru-hadiah {
+    @apply grid gap-2;
+  }
+  .buru-hadiah p {
+    @apply m-0 flex flex-wrap gap-2;
+  }
+  .buru-riwayat {
+    @apply m-0 p-0 list-none grid;
+  }
+  .buru-riwayat li {
+    @apply grid grid-cols-[4rem_minmax(0,1fr)] items-baseline gap-3 py-2 border-b border-hairline-faint;
+  }
+}

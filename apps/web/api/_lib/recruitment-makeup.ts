@@ -44,10 +44,12 @@ export async function muatMakeupCtx(
   const events = semua.filter((e) => e.stage === stage && e.kind === "makeup");
   const event = events[0] ?? null;
   if (!event) return { event, events, deadline: null };
-  // Tes Tulis has no interview settings: its answer is due the day before, at noon (the same default).
-  const t =
-    stage === "tes_tulis" ? { makeupDays: 1, makeupHour: 12 } : await bacaSetting(db, stage);
-  return { event, events, deadline: makeupDeadline(event.startsOn, t.makeupDays, t.makeupHour) };
+  // The interview stages keep it in their template, Tes Tulis in the Plotting rules.
+  let hari: number, jam: number;
+  if (stage === "tes_tulis")
+    ({ susulanHari: hari, susulanJam: jam } = await bacaSetting(db, "plotting"));
+  else ({ makeupDays: hari, makeupHour: jam } = await bacaSetting(db, stage));
+  return { event, events, deadline: makeupDeadline(event.startsOn, hari, jam) };
 }
 
 /** A slot that starts on a Susulan day is a seat in the Susulan. */

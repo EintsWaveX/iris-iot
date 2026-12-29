@@ -8,29 +8,31 @@
  *   buttons that do the fix (or open where it is done).
  * - Still stuck: the PC Console, and a note into the session's history.
  */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { CaretDownIcon, CaretUpIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import Drawer from "../ui/Drawer";
-import Pill from "../ui/Pill";
-import { dict, getJson, href, postJson, useTick } from "../../lib/app";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  CaretRightIcon,
+  CheckCircleIcon,
+  MagnifyingGlassIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
+import Dialog from "../v2/Dialog";
+import { dict, getJson, href, jamMenit, postJson, useTick } from "../../lib/app";
+import { ringkasCek } from "../../lib/konsol-band";
 import { kelompokLabel, laluLabel } from "../../lib/labels";
 import type { Lang } from "../../lib/kelas";
 import { useSiaran, useSiaranStatus } from "../../lib/siaran";
-import { sendCommand, svcTone } from "../server/ops";
+import { kirim, svcTone } from "../server/data";
 import { jamLab } from "../shared/Instruments";
 import TambahPraktikan from "./TambahPraktikan";
 import UbahSesi from "./UbahSesi";
 import type { ServerState } from "./data";
 import { isOnline, type GroupRow, type SesiRunning } from "./types";
 import { bacaKondisi, jamServer } from "../../lib/server-shared";
-import "./help-drawer.css";
 
 const HD = dict({
   id: {
     title: "Ada Masalah?",
     sub: "Dicek otomatis tiap 10 detik. Yang kuning perlu dilihat.",
-    close: "Tutup",
-    resize: "Ubah lebar laci",
     sys: {
       site: "Situs",
       siteOk: "normal",
@@ -55,12 +57,12 @@ const HD = dict({
     search: "Cari: masuk, data, broker, SeeLabs…",
     spotted: "Terdeteksi",
     cat: {
-      orang: "Praktikan dan kelompok",
-      data: "Papan dan data",
+      orang: "Praktikan dan Kelompok",
+      data: "Papan dan Data",
       server: "Server",
       sesi: "Sesi",
       nilai: "Nilai dan SeeLabs",
-      situs: "Situs dan proyektor",
+      situs: "Situs dan Proyektor",
     },
     masuk: "Praktikan tidak bisa masuk",
     masukFound: (list: string) => `Gagal masuk 10 menit terakhir: ${list}.`,
@@ -74,8 +76,9 @@ const HD = dict({
     notLocked: "NIM ini sudah tidak terkunci.",
     pindah: "Praktikan di kelompok yang salah",
     pindahFound:
-      "Pindahkan di Persiapan Langsung; alasannya dicatat dan roster mingguan tidak berubah.",
-    openPrep: "Persiapan Langsung",
+      "Buka kelompoknya, bagian Anggota, lalu Pindah Kelompok. Alasannya dicatat dan roster mingguan tidak berubah.",
+    members: "Lihat Anggota",
+    openAbsen: "Buka Absensi Asisten",
     hadir: "Hadir tapi tercatat tidak hadir",
     hadirFound: (n: number) =>
       n ? `${n} praktikan belum tercatat masuk.` : "Semua praktikan sudah tercatat masuk.",
@@ -103,11 +106,10 @@ const HD = dict({
     waktu: "Waktu kurang",
     waktuFound: (n: number) => `Sisa ${n} menit. Perpanjang tetap sebelum slot berikutnya.`,
     plus: (n: number) => `+${n} Menit`,
-    extended: (n: number) => `Sesi sekarang ${n} menit.`,
     extendFail: "Tidak bisa diperpanjang lagi.",
     asisten: "Asisten harus pergi",
     asistenFound:
-      "Serahkan kelompoknya di Persiapan Langsung, lewat Ganti Asisten di tiap kelompok.",
+      "Catat penggantinya di Absensi Asisten. Satu kelompok diserahkan lewat Ganti Asisten di panel kelompoknya.",
     seelabs: "Akun SeeLabs tidak melihat kelompoknya",
     seelabsFound:
       "SeeLabs hanya menampilkan kelompok shift yang dicentang di Input Jaga (paling banyak 2 shift sehari).",
@@ -138,17 +140,17 @@ const HD = dict({
     callCancel: "Batalkan Panggilan",
     callNote: "Isi catatan di bawah dulu kalau perlu, catatannya ikut terkirim.",
     note: "Catat kejadian di riwayat sesi",
-    notePh: "Contoh: router lab mati 5 menit, sesi diperpanjang",
-    noteGo: "Catat",
-    noted: "Dicatat di riwayat sesi.",
+    notePh: "Tulis yang terjadi; catatannya ikut terkirim ke DEV.",
+    noteGo: "Catat di Riwayat Kelas",
+    notedAt: (j: string) => `Dicatat di Riwayat Kelas ${j}.`,
+    extendedBy: (n: number, j: string, oleh: string, end: string) =>
+      `Diperpanjang ${n} menit ${j} oleh ${oleh}. Selesai ${end}.`,
     fail: "Tidak bisa sekarang. Coba lagi.",
     empty: "Tidak ada yang cocok.",
   },
   en: {
     title: "Something Wrong?",
     sub: "Checked every 10 seconds. Yellow needs a look.",
-    close: "Close",
-    resize: "Resize the drawer",
     sys: {
       site: "Site",
       siteOk: "normal",
@@ -192,8 +194,9 @@ const HD = dict({
     notLocked: "This NIM isn't locked anymore.",
     pindah: "A student is in the wrong group",
     pindahFound:
-      "Move them in Live Preparation; the reason is recorded and the weekly roster stays.",
-    openPrep: "Live Preparation",
+      "Open their group, Members, then Move Group. The reason is recorded and the weekly roster stays.",
+    members: "See Members",
+    openAbsen: "Open Assistant Attendance",
     hadir: "Here but marked absent",
     hadirFound: (n: number) =>
       n ? `${n} students have no sign in yet.` : "Every student is signed in.",
@@ -221,11 +224,10 @@ const HD = dict({
     waktu: "Running out of time",
     waktuFound: (n: number) => `${n} minutes left. Extend, still before the next slot.`,
     plus: (n: number) => `+${n} Minutes`,
-    extended: (n: number) => `The session is now ${n} minutes.`,
     extendFail: "It can't be extended any further.",
     asisten: "An assistant has to leave",
     asistenFound:
-      "Hand their groups over in Live Preparation, with Change Assistant on each group.",
+      "Record who covers in Assistant Attendance. A single group is handed over with Change Assistant on its panel.",
     seelabs: "A SeeLabs account can't see its group",
     seelabsFound:
       "SeeLabs only lists groups of shifts ticked in Input Jaga (2 shifts a day at most).",
@@ -254,17 +256,17 @@ const HD = dict({
     callCancel: "Cancel the Call",
     callNote: "Fill in the note below first if you like; it goes with the call.",
     note: "Note it in the session history",
-    notePh: "For example: lab router down 5 minutes, session extended",
-    noteGo: "Note It",
-    noted: "Noted in the session history.",
+    notePh: "Write what happened; the note goes to DEV too.",
+    noteGo: "Note in the Class History",
+    notedAt: (j: string) => `Noted in the class history ${j}.`,
+    extendedBy: (n: number, j: string, oleh: string, end: string) =>
+      `Extended by ${n} minutes at ${j} by ${oleh}. Ends ${end}.`,
     fail: "Not possible right now. Try again.",
     empty: "Nothing matches.",
   },
   zh: {
     title: "出问题了？",
     sub: "每 10 秒自动检查。黄色的需要看一下。",
-    close: "关闭",
-    resize: "调整侧栏宽度",
     sys: {
       site: "网站",
       siteOk: "正常",
@@ -307,8 +309,9 @@ const HD = dict({
     unlocked: (nim: string) => `${nim} 已解锁。请他再输入一次签到码。`,
     notLocked: "这个 NIM 已经没有锁定了。",
     pindah: "学生分错组了",
-    pindahFound: "在实时准备里换组；原因会被记录，每周名单不变。",
-    openPrep: "实时准备",
+    pindahFound: "打开小组的成员部分，然后换小组。原因会被记录，每周名单不变。",
+    members: "查看成员",
+    openAbsen: "打开助教考勤",
     hadir: "人在但记为缺席",
     hadirFound: (n: number) => (n ? `${n} 名学生还没有登录记录。` : "所有学生都已登录。"),
     diam: "小组开发板没有发送数据",
@@ -335,10 +338,9 @@ const HD = dict({
     waktu: "时间不够",
     waktuFound: (n: number) => `还剩 ${n} 分钟。延长，但要在下一个时段之前。`,
     plus: (n: number) => `+${n} 分钟`,
-    extended: (n: number) => `这节课现在是 ${n} 分钟。`,
     extendFail: "不能再延长了。",
     asisten: "助教要离开",
-    asistenFound: "在实时准备里，通过每个组的更换助教交接。",
+    asistenFound: "在助教考勤里登记代课助教。单个小组在它的面板里更换助教。",
     seelabs: "SeeLabs 账号看不到自己的组",
     seelabsFound: "SeeLabs 只显示在 Input Jaga 里勾选的时段的组（每天最多 2 个时段）。",
     guide: "SeeLabs 指南",
@@ -365,9 +367,11 @@ const HD = dict({
     callCancel: "取消呼叫",
     callNote: "需要的话先填好下面的备注，会一起发送。",
     note: "记到这节课的记录里",
-    notePh: "例如：实验室路由器断了 5 分钟，课已延长",
-    noteGo: "记录",
-    noted: "已记到这节课的记录。",
+    notePh: "写下发生了什么；记录会一起发给 DEV。",
+    noteGo: "记入班级历史",
+    notedAt: (j: string) => `${j} 已记入班级历史。`,
+    extendedBy: (n: number, j: string, oleh: string, end: string) =>
+      `${oleh} 于 ${j} 延长 ${n} 分钟。${end} 结束。`,
     fail: "现在不行。再试一次。",
     empty: "没有匹配的。",
   },
@@ -388,7 +392,8 @@ interface Waspada {
 interface Act {
   label: string;
   primary?: boolean;
-  run?: () => void | Promise<void>;
+  /** A fix that is done returns the line saying who did it and when (.fixed). */
+  run?: () => void | string | Promise<void | string | undefined>;
   href?: string;
 }
 interface Issue {
@@ -400,6 +405,9 @@ interface Issue {
   acts: Act[];
 }
 
+/** The checks that outlive the class. */
+const SESUDAH = new Set(["layanan", "pc", "seelabs", "segar", "kunci"]);
+
 export default function HelpDrawer({
   lang,
   open,
@@ -410,12 +418,15 @@ export default function HelpDrawer({
   servers,
   kunci,
   onKunci,
-  onView,
+  onAnggota,
+  onAbsensi,
   onGroup,
   onAnnounce,
   onServer,
   onSeelabs,
   onRefresh,
+  saya,
+  ended,
 }: {
   lang: Lang;
   open: boolean;
@@ -426,12 +437,18 @@ export default function HelpDrawer({
   servers: ServerState | null;
   kunci: boolean;
   onKunci: (v: boolean) => void;
-  onView: (v: "prep") => void;
+  /** The room with every group's members. */
+  onAnggota: () => void;
+  onAbsensi: () => void;
   onGroup: (id: number) => void;
   onAnnounce: () => void;
   onServer: () => void;
   onSeelabs: () => void;
   onRefresh: () => void;
+  /** My assistant code, for the line a fix leaves ("oleh LAD"). */
+  saya: string;
+  /** The session has ended: only what still matters without a class is checked. */
+  ended: boolean;
 }) {
   const h = HD[lang];
   const relay = useSiaranStatus();
@@ -442,6 +459,7 @@ export default function HelpDrawer({
   const [add, setAdd] = useState(false);
   const [ubah, setUbah] = useState(false);
   const [busyCall, setBusyCall] = useState(false);
+  const [fixed, setFixed] = useState<Record<string, string>>({});
   // The checks read ages (the last beat, the clock): they tick here, and the
   // data behind them comes back whenever it changes.
   const tick = useTick(5_000);
@@ -495,7 +513,15 @@ export default function HelpDrawer({
       h.sys.svc,
       svcBad.length ? h.sys.svcBad(svcBad.map(([k]) => k).join(", ")) : h.sys.svcOk(svcUp),
     ],
-    [sunyi.length === 0, h.sys.data, sunyi.length ? h.sys.dataBad(daftarG(sunyi)) : h.sys.dataOk],
+    ...(ended
+      ? []
+      : [
+          [
+            sunyi.length === 0,
+            h.sys.data,
+            sunyi.length ? h.sys.dataBad(daftarG(sunyi)) : h.sys.dataOk,
+          ] as [boolean, string, string],
+        ]),
     [!jamOff, h.sys.clock, jamOff ? h.sys.clockBad : h.sys.clockOk],
   ];
 
@@ -504,9 +530,14 @@ export default function HelpDrawer({
     const r = await postJson<{ ok: boolean; durasiMenit?: number }>("/api/session/durasi", {
       menit: cur + by,
     }).catch(() => ({ ok: false }) as { ok: boolean; durasiMenit?: number });
-    if (!r.ok) return window.Toast?.show(h.extendFail, "warn");
-    window.Toast?.show(h.extended(r.durasiMenit ?? cur + by), "ok");
+    if (!r.ok) {
+      window.Toast?.show(h.extendFail, "warn");
+      return;
+    }
+    const menit = r.durasiMenit ?? cur + by;
     onRefresh();
+    const mulai = sesi.mulaiPada ? Date.parse(sesi.mulaiPada) : Date.now();
+    return h.extendedBy(by, jamMenit(new Date()), saya, jamMenit(new Date(mulai + menit * 60_000)));
   }
 
   const close = () => onOpenChange(false);
@@ -533,7 +564,7 @@ export default function HelpDrawer({
           {
             label: h.addRoster,
             primary: gagal.length > 0,
-            run: () => setAdd(true),
+            run: () => (close(), setAdd(true)),
           },
           // A wrong code twice locks that NIM; lift it here.
           ...[...new Set(gagal.filter((x) => x.jenis === "kode").map((x) => x.nim))]
@@ -549,14 +580,14 @@ export default function HelpDrawer({
         cat: "orang",
         title: h.pindah,
         found: h.pindahFound,
-        acts: [{ label: h.openPrep, run: () => (close(), onView("prep")) }],
+        acts: [{ label: h.members, run: () => (close(), onAnggota()) }],
       },
       {
         id: "hadir",
         cat: "orang",
         title: h.hadir,
         found: h.hadirFound(absen),
-        acts: [{ label: h.openPrep, run: () => (close(), onView("prep")) }],
+        acts: [{ label: h.members, run: () => (close(), onAnggota()) }],
       },
       {
         id: "diam",
@@ -586,7 +617,7 @@ export default function HelpDrawer({
               {
                 label: h.sync,
                 primary: jamOff,
-                run: () => void sendCommand(d.server.id, "jam.selaraskan", {}, lang),
+                run: () => void kirim(d.server.id, "jam.selaraskan", {}, lang),
               },
             ]
           : [],
@@ -622,7 +653,7 @@ export default function HelpDrawer({
                 },
                 {
                   label: h.net,
-                  run: () => void sendCommand(d.server.id, "diag.jaringan", {}, lang),
+                  run: () => void kirim(d.server.id, "diag.jaringan", {}, lang),
                 },
               ]
             : []),
@@ -661,7 +692,7 @@ export default function HelpDrawer({
         cat: "sesi",
         title: h.asisten,
         found: h.asistenFound,
-        acts: [{ label: h.openPrep, run: () => (close(), onView("prep")) }],
+        acts: [{ label: h.openAbsen, run: () => (close(), onAbsensi()) }],
       },
       {
         id: "seelabs",
@@ -700,13 +731,13 @@ export default function HelpDrawer({
           : [],
       },
     ];
-    return list;
+    return ended ? list.filter((i) => SESUDAH.has(i.id)) : list;
     // tick re-runs the checks every 5 seconds while open.
-  }, [lang, w, servers, groups, relay, kunci, sisa, tick, sesi]);
+  }, [lang, w, servers, groups, relay, kunci, sisa, tick, sesi, ended]);
 
   // The first problem that was spotted opens by itself.
   useEffect(() => {
-    if (open && buka === null) setBuka(issues.find((i) => i.warn)?.id ?? "masuk");
+    if (open && buka === null) setBuka((issues.find((i) => i.warn) ?? issues[0]).id);
   }, [open]);
 
   const cari = q.trim().toLowerCase();
@@ -746,112 +777,124 @@ export default function HelpDrawer({
     }).catch(() => ({ ok: false }));
     if (!r.ok) return window.Toast?.show(h.fail, "danger");
     setNote("");
-    window.Toast?.show(h.noted, "ok");
+    setFixed((f) => ({ ...f, dev: h.notedAt(jamMenit(new Date())) }));
   }
 
-  const actBtn = (a: Act): ReactNode =>
+  const actBtn = (id: string, a: Act): ReactNode =>
     a.href ? (
-      <a key={a.label} className="btn btn--sm" href={a.href}>
+      <a key={a.label} className="btn btn--small" href={a.href}>
         {a.label}
       </a>
     ) : (
       <button
         key={a.label}
         type="button"
-        className={`btn btn--sm${a.primary ? " btn--primary" : ""}`}
-        onClick={() => void a.run?.()}
+        className={`btn btn--small${a.primary ? " btn--primary" : ""}`}
+        onClick={async () => {
+          const done = await a.run?.();
+          if (typeof done === "string") setFixed((f) => ({ ...f, [id]: done }));
+        }}
       >
         {a.label}
       </button>
     );
 
+  const cek = ringkasCek(sys, lang);
   return (
-    <Drawer
-      open={open}
-      onOpenChange={onOpenChange}
-      title={h.title}
-      description={h.sub}
-      storeKey="console-help"
-      size="half"
-      minWidth={420}
-      closeLabel={h.close}
-      resizeLabel={h.resize}
-    >
-      <div className="stack stack--lg hdrawer">
-        <div className="sysrow">
-          {sys.map(([ok, l, v]) => (
-            <span key={l} className="sysrow__i" data-t={ok ? "ok" : "warn"}>
-              <span
-                className={`dot ${ok ? "dot--ok" : "dot--warn dot--pulse"}`}
-                aria-hidden="true"
-              />
-              <b>{l}</b>
-              <span className="hint">{v}</span>
-            </span>
+    <div className="v2">
+      <Dialog open={open} onClose={close} title={h.title} sub={h.sub} size="side" lang={lang}>
+        <ul className="checks">
+          {cek.warn.map(([l, v]) => (
+            <li key={l} className="warn">
+              <WarningIcon aria-hidden="true" />
+              <span>
+                <b>{l}</b> {v}
+              </span>
+            </li>
           ))}
-        </div>
-        <label className="hdrawer__search">
-          <MagnifyingGlassIcon size={18} aria-hidden="true" />
+          {cek.ok && (
+            <li className="ok">
+              <CheckCircleIcon aria-hidden="true" />
+              <span>{cek.ok}</span>
+            </li>
+          )}
+        </ul>
+        <label className="field search">
+          <MagnifyingGlassIcon aria-hidden="true" />
           <input
-            className="field__input"
+            type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={h.search}
             aria-label={h.search}
           />
         </label>
-        {shown.length === 0 && <p className="hint">{h.empty}</p>}
-        {cats.map((c) => (
-          <section key={c} className="stack stack--sm">
-            <span className="label-caps">{h.cat[c]}</span>
-            {shown
-              .filter((i) => i.cat === c)
-              .map((i) => {
-                const isOpen = buka === i.id;
-                return (
-                  <div
-                    key={i.id}
-                    className="trbl"
-                    data-open={isOpen ? "yes" : "no"}
-                    data-tone={i.warn ? "warn" : undefined}
-                  >
-                    <button
-                      type="button"
-                      className="trbl__h"
-                      aria-expanded={isOpen}
-                      onClick={() => setBuka(isOpen ? null : i.id)}
-                    >
-                      <b className="grow">{i.title}</b>
-                      {i.warn && <Pill tone="warn">{h.spotted}</Pill>}
-                      {isOpen ? (
-                        <CaretUpIcon size={14} aria-hidden="true" />
-                      ) : (
-                        <CaretDownIcon size={14} aria-hidden="true" />
+        <ul className="guides">
+          {shown.length === 0 && <li className="small">{h.empty}</li>}
+          {cats.map((c) => (
+            <Fragment key={c}>
+              <li className="guides__sec">{h.cat[c]}</li>
+              {shown
+                .filter((i) => i.cat === c)
+                .map((i) => {
+                  const isOpen = buka === i.id;
+                  return (
+                    <li key={i.id}>
+                      <button
+                        type="button"
+                        className="guide-q"
+                        aria-expanded={isOpen}
+                        aria-controls={`gd-${i.id}`}
+                        onClick={() => setBuka(isOpen ? null : i.id)}
+                      >
+                        <CaretRightIcon aria-hidden="true" />
+                        <span>{i.title}</span>
+                        {i.warn && <span className="badge badge--warn">{h.spotted}</span>}
+                      </button>
+                      {isOpen && (
+                        <div id={`gd-${i.id}`} className="guide__a">
+                          <p>{i.found}</p>
+                          {i.acts.length > 0 && (
+                            <span className="guide__acts">
+                              {i.acts.map((a) => actBtn(i.id, a))}
+                            </span>
+                          )}
+                          {fixed[i.id] && (
+                            <p className="fixed" role="status">
+                              <CheckCircleIcon aria-hidden="true" />
+                              {fixed[i.id]}
+                            </p>
+                          )}
+                        </div>
                       )}
-                    </button>
-                    {isOpen && (
-                      <div className="trbl__body">
-                        <p className="trbl__found">
-                          <MagnifyingGlassIcon size={14} aria-hidden="true" />
-                          <span>{i.found}</span>
-                        </p>
-                        {i.acts.length > 0 && (
-                          <div className="trbl__acts">{i.acts.map(actBtn)}</div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-          </section>
-        ))}
-        <section className="panel hdrawer__stuck">
-          <h3 className="panel__title">{h.stuck}</h3>
-          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                    </li>
+                  );
+                })}
+            </Fragment>
+          ))}
+        </ul>
+        <div className="dev">
+          <h3 className="h3">{h.stuck}</h3>
+          <textarea
+            aria-label={h.note}
+            placeholder={h.notePh}
+            maxLength={300}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <div className="acts">
+            <button
+              type="button"
+              className="btn btn--small"
+              disabled={note.trim().length < 4}
+              onClick={() => void catat()}
+            >
+              {h.noteGo}
+            </button>
             {!panggil || panggil.datang ? (
               <button
                 type="button"
-                className="btn"
+                className="btn btn--small btn--primary"
                 disabled={busyCall}
                 onClick={() => void panggilDev()}
               >
@@ -860,7 +903,7 @@ export default function HelpDrawer({
             ) : (
               <button
                 type="button"
-                className="btn btn--ghost"
+                className="btn btn--small"
                 disabled={busyCall}
                 onClick={() => void panggilDev(panggil.id)}
               >
@@ -868,12 +911,18 @@ export default function HelpDrawer({
               </button>
             )}
             {d && (
-              <a className="btn" href={href(lang, `/servers?id=${d.server.id}`)}>
+              <a className="btn btn--small" href={href(lang, `/servers?id=${d.server.id}`)}>
                 {h.konsol}
               </a>
             )}
           </div>
-          <span className="hint" aria-live="polite">
+          {fixed.dev && (
+            <p className="fixed" role="status">
+              <CheckCircleIcon aria-hidden="true" />
+              {fixed.dev}
+            </p>
+          )}
+          <p className="small" aria-live="polite">
             {panggil
               ? panggil.datang
                 ? h.callComing(
@@ -883,46 +932,26 @@ export default function HelpDrawer({
                   )
                 : h.callWait(jamLab(panggil.pada))
               : h.callNote}
-          </span>
-          <div className="field">
-            <span className="field__label">{h.note}</span>
-            <div className="row" style={{ gap: 8 }}>
-              <input
-                className="field__input grow"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder={h.notePh}
-                maxLength={300}
-              />
-              <button
-                type="button"
-                className="btn"
-                disabled={note.trim().length < 4}
-                onClick={() => void catat()}
-              >
-                {h.noteGo}
-              </button>
-            </div>
-          </div>
-        </section>
-      </div>
-      <UbahSesi
-        lang={lang}
-        open={ubah}
-        onOpenChange={setUbah}
-        sesi={sesi}
-        benar={benar}
-        salah={salah}
-        onDone={onRefresh}
-      />
-      <TambahPraktikan
-        lang={lang}
-        open={add}
-        onOpenChange={setAdd}
-        groups={groups.map((g) => ({ nomor: g.nomor, aktif: g.sesiAktif }))}
-        onAdded={onRefresh}
-      />
-    </Drawer>
+          </p>
+        </div>
+        <UbahSesi
+          lang={lang}
+          open={ubah}
+          onOpenChange={setUbah}
+          sesi={sesi}
+          benar={benar}
+          salah={salah}
+          onDone={onRefresh}
+        />
+        <TambahPraktikan
+          lang={lang}
+          open={add}
+          onOpenChange={setAdd}
+          groups={groups.map((g) => ({ nomor: g.nomor, aktif: g.sesiAktif }))}
+          onAdded={onRefresh}
+        />
+      </Dialog>
+    </div>
   );
 }
 
@@ -947,13 +976,17 @@ function pcDari(servers: ServerState | null) {
 
 /** Whether Ada Masalah? should show a yellow dot: the PC silent, a service
  *  down, the clock off, or a group that sent nothing while others did. */
-export function adaMasalah(servers: ServerState | null, groups: GroupRow[]): boolean {
+/** How many of the band's checks need a look (the count on Ada Masalah?): the PC's heartbeat, its services, its clock,
+ *  and groups that stopped sending while others send. */
+export function jumlahMasalah(servers: ServerState | null, groups: GroupRow[]): number {
   const d = pcDari(servers);
   const hb = d?.denyutTerakhir ?? null;
-  if (d && !isOnline(hb, d.batasLuringDetik)) return true;
-  if (Object.values(hb?.layanan ?? {}).some((st) => svcTone(st) === "bad")) return true;
-  if (jamMeleset(d)) return true;
   const aktif = groups.filter((g) => g.sesiAktif);
   const sunyi = aktif.filter((g) => (g.telemetri?.count ?? 0) === 0).length;
-  return sunyi > 0 && sunyi < aktif.length;
+  return [
+    !!d && !isOnline(hb, d.batasLuringDetik),
+    Object.values(hb?.layanan ?? {}).some((st) => svcTone(st) === "bad"),
+    jamMeleset(d),
+    sunyi > 0 && sunyi < aktif.length,
+  ].filter(Boolean).length;
 }

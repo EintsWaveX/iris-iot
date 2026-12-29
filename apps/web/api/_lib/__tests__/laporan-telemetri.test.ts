@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { hilangPersen } from "../../../src/lib/telemetri-ringkas.js";
 import {
   TELEMETRI_KOSONG,
   dariBaris,
@@ -11,6 +10,13 @@ import {
 function agregat(seqs: number[]) {
   const unik = new Set(seqs);
   return { n: seqs.length, unik: unik.size, lo: Math.min(...unik), hi: Math.max(...unik) };
+}
+
+/** The share of missing seqs, in percent with one decimal, from the raw list; unknown over a range of a million. */
+function hilangPersen(seqs: number[]): number | null {
+  const { unik, lo, hi } = agregat(seqs);
+  const harap = hi - lo + 1;
+  return harap > 1_000_000 ? null : Math.round(((harap - unik) / harap) * 1000) / 10;
 }
 
 describe("hilangDariAgregat", () => {
@@ -48,6 +54,8 @@ describe("dariBaris", () => {
       dmax: null,
       drata: null,
       dmed: null,
+      akhir: null,
+      awal: null,
     });
     expect(tanpa).toEqual({ ...TELEMETRI_KOSONG, count: 3, hilangPct: 0 });
     const dengan = dariBaris({
@@ -61,6 +69,8 @@ describe("dariBaris", () => {
       dmax: 90,
       drata: 40,
       dmed: 35,
+      akhir: null,
+      awal: null,
     });
     expect(dengan).toMatchObject({
       count: 4,
@@ -69,6 +79,41 @@ describe("dariBaris", () => {
       delayMaxMs: 90,
       delayRataMs: 40,
     });
+  });
+});
+
+describe("the newest message", () => {
+  const baris = {
+    nomor: 1,
+    n: 1,
+    unik: 1,
+    lo: 1,
+    hi: 1,
+    nd: 0,
+    dmin: null,
+    dmax: null,
+    drata: null,
+    dmed: null,
+    awal: null,
+  };
+  it("comes back as ISO, or null for none", () => {
+    expect(dariBaris({ ...baris, akhir: Date.parse("2026-12-01T03:09:41Z") }).terakhir).toBe(
+      "2026-12-01T03:09:41.000Z",
+    );
+    expect(dariBaris({ ...baris, akhir: null }).terakhir).toBeNull();
+  });
+  it("comes with the first one, for the class's log", () => {
+    expect(
+      dariBaris({ ...baris, akhir: null, awal: Date.parse("2026-12-01T02:58:00Z") }).pertama,
+    ).toBe("2026-12-01T02:58:00.000Z");
+    expect(dariBaris({ ...baris, akhir: null }).pertama).toBeNull();
+  });
+  it("is asked for in the same query", () => {
+    const q = JSON.stringify(
+      (kueriRingkas(42) as unknown as { queryChunks: unknown[] }).queryChunks,
+    );
+    expect(q).toContain("max(z.pada)");
+    expect(q).toContain("min(z.pada)");
   });
 });
 

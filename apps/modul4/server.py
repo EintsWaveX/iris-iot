@@ -11,6 +11,7 @@ Satu proses melayani tiga hal sekaligus pada port yang sama:
     GET  /telemetri.json  baris per kelompok (mentah + RSSI halus, jarak, tren) untuk agent PC (loopback saja)
     GET  /ringkas.json  ringkasan perburuan per kelompok (status, anggota, peristiwa) untuk agent (loopback saja)
     GET  /foto/<berkas> foto klaim yang diunggah sebuah kelompok
+    (roster, jejak, dan foto butuh kode papan: ?k=...)
     WS   /beacon        beacon melaporkan tiap nomor paket yang dipancarkan
     WS   /hunter        tiap hunter melaporkan RSSI paket yang tertangkap
     WS   /live          peramban, anggota kelompok, dan asisten
@@ -25,22 +26,20 @@ Keadaan perburuan seluruhnya disimpan di memori. Perburuan berikutnya cukup
 dimulai ulang dengan tombol RESET pada papan skor, atau dengan menjalankan
 ulang server ini.
 
-Ada tepat dua kekecualian yang menyentuh cakram, dan keduanya dibatasi:
+Yang menyentuh cakram hanya ini, dan semuanya dibatasi:
 
     modul4/jadwal.json    rencana satu hari: empat sesi praktikum, tiap sesi
                         berisi kelompok beserta NIM dan nama anggotanya.
-                        SATU-SATUNYA berkas yang sengaja selamat dari
-                        restart, supaya asisten cukup mengetik daftar sehari
-                        sekali dan tidak kehilangannya bila server mati di
-                        tengah sesi.
-    modul4/uploads/       foto klaim. Dihapus pada empat titik: saat server
-                        dinyalakan, saat RESET, saat sesi berganti, dan saat
-                        server dimatikan dengan rapi.
-
-Foto sengaja TIDAK selamat dari restart sedangkan jadwal selamat. Itu bukan
-ketidakkonsistenan: seluruh keadaan klaim ada di memori, jadi foto yang
-selamat hanya akan menjadi yatim yang menunjuk ke kelompok yang sudah tidak
-ada lagi.
+                        Selamat dari restart, supaya server yang mati di
+                        tengah sesi tidak kehilangan daftarnya.
+    modul4/aturan.json    Aturan dan kalibrasi yang disimpan di Ruang Kendali.
+                        Bertahan sampai diubah lagi.
+    modul4/ronde.json     ronde yang sedang berjalan: kemajuan, klaim, dan siapa
+                        memegang NIM mana. Hanya dimuat lagi selama sesinya
+                        masih sama, dan dihapus bersama sesinya.
+    modul4/kunci.json     berapa kali kunci papan sudah diputar.
+    modul4/uploads/       foto klaim ronde itu. Dihapus saat Ronde Baru dan saat
+                        sesi berganti atau berakhir.
 
 NIM adalah data pribadi dan diperlakukan sebagai rahasia server. Ia dipakai
 untuk satu hal saja -- mencari kelompok seorang praktikan saat ia masuk --
@@ -60,6 +59,7 @@ import asyncio
 import gzip
 import hashlib
 import hmac
+import ipaddress
 import json
 import math
 import os
@@ -67,6 +67,7 @@ import pathlib
 import re
 import secrets
 import shutil
+import sys
 import time
 from datetime import datetime
 from http import HTTPStatus
@@ -79,6 +80,12 @@ from websockets.http11 import Response
 
 HERE = pathlib.Path(__file__).resolve().parent
 INDEX_PATH = HERE / "public" / "index.html"
+SRC_DIR = HERE / "src"
+# What this server writes: in the folder systemd made for the service (StateDirectory=), otherwise next to the code
+DATA = pathlib.Path(os.environ.get("STATE_DIRECTORY") or HERE)
+
+sys.path.insert(0, str(HERE))
+from build import sidik_sumber  # noqa: E402  (the fingerprint build.py writes into the page)
 
 HOST = "0.0.0.0"
 PORT = 8080
@@ -140,6 +147,7 @@ BEACON_TX_DBM = 10
 # RSSI_1m sebaiknya dikalibrasi di ruangan yang sebenarnya: pegang satu hunter
 # tepat 1 meter dari beacon, lalu tekan tombol kalibrasi pada papan skor.
 RSSI_AT_1M = -40.0
+RSSI_1M_BAWAAN = RSSI_AT_1M        # or --rssi1m; what a forgotten calibration goes back to
 
 # Rentang RSSI yang masuk akal untuk pembacaan 1 meter. Kalibrasi di luarnya
 # ditolak: di bawah batas bawah hunter-nya pasti jauh, di atas batas atas
@@ -187,13 +195,15 @@ MAX_GAGAL_TOKEN = 5      # percobaan token salah per koneksi sebelum ditutup
 
 # Papan ini disajikan lewat internet (hunt.irisiotlab.com, lewat tunnel), bukan
 # lagi hotspot tertutup. Tiga pagar menggantikan "hanya yang ada di hotspot":
-#   kode papan  enam huruf yang ikut di tautan dari situs IRIS; tanpanya NIM
+#   kode papan  delapan huruf yang ikut di tautan dari situs IRIS; tanpanya NIM
 #               tidak bisa dicoba dan /roster.json tertutup
 #   per IP      kegagalan (token, kode, NIM) dihitung per alamat peramban yang
 #               sebenarnya, bukan per koneksi, jadi menyambung ulang tidak
 #               mengosongkan hitungannya
 #   loopback    rute khusus agent PC hanya dilayani agent itu sendiri
-KODE_LEN = TOKEN_LEN
+# Kode yang benar selalu diterima, juga dari alamat yang sedang diblokir (satu
+# alamat dipakai seluruh kampus), jadi panjangnya sendiri yang menahan tebakan.
+KODE_LEN = 8
 # Papan Beacon dan Hunter membawa kunci per kelompok di tiap pesannya ("k").
 # Kuncinya ditampilkan situs IRIS di langkah Perburuan dan ditempel kelompok ke
 # HUNT_KEY di sketsanya, jadi orang luar (dan kelompok lain) tidak bisa
@@ -232,6 +242,8 @@ AKSI_ASISTEN = frozenset({
     "panggil_selesai", "pengumuman", "aba_aba",
     # Jari-jari arena dari ruang kendali, tanpa menyalakan ulang server.
     "arena",
+    # Semua angka perburuan lainnya (ATURAN_BATAS), dan melupakan kalibrasi.
+    "aturan",
     # Melepas NIM yang macet di ponsel lain, dan memutar kunci papan semua
     # kelompok (papan harus diunggah ulang sesudahnya).
     "lepas_nim", "kunci_baru",
@@ -291,7 +303,7 @@ SALIP_SELISIH = 0.015
 # Unggahan foto klaim
 # ---------------------------------------------------------------------------
 
-UPLOAD_DIR = HERE / "uploads"
+UPLOAD_DIR = DATA / "uploads"
 MAX_FOTO_BYTES = 512 * 1024        # peramban sudah mengecilkan ke ~300 KB
 MAX_FOTO_PER_GRUP = 8
 MAX_FOTO_TOTAL = 200               # pagar keras: 200 x 512 KB = 100 MB
@@ -330,15 +342,21 @@ WS_MAX_SIZE = 1 << 20
 # benar seandainya jam mulainya kelak dirapatkan.
 # ---------------------------------------------------------------------------
 
-JADWAL_PATH = HERE / "jadwal.json"
+JADWAL_PATH = DATA / "jadwal.json"
 # Benih acak kode sesi ini (lihat "kode yang berganti" di bawah). Berkas sendiri,
 # bukan bagian jadwal.json, supaya menghapus jadwal tidak menghapus kodenya.
-BENIH_PATH = HERE / "benih.json"
-ROSTER_PATH = HERE / "roster.json"   # berkas v1; dibuang bila ditemukan
+BENIH_PATH = DATA / "benih.json"
+ROSTER_PATH = DATA / "roster.json"   # berkas v1; dibuang bila ditemukan
 # Ditulis oleh agent PC (Stage 18) dari respons denyut jantungnya
 # sendiri -- lihat pc/agent/agent.py dan apps/web/api/agent/index.ts's
 # jadwalModul4Hari(). Bukan di bawah /home karena systemd unit agent
 # memasang ProtectHome=true.
+# What an asisten set (arena, ladder, limits, calibration) and the running round, so
+# that a restart in the middle of a session loses neither. ronde.json holds names, so
+# it goes with the round: it never outlives the session (see ronde_bersih).
+ATURAN_PATH = DATA / "aturan.json"
+RONDE_PATH = DATA / "ronde.json"
+RONDE_SIMPAN_SEC = 10.0            # a claim or a ruling is written at once
 JADWAL_IMPOR_PATH_BAWAAN = pathlib.Path("/var/lib/iris-agent/bagi/jadwal-modul4.json")
 JADWAL_IMPOR_PATH = JADWAL_IMPOR_PATH_BAWAAN  # dapat diganti lewat --jadwal-impor
 JADWAL_IMPOR_MTIME: float | None = None
@@ -358,7 +376,7 @@ MAX_GRUP_ID = 99
 # gagal keras di sini akan tampak seperti "papan skornya rusak" di lapangan.
 NIM_RE = re.compile(r"^[A-Za-z0-9]{4,20}$")
 MAX_GAGAL_MASUK = 12               # percobaan NIM tak dikenal per koneksi
-# NIM salah atau kode papan salah dihitung terpisah dari tebakan token: satu
+# NIM salah dihitung terpisah dari tebakan token: satu
 # hotspot dipakai bersama satu kelompok (bahkan satu kampus), dan satu anggota
 # yang salah ketik tidak boleh mengunci semua orang di alamat yang sama.
 GAGAL_NIM_IP_MAKS = 60
@@ -429,6 +447,58 @@ class PenapisRssi:
         return self.x
 
 
+# Every number an asisten may change in Ruang Kendali. `tangga` (four growing distances
+# in metres, from membara to sejuk) is None as long as HEAT_LADDER computes it from the arena.
+ATURAN_BAWAAN: dict = {
+    "arena_m": ARENA_RADIUS_M,
+    "n": PATH_LOSS_N,
+    "tangga": None,
+    "hening": SILENCE_SEC,
+    "paket_min": MIN_PAKET_PENGHARGAAN,
+    "sapuan_detik": 4,
+    "sapuan_min": SAPUAN_MIN_TERISI,
+    "jeda_sinyal": PING_JEDA_SEC,
+    "tahan": 1.0,
+    "durasi_menit": SESI_DURASI_SEC / 60,
+}
+# (lowest, highest, step of the stepper)
+ATURAN_BATAS = {
+    "arena_m": (ARENA_MIN_M, ARENA_MAX_M, 50),
+    "n": (1.5, 4.0, 0.1),
+    "tangga": (1, ARENA_MAX_M, 1),
+    "hening": (2, 15, 1),
+    "paket_min": (0, 2000, 50),
+    "sapuan_detik": (2, 10, 1),
+    "sapuan_min": (3, SAPUAN_ARAH, 1),
+    "jeda_sinyal": (0, 30, 1),
+    "tahan": (0.5, 3.0, 0.5),
+    "durasi_menit": (15, 300, 5),
+}
+
+
+def aturan_bersih(isi) -> dict | None:
+    """The rules in `isi`, checked; None when any of them makes no sense."""
+    if not isinstance(isi, dict):
+        return None
+    bersih: dict = {}
+    for kunci, nilai in isi.items():
+        if kunci not in ATURAN_BATAS:
+            return None
+        rendah, tinggi, _ = ATURAN_BATAS[kunci]
+        try:
+            if nilai is None:
+                bersih[kunci] = ATURAN_BAWAAN[kunci]
+            elif kunci == "tangga":
+                bersih[kunci] = [round(_desimal(x, rendah, tinggi), 1) for x in nilai]
+                if len(nilai) != len(HEAT_LADDER) or any(a >= b for a, b in zip(bersih[kunci], bersih[kunci][1:])):
+                    return None
+            else:
+                bersih[kunci] = round(_desimal(nilai, rendah, tinggi), 2)
+        except (TypeError, ValueError, OverflowError):
+            return None
+    return bersih
+
+
 def timestamp() -> str:
     """Jam dinding PC dalam format HH:MM:SS:MS."""
     now = datetime.now()
@@ -475,12 +545,11 @@ class Hunt:
     """Seluruh keadaan satu ronde perburuan."""
 
     def __init__(self) -> None:
-        # Ketiganya adalah sifat ruangan, bukan sifat satu ronde, jadi
+        # Keduanya adalah sifat ruangan, bukan sifat satu ronde, jadi
         # sengaja tidak disentuh oleh reset(): menekan "Sesi baru" di antara
         # dua ronde tidak boleh membuang kalibrasi 1 meter yang sudah diambil.
-        self.arena_m = ARENA_RADIUS_M
+        self.aturan = dict(ATURAN_BAWAAN)
         self.rssi_at_1m = RSSI_AT_1M
-        self.path_loss_n = PATH_LOSS_N
         # Kesehatan papan (Wi-Fi, jam, soket) menurut laporan status tiap papan.
         # Soketnya hidup melewati "Ronde baru", jadi reset() tidak menyentuhnya.
         self.papan: dict[int, dict[str, dict]] = {}
@@ -504,6 +573,7 @@ class Hunt:
         # Kelompok yang papannya baru saja mengirim kunci salah (waktu monotonic),
         # supaya layar "menunggu hunter" bisa menyebut sebabnya
         self.kunci_salah: dict[int, float] = {}
+        self.simpan_segera = False   # a claim or a ruling: ronde.json is written at once
         self.events: list[dict] = []
         self.rev = 0
 
@@ -554,6 +624,8 @@ class Hunt:
         if kind in JEJAK_KIND:
             self.jejak_peristiwa.append(entry)
             del self.jejak_peristiwa[:-JEJAK_PERISTIWA_CAP]
+        if kind in ("klaim", "tolak", "ditemukan"):
+            self.simpan_segera = True
         self.rev += 1
 
     # -- masukan dari perangkat -------------------------------------------
@@ -574,7 +646,6 @@ class Hunt:
                 "tx": None,
                 "rx": None,
                 "delay_ms": None,
-                "ip": None,
                 "connected": True,
                 "last_packet": time.monotonic(),
                 "connected_at": time.monotonic(),
@@ -606,7 +677,6 @@ class Hunt:
                 "beacon_online": False,
                 "beacon_seq": 0,
                 "beacon_tx": None,
-                "beacon_ip": None,
                 "beacon_last": None,
 
                 # Diisi saat confirm() mengesahkan kelompok ini menemukan
@@ -631,14 +701,13 @@ class Hunt:
             self.note("bergabung", gid)
         return slot
 
-    def on_beacon(self, msg: dict, ip: str | None) -> None:
+    def on_beacon(self, msg: dict) -> None:
         gid = int(msg["grup"])
         seq = _bulat(msg.get("seq", 0), 0, 2 ** 31)   # diperiksa sebelum apa pun berubah
         slot = self.group_slot(gid)
         slot["beacon_online"] = True
         slot["beacon_seq"] = seq
         slot["beacon_tx"] = msg.get("tx")
-        slot["beacon_ip"] = ip
         slot["beacon_last"] = time.monotonic()
 
         if self.started_at is None:
@@ -646,7 +715,7 @@ class Hunt:
             self.note("mulai")
         self.rev += 1
 
-    def on_hunter(self, msg: dict, ip: str | None) -> None:
+    def on_hunter(self, msg: dict) -> None:
         gid = int(msg["grup"])
         # Semua angka dibaca dan diperiksa DULU. Medan yang rusak (null, teks,
         # NaN) membatalkan seluruh pesan tanpa menyentuh keadaan kelompok.
@@ -682,7 +751,6 @@ class Hunt:
         slot["snr"] = snr
         slot["tx"] = msg.get("tx")
         slot["rx"] = msg.get("rx")
-        slot["ip"] = ip or msg.get("ip")
         slot["diterima"] += 1
         slot["last_packet"] = time.monotonic()
         slot["connected"] = True
@@ -811,15 +879,18 @@ class Hunt:
                 return (kini - value) / span
         return 0.0
 
-    @staticmethod
-    def _silent(slot: dict) -> bool:
-        return (time.monotonic() - slot["last_packet"]) > SILENCE_SEC
+    @property
+    def arena_m(self) -> float:
+        return self.aturan["arena_m"]
+
+    def _silent(self, slot: dict) -> bool:
+        return (time.monotonic() - slot["last_packet"]) > self.aturan["hening"]
 
     def distance_m(self, rssi: float | None) -> float | None:
         """Jarak perkiraan dalam meter dari sebuah nilai RSSI."""
         if rssi is None:
             return None
-        exponent = (self.rssi_at_1m - rssi) / (10.0 * self.path_loss_n)
+        exponent = (self.rssi_at_1m - rssi) / (10.0 * self.aturan["n"])
         # Dibatasi hanya supaya satu paket aneh tidak melaporkan angka yang
         # mustahil; ini bukan batas jangkauan radionya.
         return round(clamp(10.0 ** exponent, 0.1, MAX_RANGE_M), 1)
@@ -856,12 +927,14 @@ class Hunt:
                            f"{RSSI_1M_MAX:g} dBm")
         self.rssi_at_1m = halus
         self.kalibrasi_pada = datetime.now().strftime("%Y-%m-%d %H:%M")
+        aturan_simpan()
         self.note("kalibrasi", gid, rssi=self.rssi_at_1m)
         return True, ""
 
-    def heat_radius(self, fraction: float, floor_m: float) -> float:
-        """Jarak batas satu anak tangga panas, dalam meter."""
-        return max(floor_m, fraction * self.arena_m)
+    def tangga(self) -> list[float]:
+        """The four distances of the heat ladder in metres, membara first."""
+        return self.aturan["tangga"] or [
+            round(max(lantai, bagian * self.arena_m), 1) for _, bagian, lantai in HEAT_LADDER]
 
     def heat(self, slot: dict) -> str:
         """Anak tangga panas sebuah kelompok.
@@ -878,8 +951,8 @@ class Hunt:
         jarak = self.distance_m(slot["halus"])
         if jarak is None:
             return "hilang"
-        for name, fraction, floor_m in HEAT_LADDER:
-            if jarak <= self.heat_radius(fraction, floor_m):
+        for (name, _, _), batas in zip(HEAT_LADDER, self.tangga()):
+            if jarak <= batas:
                 return name
         return "dingin"
 
@@ -928,7 +1001,7 @@ class Hunt:
         # Kelompok yang berangkat sudah di dekat beacon-nya tidak boleh
         # membagi dengan hampir nol. Acuannya paling sedikit dua kali
         # jari-jari "membara".
-        acuan = max(awal, 2.0 * self.heat_radius(*HEAT_LADDER[0][1:]))
+        acuan = max(awal, 2.0 * self.tangga()[0])
         skala = math.log(1.0 + acuan / REACH_D0_M)
         nilai = 1.0 - math.log(1.0 + jarak / REACH_D0_M) / skala
         return round(clamp(nilai, 0.0, 1.0), 4)
@@ -1014,7 +1087,7 @@ class Hunt:
 
         Hanya nomor kelompok, jarak, kemajuan, tingkat panas dan waktu.
         Tidak ada NIM, dan tidak ada nama selain nama depan pada peristiwa
-        sapuan, yang memang sudah publik lewat /roster.json.
+        sapuan, yang juga ada di /roster.json.
         """
         kini = self.detik()
         batas_bawah = -1
@@ -1212,6 +1285,52 @@ class Hunt:
         end = self.round_ended_at if self.round_ended_at is not None else time.monotonic()
         return int(end - self.started_at)
 
+    # -- the round in a file ------------------------------------------------
+    #
+    # Durations here are time.monotonic(), which starts again with the PC. In the
+    # file they are wall clock times, so the hunt's own clock runs on over the gap.
+
+    _SIMPAN = ("finish_seq", "events", "klaim_seq", "penghargaan_beku", "bekukan", "ronde", "pings",
+               "ping_seq", "sapuan", "pengumuman", "pengumuman_seq", "jejak_peristiwa", "salip_ema",
+               "salip_urut", "salip_akhir", "cuplik_terakhir")
+    _PER_GRUP = ("pings", "sapuan", "salip_ema")   # keyed by group: JSON turns the numbers into text
+    _WAKTU_SLOT = ("last_packet", "connected_at", "beacon_last", "klaim_at", "found_at")
+
+    def simpanan(self) -> dict:
+        """The round as plain values. Copied one level deep, so another thread may write it."""
+        geser = time.time() - time.monotonic()
+
+        def dinding(t):
+            return None if t is None else t + geser
+
+        salin = {k: (v.copy() if isinstance(v := getattr(self, k), (dict, list)) else v) for k in self._SIMPAN}
+        salin["started_at"], salin["round_ended_at"] = dinding(self.started_at), dinding(self.round_ended_at)
+        salin["panggil"] = {g: dinding(t) for g, t in self.panggil.items()}
+        salin["groups"] = {
+            gid: {k: dinding(v) if k in self._WAKTU_SLOT else v.copy() if isinstance(v, list) else v
+                  for k, v in slot.items() if k not in ("penapis", "history")}
+            for gid, slot in self.groups.items()}
+        return salin
+
+    def pulihkan(self, data: dict) -> None:
+        """Takes up a round written by simpanan(); raises when it cannot be one."""
+        geser = time.time() - time.monotonic()
+
+        def monoton(t):
+            return None if t is None else float(t) - geser
+
+        for g, isi in data["groups"].items():
+            slot = self.group_slot(int(g))
+            slot.update({k: monoton(v) if k in self._WAKTU_SLOT else v for k, v in isi.items() if k in slot})
+            slot.update(connected=False, beacon_online=False)   # until its boards speak again
+        for k in self._SIMPAN:
+            v = data[k]
+            setattr(self, k, {int(g): x for g, x in v.items()} if k in self._PER_GRUP else v)
+        self.panggil = {int(g): monoton(t) for g, t in data["panggil"].items()}
+        self.started_at, self.round_ended_at = monoton(data["started_at"]), monoton(data["round_ended_at"])
+        self.simpan_segera = False
+        self.snapshot()   # what cannot be shown is not taken up
+
     # -- bingkai untuk peramban -------------------------------------------
 
     def snapshot(self) -> dict:
@@ -1233,7 +1352,7 @@ class Hunt:
             beacon_online = (
                 slot["beacon_online"]
                 and slot["beacon_last"] is not None
-                and (now - slot["beacon_last"]) < SILENCE_SEC
+                and (now - slot["beacon_last"]) < self.aturan["hening"]
             )
             if beacon_online:
                 beacons_online += 1
@@ -1257,7 +1376,6 @@ class Hunt:
                 "tx": slot["tx"],
                 "rx": slot["rx"],
                 "delay_ms": slot["delay_ms"],
-                "ip": slot["ip"],
                 "online": slot["connected"] and not silent,
                 "uptime": int(now - slot["connected_at"]),
                 "status": slot["status"],
@@ -1273,7 +1391,6 @@ class Hunt:
                     "online": beacon_online,
                     "seq": slot["beacon_seq"],
                     "tx": slot["beacon_tx"],
-                    "ip": slot["beacon_ip"],
                 },
             })
 
@@ -1325,9 +1442,13 @@ class Hunt:
             "model": {
                 "rssi_1m": self.rssi_at_1m,
                 "diukur": self.kalibrasi_pada,
-                "n": self.path_loss_n,
+                "n": self.aturan["n"],
                 "tak_pasti_db": RSSI_UNCERTAINTY_DB,
                 "arena_m": self.arena_m,
+                "tangga": self.tangga(),
+                "aturan": self.aturan,
+                "bawaan": ATURAN_BAWAAN,
+                "batas": {k: list(v) for k, v in ATURAN_BATAS.items()},
             },
             "radio": {
                 "freq": "920.0 MHz",
@@ -1358,6 +1479,8 @@ class Hunt:
             # tidak perlu ada pesan dorong khusus untuk pergantian sesi.
             "sesi": JADWAL["aktif"],
             "sesi_sisa": sesi_sisa(),
+            # The hours of the four sessions, for "Mulai Sesi": the PC may be started with others.
+            "sesi_mulai": [e["mulai"] for e in JADWAL["sesi"]],
             # Panjang sesi ini dalam detik, untuk bilah "N dari M menit".
             "sesi_total": int(sesi_batas(JADWAL["aktif"])) if JADWAL["aktif"] else None,
             # Permainan. Kunci kelompok berupa string di keempatnya, sama
@@ -1378,7 +1501,7 @@ class Hunt:
 
     def penghargaan(self, rows: list[dict]) -> dict:
         """Empat penghargaan, dihitung dari baris yang sudah terurut."""
-        layak = [r for r in rows if r["diterima"] >= MIN_PAKET_PENGHARGAAN]
+        layak = [r for r in rows if r["diterima"] >= self.aturan["paket_min"]]
 
         # Podium: peringkat menurut waktu temu, tercepat dulu. Ini
         # menggantikan podium versi lama yang mengurutkan menurut kedekatan
@@ -1455,6 +1578,7 @@ class Hunt:
 # --------------------------------------------------------------------------
 
 HUNT = Hunt()
+HALAMAN_USANG = False              # see halaman_usang(); told to an asisten
 
 # Koneksi -> keterangan peran. Sebuah dict, bukan set: iterasi kuncinya
 # tetap bekerja seperti semula, dan tidak ada peluang entri basi yang hidup
@@ -1533,11 +1657,16 @@ def buat_token() -> str:
     return "".join(secrets.choice(TOKEN_ALPHABET) for _ in range(TOKEN_LEN))
 
 
-def token_ok(candidate) -> bool:
-    """Perbandingan waktu-tetap terhadap token asisten."""
-    if not TOKEN or not isinstance(candidate, str) or not candidate:
+def _sama(candidate, sah: str) -> bool:
+    """Perbandingan waktu-tetap; compare_digest hanya menerima teks ASCII."""
+    if not sah or not isinstance(candidate, str):
         return False
-    return secrets.compare_digest(candidate.strip().upper(), TOKEN)
+    candidate = candidate.strip().upper()
+    return candidate.isascii() and secrets.compare_digest(candidate, sah)
+
+
+def token_ok(candidate) -> bool:
+    return _sama(candidate, TOKEN)
 
 
 # -- kode yang berganti tiap sesi -------------------------------------------
@@ -1633,10 +1762,7 @@ def kode_papan() -> str:
 
 
 def kode_ok(candidate) -> bool:
-    if not isinstance(candidate, str) or not candidate:
-        return False
-    sah = kode_papan()
-    return bool(sah) and secrets.compare_digest(candidate.strip().upper(), sah)
+    return _sama(candidate, kode_papan())
 
 
 def kunci_grup(gid: int) -> str:
@@ -1657,7 +1783,7 @@ def kunci_grup(gid: int) -> str:
 
 # Putaran kunci papan. Disimpan terpisah dari jadwal.json: jadwal dibuang tiap
 # hari, sedangkan papan yang sudah diunggah harus tetap cocok dengan kuncinya.
-KUNCI_PATH = HERE / "kunci.json"
+KUNCI_PATH = DATA / "kunci.json"
 KUNCI: dict = {"epoch": 0, "diputar": None}
 
 
@@ -1683,10 +1809,7 @@ def kunci_putar() -> None:
 
 
 def kunci_ok(gid: int, candidate) -> bool:
-    if not isinstance(candidate, str) or not candidate:
-        return False
-    sah = kunci_grup(gid)
-    return bool(sah) and secrets.compare_digest(candidate.strip().upper(), sah)
+    return _sama(candidate, kunci_grup(gid))
 
 
 # -- rencana hari dan sesi -------------------------------------------------
@@ -1734,12 +1857,12 @@ def sesi_berjalan() -> dict | None:
 def sesi_batas(sid: int) -> float:
     """Berapa detik satu sesi boleh berjalan sejak dimulai.
 
-    Dua aturan sekaligus: paling lama SESI_DURASI_SEC, dan selesai
+    Dua aturan sekaligus: paling lama durasi_menit (ATURAN), dan selesai
     selambatnya SESI_JEDA_SEC sebelum sesi berikutnya dijadwalkan mulai.
     Pada jarak tiga jam keduanya jatuh bersamaan; min() yang membuat
     keduanya tetap benar bila jam mulainya kelak dirapatkan.
     """
-    batas = float(SESI_DURASI_SEC)
+    batas = HUNT.aturan["durasi_menit"] * 60.0
     ini = sesi_oleh_id(sid)
     if ini is None:
         return batas
@@ -2235,7 +2358,143 @@ async def ronde_bersih() -> None:
     """
     PERAN.clear()
     HUNT.reset()
+    await ronde_buang()
     await sapu_unggahan(semua=True)
+
+
+async def ronde_baru_dari_asisten() -> None:
+    """"Ronde Baru": the same people and session, nothing hunted yet."""
+    await sapu_unggahan(semua=False)
+    HUNT.reset()
+    await ronde_buang()
+    HUNT.note("reset")
+
+
+# -- aturan.json and ronde.json ----------------------------------------------
+
+def _tulis_json(path: pathlib.Path, isi: dict) -> bool:
+    tmp = path.with_suffix(".json.tmp")
+    try:
+        tmp.write_text(json.dumps(isi, separators=(",", ":")), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError as err:
+        print(f"[{timestamp()}] {path.name} gagal disimpan: {err}")
+        return False
+    return True
+
+
+def _baca_json(path: pathlib.Path) -> dict | None:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as err:
+        print(f"[{timestamp()}] {path.name} tidak terbaca, diabaikan: {err}")
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def aturan_simpan() -> bool:
+    ubahan = {k: v for k, v in HUNT.aturan.items() if v != ATURAN_BAWAAN[k]}
+    return _tulis_json(ATURAN_PATH, {"aturan": ubahan, "rssi_1m": HUNT.rssi_at_1m if HUNT.kalibrasi_pada else None,
+                                     "diukur": HUNT.kalibrasi_pada})
+
+
+def aturan_muat() -> None:
+    HUNT.aturan = dict(ATURAN_BAWAAN)
+    data = _baca_json(ATURAN_PATH) or {}
+    tersimpan = data.get("aturan")
+    for k, v in (tersimpan if isinstance(tersimpan, dict) else {}).items():
+        HUNT.aturan.update(aturan_bersih({k: v}) or {})
+    try:
+        rssi = _desimal(data.get("rssi_1m"), RSSI_1M_MIN, RSSI_1M_MAX)
+    except (TypeError, ValueError):
+        return
+    HUNT.rssi_at_1m, HUNT.kalibrasi_pada = rssi, str(data.get("diukur"))
+
+
+def aturan_ubah(isi) -> tuple[bool, str]:
+    """An asisten's changes, all or none. Only the rules named in `isi` change, so two asisten do not
+    undo each other; None puts a rule back, and rssi_1m: None forgets the calibration."""
+    if not isinstance(isi, dict):
+        return False, "aturan tidak sah"
+    isi = dict(isi)
+    lupa = "rssi_1m" in isi and isi.pop("rssi_1m") is None
+    bersih = aturan_bersih(isi)
+    if bersih is None:
+        return False, "nilai aturan di luar batas"
+    lama, HUNT.aturan = HUNT.aturan, {**HUNT.aturan, **bersih}
+    if HUNT.aturan["durasi_menit"] != lama["durasi_menit"] and sesi_jatuh_tempo():
+        HUNT.aturan = lama   # penjaga_sesi would end the session within seconds and delete its round
+        return False, "sesi sudah lebih lama dari itu"
+    if lupa:
+        HUNT.rssi_at_1m, HUNT.kalibrasi_pada = RSSI_1M_BAWAAN, None
+    HUNT.rev += 1
+    return (True, "") if aturan_simpan() else (False, "berkas aturan gagal disimpan")
+
+
+RONDE_KUNCI = asyncio.Lock()   # a write that is under way must not bring a thrown away round back
+
+
+async def ronde_simpan() -> None:
+    """Writes the running round; without a session there is nobody to keep it for."""
+    async with RONDE_KUNCI:
+        HUNT.simpan_segera = False
+        if JADWAL["aktif"] is not None:
+            await asyncio.to_thread(_tulis_json, RONDE_PATH, ronde_isi())
+
+
+def ronde_isi() -> dict:
+    return {"versi": 1, "mulai_pada": JADWAL["mulai_pada"], "disimpan": time.time(),
+            "peran": dict(PERAN), "hunt": HUNT.simpanan()}
+
+
+async def ronde_buang() -> None:
+    async with RONDE_KUNCI:
+        try:
+            RONDE_PATH.unlink(missing_ok=True)
+        except OSError as err:   # the session ends all the same; another one refuses this file
+            print(f"[{timestamp()}] {RONDE_PATH.name} gagal dihapus: {err}")
+
+
+def ronde_muat() -> bool:
+    """Takes the round up again after a restart, only for the very session it was written in."""
+    data = _baca_json(RONDE_PATH)
+    if data is None:
+        return False
+    try:
+        if data["versi"] != 1 or JADWAL["aktif"] is None or data["mulai_pada"] != JADWAL["mulai_pada"]:
+            raise ValueError("bukan sesi ini")
+        HUNT.pulihkan(data["hunt"])
+        PERAN.update({str(n): p for n, p in data["peran"].items() if p in PERAN_TIM})
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError, OverflowError) as err:
+        HUNT.reset()
+        RONDE_PATH.unlink(missing_ok=True)
+        print(f"[{timestamp()}] ronde tersimpan tidak dilanjutkan: {err}")
+        return False
+    print(f"[{timestamp()}] ronde {HUNT.ronde} dilanjutkan: {len(HUNT.groups)} kelompok, detik ke-{HUNT.detik()}")
+    return True
+
+
+async def penyimpan_ronde() -> None:
+    rev, lalu = HUNT.rev, time.monotonic()
+    while True:
+        await asyncio.sleep(0.5)
+        if HUNT.simpan_segera or (HUNT.rev != rev and time.monotonic() - lalu >= RONDE_SIMPAN_SEC):
+            rev, lalu = HUNT.rev, time.monotonic()
+            await ronde_simpan()
+
+
+def halaman_usang() -> bool:
+    """True when public/index.html was not built from the sources beside it."""
+    if not SRC_DIR.is_dir():
+        return False
+    try:
+        kepala = INDEX_PATH.read_text(encoding="utf-8")[:4000]
+    except OSError:
+        return True
+    return f'content="{sidik_sumber(SRC_DIR)}"' not in kepala
+
 
 
 async def sesi_mulai(sid: int, alasan: str = "terjadwal") -> None:
@@ -2282,6 +2541,16 @@ async def jadwal_hapus() -> None:
 
 def ronde_dir() -> pathlib.Path:
     return UPLOAD_DIR / HUNT.ronde
+
+
+async def sapu_awal(dilanjutkan: bool) -> None:
+    """At a start: only the photos of a round that goes on may stay."""
+    if not dilanjutkan:
+        await sapu_unggahan(semua=True)
+        return
+    for lama in UPLOAD_DIR.glob("*"):
+        if lama.name != HUNT.ronde:
+            await asyncio.to_thread(shutil.rmtree, lama, ignore_errors=True)
 
 
 async def sapu_unggahan(semua: bool = False) -> None:
@@ -2359,23 +2628,19 @@ def process_request(connection: ServerConnection, request) -> Response | None:
         headers["Content-Length"] = str(len(body))
         return Response(HTTPStatus.OK, "OK", headers, body)
 
-    if path == "/roster.json":
-        # Papan ini terbuka di internet, jadi nama praktikan tidak lagi boleh
-        # terbaca siapa saja: butuh kode papan (?k=), yang hanya ada di tautan
-        # dari situs IRIS dan di layar asisten. Daftarnya berganti tiap sesi.
-        #
-        # NIM tidak pernah ikut. jadwal_publik() menyalin tiap anggota bidang
-        # demi bidang dan hanya mengambil namanya, jadi kebocoran di sini
-        # membutuhkan perubahan sengaja, bukan kelalaian.
-        ip = klien_ip(connection)
-        if terblokir_nim(ip):
-            return connection.respond(HTTPStatus.TOO_MANY_REQUESTS,
-                                      "Terlalu banyak percobaan.\n")
+    if path in ("/roster.json", "/jejak.json", "/jejak.csv") or path.startswith("/foto/"):
+        # Papan ini terbuka di internet, jadi nama praktikan, foto klaim, dan
+        # jejak tidak boleh terbaca siapa saja: butuh kode papan (?k=), yang
+        # hanya ada di tautan dari situs IRIS dan di layar asisten.
         kunci = parse_qs(urlsplit(request.path).query).get("k", [""])[0]
         if not kode_ok(kunci):
-            catat_gagal_nim(ip)
             return connection.respond(HTTPStatus.FORBIDDEN,
                                       "Butuh kode papan dari tautan situs IRIS.\n")
+
+    if path == "/roster.json":
+        # Daftarnya berganti tiap sesi. NIM tidak pernah ikut. jadwal_publik() menyalin tiap anggota bidang
+        # demi bidang dan hanya mengambil namanya, jadi kebocoran di sini
+        # membutuhkan perubahan sengaja, bukan kelalaian.
         body = json.dumps(jadwal_publik(), ensure_ascii=False).encode("utf-8")
         headers = Headers({
             "Content-Type": "application/json; charset=utf-8",
@@ -2525,11 +2790,9 @@ def _angka_kueri(kueri: dict, kunci: str, bawah: int, atas: int) -> int | None:
 
 def sajikan_jejak(connection: ServerConnection, raw_path: str,
                   csv: bool) -> Response:
-    """Jejak ronde berjalan, tanpa token.
+    """Jejak ronde berjalan, untuk siapa pun yang membawa kode papan.
 
-    Publik dengan sengaja, sama seperti /roster.json: proyektor dan setiap
-    ponsel memutar tayangan ulang dari sini. Isinya hanya nomor kelompok,
-    waktu, jarak dan kemajuan, jadi tidak ada yang perlu dilindungi.
+    Isinya hanya nomor kelompok, waktu, jarak dan kemajuan.
 
         ?grup=3       satu kelompok saja
         ?detik=90     hanya 90 detik terakhir (jejak di layar Buru)
@@ -2602,7 +2865,8 @@ def sajikan_foto(connection: ServerConnection, path: str) -> Response:
         "Content-Length": str(len(body)),
         # Nama berkas memuat akhiran acak dan tidak pernah dipakai ulang,
         # jadi cache agresif gratis dan menahan proyektor mengambil ulang.
-        "Cache-Control": "public, max-age=3600, immutable",
+        # Peramban saja: Cloudflare tidak boleh menyajikannya tanpa kode.
+        "Cache-Control": "private, max-age=3600, immutable",
     })
     return Response(HTTPStatus.OK, "OK", headers, body)
 
@@ -2645,71 +2909,73 @@ def klien_ip(connection: ServerConnection) -> str | None:
 
     Header tunnel hanya dipercaya bila soketnya sendiri dari loopback; dari
     alamat lain header itu bisa dipalsukan siapa saja.
+
+    IPv6 dihitung per /64: satu pelanggan memegang seluruhnya dan bisa
+    berganti alamat di dalamnya tiap permintaan.
     """
     ip = peer_ip(connection)
     if ip in LOOPBACK:
         asli = _header(connection, "cf-connecting-ip")
         if asli:
-            return asli.strip()[:64]
+            asli = asli.strip()[:64]
+            try:
+                if ipaddress.ip_address(asli).version == 6:
+                    return str(ipaddress.ip_network(f"{asli}/64", strict=False))
+            except ValueError:
+                pass
+            return asli
     return ip
 
 
 # -- pagar per alamat -------------------------------------------------------
 
+# Token dan NIM dihitung terpisah: salah yang satu tidak menutup yang lain
+# untuk semua orang di alamat yang sama. Kode papan salah tidak dihitung
+# (lihat KODE_LEN).
 GAGAL_IP: dict[str, list[float]] = {}
+GAGAL_NIM_IP: dict[str, list[float]] = {}
 
 
-def catat_gagal(ip: str | None) -> None:
+def _catat(tabel: dict[str, list[float]], ip: str | None) -> None:
     # Alamat loopback tanpa header tunnel adalah proses di PC ini sendiri
     # (uji, agent): tidak ada yang perlu dibendung, dan satu uji yang sengaja
     # salah tebak tidak boleh mengunci uji berikutnya.
     if not ip or ip in LOOPBACK:
         return
     kini = time.monotonic()
-    daftar = [t for t in GAGAL_IP.get(ip, []) if kini - t < GAGAL_IP_JENDELA]
+    daftar = [t for t in tabel.get(ip, []) if kini - t < GAGAL_IP_JENDELA]
     daftar.append(kini)
-    GAGAL_IP[ip] = daftar
+    tabel[ip] = daftar
     # Tabel ini tidak boleh tumbuh tanpa batas oleh alamat yang datang sekali
-    if len(GAGAL_IP) > 5000:
-        for kunci in [k for k, v in GAGAL_IP.items()
+    if len(tabel) > 5000:
+        for kunci in [k for k, v in tabel.items()
                       if not v or kini - v[-1] >= GAGAL_IP_JENDELA]:
-            GAGAL_IP.pop(kunci, None)
+            tabel.pop(kunci, None)
+
+
+def _penuh(tabel: dict[str, list[float]], ip: str | None, maks: int) -> bool:
+    kini = time.monotonic()
+    return sum(1 for t in tabel.get(ip or "", []) if kini - t < GAGAL_IP_JENDELA) >= maks
+
+
+def catat_gagal(ip: str | None) -> None:
+    _catat(GAGAL_IP, ip)
 
 
 def terblokir(ip: str | None) -> bool:
-    if not ip:
-        return False
-    kini = time.monotonic()
-    return sum(1 for t in GAGAL_IP.get(ip, []) if kini - t < GAGAL_IP_JENDELA) >= GAGAL_IP_MAKS
+    return _penuh(GAGAL_IP, ip, GAGAL_IP_MAKS)
 
 
 def koneksi_ip(ip: str | None) -> int:
     return sum(1 for m in VIEWERS.values() if m.get("ip") == ip)
 
 
-GAGAL_NIM_IP: dict[str, list[float]] = {}
-
-
 def catat_gagal_nim(ip: str | None) -> None:
-    """NIM atau kode papan salah, dihitung terpisah dari tebakan token."""
-    if not ip or ip in LOOPBACK:
-        return
-    kini = time.monotonic()
-    daftar = [t for t in GAGAL_NIM_IP.get(ip, []) if kini - t < GAGAL_IP_JENDELA]
-    daftar.append(kini)
-    GAGAL_NIM_IP[ip] = daftar
-    if len(GAGAL_NIM_IP) > 5000:
-        for kunci in [k for k, v in GAGAL_NIM_IP.items()
-                      if not v or kini - v[-1] >= GAGAL_IP_JENDELA]:
-            GAGAL_NIM_IP.pop(kunci, None)
+    _catat(GAGAL_NIM_IP, ip)
 
 
 def terblokir_nim(ip: str | None) -> bool:
-    if not ip:
-        return False
-    kini = time.monotonic()
-    return sum(1 for t in GAGAL_NIM_IP.get(ip, [])
-               if kini - t < GAGAL_IP_JENDELA) >= GAGAL_NIM_IP_MAKS
+    return _penuh(GAGAL_NIM_IP, ip, GAGAL_NIM_IP_MAKS)
 
 
 def sisa_blokir_nim(ip: str | None) -> int:
@@ -2804,6 +3070,7 @@ def terikat(meta: dict) -> bool:
 
 
 REVALIDASI_TERAKHIR: tuple | None = None
+BENIH_TERKIRIM: str | None = None
 
 
 async def revalidasi_penonton(paksa: bool = False) -> None:
@@ -2815,8 +3082,8 @@ async def revalidasi_penonton(paksa: bool = False) -> None:
     anggota kelompok lama dan bisa mengklaim, mengunggah, dan memberi sinyal
     di sesi berikutnya.
     """
-    global REVALIDASI_TERAKHIR
-    cap = (JADWAL["aktif"], JADWAL["rev"], JADWAL.get("mulai_pada"))
+    global REVALIDASI_TERAKHIR, BENIH_TERKIRIM
+    cap = (JADWAL["aktif"], JADWAL["rev"], JADWAL.get("mulai_pada"), BENIH)
     if not paksa and cap == REVALIDASI_TERAKHIR:
         return
     REVALIDASI_TERAKHIR = cap
@@ -2846,6 +3113,14 @@ async def revalidasi_penonton(paksa: bool = False) -> None:
                     alasan="sesi berganti", peran=m["peran"], grup=None,
                     id=m["id"], ronde=HUNT.ronde, sesi=JADWAL["aktif"],
                     roster_rev=JADWAL["rev"])
+    if BENIH != BENIH_TERKIRIM:
+        # New codes: a Ruang Kendali or projector that stays open needs the new join code, or it loses the names.
+        BENIH_TERKIRIM = BENIH
+        for conn, m in list(VIEWERS.items()):
+            if m["peran"] == PERAN_ASISTEN:
+                await kirim(conn, "halo", ok=True, peran=m["peran"], grup=m["grup"], id=m["id"],
+                            ronde=HUNT.ronde, nama=m["nama"], peran_tim=PERAN.get(m["nim"]), sesi=JADWAL["aktif"], roster_rev=JADWAL["rev"],
+                            kode_papan=kode_papan(), usang=HALAMAN_USANG)
 
 
 async def handle(connection: ServerConnection) -> None:
@@ -2914,7 +3189,7 @@ async def handle(connection: ServerConnection) -> None:
                                        "key: paste your group's key from the website's "
                                        "Hunt step into HUNT_KEY")
                 continue
-            for medan in ("tx", "rx", "ip"):
+            for medan in ("tx", "rx"):
                 if medan in msg:
                     msg[medan] = str(msg[medan])[:40]
 
@@ -2948,9 +3223,9 @@ async def handle(connection: ServerConnection) -> None:
             # mengulang tersambung-putus sepanjang sesi.
             try:
                 if path == "/beacon":
-                    HUNT.on_beacon(msg, None)
+                    HUNT.on_beacon(msg)
                 else:
-                    HUNT.on_hunter(msg, None)
+                    HUNT.on_hunter(msg)
             except Exception as err:                       # noqa: BLE001
                 dibuang += 1
                 if dibuang <= 3 or dibuang % 100 == 0:
@@ -3101,7 +3376,7 @@ async def kirim_ping(connection: ServerConnection, meta: dict, kode) -> None:
                     alasan="sinyal tidak dikenal")
         return
     now = time.monotonic()
-    if now - meta["ping_at"] < PING_JEDA_SEC:
+    if now - meta["ping_at"] < HUNT.aturan["jeda_sinyal"]:
         await kirim(connection, "balas", aksi="ping", ok=False,
                     alasan="tunggu sebentar", kode="terlalu_cepat")
         return
@@ -3149,8 +3424,8 @@ def simpan_sapuan(meta: dict, msg: dict) -> tuple[bool, str]:
         if not (SAPUAN_RSSI_MIN <= float(nilai) <= SAPUAN_RSSI_MAX):
             return False, "nilai arah di luar rentang RSSI"
         bersih.append(round(float(nilai), 1))
-    if sum(1 for v in bersih if v is not None) < SAPUAN_MIN_TERISI:
-        return False, f"paling sedikit {SAPUAN_MIN_TERISI} arah terekam"
+    if sum(1 for v in bersih if v is not None) < HUNT.aturan["sapuan_min"]:
+        return False, f"paling sedikit {HUNT.aturan['sapuan_min']:g} arah terekam"
 
     mode = msg.get("mode", "manual")
     if mode not in ("manual", "kompas"):
@@ -3170,14 +3445,20 @@ def simpan_sapuan(meta: dict, msg: dict) -> tuple[bool, str]:
         "terkuat": terkuat, "oleh": oleh, "t": HUNT.detik(),
         "at": timestamp(),
     }
-    HUNT.note("sapuan", gid, dari=oleh, terkuat=terkuat)
+    HUNT.note("sapuan", gid, terkuat=terkuat)
     return True, ""
+
+
+def tanpa_nama(bingkai: dict) -> dict:
+    """Bingkai untuk yang menonton tanpa kode papan: tanpa nama siapa pun."""
+    return {**bingkai, "sapuan": {
+        g: {k: v for k, v in s.items() if k != "oleh"} for g, s in bingkai["sapuan"].items()}}
 
 
 async def handle_viewer(connection: ServerConnection) -> None:
     ip = klien_ip(connection)
     # Pagar per alamat, sebelum soket ini didaftarkan sebagai penonton
-    if terblokir(ip) or koneksi_ip(ip) >= KONEKSI_IP_MAKS:
+    if koneksi_ip(ip) >= KONEKSI_IP_MAKS:
         await connection.close(1008, "terlalu banyak percobaan")
         return
     meta = {
@@ -3194,12 +3475,13 @@ async def handle_viewer(connection: ServerConnection) -> None:
         "dev": None,
         "nama": "",
         "ping_at": 0.0,
+        "berkode": False,
     }
     VIEWERS[connection] = meta
     print(f"[{timestamp()}] papan skor dibuka ({meta['ip']})")
 
     try:
-        await connection.send(json.dumps(HUNT.snapshot()))
+        await connection.send(json.dumps(tanpa_nama(HUNT.snapshot())))
         async for raw in connection:
             # Bingkai biner HARUS ditangani sebelum json.loads: memanggil
             # json.loads pada bait JPEG memunculkan UnicodeDecodeError, yang
@@ -3233,7 +3515,10 @@ async def layani_aksi(connection: ServerConnection, meta: dict,
     # Pesan yang membawa token sendiri menang; selebihnya peran koneksi yang
     # menentukan. Dengan begitu tab asisten tidak perlu mengirim ulang token
     # tiap tindakan, tetapi satu tindakan lepas dari tab lain tetap bisa.
-    berwenang = meta["peran"] == PERAN_ASISTEN or token_ok(msg.get("token"))
+    berwenang = meta["peran"] == PERAN_ASISTEN or (
+        not terblokir(meta["ip"]) and token_ok(msg.get("token")))
+    if kode_ok(msg.get("kode_papan")):
+        meta["berkode"] = True
 
     if aksi in AKSI_ASISTEN and not berwenang:
         meta["gagal"] += 1
@@ -3277,7 +3562,6 @@ async def layani_aksi(connection: ServerConnection, meta: dict,
         if not (berwenang or kode_ok(msg.get("kode_papan"))
                 or _dikenal(msg.get("nim"), _dev_bersih(msg.get("dev")))):
             meta["gagal_masuk"] += 1
-            catat_gagal_nim(meta["ip"])
             await kirim(connection, "masuk", ok=False,
                         alasan="buka papan lewat tautan dari situs IRIS",
                         kode="kode_papan")
@@ -3393,6 +3677,7 @@ async def layani_aksi(connection: ServerConnection, meta: dict,
                         sesi=JADWAL["aktif"], roster_rev=JADWAL["rev"],
                         nama=meta["nama"],
                         kode_papan=kode_papan() if meta["peran"] == PERAN_ASISTEN else None,
+                        usang=meta["peran"] == PERAN_ASISTEN and HALAMAN_USANG,
                         peran_tim=PERAN.get(meta["nim"]))
             await kirim_riwayat_ping(connection, meta)
             return
@@ -3407,7 +3692,6 @@ async def layani_aksi(connection: ServerConnection, meta: dict,
                 tunggu = sisa_blokir_nim(meta["ip"])
             elif not (punya_token or kode_ok(msg.get("kode_papan"))
                       or _dikenal(nim_kirim, dev)):
-                catat_gagal_nim(meta["ip"])
                 alasan, kode = "buka papan lewat tautan dari situs IRIS", "kode_papan"
             else:
                 gid, alasan, kode = terapkan_nim(nim_kirim)
@@ -3444,6 +3728,7 @@ async def layani_aksi(connection: ServerConnection, meta: dict,
                     nama=meta["nama"],
                     # Asisten membawa kode ke proyektor dan ke tautan
                     kode_papan=kode_papan() if meta["peran"] == PERAN_ASISTEN else None,
+                    usang=meta["peran"] == PERAN_ASISTEN and HALAMAN_USANG,
                     peran_tim=PERAN.get(meta["nim"]) if meta["nim"] else None)
         await kirim_riwayat_ping(connection, meta)
         return
@@ -3481,7 +3766,7 @@ async def layani_aksi(connection: ServerConnection, meta: dict,
             HUNT.rev += 1
         elif gid not in HUNT.panggil:
             HUNT.panggil[gid] = time.monotonic()
-            HUNT.note("panggil", gid, dari=nama_depan(meta["nama"]))
+            HUNT.note("panggil", gid)
         await kirim(connection, "balas", aksi="panggil_asisten", ok=True,
                     aktif=gid in HUNT.panggil)
         return
@@ -3541,10 +3826,15 @@ async def layani_aksi(connection: ServerConnection, meta: dict,
                         alasan=f"jari-jari arena {ARENA_MIN_M:.0f} sampai "
                                f"{ARENA_MAX_M:.0f} m")
             return
-        HUNT.arena_m = round(nilai, 1)
+        aturan_ubah({"arena_m": nilai})
         HUNT.note("arena", arena_m=HUNT.arena_m)
         await kirim(connection, "balas", aksi="arena", ok=True,
                     arena_m=HUNT.arena_m)
+        return
+
+    if aksi == "aturan":
+        ok, alasan = aturan_ubah(msg.get("isi"))
+        await kirim(connection, "balas", aksi="aturan", ok=ok, alasan=alasan)
         return
 
     if aksi == "foto_mulai":
@@ -3605,9 +3895,7 @@ async def layani_aksi(connection: ServerConnection, meta: dict,
         return
 
     if aksi == "reset":
-        await sapu_unggahan(semua=False)
-        HUNT.reset()
-        HUNT.note("reset")
+        await ronde_baru_dari_asisten()
         await kirim(connection, "balas", aksi="reset", ok=True)
         return
 
@@ -3753,15 +4041,17 @@ async def broadcast_loop() -> None:
             del bingkai["radio"]
         statis_terakhir = statis
         frame = json.dumps(bingkai, separators=(",", ":"))
+        frame_tamu = json.dumps(tanpa_nama(bingkai), separators=(",", ":"))
         # Dikirim serentak, bukan satu per satu: sebelumnya satu penonton
         # dengan Wi-Fi lemah menahan denyut untuk semua orang, dan unggahan
         # foto membuat itu lebih mudah terjadi.
-        targets = list(VIEWERS)
+        targets = list(VIEWERS.items())
         hasil = await asyncio.gather(
-            *(viewer.send(frame) for viewer in targets),
+            *(viewer.send(frame if m["berkode"] or m["peran"] != PERAN_TAMU else frame_tamu)
+              for viewer, m in targets),
             return_exceptions=True,
         )
-        for viewer, outcome in zip(targets, hasil):
+        for (viewer, _), outcome in zip(targets, hasil):
             if isinstance(outcome, BaseException):
                 VIEWERS.pop(viewer, None)
 
@@ -3816,12 +4106,16 @@ def cetak_token() -> None:
 
 
 async def main(host: str, port: int) -> None:
-    # Foto tidak pernah selamat dari restart: seluruh keadaan klaim ada di
-    # memori, jadi memulai dengan cakram bersih meniadakan aritmetika umur
-    # berkas sekaligus folder yatim sesudah server mati mendadak.
-    await sapu_unggahan(semua=True)
+    global HALAMAN_USANG
+    HALAMAN_USANG = halaman_usang()
+    if HALAMAN_USANG:
+        print(f"[{timestamp()}] PERHATIAN: public/index.html bukan hasil dari src/ yang ini. "
+              "Jalankan python build.py.")
     kunci_muat()
+    aturan_muat()
     jadwal_muat()
+    # Only a round that goes on keeps its photos; anything else on the disk is an orphan.
+    await sapu_awal(ronde_muat())
     mulai_web = jadwal_impor_jika_berubah(JADWAL_IMPOR_PATH)
     if mulai_web is not None:
         await sesi_mulai(mulai_web, "Mulai Perburuan dari web")
@@ -3844,17 +4138,17 @@ async def main(host: str, port: int) -> None:
         print(f"[{timestamp()}] Papan skor berjalan pada http://{host}:{port} "
               f"(jaringan {JARINGAN})")
         print(f"[{timestamp()}] Arena {HUNT.arena_m:.0f} m: "
-              f"membara <= {HUNT.heat_radius(*HEAT_LADDER[0][1:]):.0f} m, "
-              f"sejuk <= {HUNT.heat_radius(*HEAT_LADDER[3][1:]):.0f} m "
-              f"(n = {HUNT.path_loss_n})")
+              f"membara <= {HUNT.tangga()[0]:.0f} m, "
+              f"sejuk <= {HUNT.tangga()[3]:.0f} m "
+              f"(n = {HUNT.aturan['n']})")
         print(f"[{timestamp()}] Hunter -> ws://{host}:{port}/hunter")
         print(f"[{timestamp()}] Beacon -> ws://{host}:{port}/beacon")
         jam = " ".join(e["mulai"] for e in JADWAL["sesi"])
         print(f"[{timestamp()}] Sesi {jam} "
-              f"(batas {SESI_DURASI_SEC // 60:.0f} menit, "
+              f"(batas {HUNT.aturan['durasi_menit']:.0f} menit, "
               f"aktif={JADWAL['aktif']})")
         cetak_token()
-        await asyncio.gather(broadcast_loop(), penjaga_sesi())
+        await asyncio.gather(broadcast_loop(), penjaga_sesi(), penyimpan_ronde())
 
 
 if __name__ == "__main__":
@@ -3909,7 +4203,6 @@ if __name__ == "__main__":
     if args.jadwal_impor:
         JADWAL_IMPOR_PATH = pathlib.Path(args.jadwal_impor)
 
-    SESI_DURASI_SEC = max(60.0, args.sesi_durasi * 60.0)
     if args.sesi_jam:
         pilihan = [j.strip() for j in args.sesi_jam.split(",") if j.strip()]
         if len(pilihan) != len(JADWAL_MULAI) or not all(
@@ -3917,9 +4210,9 @@ if __name__ == "__main__":
             parser.error(f"--sesi-jam butuh {len(JADWAL_MULAI)} jam JJ:MM")
         JADWAL_MULAI = tuple(pilihan)
 
-    HUNT.arena_m = args.arena
-    HUNT.path_loss_n = args.path_loss_n
-    HUNT.rssi_at_1m = args.rssi1m
+    # The options are this machine's defaults; what an asisten set (aturan.json) goes over them
+    ATURAN_BAWAAN.update(arena_m=args.arena, n=args.path_loss_n, durasi_menit=max(1.0, args.sesi_durasi))
+    HUNT.rssi_at_1m = RSSI_1M_BAWAAN = args.rssi1m
     AKAR = (args.token or buat_token()).strip().upper()
     TETAP = args.tetap
     muat_benih()
@@ -3929,5 +4222,9 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         print("\nPapan skor dihentikan.")
     finally:
-        # Tidak meninggalkan jejak: foto praktikan tidak menginap di PC.
-        shutil.rmtree(UPLOAD_DIR, ignore_errors=True)
+        # Tidak meninggalkan jejak: foto praktikan tidak menginap di PC. Di tengah
+        # sesi rondenya disimpan, supaya menyalakan ulang server melanjutkannya.
+        if JADWAL["aktif"] is not None:
+            _tulis_json(RONDE_PATH, ronde_isi())
+        else:
+            shutil.rmtree(UPLOAD_DIR, ignore_errors=True)

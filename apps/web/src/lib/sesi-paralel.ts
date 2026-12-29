@@ -1,6 +1,6 @@
 /**
  * Parallel sessions (owner, 2026-12-15): reguler and susulan sessions may run at the same time, at most one
- * of them Module 4 and never next to a TOT; any other start ends every running session, as before.
+ * of them Module 4 and never next to a TOT, whose own start waits for the running ones; any other start ends every running session.
  * A parallel session's groups are stored after the groups already running (`sesi.kelompok_dari` is the
  * offset), so `kelompok.nomor` never collides, and people see the session's own number from 1.
  *

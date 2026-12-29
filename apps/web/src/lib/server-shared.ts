@@ -615,3 +615,6 @@ export function saringKeluaran<
     ...(full || AKSI_KELUARAN_UMUM.includes(r.aksi) ? {} : { keluaran: null }),
   }));
 }
+
+/** Commands that belong to the full right (DEV, Admins, the Pencipta), also when sent again. */
+export const AKSI_FULL: ReadonlySet<string> = new Set(["diag.rinci", "diag.journal", "ap.sumber"]);

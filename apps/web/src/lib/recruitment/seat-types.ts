@@ -4,7 +4,7 @@
  * A seat only ever receives its own questions through toView (no key), its
  * own answers, and RoomPublic: no other seat, no Master, no roster.
  */
-import type { Lang, PartKey, Phase1Part, Value, View } from "./exam-types.js";
+import type { ClockRules, Lang, PartKey, Phase1Part, Value, View } from "./exam-types.js";
 import type { RoomPublic } from "./room-relay.js";
 import type { SeatCheckin } from "./room-types.js";
 
@@ -62,6 +62,9 @@ export interface BonusInfo {
   quoted: boolean;
   /** The seat needs at least this much time left, ms; 0 means the round is off */
   minLeftMs: number;
+  /** How often it is offered, and what a bonus question is worth, percent of a normal one */
+  tanya: number;
+  nilaiPersen: number;
 }
 
 export interface PartView {
@@ -102,6 +105,8 @@ export interface TestView {
   info: RoomInfo | null;
   seat: SeatSelf | null;
   plan: PlanPart[];
+  /** When the clock turns gold and red; null before there is a room */
+  jam: ClockRules | null;
   /** The part to work, or null in the lobby, before the parts and after them */
   part: PartView | null;
   /** The candidate's own phone hotspot, if typed (the password never comes back) */

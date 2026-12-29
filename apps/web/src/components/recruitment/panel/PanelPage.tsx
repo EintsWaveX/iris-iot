@@ -1,133 +1,66 @@
 /**
- * /recruitment/panel (prompt 03, PRD 6): the Panitia's side. The parts
- * (Ringkasan, Kalender, Kandidat, Panitia) are chosen in the recruitment
- * navbar through ?bagian=, and each person sees only what their rights
- * allow: a Panitia member gets Ringkasan, Kalender, Panitia and, with the
- * candidates right, Kandidat; another Asisten gets the Kalender read only.
- * A visitor or a Praktikan gets the error view, the same as every other
- * Asisten page.
+ * /recruitment/panel (mockup 14): the Panitia's side. The rail names every part this person may open: a Panitia member
+ * gets the overview parts, the stages and, with their rights, Kandidat, Plotting and Bank Soal; another Asisten reads the
+ * Kalender and works the stages they were put on. The address holds the part and a stage's tab (lib/recruitment/panel-tab.ts).
  */
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import ErrorView from "../../ui/ErrorView";
-import { calmMotion } from "../../../lib/calm-motion";
 import { useRecOrang } from "../../../lib/recruitment/latihan-client";
-import { useMinWidth } from "../../../lib/hooks";
 import type { Lang } from "../../../lib/kelas";
-import { addDays, daysBetween } from "../../../lib/recruitment/calendar";
 import {
+  useRecAttendance,
   useRecCalendar,
   useRecCandidates,
   useRecCommittee,
   useRecEdition,
 } from "../../../lib/recruitment/client";
-import { useBagian, type PanelTab } from "../../../lib/recruitment/panel-tab";
+import { useAlamat, type Alamat, type PanelTab } from "../../../lib/recruitment/panel-tab";
+import { LATIHAN_YEAR_GESER } from "../../../lib/recruitment/latihan";
+import { rel } from "../../../lib/recruitment/rel";
 import { useRecRooms } from "../../../lib/recruitment/room-client";
 import { useRecPnState } from "../../../lib/recruitment/pn-client";
-import { PNW } from "./penerimaan/pnStrings";
-import { IV } from "./iv/ivStrings";
-import { CAL } from "../calendar/calendarStrings";
-import { KepalaHalaman, tgl, useHariIni } from "../shared";
+import Confirm from "../../v2/Confirm";
+import PageHeader from "../../v2/PageHeader";
+import StateView from "../../v2/StateView";
+import { useHariIni } from "../waktu";
 import { REC } from "../recruitmentStrings";
-import { AREA, AREA_ORDER } from "./areas";
-import PanelHead from "./PanelHead";
-import { TUBES } from "../tubes/tubesStrings";
-import Ringkasan from "./Ringkasan";
-import { LatihanCard } from "../Latihan";
+import Rel from "./Rel";
+import TahapHal, { TAHAP_KE } from "./TahapHal";
+import Ringkas from "./ringkas/Ringkas";
 import TampilOprec from "./TampilOprec";
 import { PN } from "./panelStrings";
-import { TitleCaseContext } from "../../ui/Dropdown";
-import Skeleton from "../../ui/Skeleton";
-import "../recruitment-b1.css";
-import "../recruitment-shell.css";
 
-/**
- * Each part loads when it is opened (the panel was one 820 KB script, most of it
- * for parts the person never visits). Ringkasan stays in the main file because
- * it is where the panel opens.
- */
-const loadKandidat = () => import("./Kandidat");
-const Kandidat = lazy(loadKandidat);
+/** Each part loads when it is opened. Ringkasan stays in the main file: it is where the panel opens. */
+const Kandidat = lazy(() => import("./Kandidat"));
 const CuttingTab = lazy(() => import("./cutting/CuttingTab"));
-const PlottingTab = lazy(() => import("./jadwal/PlottingTab"));
-const IvTab = lazy(() => import("./iv/IvTab"));
-const TubesTab = lazy(() => import("../tubes/TubesTab"));
-const PenerimaanTab = lazy(() => import("./penerimaan/PenerimaanTab"));
-const BankTab = lazy(() => import("./tes/bank/BankTab"));
-const TesTab = lazy(() => import("./tes/ruang/TesTab"));
+const FirstMeet = lazy(() => import("./FirstMeet"));
+const Plotting = lazy(() => import("./jadwal/Plotting"));
+const Mengajar = lazy(() => import("./iv/mengajar/Mengajar"));
+const Wawancara = lazy(() => import("./iv/wawancara/Wawancara"));
+const Tubes = lazy(() => import("./tubes/Tubes"));
+const Terima = lazy(() => import("./terima/Terima"));
+const Bank = lazy(() => import("./bank/Bank"));
+const TesHal = lazy(() => import("./tes/TesHal"));
+const Nilai = lazy(() => import("./tes/nilai/Nilai"));
 const KalenderTab = lazy(() => import("./KalenderTab"));
-const PanitiaBoard = lazy(() => import("./PanitiaBoard"));
-const HakAkses = lazy(() => import("./HakAkses"));
-
-/** Which way a tab swap slides: toward the side the new tab sits on. */
-let lastTab: PanelTab | null = null;
-
-function Swap({
-  k,
-  leavingFor,
-  children,
-}: {
-  k: PanelTab;
-  /** The part about to replace this one: the page slides out toward the side it came from */
-  leavingFor: PanelTab | null;
-  children: React.ReactNode;
-}) {
-  const dir =
-    AREA_ORDER.indexOf(k) >= (lastTab === null ? 0 : AREA_ORDER.indexOf(lastTab)) ? "f" : "b";
-  const out =
-    leavingFor === null
-      ? undefined
-      : AREA_ORDER.indexOf(leavingFor) >= AREA_ORDER.indexOf(k)
-        ? "f"
-        : "b";
-  useEffect(() => {
-    lastTab = k;
-  }, [k]);
-  return (
-    <div
-      className="rec-swap"
-      key={k}
-      data-dir={dir}
-      data-out={out}
-      aria-hidden={out ? true : undefined}
-      style={{ "--tc": AREA[k].c } as React.CSSProperties}
-    >
-      {children}
-    </div>
-  );
-}
-
-/** Subject to Change: the dates of the later stages are not fixed (coordinator, 28 Oct 2026). */
-const STC: Record<Lang, string> = {
-  id: "Subject to Change: tanggal, jam, jumlah dan menit di tab ini bisa berubah.",
-  en: "Subject to Change: the dates, hours, counts and minutes on this tab may change.",
-  zh: "可能会变动：此页的日期、时间、人数和分钟数可能调整。",
-};
+const Panitia = lazy(() => import("./panitia/Panitia"));
 
 export default function PanelPage({ lang }: { lang: Lang }) {
   const t = PN[lang];
-  // Kandidat is where most people go next: fetch it while the browser is idle (not on Data Saver).
-  useEffect(() => {
-    const net = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (net?.saveData) return;
-    const w = window as Window & {
-      requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
-      cancelIdleCallback?: (n: number) => void;
-    };
-    const go = () => void loadKandidat();
-    if (w.requestIdleCallback) {
-      const id = w.requestIdleCallback(go, { timeout: 5000 });
-      return () => w.cancelIdleCallback?.(id);
-    }
-    const id = window.setTimeout(go, 3000);
-    return () => window.clearTimeout(id);
-  }, []);
   const me = useRecOrang();
   const asisten = me?.role === "asisten";
-  const edisi = useRecEdition(asisten);
+  const edisi0 = useRecEdition(asisten);
+  // A session that ended answers as a visitor: the open part and what is typed there stay until the person signs in again.
+  const terakhir = useRef(edisi0.data);
+  if (edisi0.data?.viewer !== "visitor") terakhir.current = edisi0.data;
+  const edisi = { ...edisi0, data: terakhir.current ?? edisi0.data };
   const cal = useRecCalendar(asisten);
   const hariIni = useHariIni();
-  const bagian = useBagian();
-  const lebar = useMinWidth(820);
+  const [tanya, setTanya] = useState<{ ke: () => void } | null>(null);
+  const diminta = useAlamat(
+    () => window.Toast?.show(t.belumPindah, "warn"),
+    (ke) => setTanya({ ke }),
+  );
   const rights = edisi.data?.rights ?? null;
   const panitia = edisi.data?.viewer === "panitia";
   const lihatKandidat = panitia && rights?.candidates === true;
@@ -136,179 +69,253 @@ export default function PanelPage({ lang }: { lang: Lang }) {
   const ruang = useRecRooms(asisten);
   const pnState = useRecPnState(panitia);
   const adaRuang = !!ruang.data && (ruang.data.rooms.length > 0 || ruang.data.canSetup);
+  const bisaCut = panitia && rights?.cuttingPropose === true;
+  // The whole committee reads the scores as soon as a real evening has its room, also those who may not watch it.
+  const bacaNilai = panitia && ruang.data?.adaNyata === true;
 
-  const tabs = useMemo<PanelTab[]>(
-    () =>
-      panitia
-        ? [
-            "ringkasan",
-            "kalender",
-            ...(lihatKandidat ? (["kandidat"] as const) : []),
-            ...(rights?.cuttingPropose ? (["cutting"] as const) : []),
-            ...(rights?.plotting ? (["plotting"] as const) : []),
-            "wawancara",
-            "tubes",
-            "mengajar",
-            "penerimaan",
-            ...(adaRuang ? (["tes"] as const) : []),
-            ...(rights?.bank ? (["bank"] as const) : []),
-            "panitia",
-          ]
-        : ["kalender", "wawancara", "tubes", "mengajar", ...(adaRuang ? (["tes"] as const) : [])],
-    [panitia, lihatKandidat, rights?.cuttingPropose, rights?.plotting, rights?.bank, adaRuang],
-  );
-  const tab: PanelTab = bagian && tabs.includes(bagian) ? bagian : tabs[0];
+  const events = cal.data?.events;
+  const temu =
+    panitia && rights?.attendance ? events?.find((e) => e.stage === "first_meet") : undefined;
+  const hadir = useRecAttendance(temu?.id ?? null, !!temu && temu.endsOn < hariIni);
 
-  // The page body trails the chosen part by the exit time: the old part fades and slides out,
-  // then the new one slides in. The title and the navbar change at once.
-  const [shownTab, setShownTab] = useState<PanelTab>(tab);
-  const shownSince = useRef(Date.now());
-  useEffect(() => {
-    if (tab === shownTab) return;
-    // Not for the first moments of the page (the address resolving to its part): only a deliberate switch.
-    if (calmMotion() || Date.now() - shownSince.current < 800) {
-      setShownTab(tab);
-      shownSince.current = Date.now();
-      return;
-    }
-    const id = window.setTimeout(() => {
-      setShownTab(tab);
-      shownSince.current = Date.now();
-    }, 150);
-    return () => window.clearTimeout(id);
-  }, [tab, shownTab]);
-  const leaving = shownTab !== tab;
+  const tabs = useMemo<PanelTab[]>(() => {
+    const ada: [PanelTab, unknown][] = [
+      ["ringkasan", panitia],
+      ["kalender", true],
+      ["kandidat", lihatKandidat],
+      ["berkas", bisaCut],
+      ["firstmeet", temu],
+      ["plotting", rights?.plotting],
+      ["tes", adaRuang || bisaCut || bacaNilai],
+      ["wawancara", true],
+      ["tubes", true],
+      ["mengajar", true],
+      ["penerimaan", panitia],
+      ["bank", rights?.bank],
+      ["panitia", panitia],
+    ];
+    return ada.filter(([, boleh]) => boleh).map(([k]) => k);
+  }, [panitia, lihatKandidat, bisaCut, rights?.plotting, rights?.bank, adaRuang, bacaNilai, temu]);
+  const tab = diminta?.tab && tabs.includes(diminta.tab) ? diminta.tab : tabs[0];
+  // Berkas is nothing but its Cutting, and Penerimaan has none.
+  const duaSisi = bisaCut && !!TAHAP_KE[tab] && tab !== "berkas" && tab !== "penerimaan";
+  // Without a room to watch, Tes Tulis is only its other sides.
+  const kerja = tab !== "tes" || adaRuang;
+  const adaNilai = tab === "tes" && bacaNilai;
+  const sisi: NonNullable<Alamat["sub"]>[] = [
+    ...(adaNilai ? (["nilai"] as const) : []),
+    ...(duaSisi ? (["cutting"] as const) : []),
+  ];
+  const alamat: Alamat = {
+    tab,
+    sub: sisi.find((x) => x === diminta?.sub) ?? (kerja ? null : (sisi[0] ?? null)),
+  };
+  // Until the rooms are known, Tes Tulis cannot tell which of its sides it has.
+  const menunggu = tab === "tes" && !ruang.data && ruang.updatedAt === null && ruang.errors === 0;
 
   // The browser tab and the history name the part that is open ("Kandidat · Panel Panitia · IRIS IoT").
   const judulDasar = useRef<string | null>(null);
   useEffect(() => {
-    if (judulDasar.current === null) judulDasar.current = document.title;
+    judulDasar.current ??= document.title;
     document.title = `${REC[lang].nav[tab]} · ${judulDasar.current}`;
   }, [tab, lang]);
 
-  if (me === undefined || (asisten && (edisi.updatedAt === null || cal.updatedAt === null)))
-    return <Skeleton height={520} />;
-  if (!asisten) return <ErrorView code={me ? 403 : 401} lang={lang} role={me?.role ?? null} />;
-  if (!cal.data)
+  const tahap = useMemo(
+    () =>
+      rel({
+        events: events ?? [],
+        hariIni,
+        rows: cand.data?.candidates ?? null,
+        kunci: edisi.data?.kunci ?? null,
+        minta: edisi.data?.plotRequests ?? 0,
+        hadir: hadir.data?.rows.filter((r) => r.present).length ?? null,
+      }),
+    [events, hariIni, cand.data, edisi.data, hadir.data],
+  );
+
+  if (me !== undefined && !asisten)
+    return <ErrorView code={me ? 403 : 401} lang={lang} role={me?.role ?? null} />;
+  if (!edisi.data?.edition || !cal.data || !diminta) {
+    const putus = (!edisi.data && edisi.errors > 0) || (!cal.data && cal.errors > 0);
+    // A refused calendar (no live edition) comes as no data, not as an error.
+    const kosong = edisi.data?.edition === null;
     return (
-      <div className="rec-page">
-        <KepalaHalaman lang={lang} title={t.title} />
-        <p className="hint">{CAL[lang].noEvents}</p>
-      </div>
-    );
-
-  const events = cal.data.events;
-  const daftar = events.filter((e) => e.gates.includes("daftar"));
-  const buka = daftar.length
-    ? daftar.reduce((m, e) => (e.startsOn < m ? e.startsOn : m), daftar[0].startsOn)
-    : null;
-  const tutup = daftar.length
-    ? daftar.reduce((m, e) => (e.endsOn > m ? e.endsOn : m), daftar[0].endsOn)
-    : null;
-  const hariKe =
-    buka && tutup && hariIni >= buka && hariIni <= addDays(tutup, 0)
-      ? daysBetween(buka, hariIni) + 1
-      : null;
-  const seat = edisi.data?.seat ?? null;
-
-  return (
-    <TitleCaseContext.Provider value>
-      <div className="rec-page" data-area={tab}>
-        <PanelHead
-          tab={tab}
-          title={
-            panitia
-              ? t.title
-              : tab === "wawancara" || tab === "mengajar"
-                ? IV(lang).title[tab]
-                : tab === "tubes"
-                  ? TUBES[lang].panel.title
-                  : CAL[lang].title
-          }
-          badge={seat ? t.division[seat.division] : undefined}
-          area={REC[lang].nav[tab]}
-          stc={tab === "mengajar" || tab === "penerimaan" ? STC[lang] : undefined}
-          sub={hariKe ? t.day(hariKe, tgl(hariIni, lang)) : t.dayPlain(tgl(hariIni, lang))}
-        >
-          {panitia && edisi.data && (
-            <TampilOprec
-              lang={lang}
-              hidden={!!edisi.data.hidden}
-              canHide={!!edisi.data.canHide}
-              onChanged={edisi.refresh}
+      <div className="v2">
+        <div className="wrap">
+          <PageHeader title={t.title} />
+          {putus ? (
+            <StateView
+              kind="error"
+              title={t.gagal}
+              body={t.gagalIsi}
+              action={
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() => {
+                    edisi.refresh();
+                    cal.refresh();
+                  }}
+                >
+                  {t.cobaLagi}
+                </button>
+              }
+            />
+          ) : (
+            <StateView
+              kind={kosong ? "empty" : "loading"}
+              title={kosong ? REC[lang].noEdition : REC[lang].loading}
             />
           )}
-        </PanelHead>
-        {panitia && pnState.data?.close.closed && (
-          <div className="rec-note rec-note--warn" role="status">
-            <b>{PNW(lang).close.banner}</b>
-          </div>
-        )}
-        <Swap k={shownTab} leavingFor={leaving ? tab : null}>
-          <Suspense fallback={<Skeleton height={360} label={REC[lang].loading} />}>
-            {shownTab === "ringkasan" ? (
-              <div className="lat-stack">
-                <Ringkasan
+        </div>
+      </div>
+    );
+  }
+
+  const acara = cal.data.events;
+  const seat = edisi.data.seat;
+  const peran = seat
+    ? (seat.title ?? t.peran(t.division[seat.division], seat.isKoor))
+    : panitia
+      ? t.penuh
+      : t.asisten;
+  const { year, status } = edisi.data.edition;
+  const tahun = status === "latihan" ? year - LATIHAN_YEAR_GESER : year;
+  const cutStage = tab === "berkas" || alamat.sub === "cutting" ? TAHAP_KE[tab] : undefined;
+
+  return (
+    <div className="v2">
+      <div className="pan-rangka">
+        <div className="pan-kepala pan-rangka__kepala">
+          <PageHeader
+            title={t.title}
+            eyebrow={t.edisi(tahun, peran)}
+            action={
+              panitia && (
+                <TampilOprec
                   lang={lang}
-                  events={events}
+                  hidden={!!edisi.data.hidden}
+                  canHide={!!edisi.data.canHide}
+                  onChanged={edisi.refresh}
+                />
+              )
+            }
+          />
+          {pnState.data?.close.closed && (
+            <div className="gbanner gbanner--warn" role="status">
+              <p>{t.ditutup}</p>
+            </div>
+          )}
+        </div>
+        <Rel lang={lang} tabs={tabs} tahap={tahap} tab={tab} n={cand.data?.candidates.length} />
+        <div className="pan-rangka__isi">
+          {tab !== "ringkasan" && tab !== "kalender" && (
+            <TahapHal
+              lang={lang}
+              alamat={alamat}
+              events={acara}
+              baris={tahap.find((r) => r.id === tab)}
+              sisi={sisi}
+              kerja={kerja}
+            />
+          )}
+          <div key={`${tab}-${alamat.sub}`}>
+            <Suspense fallback={<StateView kind="loading" title={REC[lang].loading} />}>
+              {menunggu ? (
+                <StateView kind="loading" title={REC[lang].loading} />
+              ) : tab === "ringkasan" ? (
+                <Ringkas
+                  lang={lang}
+                  events={acara}
+                  hariIni={hariIni}
+                  edisi={edisi.data}
+                  rows={cand.data?.candidates ?? null}
+                  seats={kom.data?.seats ?? null}
+                  tabs={tabs}
+                  tutup={pnState.data?.close.closed === true}
+                  siap={[...(lihatKandidat ? [cand] : []), kom, pnState].every(
+                    (q) => q.updatedAt !== null || q.errors > 1,
+                  )}
+                />
+              ) : tab === "kalender" ? (
+                <KalenderTab
+                  lang={lang}
+                  events={acara}
+                  hariIni={hariIni}
+                  canEdit={rights?.calendar === true}
+                  refresh={cal.refresh}
+                />
+              ) : cutStage && cutStage !== "first_meet" && rights ? (
+                <CuttingTab
+                  lang={lang}
+                  events={acara}
                   hariIni={hariIni}
                   rights={rights}
-                  candidates={cand.data?.candidates ?? null}
-                  seats={kom.data ? kom.data.seats.length : null}
-                  division={seat ? seat.division : null}
-                  tabs={tabs}
-                  hariKe={hariKe}
+                  stage={cutStage}
                 />
-                <LatihanCard lang={lang} />
-              </div>
-            ) : shownTab === "kalender" ? (
-              <KalenderTab
-                lang={lang}
-                events={events}
-                hariIni={hariIni}
-                canEdit={rights?.calendar === true}
-                refresh={cal.refresh}
-              />
-            ) : shownTab === "kandidat" && rights ? (
-              cand.data ? (
-                <Kandidat
+              ) : tab === "kandidat" && rights ? (
+                cand.data ? (
+                  <Kandidat
+                    lang={lang}
+                    rights={rights}
+                    rows={cand.data.candidates}
+                    refresh={cand.refresh}
+                  />
+                ) : (
+                  <StateView kind="loading" title={REC[lang].loading} />
+                )
+              ) : tab === "firstmeet" && temu ? (
+                <FirstMeet lang={lang} event={temu} />
+              ) : tab === "plotting" && rights ? (
+                <Plotting lang={lang} events={acara} hariIni={hariIni} />
+              ) : tab === "wawancara" ? (
+                <Wawancara
                   lang={lang}
                   rights={rights}
-                  rows={cand.data.candidates}
-                  refresh={cand.refresh}
-                  wide={lebar}
+                  panitia={panitia}
+                  hariIni={hariIni}
+                  qrShift={edisi.data.qrShift === true}
                 />
+              ) : tab === "mengajar" ? (
+                <Mengajar
+                  lang={lang}
+                  rights={rights}
+                  panitia={panitia}
+                  hariIni={hariIni}
+                  qrShift={edisi.data.qrShift === true}
+                />
+              ) : tab === "tubes" ? (
+                <Tubes lang={lang} panitia={panitia} />
+              ) : tab === "penerimaan" ? (
+                <Terima lang={lang} rights={rights} />
+              ) : alamat.sub === "nilai" ? (
+                <Nilai lang={lang} />
+              ) : tab === "tes" ? (
+                <TesHal lang={lang} events={acara} hariIni={hariIni} nilai={adaNilai} />
+              ) : tab === "bank" ? (
+                <Bank lang={lang} latihan={edisi.data.edition?.status === "latihan"} />
               ) : (
-                <Skeleton height={320} />
-              )
-            ) : shownTab === "cutting" && rights ? (
-              <CuttingTab lang={lang} events={events} hariIni={hariIni} rights={rights} />
-            ) : shownTab === "plotting" && rights ? (
-              <PlottingTab lang={lang} events={events} rights={rights} />
-            ) : shownTab === "wawancara" || shownTab === "mengajar" ? (
-              <IvTab
-                lang={lang}
-                stage={shownTab}
-                rights={rights}
-                qrShift={edisi.data?.qrShift === true}
-              />
-            ) : shownTab === "tubes" ? (
-              <TubesTab lang={lang} rights={rights} />
-            ) : shownTab === "penerimaan" ? (
-              <PenerimaanTab lang={lang} />
-            ) : shownTab === "tes" ? (
-              <TesTab lang={lang} />
-            ) : shownTab === "bank" && rights?.bank ? (
-              <BankTab lang={lang} />
-            ) : (
-              <>
-                <PanitiaBoard lang={lang} rights={rights} />
-                {panitia && <HakAkses lang={lang} />}
-              </>
-            )}
-          </Suspense>
-        </Swap>
+                <Panitia lang={lang} rights={rights} />
+              )}
+            </Suspense>
+          </div>
+        </div>
       </div>
-    </TitleCaseContext.Provider>
+      {tanya && (
+        <Confirm
+          lang={lang}
+          title={t.pergi.judul}
+          body={t.pergi.isi}
+          no={t.pergi.tetap}
+          yes={t.pergi.buang}
+          danger
+          onNo={() => setTanya(null)}
+          onYes={() => {
+            setTanya(null);
+            tanya.ke();
+          }}
+        />
+      )}
+    </div>
   );
 }

@@ -19,7 +19,7 @@ export function useDialogHost() {
     const fs = document.fullscreenElement as HTMLElement | null;
     const h =
       (fs?.contains(ref.current) ? fs : undefined) ??
-      ref.current?.closest<HTMLElement>('[role="dialog"]') ??
+      ref.current?.closest<HTMLElement>('dialog, [role="dialog"]') ??
       undefined;
     setHost((prev) => (prev === h ? prev : h));
   });

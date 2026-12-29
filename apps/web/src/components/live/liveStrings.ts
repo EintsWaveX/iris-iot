@@ -2,18 +2,14 @@
 import { dict } from "../../lib/app";
 import { laluLabel } from "../../lib/labels";
 import type { BoardRole } from "../../lib/serial-lines";
-import { tampil } from "../../lib/nomor-tampil";
 
 export const LV = dict({
   id: {
     group: "Kelompok",
     pickGroup: "Pilih kelompok",
     mine: "kelompokmu",
-    viewingGroup: (n: number) => `Kelompok ${tampil(n)}`,
     viewOnly: "Hanya melihat",
     mode: "Mode tampilan",
-    modeLive: "Langsung",
-    modeLayers: "Lapisan",
     real: "Data Asli",
     sim: "Simulasi",
     stale: "Tidak Ada Data Baru",
@@ -21,8 +17,6 @@ export const LV = dict({
     updated: (s: number) => `Diperbarui ${laluLabel(s, "id")}`,
     pause: "Jeda",
     resume: "Lanjutkan",
-    simNote: (g: number) =>
-      `Belum ada data asli untuk kelompok ${g}, jadi angka di bawah ini simulasi. Data asli muncul begitu papan kelompok ini mengirim.`,
     // Ports
     ports: "Sambungkan Papan",
     howConnect: "Cara Menyambung",
@@ -40,12 +34,6 @@ export const LV = dict({
       m === 3 ? "Mulai ulang (Ctrl C, Ctrl D: menjalankan main.py)" : "Mulai ulang papan",
     sendTime: "Kirim waktu PC",
     optional: "Opsional, Hunter sudah cukup",
-    portOn: (synced: boolean | null) =>
-      synced === null
-        ? "115200 baud"
-        : synced
-          ? "115200 baud · waktu PC tersinkron"
-          : "115200 baud · menunggu waktu PC",
     status: {
       idle: "Belum tersambung",
       open: "Tersambung",
@@ -53,6 +41,7 @@ export const LV = dict({
       busy: "Port sedang dipakai aplikasi lain",
       error: "Galat",
     } as Record<string, string>,
+    written: "kode jurnal sudah ditulis.",
     portsHint: "Pakai Chrome atau Edge. Kalau kabel tercabut, tekan Hubungkan lagi.",
     unsupported:
       "Menyambungkan papan butuh Chrome atau Edge di laptop. Halaman ini tetap menampilkan data kelompokmu dari PC Server.",
@@ -60,60 +49,38 @@ export const LV = dict({
     uploadNoSession: "Belum terkirim: tidak ada sesi Modul 1 berjalan yang kamu ikuti.",
     uploadOffline: "Belum terkirim, mencoba lagi…",
     // Cards
-    ledState: "Status LED",
     on: "Nyala",
     off: "Mati",
-    fromPeripheral: "dari Peripheral",
     button: "Tombol",
     pressed: "Ditekan",
     released: "Dilepas",
-    onCentral: "di Central",
     times: "Waktu Kirim dan Terima",
     oneway: "Delay Satu Arah",
     rtt: "Delay Round-Trip",
     average: (ms: number | null) => (ms === null ? "rata-rata belum ada" : `rata-rata ${ms} ms`),
     quality: "Kualitas",
-    lostPct: "% hilang",
     jitter: (ms: number | null) => `jitter ±${ms ?? 0} ms`,
     temp: "Suhu",
     hum: "Kelembapan",
     position: "Posisi Potensiometer",
-    sampleNo: "Nomor Sampel",
-    sampleSub: "naik tiap posisi bergeser 2%",
     distance: "Perkiraan Jarak",
     closer: "Mendekat",
-    farther: "Menjauh",
     smoothed: (v: number | null) =>
       v === null ? "halus belum ada" : `halus ${v.toLocaleString("id-ID")} dBm`,
     // Panes
     serial: "Serial Monitor",
     flow: "Alur Pesan",
-    flowShort: "Alur",
     readings: "Bacaan Terbaru",
-    readingsShort: "Bacaan",
-    panes: "Panel",
     source: "Sumber",
-    combined: "Gabungan",
-    pcServer: "PC Server",
     board: (role: BoardRole) => ROLE_ID[role],
-    noLines: "Tidak Ada Baris?",
     emptyTitle: "Kalau Serial Monitor kosong",
     help: (m: number) => HELP_ID[m] ?? HELP_ID[1],
-    plugTitle: "Colok papan ke laptop lewat USB",
-    plugBody: (m: number) =>
-      m === 3
-        ? "Tutup Thonny atau VS Code dulu (Thonny: Run › Disconnect), lalu tekan Hubungkan di kartu Sambungkan Papan."
-        : "Tekan Hubungkan di kartu Sambungkan Papan, lalu pilih port papannya.",
     connectedTitle: "Tersambung, tapi belum ada baris",
     connectedBody: (m: number) =>
       m === 3
         ? "Pico hanya mencetak selagi programnya berjalan, dan Publisher baru mencetak saat tuas potensiometer digeser. Program yang dijalankan dari Thonny atau VS Code berhenti begitu IDE-nya ditutup. Simpan ke papan sebagai main.py, lalu tekan Mulai Ulang."
         : "Papan sudah tersambung. Tekan Mulai Ulang, lalu tunggu baris pertama.",
     ownOnly: "Serial hanya untuk papan kelompokmu",
-    ownOnlyBody: "Pilih kelompokmu untuk melihatnya.",
-    pcOnlyAsisten:
-      "Baris dari papan hanya tampil di laptop kelompok. Di sini tampil baris server PC Server.",
-    noPcLines: "Modul ini tidak punya log server PC Server. Baris papan tampil di laptop kelompok.",
     waiting: "Menunggu baris pertama…",
     follow: "Ikuti Baris Terbaru",
     lost: "hilang",
@@ -124,7 +91,6 @@ export const LV = dict({
     csv: "Unduh CSV",
     copied: "Tabel tersalin.",
     copyFail: "Tidak bisa menyalin ke papan klip.",
-    waitingMsg: "Menunggu pesan pertama…",
     // Data modal (mockup G2)
     openData: (l: string) => `Buka data ${l}`,
     dmTempHum: "Suhu dan Kelembapan",
@@ -142,18 +108,13 @@ export const LV = dict({
     window: (n: number) =>
       `${n} pesan terakhir yang ada di halaman ini, diperbarui tiap ada pesan baru.`,
     done: "Selesai",
-    liveSub: (g: number, live: boolean) =>
-      `Kelompok ${tampil(g)} · ${live ? "data langsung" : "simulasi"}`,
   },
   en: {
     group: "Group",
     pickGroup: "Choose a group",
     mine: "your group",
-    viewingGroup: (n: number) => `Group ${tampil(n)}`,
     viewOnly: "View only",
     mode: "View mode",
-    modeLive: "Live",
-    modeLayers: "Layers",
     real: "Real Data",
     sim: "Simulated",
     stale: "No New Data",
@@ -161,8 +122,6 @@ export const LV = dict({
     updated: (s: number) => `Updated ${laluLabel(s, "en")}`,
     pause: "Pause",
     resume: "Resume",
-    simNote: (g: number) =>
-      `No real data for group ${g} yet, so the numbers below are simulated. Real data appears as soon as this group's board sends.`,
     ports: "Connect Your Boards",
     howConnect: "How to Connect",
     notConnected: (n: number) => `${n} not connected`,
@@ -179,12 +138,6 @@ export const LV = dict({
       m === 3 ? "Restart (Ctrl C, Ctrl D: runs main.py)" : "Restart the board",
     sendTime: "Send PC time",
     optional: "Optional, the Hunter is enough",
-    portOn: (synced: boolean | null) =>
-      synced === null
-        ? "115200 baud"
-        : synced
-          ? "115200 baud · PC time synced"
-          : "115200 baud · waiting for PC time",
     status: {
       idle: "Not connected",
       open: "Connected",
@@ -192,63 +145,43 @@ export const LV = dict({
       busy: "Another app is using this port",
       error: "Error",
     } as Record<string, string>,
+    written: "the journal code is written.",
     portsHint: "Use Chrome or Edge. If the cable slips out, press Connect again.",
     unsupported:
       "Connecting a board needs Chrome or Edge on a laptop. This page still shows your group's data from the PC Server.",
     uploadSent: (n: number) => `${n} readings sent to your assistant`,
     uploadNoSession: "Not sent: there is no running Module 1 session you joined.",
     uploadOffline: "Not sent yet, retrying…",
-    ledState: "LED State",
     on: "On",
     off: "Off",
-    fromPeripheral: "from the Peripheral",
     button: "Button",
     pressed: "Pressed",
     released: "Released",
-    onCentral: "on the Central",
     times: "Send and Receive Time",
     oneway: "One-Way Delay",
     rtt: "Round-Trip Delay",
     average: (ms: number | null) => (ms === null ? "no average yet" : `average ${ms} ms`),
     quality: "Quality",
-    lostPct: "% lost",
     jitter: (ms: number | null) => `jitter ±${ms ?? 0} ms`,
     temp: "Temperature",
     hum: "Humidity",
     position: "Potentiometer Position",
-    sampleNo: "Sample Number",
-    sampleSub: "goes up with each 2% move",
     distance: "Estimated Distance",
     closer: "Getting closer",
-    farther: "Moving away",
     smoothed: (v: number | null) => (v === null ? "no smoothed value yet" : `smoothed ${v} dBm`),
     serial: "Serial Monitor",
     flow: "Message Flow",
-    flowShort: "Flow",
     readings: "Latest Readings",
-    readingsShort: "Readings",
-    panes: "Panel",
     source: "Source",
-    combined: "Combined",
-    pcServer: "PC Server",
     board: (role: BoardRole) => ROLE_EN[role],
-    noLines: "No Lines?",
     emptyTitle: "If the Serial Monitor stays empty",
     help: (m: number) => HELP_EN[m] ?? HELP_EN[1],
-    plugTitle: "Plug the board into the laptop over USB",
-    plugBody: (m: number) =>
-      m === 3
-        ? "Close Thonny or VS Code first (Thonny: Run › Disconnect), then press Connect on the Connect Your Boards card."
-        : "Press Connect on the Connect Your Boards card, then pick the board's port.",
     connectedTitle: "Connected, but nothing has printed yet",
     connectedBody: (m: number) =>
       m === 3
         ? "The Pico only prints while its program runs, and the Publisher prints only when you move the potentiometer. A program run from Thonny or VS Code stops once the IDE closes. Save it on the board as main.py, then press Restart."
         : "The board is connected. Press Restart, then wait for the first line.",
     ownOnly: "Serial only shows your own group's boards",
-    ownOnlyBody: "Pick your own group to see it.",
-    pcOnlyAsisten: "Board lines show on the group's laptop only. The PC Server's lines show here.",
-    noPcLines: "This module has no PC Server log. Board lines show on the group's laptop.",
     waiting: "Waiting for the first line…",
     follow: "Follow the Newest Line",
     lost: "lost",
@@ -259,7 +192,6 @@ export const LV = dict({
     csv: "Download CSV",
     copied: "Table copied.",
     copyFail: "Could not copy to the clipboard.",
-    waitingMsg: "Waiting for the first message…",
     // Data modal (mockup G2)
     openData: (l: string) => `Open the ${l} data`,
     dmTempHum: "Temperature and Humidity",
@@ -275,18 +207,13 @@ export const LV = dict({
     slowHint: "Above p95. Usually busy Wi-Fi or a board that just reconnected.",
     window: (n: number) => `The last ${n} messages this page holds, updated as each one arrives.`,
     done: "Done",
-    liveSub: (g: number, live: boolean) =>
-      `Group ${tampil(g)} · ${live ? "live data" : "simulation"}`,
   },
   zh: {
     group: "小组",
     pickGroup: "选择小组",
     mine: "你的小组",
-    viewingGroup: (n: number) => `第 ${tampil(n)} 组`,
     viewOnly: "只能查看",
     mode: "显示模式",
-    modeLive: "实时",
-    modeLayers: "分层",
     real: "真实数据",
     sim: "模拟",
     stale: "没有新数据",
@@ -294,8 +221,6 @@ export const LV = dict({
     updated: (s: number) => `${laluLabel(s, "zh")}更新`,
     pause: "暂停",
     resume: "继续",
-    simNote: (g: number) =>
-      `第 ${tampil(g)} 组还没有真实数据，下面的数字是模拟的。这个小组的板子一发送，真实数据就会出现。`,
     ports: "连接板子",
     howConnect: "如何连接",
     notConnected: (n: number) => `${n} 个未连接`,
@@ -311,12 +236,6 @@ export const LV = dict({
     restart: (m: number) => (m === 3 ? "重启（Ctrl C、Ctrl D：运行 main.py）" : "重启板子"),
     sendTime: "发送电脑时间",
     optional: "可选，有 Hunter 就够了",
-    portOn: (synced: boolean | null) =>
-      synced === null
-        ? "115200 baud"
-        : synced
-          ? "115200 baud · 电脑时间已同步"
-          : "115200 baud · 等待电脑时间",
     status: {
       idle: "未连接",
       open: "已连接",
@@ -324,63 +243,43 @@ export const LV = dict({
       busy: "端口正被其他应用使用",
       error: "错误",
     } as Record<string, string>,
+    written: "实验代码已写入。",
     portsHint: "请使用 Chrome 或 Edge。如果数据线松了，再按一次“连接”。",
     unsupported:
       "连接板子需要在笔记本电脑上使用 Chrome 或 Edge。这个页面仍会显示来自 PC 服务器的小组数据。",
     uploadSent: (n: number) => `已向助教发送 ${n} 条读数`,
     uploadNoSession: "未发送：没有你参加的正在进行的模块 1 实验课。",
     uploadOffline: "还未发送，正在重试…",
-    ledState: "LED 状态",
     on: "亮",
     off: "灭",
-    fromPeripheral: "来自 Peripheral",
     button: "按钮",
     pressed: "按下",
     released: "松开",
-    onCentral: "在 Central 上",
     times: "发送和接收时间",
     oneway: "单向延迟",
     rtt: "往返延迟",
     average: (ms: number | null) => (ms === null ? "还没有平均值" : `平均 ${ms} ms`),
     quality: "质量",
-    lostPct: "% 丢失",
     jitter: (ms: number | null) => `抖动 ±${ms ?? 0} ms`,
     temp: "温度",
     hum: "湿度",
     position: "电位器位置",
-    sampleNo: "样本编号",
-    sampleSub: "位置每变化 2% 加一",
     distance: "估计距离",
     closer: "在靠近",
-    farther: "在远离",
     smoothed: (v: number | null) => (v === null ? "还没有平滑值" : `平滑 ${v} dBm`),
     serial: "Serial Monitor",
     flow: "消息流",
-    flowShort: "消息流",
     readings: "最新读数",
-    readingsShort: "读数",
-    panes: "面板",
     source: "来源",
-    combined: "合并",
-    pcServer: "PC 服务器",
     board: (role: BoardRole) => ROLE_ZH[role],
-    noLines: "没有输出？",
     emptyTitle: "如果 Serial Monitor 一直是空的",
     help: (m: number) => HELP_ZH[m] ?? HELP_ZH[1],
-    plugTitle: "用 USB 把板子插到笔记本电脑上",
-    plugBody: (m: number) =>
-      m === 3
-        ? "先关闭 Thonny 或 VS Code（Thonny：Run › Disconnect），然后在“连接板子”卡片上按“连接”。"
-        : "在“连接板子”卡片上按“连接”，然后选择板子的端口。",
     connectedTitle: "已连接，但还没有输出",
     connectedBody: (m: number) =>
       m === 3
         ? "Pico 只有在程序运行时才会输出，Publisher 只在拨动电位器时才输出。从 Thonny 或 VS Code 运行的程序在关闭 IDE 后就会停止。请把它作为 main.py 保存到板子上，然后按“重启”。"
         : "板子已连接。按“重启”，然后等待第一行。",
     ownOnly: "Serial 只显示你自己小组的板子",
-    ownOnlyBody: "选择你的小组就能看到。",
-    pcOnlyAsisten: "板子的输出只显示在小组的笔记本电脑上。这里显示 PC 服务器的输出。",
-    noPcLines: "这个模块没有 PC 服务器日志。板子的输出显示在小组的笔记本电脑上。",
     waiting: "等待第一行…",
     follow: "跟随最新一行",
     lost: "丢失",
@@ -391,7 +290,6 @@ export const LV = dict({
     csv: "下载 CSV",
     copied: "表格已复制。",
     copyFail: "无法复制到剪贴板。",
-    waitingMsg: "等待第一条消息…",
     // Data modal (mockup G2)
     openData: (l: string) => `打开${l}数据`,
     dmTempHum: "温度和湿度",
@@ -407,7 +305,6 @@ export const LV = dict({
     slowHint: "高于 p95。通常是 Wi-Fi 拥挤，或板子刚重新连接。",
     window: (n: number) => `本页保存的最近 ${n} 条消息，每来一条就更新。`,
     done: "完成",
-    liveSub: (g: number, live: boolean) => `第 ${tampil(g)} 组 · ${live ? "实时数据" : "模拟"}`,
   },
 });
 

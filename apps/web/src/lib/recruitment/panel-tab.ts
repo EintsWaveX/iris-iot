@@ -1,17 +1,19 @@
 /**
- * Which part of /recruitment/panel is open (prompt 03). The recruitment
- * navbar and the panel both read and write it: the part is the `bagian`
- * query value (?bagian=kalender), changed in place with replaceState and a
- * window event, so switching parts never reloads the page. A link to another
- * part from any other page is just that address.
+ * Which part of /recruitment/panel is open, and which tab of a stage: `?bagian=tes&tab=cutting` or `tab=nilai`. This is the only
+ * place that knows the names. Switching parts never reloads the page, and Back walks through them. v1 had one
+ * Cutting part for every stage (`?bagian=cutting&cut=tes_tulis`); those addresses open that stage's Cutting tab.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { adaBelumSimpan } from "../belum-simpan.js";
+import { CUT_STAGES, type CutStage } from "./types.js";
+import { alamatTerakhir, catatAlamat } from "./url-state.js";
 
 export const PANEL_TABS = [
   "ringkasan",
   "kalender",
   "kandidat",
-  "cutting",
+  "berkas",
+  "firstmeet",
   "plotting",
   "wawancara",
   "mengajar",
@@ -29,33 +31,99 @@ export function isPanelTab(v: unknown): v is PanelTab {
   return typeof v === "string" && (PANEL_TABS as readonly string[]).includes(v);
 }
 
-/** The part named in the address, or null. */
-export function bacaBagian(
-  search: string = typeof location === "undefined" ? "" : location.search,
-) {
-  const v = new URLSearchParams(search).get("bagian");
-  return isPanelTab(v) ? v : null;
+/** A place in the panel: the part, and for a stage its Cutting tab, or the scores of Tes Tulis. */
+export interface Alamat<T = PanelTab> {
+  tab: T;
+  sub: "cutting" | "nilai" | null;
 }
 
-/** Opens a part without leaving the page. */
-export function bukaBagian(tab: PanelTab): void {
+/** Where a stage's Cutting is; Berkas is nothing but its Cutting. */
+export const alamatCutting = (stage: CutStage): Alamat =>
+  stage === "berkas"
+    ? { tab: "berkas", sub: null }
+    : { tab: stage === "tes_tulis" ? "tes" : stage, sub: "cutting" };
+
+/** The place named in the address; `tab` is null when it names none. */
+export function bacaAlamat(
+  search: string = typeof location === "undefined" ? "" : location.search,
+): Alamat<PanelTab | null> {
+  const q = new URLSearchParams(search);
+  const v = q.get("bagian");
+  if (v === "cutting") {
+    const c = q.get("cut");
+    return alamatCutting(
+      (CUT_STAGES as readonly unknown[]).includes(c) ? (c as CutStage) : "berkas",
+    );
+  }
+  if (!isPanelTab(v)) return { tab: null, sub: null };
+  const sub = q.get("tab");
+  return { tab: v, sub: sub === "cutting" || (sub === "nilai" && v === "tes") ? sub : null };
+}
+
+type Tanya = (ke: () => void) => void;
+let tanya: Tanya | null = null;
+/** Runs `ke` now, or after the page asked whether what is typed here may go. */
+export const pergi = (ke: () => void): void => (tanya && adaBelumSimpan() ? tanya(ke) : ke());
+
+/** Opens a place without leaving the page; `lain` sets more of the address (null removes). The state is null on purpose: Astro's router then leaves Back to us. */
+export function bukaBagian(
+  tab: PanelTab,
+  sub: Alamat["sub"] = null,
+  lain: Record<string, string | null> = {},
+): void {
+  const kini = bacaAlamat();
+  const ke = () => pindah(tab, sub, lain);
+  if (kini.tab === tab && kini.sub === sub) ke();
+  else pergi(ke);
+}
+
+function pindah(tab: PanelTab, sub: Alamat["sub"], lain: Record<string, string | null>): void {
   const u = new URL(location.href);
+  // What another part kept in the address (its filter, its open room) means nothing here.
+  if (bacaAlamat(u.search).tab !== tab) u.search = "";
   u.searchParams.set("bagian", tab);
-  history.replaceState(history.state, "", u);
+  u.searchParams.delete("cut");
+  if (sub) u.searchParams.set("tab", sub);
+  else u.searchParams.delete("tab");
+  for (const [k, v] of Object.entries(lain))
+    if (v === null) u.searchParams.delete(k);
+    else u.searchParams.set(k, v);
+  if (u.href !== location.href) history.pushState(null, "", u);
   window.dispatchEvent(new Event(PANEL_TAB_EVENT));
 }
 
-/** The open part, kept in step with the address. */
-export function useBagian(): PanelTab | null {
-  const [tab, setTab] = useState<PanelTab | null>(null);
+/**
+ * The open place, kept in step with the address; null until the page has read it. Back with something unsaved stays where
+ * it is and calls `tertahan`: another part would take the typed text with it. A press on another part asks first (`bertanya`).
+ */
+export function useAlamat(tertahan: () => void, bertanya: Tanya): Alamat<PanelTab | null> | null {
+  const bilang = useRef(tertahan);
+  bilang.current = tertahan;
+  const soal = useRef(bertanya);
+  soal.current = bertanya;
+  const [tab, setTab] = useState<Alamat<PanelTab | null> | null>(null);
   useEffect(() => {
-    const on = () => setTab(bacaBagian());
+    const on = () => {
+      catatAlamat();
+      setTab(bacaAlamat());
+    };
+    const kembali = (e: Event) => {
+      if (!adaBelumSimpan()) return on();
+      // Before Astro's router and the parts hear of it.
+      e.stopImmediatePropagation();
+      history.pushState(null, "", alamatTerakhir());
+      bilang.current();
+    };
+    // The first entry carries the router's own state: Back to it went through the router, which hears it before `kembali`.
+    history.replaceState(null, "", location.href);
     on();
+    tanya = (ke) => soal.current(ke);
     window.addEventListener(PANEL_TAB_EVENT, on);
-    window.addEventListener("popstate", on);
+    window.addEventListener("popstate", kembali, true);
     return () => {
+      tanya = null;
       window.removeEventListener(PANEL_TAB_EVENT, on);
-      window.removeEventListener("popstate", on);
+      window.removeEventListener("popstate", kembali, true);
     };
   }, []);
   return tab;

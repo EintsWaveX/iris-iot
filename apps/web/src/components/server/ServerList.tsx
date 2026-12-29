@@ -1,50 +1,40 @@
-/**
- * The server list (Phase 9 Stage 5, mockup v-list): status tiles with a
- * tinted wash, a labelled separator, then one card per PC (location and LAN
- * address, 24-hour CPU and temperature sparklines, services in module
- * order) and the register card with its slow colour sweep.
- */
-import { useState, type CSSProperties } from "react";
-import { MapPinIcon, PlusIcon, WifiXIcon } from "@phosphor-icons/react";
-import { OfflineBanner } from "../ui/Display";
+/** The PCs as a rack: one wide row each, with who and where, two live figures over their day, and its services side by side. */
+import { useState, type MouseEvent } from "react";
+import { PlugsIcon, PlusIcon } from "@phosphor-icons/react";
+import Badge from "../v2/Badge";
+import PageHeader from "../v2/PageHeader";
+import StateView from "../v2/StateView";
+import Lalu from "../ui/Lalu";
+import { getJson, useTick } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import { getJson } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
+import { durasiLabel } from "../../lib/labels";
 import { urutkanLayanan } from "../../lib/server-shared";
-import Enroll from "./Enroll";
+import { alamatServer } from "../../lib/server-tab";
+import Enroll, { type ServerAda } from "./Enroll";
 import {
+  denganDenyut,
   isOnline,
   svcTone,
-  TONE_PILL,
+  TONE_BADGE,
+  useDenyutLangsung,
   type Bisa,
   type Riwayat,
   type ServerRow,
-  denganDenyut,
-  useDenyutLangsung,
 } from "./data";
 import { S } from "./strings";
-import Nil from "../ui/Nil";
-import Lalu from "../ui/Lalu";
 
-function Spark({ vals, c }: { vals: number[]; c: string }) {
-  if (vals.length < 2) return <span className="spark" aria-hidden="true" />;
-  const min = Math.min(...vals);
-  const range = Math.max(...vals) - min || 1;
-  const pts = vals
-    .map(
-      (v, i) =>
-        `${((i / (vals.length - 1)) * 100).toFixed(2)},${(30 - ((v - min) / range) * 26 - 2).toFixed(2)}`,
-    )
-    .join(" ");
+/** A day of one reading, on the scale its chart uses. */
+function Spark({ vals, lo, hi }: { vals: (number | null | undefined)[]; lo: number; hi: number }) {
+  const ada = vals.filter((v): v is number => v != null);
+  if (ada.length < 2) return <span className="spark" />;
+  const titik = ada.map(
+    (v, i) =>
+      `${((i / (ada.length - 1)) * 100).toFixed(1)},${(32 - ((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * 32).toFixed(1)}`,
+  );
   return (
-    <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="spark" aria-hidden="true">
-      <polyline
-        points={pts}
-        fill="none"
-        stroke={c}
-        strokeWidth="1.5"
-        vectorEffect="non-scaling-stroke"
-      />
+    <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="spark" aria-hidden="true">
+      <polyline points={titik.join(" ")} />
     </svg>
   );
 }
@@ -52,21 +42,24 @@ function Spark({ vals, c }: { vals: number[]; c: string }) {
 export default function ServerList({
   lang,
   bisa,
+  dari,
   onOpen,
 }: {
   lang: Lang;
   bisa: Bisa;
+  dari: string | null;
   onOpen: (id: number) => void;
 }) {
   const t = S[lang];
-  const [enroll, setEnroll] = useState(false);
+  const [pasang, setPasang] = useState<"baru" | ServerAda | null>(null);
+  useTick(5_000); // Online turns into Offline by the clock
   const poll = usePoll(
     async () => {
       const d = await getJson<{ ok: boolean; server: ServerRow[] }>("/api/server");
-      const list = d.ok ? d.server : [];
+      if (!d.ok) throw new Error("server");
       const hist: Record<number, Riwayat> = {};
       await Promise.all(
-        list
+        d.server
           .filter((s) => s.terdaftar)
           .map(async (s) => {
             const r = await getJson<{ ok: boolean } & Riwayat>(
@@ -75,7 +68,7 @@ export default function ServerList({
             if (r?.ok) hist[s.id] = r;
           }),
       );
-      return { list, hist };
+      return { list: d.server, hist };
     },
     60_000,
     true,
@@ -86,193 +79,189 @@ export default function ServerList({
     (d) => poll.ubah((x) => ({ ...x, list: x.list.map((s) => denganDenyut(s, d)) })),
     poll.refresh,
   );
-  // Online servers first, then by name (mockup v-list).
-  const list = [...(poll.data?.list ?? [])].sort(
-    (a, b) =>
-      Number(isOnline(b.denyutTerakhir, b.batasLuringDetik)) -
-        Number(isOnline(a.denyutTerakhir, a.batasLuringDetik)) || a.nama.localeCompare(b.nama),
+  const { list = [], hist = {} } = poll.data ?? {};
+  const st = (s: ServerRow) =>
+    !s.terdaftar ? "wait" : isOnline(s.denyutTerakhir, s.batasLuringDetik) ? "on" : "off";
+  const jumlah = (x: string) => list.filter((s) => st(s) === x).length;
+  const urut = [...list].sort(
+    (a, b) => Number(st(b) === "on") - Number(st(a) === "on") || a.nama.localeCompare(b.nama),
   );
-  const hist = poll.data?.hist ?? {};
-  const online = list.filter((s) => isOnline(s.denyutTerakhir, s.batasLuringDetik)).length;
-  const last = list
-    .map((s) => s.denyutTerakhir?.pada)
-    .filter((p): p is string => !!p)
+  const terakhir = list
+    .map((s) => s.denyutTerakhir?.pada ?? "")
     .sort()
     .at(-1);
 
-  const open = () => setEnroll(true);
+  const tombol = bisa.full && (
+    <button type="button" className="btn btn--primary" onClick={() => setPasang("baru")}>
+      <PlusIcon aria-hidden="true" />
+      {t.register}
+    </button>
+  );
+
+  function baris(s: ServerRow) {
+    const k = st(s);
+    const d = s.denyutTerakhir;
+    const seri = hist[s.id]?.seri ?? [];
+    const angka = (
+      nama: string,
+      v: number | null | undefined,
+      unit: string,
+      vals: (number | null | undefined)[],
+      lo: number,
+      hi: number,
+    ) => (
+      <span title={t.day24}>
+        <span className="small">{nama}</span>
+        <b className="mono">{v != null ? `${Math.round(v)} ${unit}` : "–"}</b>
+        <Spark vals={vals} lo={lo} hi={hi} />
+      </span>
+    );
+    return (
+      <li key={s.id} className="card pc10">
+        <div className="pc10__id">
+          <h2>
+            <a
+              href={alamatServer(s.id, dari ? "siap" : "ring", dari)}
+              onClick={(e: MouseEvent) => {
+                if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+                e.preventDefault();
+                onOpen(s.id);
+              }}
+            >
+              {s.nama}
+            </a>
+            <Badge tone={k === "on" ? "ok" : k === "off" ? "danger" : "muted"}>
+              {k === "on" ? t.online : k === "off" ? t.offline : t.waiting}
+            </Badge>
+          </h2>
+          <p className="small pc10__where">
+            {s.lokasi}
+            {s.lokasi && s.alamatLan && " · "}
+            {s.alamatLan && <span className="mono">{s.alamatLan}</span>}
+            {k === "on" &&
+              !!d?.uptimeSec &&
+              ` · ${t.upSince(durasiLabel(Math.floor(d.uptimeSec / 60), lang))}`}
+          </p>
+        </div>
+        {k === "on" ? (
+          <>
+            <div className="pc10__m">
+              {angka(
+                t.cpu,
+                d?.cpu,
+                "%",
+                seri.map((x) => x.cpu),
+                0,
+                100,
+              )}
+              {angka(
+                t.temp,
+                d?.suhu,
+                "°C",
+                seri.map((x) => x.suhu),
+                30,
+                90,
+              )}
+            </div>
+            <ul className="svcs10">
+              {urutkanLayanan(d?.layanan).map(([nama, v]) => (
+                <li key={nama} className="svc10">
+                  <b>{t.svc[nama] ?? nama}</b>
+                  <Badge tone={TONE_BADGE[svcTone(v)]}>{t.st[svcTone(v)]}</Badge>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <div className="pc10__off" data-st={k}>
+            <PlugsIcon aria-hidden="true" />
+            <span>{d ? <Lalu iso={d.pada} lang={lang} fmt={t.offlineSince} /> : t.neverBeat}</span>
+            {k === "wait" && bisa.full && (
+              <button
+                type="button"
+                className="btn btn--small"
+                onClick={() => setPasang({ id: s.id, kode: s.kode, nama: s.nama })}
+              >
+                {t.setupContinue}
+              </button>
+            )}
+          </div>
+        )}
+      </li>
+    );
+  }
 
   return (
-    <div className="srv">
-      <OfflineBanner
-        errors={poll.ditolak ? 0 : poll.errors}
-        text={t.offlineBanner}
-        retry={poll.refresh}
-        retryLabel={t.retry}
-      />
-      <header className="page-header">
-        <div className="page-header__row">
-          <div className="page-header__heading">
-            <span className="page-header__eyebrow">{t.eyebrow}</span>
-            <h1 className="page-header__title">{t.title}</h1>
-          </div>
-          {bisa.full && (
-            <div className="page-header__actions">
-              <button type="button" className="btn btn--primary" onClick={open}>
-                {t.register}
+    <>
+      <PageHeader title={t.title} context={t.lead} action={list.length > 0 && tombol} />
+      {!poll.data ? (
+        poll.errors > 0 ? (
+          <StateView
+            kind="error"
+            title={t.loadFail}
+            body={t.loadFailBody}
+            action={
+              <button type="button" className="btn" onClick={poll.refresh}>
+                {t.retry}
               </button>
+            }
+          />
+        ) : (
+          <StateView kind="loading" title={t.loading} />
+        )
+      ) : list.length === 0 ? (
+        <StateView
+          kind="empty"
+          title={t.emptyTitle}
+          body={bisa.full ? t.emptyBody : t.emptyAsk}
+          action={tombol}
+        />
+      ) : (
+        <>
+          {poll.errors > 1 && !poll.ditolak && (
+            <p className="gbanner gbanner--warn srv10__dari" role="status">
+              {t.offlineBanner}
+            </p>
+          )}
+          <dl className="figs figs10">
+            <div>
+              <dt>{t.online}</dt>
+              <dd>{jumlah("on")}</dd>
             </div>
-          )}
-        </div>
-      </header>
-
-      {poll.data === null ? (
-        <div className="srv-stats">
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="skeleton" style={{ height: 84 }} />
-          ))}
-        </div>
-      ) : (
-        <div className="srv-stats">
-          <div className="srv-stat" data-st="on">
-            <b>{online}</b>
-            <span>
-              <span className="dot dot--ok" aria-hidden="true" /> {t.online}
-            </span>
-          </div>
-          <div className="srv-stat" data-st="off">
-            <b>{list.length - online}</b>
-            <span>
-              <span className="dot dot--danger" aria-hidden="true" /> {t.offline}
-            </span>
-          </div>
-          <div className="srv-stat">
-            <b className="srv-stat__sm">{last ? <Lalu iso={last} lang={lang} /> : t.never}</b>
-            <span>{t.lastReport}</span>
-          </div>
-        </div>
+            <div>
+              <dt>{t.offline}</dt>
+              <dd>{jumlah("off")}</dd>
+            </div>
+            {jumlah("wait") > 0 && (
+              <div>
+                <dt>{t.waiting}</dt>
+                <dd>{jumlah("wait")}</dd>
+              </div>
+            )}
+            <div>
+              <dt>{t.lastReport}</dt>
+              <dd className="figs10__teks">
+                {terakhir ? <Lalu iso={terakhir} lang={lang} /> : t.never}
+              </dd>
+            </div>
+          </dl>
+          <ul className="pcs10">{urut.map(baris)}</ul>
+        </>
       )}
-
-      <div className="seplabel">
-        <span>{t.list}</span>
-      </div>
-
-      {poll.data && list.length === 0 && !bisa.full ? (
-        <p className="empty-note">{t.empty}</p>
-      ) : (
-        <div className="srv-g3">
-          {list.map((s) => {
-            const on = isOnline(s.denyutTerakhir, s.batasLuringDetik);
-            const st = !s.terdaftar ? "wait" : on ? "on" : "off";
-            const d = s.denyutTerakhir;
-            const seri = hist[s.id]?.seri ?? [];
-            const layanan = urutkanLayanan(d?.layanan);
-            return (
-              <button
-                key={s.id}
-                type="button"
-                className="panel srvcard"
-                data-st={st}
-                data-tip={t.cardTip}
-                onClick={() => onOpen(s.id)}
-              >
-                <span className="row row--between" style={{ flexWrap: "nowrap" }}>
-                  <b className="srvcard__name">{s.nama}</b>
-                  <span className="stchip" data-st={st}>
-                    <span
-                      className={`dot ${st === "on" ? "dot--ok dot--pulse" : st === "off" ? "dot--danger" : "dot--warn"}`}
-                      aria-hidden="true"
-                    />
-                    {st === "on" ? t.online : st === "off" ? t.offline : t.waiting}
-                  </span>
-                </span>
-                <span className="srvcard__loc">
-                  <MapPinIcon size={16} aria-hidden="true" />
-                  {s.lokasi || <span className="faint">{t.none}</span>}
-                  {s.alamatLan && (
-                    <>
-                      {" · "}
-                      <span className="mono">{s.alamatLan}</span>
-                    </>
-                  )}
-                </span>
-                {on ? (
-                  <span className="srv-g2" style={{ gap: 10 }}>
-                    <span
-                      className="srvcard__spark"
-                      style={{ "--c": "var(--accent)" } as CSSProperties}
-                    >
-                      <span>
-                        {t.cpu} {d?.cpu != null ? `${Math.round(d.cpu)}%` : <Nil dot />}
-                      </span>
-                      <Spark
-                        vals={seri.map((x) => x.cpu).filter((v): v is number => v != null)}
-                        c="var(--accent)"
-                      />
-                    </span>
-                    <span className="srvcard__spark">
-                      <span>
-                        {t.temp} {d?.suhu != null ? `${Math.round(d.suhu)} °C` : <Nil dot />}
-                      </span>
-                      <Spark
-                        vals={seri.map((x) => x.suhu).filter((v): v is number => v != null)}
-                        c="var(--warn)"
-                      />
-                    </span>
-                  </span>
-                ) : (
-                  <span className="banner srv-banner-off">
-                    <WifiXIcon size={20} aria-hidden="true" />
-                    <span>
-                      {d ? <Lalu iso={d.pada} lang={lang} fmt={t.offlineSince} /> : t.neverBeat}
-                    </span>
-                  </span>
-                )}
-                <span className="srvcard__svc">
-                  {(layanan.length
-                    ? layanan
-                    : urutkanLayanan({ "modul2-ws": "", mosquitto: "", modul4: "" })
-                  ).map(([k, v]) => {
-                    const tone = svcTone(v);
-                    return (
-                      <span key={k} className="row row--between" style={{ flexWrap: "nowrap" }}>
-                        <span>{t.svc[k] ?? k}</span>
-                        {on && v ? (
-                          <span className={`pill ${TONE_PILL[tone]}`}>{t.st[tone]}</span>
-                        ) : (
-                          <span className="pill">{t.unknown}</span>
-                        )}
-                      </span>
-                    );
-                  })}
-                </span>
-              </button>
-            );
-          })}
-          {/* With servers listed the header button is the one way in; the tile is the empty state's. */}
-          {bisa.full && list.length === 0 && (
-            <button type="button" className="panel enroll sweep-live" onClick={open}>
-              <PlusIcon size={28} aria-hidden="true" />
-              <b>{t.newCard}</b>
-              <span className="hint">{t.newCardHint}</span>
-            </button>
-          )}
-        </div>
-      )}
-
-      {enroll && (
+      {pasang && (
         <Enroll
           lang={lang}
+          server={pasang === "baru" ? undefined : pasang}
           onClose={() => {
-            setEnroll(false);
+            setPasang(null);
             poll.refresh();
           }}
           onOpen={(id) => {
-            setEnroll(false);
+            setPasang(null);
             onOpen(id);
           }}
         />
       )}
-    </div>
+    </>
   );
 }

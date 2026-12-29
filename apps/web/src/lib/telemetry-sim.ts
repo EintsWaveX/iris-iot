@@ -16,6 +16,9 @@ export interface Reading {
   seq: number;
   /** The stored row's id (telemetri_log), when it came from the API */
   id?: number;
+  /** As on a serial line (lib/serial-ws.ts): its order of arrival, and whether it was fetched afterwards */
+  n?: number;
+  lama?: boolean;
   /** HH:MM:SS:MS, the sending side's clock -- null for real Module 2/3
    *  telemetry, since the PC only ever observes the arrival side (see
    *  telemetry-live.ts). Always set for simulated readings and for real

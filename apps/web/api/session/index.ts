@@ -57,7 +57,7 @@ import { getDb } from "../../src/lib/db.js";
 import { sesi } from "../../src/lib/schema.js";
 import { hariIniWib, slotToMulai } from "../../src/lib/jadwal.js";
 import { bacaDurasi, menitSekarangWib } from "../../src/lib/sesi-mulai.js";
-import { bolehPenuh } from "../../src/lib/hak.js";
+import { boleh, bolehPenuh } from "../../src/lib/hak.js";
 import { eq } from "drizzle-orm";
 import { writeAudit } from "../../src/lib/auth.js";
 import { isKelas } from "../../src/lib/kelas.js";
@@ -128,8 +128,12 @@ async function handler(req: ApiRequest, res: ApiResponse) {
     const orang = await muatOrang(session.nim);
     if (!orang) return tolak(res, "tanpa_hak");
     const penuh = bolehPenuh(orang, "pair");
-    if ((susulan || tot) && !penuh) {
+    if (susulan && !penuh) {
       return res.status(403).json({ ok: false, kode: "tanpa_hak", hak: "pair" });
+    }
+    // Whoever may switch Mode TOT on may start its practice.
+    if (tot && !boleh(orang, "jadwal")) {
+      return res.status(403).json({ ok: false, kode: "tanpa_hak", hak: "jadwal" });
     }
 
     const r = await mulaiSesi(

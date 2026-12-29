@@ -362,8 +362,7 @@
   flex: none;
 }
 .btn__go,
-.btn__back,
-.btn__turn {
+.btn__back {
   transition: transform 160ms var(--ease-out-expo);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -374,13 +373,9 @@
     transform: translateX(-2px);
   }
 }
-.btn[aria-expanded="true"] > .btn__turn {
-  transform: rotate(180deg);
-}
 @media (prefers-reduced-motion: reduce) {
   .btn__go,
-  .btn__back,
-  .btn__turn {
+  .btn__back {
     transition: none;
   }
 }

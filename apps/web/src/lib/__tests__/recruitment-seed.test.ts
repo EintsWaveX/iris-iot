@@ -1,7 +1,7 @@
 /**
  * The seed calendar is PRD section 3, and migration 0048 inserts exactly it.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { EDITION_SEED, EVENT_SEED, seedSql } from "../recruitment/seed";
@@ -115,5 +115,16 @@ describe("migration 0048 carries the seed", () => {
   });
   it("seeds no committee member", () => {
     expect(sql).not.toMatch(/INSERT INTO "rec_committee"/);
+  });
+});
+
+/** They hold the keys of the built-in questions: a page that imports them sends every key to its reader. */
+describe("the built-in question files", () => {
+  it("are imported by no component", () => {
+    const akar = resolve(process.cwd(), "src/components");
+    const isi = readdirSync(akar, { recursive: true, encoding: "utf8" })
+      .filter((f) => /\.(tsx?|astro)$/.test(f))
+      .filter((f) => /seed-(bank|problems)["']/.test(readFileSync(resolve(akar, f), "utf8")));
+    expect(isi).toEqual([]);
   });
 });

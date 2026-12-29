@@ -38,8 +38,8 @@
  * POST /api/presentasi/slides-delete   { id } — asisten.
  *
  * GET  /api/presentasi/schematics         — signed in, as slides above; a
- *                                            missing module means "use the
- *                                            bundled schematic".
+ *                                            module in `boleh` but not in
+ *                                            `aktif` has its bundled one.
  * GET  /api/presentasi/skema-bawaan?modul= — signed in, as schematics: the
  *                                            bundled PNG (Modules 1 to 3).
  * GET  /api/presentasi/schematic-list     — asisten. Every upload.
@@ -382,12 +382,9 @@ async function handleSchematics(_req: ApiRequest, res: ApiResponse, session: Ses
     })
     .from(skema)
     .where(eq(skema.aktif, true));
-  const aktif = perModul(
-    rows,
-    await modulBoleh(session),
-    (r) => r.jenis === "tautan" && tautanBingkai(r.url),
-  );
-  res.status(200).json({ ok: true, aktif });
+  const boleh = await modulBoleh(session);
+  const aktif = perModul(rows, boleh, (r) => r.jenis === "tautan" && tautanBingkai(r.url));
+  res.status(200).json({ ok: true, aktif, boleh: [...boleh].sort() });
 }
 
 async function handleSchematicList(_req: ApiRequest, res: ApiResponse) {

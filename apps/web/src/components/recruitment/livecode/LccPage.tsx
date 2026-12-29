@@ -1,28 +1,16 @@
 /**
- * Live Coding in C on /recruitment/test (B7.4, mockups r3-putar and r3-lc).
- * While the room is in the spin the seat sees the hand it was dealt; once the
- * Live Coding timer runs it gets the workbench: the problem rail, the
- * statement with its samples, the editor, Run Sample and Submit, and the
- * judge's verdict for every test. The code lives on this laptop (localStorage)
- * and goes to the judge with every Run Sample or Submit; the server keeps the
- * hand, the submissions and the score (EXAM-ENGINE 9).
+ * Live Coding in C on /recruitment/test (mockup 13-tes: undian, livecode). While the room is in the draw the seat sees its
+ * hand; once the clock runs it gets the problems, the editor, Run Sample, Submit and the judge's answers. The code is kept on
+ * the server as it is typed (AnswerSaver), and only a Submit has it judged. The server keeps the hand, the submissions and the
+ * score (EXAM-ENGINE 9).
  */
 import {
   ArrowCounterClockwiseIcon,
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  CheckCircleIcon,
-  CheckIcon,
-  CircleNotchIcon,
-  CopyIcon,
-  FlagCheckeredIcon,
-  InfoIcon,
+  CodeIcon,
   PaperPlaneTiltIcon,
-  PlayIcon,
   PlugsIcon,
-  QuestionIcon,
   SparkleIcon,
-  XCircleIcon,
+  WifiSlashIcon,
 } from "@phosphor-icons/react";
 import {
   lazy,
@@ -32,35 +20,32 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
+  type ReactNode,
 } from "react";
 import type { Lang } from "../../../lib/kelas";
 import { usePoll } from "../../../lib/hooks";
-import type { Verdict } from "../../../lib/recruitment/c-problem";
 import { isFail, recGet, recPost } from "../../../lib/recruitment/client";
-import type { LccProblem, LccSelf, LccSendReply, LccSub } from "../../../lib/recruitment/lcc-api";
+import { declinesLeft, type BonusOffer as SeatOffer } from "../../../lib/recruitment/bonus";
+import type { LccSelf, LccSendReply, LccSub } from "../../../lib/recruitment/lcc-api";
+import { AnswerSaver, type SaveState } from "../../../lib/recruitment/seat-answers";
 import type { SeatPhase } from "../../../lib/recruitment/seat-state";
 import type { TestView } from "../../../lib/recruitment/seat-types";
-import Dialog from "../../ui/Dialog";
-import {
-  BONUS_ASKS,
-  declinesLeft,
-  type BonusOffer as SeatOffer,
-} from "../../../lib/recruitment/bonus";
+import Dialog from "../../v2/Dialog";
+import StateView from "../../v2/StateView";
 import BonusOffer from "../exam/BonusOffer";
 import { readDeclines, writeDeclines } from "../exam/bonusDecline";
-import { Gate, Timer, type Motion } from "../exam/parts";
-import { CalmStars, EdgeGlow } from "../exam/ScreenFx";
-import { TS } from "../exam/testStrings";
-import type { PlanPart } from "../../../lib/recruitment/seat-types";
-import { Md } from "../exam/render/text";
+import { Kepala, Simpan, Tutup, Waktu } from "../exam/Frame";
+import type { Motion } from "../exam/parts";
+import { EdgeGlow } from "../exam/ScreenFx";
 import { Notice } from "../exam/Screens";
+import { sendDraft, TAB, toast } from "../exam/seatApi";
+import { TS } from "../exam/testStrings";
+import { useKirimSisa } from "../exam/useKirimSisa";
+import { ViolationChip } from "../exam/ViolationWarning";
+import HasilLc from "./HasilLc";
 import { LCC } from "./lccStrings";
-import { QueueLane } from "./QueueLane";
-import Skeleton from "../../ui/Skeleton";
-
-import "../recruitment-s3-lc.css";
-import "../recruitment-s3-lcc.css";
+import SoalLc from "./SoalLc";
+import UndianLc, { aturan } from "./UndianLc";
 
 const CodeEditor = lazy(() => import("./CodeEditor"));
 
@@ -73,70 +58,54 @@ async function fetchLcc(): Promise<Fetched> {
   return { err: r.kode };
 }
 
-const keyOf = (nim: string, id: number) => `lcc:${nim}:${id}`;
-const readDraft = (nim: string, p: LccProblem) => {
-  try {
-    return localStorage.getItem(keyOf(nim, p.id)) ?? p.starter;
-  } catch {
-    return p.starter;
-  }
-};
-const writeDraft = (nim: string, id: number, code: string) => {
-  try {
-    localStorage.setItem(keyOf(nim, id), code);
-  } catch {
-    /* a full or blocked store only costs the local copy */
-  }
-};
-
+/** Typing pauses longer in code than in an answer */
+const JEDA_KODE_MS = 1500;
 const busy = (s: LccSub | null) => !!s && (s.status === "antre" || s.status === "diambil");
 
-export default function LccPage({
-  lang,
-  tv,
-  phase,
-  motion,
-  signal,
-  linkDown,
-}: {
+interface Props {
   lang: Lang;
   tv: TestView;
   phase: SeatPhase;
   motion: Motion;
+  /** A cover is up: nothing under it can be typed or pressed */
+  tutup: boolean;
+  /** The seat's own time just ran out */
+  timeUp: boolean;
+  /** The Master holds this seat */
+  held: boolean;
   /** Counts up when the relay says something changed for this seat */
   signal: number;
   linkDown: boolean;
-}) {
+  /** A sample was copied with its button */
+  onSalin: (text: string) => void;
+  /** How many problems the server does not have the newest code of */
+  onBelum: (n: number) => void;
+  /** The seat's own state changed: ask for the room again */
+  onRefresh: () => void;
+}
+
+export default function LccPage(props: Props) {
+  const { lang, tv, phase, motion, signal, tutup, timeUp } = props;
   const t = LCC[lang];
   const poll = usePoll<Fetched>(fetchLcc, 300_000, true, ["recroom"], 300);
-  // usePoll hands back a new `refresh` on every render, and this page renders every second for the
-  // timer: an effect that depended on it tore its interval down before the 2.5 s re-check could ever
-  // fire, so a judged Submit only showed after pressing Submit again (2026-11-07). A stable wrapper
-  // over the latest one fixes that.
+  // usePoll hands back a new `refresh` on every render, and this page renders every second for the clock: an effect that
+  // depended on it would tear its interval down before it ever fired.
   const refreshRef = useRef(poll.refresh);
   refreshRef.current = poll.refresh;
   const refresh = useCallback(() => refreshRef.current(), []);
-  const first = useRef(signal);
+  // The live link, a change of the room (a re-roll, a pause) and the end of the draw each ask again.
+  const kabar = `${signal}:${tv.room?.seq ?? ""}:${phase.k}`;
+  const lalu = useRef(kabar);
   useEffect(() => {
-    if (signal !== first.current) refresh();
-  }, [signal, refresh]);
-  // Any change of the room (a re-roll by the Master, a pause) asks for the hand again: the live link is only a hint.
-  const roomSeq = tv.room?.seq ?? null;
-  const lastSeq = useRef(roomSeq);
-  useEffect(() => {
-    if (lastSeq.current === roomSeq) return;
-    lastSeq.current = roomSeq;
+    if (lalu.current === kabar) return;
+    lalu.current = kabar;
     refresh();
-  }, [roomSeq, refresh]);
-  const kind = phase.k;
-  const lastKind = useRef(kind);
-  useEffect(() => {
-    if (lastKind.current === kind) return;
-    lastKind.current = kind;
-    refresh();
-  }, [kind, refresh]);
+  }, [kabar, refresh]);
 
-  const lcc = poll.data && "lcc" in poll.data ? poll.data.lcc : null;
+  // One refusal must not take the editor away: the last good answer stays.
+  const akhir = useRef<LccSelf | null>(null);
+  if (poll.data && "lcc" in poll.data) akhir.current = poll.data.lcc;
+  const lcc = akhir.current;
   const err = poll.data && "err" in poll.data ? poll.data.err : null;
 
   // While anything waits at the judge, ask again every 1.5 s; the live link is only a hint
@@ -152,7 +121,6 @@ export default function LccPage({
       return (
         <Notice
           lang={lang}
-          motion={motion}
           title={t.title}
           body={err === "soal_kurang" ? t.poolShort : t.err.belum_dibuka}
         />
@@ -160,7 +128,6 @@ export default function LccPage({
     return poll.errors >= 2 || err ? (
       <Notice
         lang={lang}
-        motion={motion}
         title={t.loadFailTitle}
         body={t.loadFailBody}
         action={
@@ -170,354 +137,177 @@ export default function LccPage({
         }
       />
     ) : (
-      <Gate motion={motion} title={t.load}>
-        <Skeleton height={120} />
-      </Gate>
+      <Notice lang={lang} kind="loading" title={t.load} />
     );
   }
 
-  const working = phase.k === "work";
+  // The hand of the draw has no texts yet: the editor waits for the one with them.
+  if ((phase.k === "work" || timeUp) && lcc.fase === "kerja")
+    return <Kerja {...props} lcc={lcc} refresh={refresh} />;
+  const penuh = lcc.minutes * 60_000;
   return (
-    <>
-      <CalmStars motion={motion} />
+    <Bingkai
+      {...props}
+      left={penuh}
+      total={penuh}
+      frozen
+      clock={<Waktu left={penuh} jam={tv.jam} frozen label={t.drawNoTime} lang={lang} />}
+    >
+      <UndianLc lang={lang} lcc={lcc} motion={motion} tutup={tutup} />
+    </Bingkai>
+  );
+}
+
+/** The header and the edge glow around either screen */
+function Bingkai({
+  lang,
+  tv,
+  motion,
+  tutup,
+  left,
+  total,
+  frozen,
+  clock,
+  simpan,
+  children,
+}: Pick<Props, "lang" | "tv" | "motion" | "tutup"> & {
+  left: number;
+  total: number;
+  frozen: boolean;
+  clock: ReactNode;
+  simpan?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="v2">
       <EdgeGlow
-        left={working ? phase.left : lcc.minutes * 60_000}
-        total={lcc.minutes * 60_000}
-        frozen={!working || phase.paused}
+        left={left}
+        total={total}
+        frozen={frozen}
         motion={motion}
         tint={tv.violation?.level ?? 0}
       />
-      <LccTop
-        lang={lang}
-        plan={tv.plan}
-        left={working ? phase.left : lcc.minutes * 60_000}
-        frozen={!working || phase.paused}
-        label={working ? undefined : t.drawTime}
-        linkDown={linkDown}
-      />
-      <div className="lcc" data-m={motion}>
-        {working ? (
-          <Workbench
-            lang={lang}
-            nim={tv.me.nim}
-            lcc={lcc}
-            left={phase.left}
-            paused={phase.paused}
-            linkDown={linkDown}
-            refresh={refresh}
-          />
-        ) : (
-          <Hand lang={lang} lcc={lcc} motion={motion} />
-        )}
-      </div>
-    </>
+      <Kepala lang={lang} plan={tv.plan} part="livecode" clock={clock}>
+        {!tutup && <ViolationChip lang={lang} v={tv.violation} />}
+        {simpan}
+      </Kepala>
+      {children}
+    </div>
   );
 }
 
-/* ----------------------------------------------------------------- the top bar */
-
-/** The same bar as the written parts (r3top): logo, part, save chip, timer and the evening rail. */
-function LccTop({
+function Kerja({
   lang,
-  plan,
-  left,
-  frozen,
-  label,
+  tv,
+  phase,
+  motion,
+  tutup,
+  timeUp,
+  held,
   linkDown,
-}: {
-  lang: Lang;
-  plan: PlanPart[];
-  left: number;
-  frozen: boolean;
-  label?: string;
-  linkDown: boolean;
-}) {
-  const t = LCC[lang];
-  const ts = TS[lang];
-  const pc = Math.max(
-    0,
-    plan.findIndex((p) => p.key === "livecode"),
-  );
-  return (
-    <header className="r3top" data-chips={linkDown ? "2" : "1"}>
-      <div className="r3top__id">
-        <img
-          className="r3top__logo"
-          src="/brand/iris-logo-mark.png"
-          alt="IRIS"
-          width="62"
-          height="28"
-        />
-        <div className="stack" style={{ gap: 0, minWidth: 0 }}>
-          <span className="eyebrow rec-eyebrow">{t.eyebrow}</span>
-          <b className="r3top__part">
-            <span className="r3top__long">{ts.part.livecode.l}</span>
-            <span className="r3top__short">{ts.part.livecode.s}</span>{" "}
-            <span className="hint">· {t.partOf(pc + 1, plan.length)}</span>
-          </b>
-        </div>
-      </div>
-      <div className="r3top__mid">
-        <Timer left={left} frozen={frozen} lang={lang} big label={label} />
-      </div>
-      <div className="r3top__right">
-        {!frozen || label === undefined ? (
-          <span className="r3save" data-s="ok" role="status">
-            <i className="r3save__dot" />
-            {t.saved}
-          </span>
-        ) : null}
-      </div>
-      <ol className="n7t-rail" aria-label={ts.lobby.tonight}>
-        {plan.map((p, i) => (
-          <li
-            key={p.key}
-            style={{ flexGrow: p.minutes }}
-            data-st={i < pc ? "done" : i === pc ? "now" : "next"}
-            title={ts.part[p.key].l}
-          />
-        ))}
-      </ol>
-    </header>
-  );
-}
-
-/* ----------------------------------------------------------------- the hand */
-
-function Hand({ lang, lcc, motion }: { lang: Lang; lcc: LccSelf; motion: Motion }) {
-  const t = LCC[lang];
-  const key = `iris-lcc-up-${lcc.hand.map((p) => p.id).join("-")}`;
-  const n = lcc.hand.length;
-  const [up, setUp] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [step, setStep] = useState(0);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  // A reload keeps the cards open: the draw itself is the server's and never changes.
-  useEffect(() => {
-    try {
-      if (sessionStorage.getItem(key)) setUp(n);
-    } catch {
-      /* private window */
-    }
-    const ts = timers.current;
-    return () => ts.forEach(clearTimeout);
-  }, [key, n]);
-  const all = up >= n;
-  const go = () => {
-    if (busy || all) return;
-    setBusy(true);
-    const gap = motion === "reduce" ? 0 : motion === "ldm" ? 200 : 380;
-    lcc.hand.forEach((_, i) =>
-      timers.current.push(
-        setTimeout(
-          () => {
-            setUp(i + 1);
-            if (i === n - 1) {
-              setBusy(false);
-              try {
-                sessionStorage.setItem(key, "1");
-              } catch {
-                /* private window */
-              }
-            }
-          },
-          250 + i * gap,
-        ),
-      ),
-    );
-  };
-  return (
-    <section className="lcc-draw">
-      <div className="stack lcc-draw__head" style={{ gap: 8 }}>
-        <ol className="r3steps lc-steps" aria-label={t.drawEyebrow}>
-          {t.drawSteps.map((s, i) => (
-            <li
-              key={s}
-              data-st={i < step ? "done" : i === step ? "now" : "next"}
-              aria-current={i === step ? "step" : undefined}
-            >
-              <span className="r3steps__n num">
-                {i < step ? <CheckIcon weight="bold" /> : i + 1}
-              </span>
-              {s}
-            </li>
-          ))}
-        </ol>
-        <h1 className="lcc-hand__title lcc-draw__title" key={step}>
-          {step === 0 ? t.drawHead(n) : t.drawHeadAfter}
-        </h1>
-        <p className="lede">{step === 0 ? t.drawLedeNew(n) : t.drawLedeAfter}</p>
-      </div>
-      {step === 0 ? (
-        <>
-          <div className="lc-hand" role="list" aria-label={t.drawEyebrow} data-m={motion}>
-            {lcc.hand.map((p, i) => (
-              <div
-                key={p.id}
-                className="lc-card"
-                data-up={i < up ? "yes" : "no"}
-                data-tier={p.tier}
-                style={{ "--i": i } as CSSProperties}
-                role="listitem"
-                aria-label={i < up ? p.title : t.drawCardClosed}
-              >
-                <div className="lc-card__in">
-                  <div className="lc-card__back" aria-hidden="true">
-                    <i className="lc-card__ring" />
-                    <QuestionIcon size={36} />
-                  </div>
-                  <div className="lc-card__front">
-                    <span className="lcc-num">{i + 1}</span>
-                    <span className="lcc-chip" data-tier={p.tier}>
-                      {t.tier[p.tier]}
-                    </span>
-                    <b>{p.title}</b>
-                    <span className="hint">
-                      {t.points(p.points)} · {t.testsN(p.tests)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="lc-hand__go">
-            <button
-              type="button"
-              className={"btn btn--lg " + (all ? "btn--inverse" : "btn--primary")}
-              disabled={busy || all}
-              onClick={go}
-            >
-              {busy ? t.drawOpening : all ? t.drawDone : t.drawGo}
-            </button>
-          </div>
-        </>
-      ) : (
-        <div className="lc-after">
-          <ol className="lcc-card lc-tasks">
-            {lcc.hand.map((p, i) => (
-              <li key={p.id}>
-                <span className="lcc-num">{i + 1}</span>
-                <b>{p.title}</b>
-                <span className="lcc-chip" data-tier={p.tier}>
-                  {t.tier[p.tier]}
-                </span>
-                <b className="num lc-tasks__pts">{p.points}</b>
-              </li>
-            ))}
-          </ol>
-          <div className="rec-note">
-            <b>{t.scoreTitle}</b>
-            <span>{t.scoreBody}</span>
-          </div>
-          <div className="r3wait">
-            <i className="r3wait__dot" aria-hidden="true" />
-            <b>{t.drawWaitEditor}</b>
-          </div>
-        </div>
-      )}
-      <div className="lcc-draw__bar">
-        {step > 0 ? (
-          <button type="button" className="btn btn--ghost" onClick={() => setStep(0)}>
-            <ArrowLeftIcon aria-hidden="true" />
-            <span className="btn__label">{t.drawBack}</span>
-          </button>
-        ) : (
-          <span className="hint">{all ? t.drawIn : t.drawNoTime}</span>
-        )}
-        <span style={{ flex: 1 }} />
-        {step === 0 && (
-          <button
-            type="button"
-            className="btn btn--primary"
-            disabled={!all}
-            onClick={() => setStep(1)}
-          >
-            <span className="btn__label">{t.drawSee}</span>
-            <ArrowRightIcon aria-hidden="true" />
-          </button>
-        )}
-      </div>
-    </section>
-  );
-}
-
-/* ---------------------------------------------------------------- workbench */
-
-function Workbench({
-  lang,
-  nim,
   lcc,
-  left,
+  onSalin,
+  onBelum,
+  onRefresh,
   refresh,
-}: {
-  lang: Lang;
-  nim: string;
-  lcc: LccSelf;
-  left: number;
-  paused: boolean;
-  linkDown: boolean;
-  refresh: () => void;
-}) {
+}: Props & { lcc: LccSelf; refresh: () => void }) {
   const t = LCC[lang];
+  const seat = tv.seat!.id;
+  const left = phase.k === "work" ? phase.left : 0;
+  const paused = phase.k === "work" && phase.paused;
+  const blur = tutup || timeUp;
   const [at, setAt] = useState(0);
   const p = lcc.hand[Math.min(at, lcc.hand.length - 1)];
   const [codes, setCodes] = useState<Record<number, string>>(() =>
-    Object.fromEntries(lcc.hand.map((h) => [h.id, readDraft(nim, h)])),
+    Object.fromEntries(Object.entries(lcc.drafts).map(([id, d]) => [id, d.code])),
   );
-  const [sending, setSending] = useState<"run" | "submit" | null>(null);
-  const [note, setNote] = useState<{ tone: "ok" | "warn"; text: string } | null>(null);
-  const [asking, setAsking] = useState(false);
-  // Selesai, and the bonus round offered once before it (4 Nov 2026)
+  const code = codes[p.id] ?? p.starter;
+  const [save, setSave] = useState<SaveState>("ok");
+  const [belum, setBelum] = useState(0);
+  const [sending, setSending] = useState(false);
+
+  const bahasa = useRef(lang);
+  bahasa.current = lang;
+  const saver = useMemo(() => {
+    const kata = (kode: string) => {
+      const l = bahasa.current;
+      return LCC[l].err[kode] ?? TS[l].reason[kode] ?? LCC[l].err.other;
+    };
+    const s: AnswerSaver<{ code: string }> = new AnswerSaver<{ code: string }>({
+      seat,
+      part: "livecode",
+      tab: TAB,
+      send: sendDraft,
+      jedaMs: JEDA_KODE_MS,
+      storage: typeof localStorage === "undefined" ? null : localStorage,
+      revs: Object.fromEntries(Object.entries(lcc.drafts).map(([id, d]) => [id, d.rev])),
+      onState: (st) => {
+        setSave(st);
+        setBelum(s.sisa);
+        onBelum(s.sisa);
+      },
+      onRefused: (kode) => toast(kata(kode), "warn"),
+      onTahan: (kode) => {
+        if (kode !== "bagian_ditahan") onRefreshRef.current();
+      },
+      onBasi: (q, v) => {
+        setCodes((c) => ({ ...c, [q]: v.code }));
+        toast(kata("basi"), "warn");
+      },
+    });
+    return s;
+    // One saver for the seat: a later answer of the server must not start another.
+  }, [seat]);
+  const onRefreshRef = useRef(onRefresh);
+  onRefreshRef.current = onRefresh;
+  useKirimSisa(saver, { left, paused, timeUp, held, belum }, (back) =>
+    setCodes((c) => ({
+      ...c,
+      ...Object.fromEntries(Object.entries(back).map(([id, v]) => [id, v.code])),
+    })),
+  );
+  const edit = (id: number, v: string) => {
+    setCodes((c) => ({ ...c, [id]: v }));
+    saver.set(id, { code: v });
+  };
+  const ulang = () => {
+    const [id, dulu] = [p.id, code];
+    edit(id, p.starter);
+    window.Toast?.show(t.resetDone, "ok", { undo: () => edit(id, dulu) });
+  };
+
+  async function send(kind: "run" | "submit") {
+    setSending(true);
+    const r = await recPost<LccSendReply & { ok: true }>("lcc-send", {
+      problemId: p.id,
+      kind,
+      code,
+    });
+    setSending(false);
+    if (isFail(r)) return toast(t.err[r.kode] ?? t.err.other, "warn");
+    if (r.replaced) toast(t.replaced);
+    refresh();
+  }
+
+  /* ---------------------------------------------------------- Selesai and the bonus round */
   const [fin, setFin] = useState(false);
-  // How many times the seat said No to the offer (kept across a reload): asked twice at most (8 Nov 2026)
-  const declineId = `lc.${nim}.${lcc.hand
-    .filter((h) => !h.bonus)
-    .map((h) => h.id)
-    .join("-")}`;
+  const [finBusy, setFinBusy] = useState(false);
+  // How many times the seat said No to the offer (kept across a reload): asked as often as the settings say
+  const biasa = lcc.hand.filter((h) => !h.bonus);
+  const declineId = `lc.${tv.me.nim}.${biasa.map((h) => h.id).join("-")}`;
   const [declines, setDeclines] = useState(() => readDeclines(declineId));
-  const declined = !declinesLeft(declines);
   const sayNo = (n: number) => {
     setDeclines(n);
     writeDeclines(declineId, n);
   };
   const [quote, setQuote] = useState<SeatOffer | null>(null);
-  const [finBusy, setFinBusy] = useState(false);
   const jumpToBonus = useRef(false);
-  const st = lcc.state[p.id];
-  const code = codes[p.id] ?? p.starter;
-  const showLang = lang === "en" && p.en ? p.en : p.text;
-
-  const edit = useCallback(
-    (v: string) => {
-      setCodes((c) => ({ ...c, [p.id]: v }));
-      writeDraft(nim, p.id, v);
-    },
-    [nim, p.id],
-  );
-
-  async function send(kindOf: "run" | "submit") {
-    setSending(kindOf);
-    setNote(null);
-    const r = await recPost<LccSendReply & { ok: true }>("lcc-send", {
-      problemId: p.id,
-      kind: kindOf,
-      code,
-    });
-    setSending(null);
-    if (isFail(r)) return setNote({ tone: "warn", text: t.err[r.kode] ?? t.err.other });
-    setNote({
-      tone: "ok",
-      text: r.replaced ? t.replaced : kindOf === "run" ? t.sentRun : t.sentSubmit,
-    });
-    refresh();
-  }
-
   const canOffer =
     lcc.bonus.minLeftMs > 0 &&
     !lcc.bonus.taken &&
     lcc.bonus.count > 0 &&
     left >= lcc.bonus.minLeftMs &&
-    !declined;
+    declinesLeft(declines, lcc.bonus.tanya);
 
   // The server counts what the seat earned (time left, passed problems, failed Submits) before offering
   useEffect(() => {
@@ -528,7 +318,7 @@ function Workbench({
       const r = await recPost<{ ok: true; quote: SeatOffer }>("lcc-bonus", { dry: true });
       if (dead) return;
       if (!isFail(r)) setQuote(r.quote);
-      else sayNo(BONUS_ASKS);
+      else sayNo(lcc.bonus.tanya);
     })();
     return () => {
       dead = true;
@@ -549,100 +339,191 @@ function Workbench({
     const r = await recPost<{ ok: true }>("lcc-bonus", {});
     setFinBusy(false);
     if (isFail(r)) {
-      setNote({
-        tone: "warn",
-        text: (r.kode as string) === "bonus_telat" ? t.bonus.late : t.bonus.fail,
-      });
-      sayNo(BONUS_ASKS);
+      toast((r.kode as string) === "bonus_telat" ? t.bonus.late : t.bonus.fail, "warn");
+      sayNo(lcc.bonus.tanya);
       return;
     }
     jumpToBonus.current = true;
     setFin(false);
-    setNote({ tone: "ok", text: t.bonus.added() });
+    toast(t.bonus.added());
     refresh();
   }
 
   async function finish() {
     setFinBusy(true);
+    await saver.flush();
     const r = await recPost<{ ok: true }>("lcc-done", {});
     setFinBusy(false);
-    if (isFail(r)) return setNote({ tone: "warn", text: t.finishFail });
+    if (isFail(r)) return toast(t.finishFail, "warn");
     setFin(false);
-    refresh();
+    onRefresh();
   }
 
+  /* ------------------------------------------------------------------------- the screen */
+  const st = lcc.state[p.id];
   // The newer of the two results is the one shown
-  const shown = useMemo(() => {
-    const a = st.run;
-    const b = st.submit;
-    if (a && b) return a.at > b.at ? a : b;
-    return a ?? b;
-  }, [st.run, st.submit]);
-
-  const tab = (h: LccProblem, i: number, mini = false) => {
-    const s = lcc.state[h.id];
-    const sub = busy(s.submit) ? t.waiting : s.sent ? t.sentOk : t.notSent;
-    return (
-      <button
-        key={h.id}
-        type="button"
-        role="tab"
-        aria-selected={i === at}
-        className={mini ? "lcc-tab lcc-tab--mini" : "lcc-tab"}
-        data-b={h.bonus ? "yes" : undefined}
-        data-st={s.sent ? "part" : "none"}
-        onClick={() => setAt(i)}
-      >
-        <span className="lcc-num">{i + 1}</span>
-        <span className="lcc-tab__t">
-          <b title={h.title}>{h.title}</b>
-          <span className="hint">{sub}</span>
-        </span>
-      </button>
-    );
-  };
-  const bonusAt = lcc.hand.flatMap((h, i) => (h.bonus ? [i] : []));
-  const bonusDone = bonusAt.filter((i) => {
-    return lcc.state[lcc.hand[i].id].sent;
-  }).length;
+  const hasil =
+    st?.run && st.submit
+      ? st.run.at > st.submit.at
+        ? st.run
+        : st.submit
+      : (st?.run ?? st?.submit);
+  const belumSubmit = lcc.hand.flatMap((h, i) => (lcc.state[h.id]?.submit ? [] : [i + 1]));
+  const tombol = (bonus: boolean) =>
+    lcc.hand.map((h, i) => {
+      const s = lcc.state[h.id];
+      return !!h.bonus === bonus ? (
+        <li key={h.id}>
+          <button
+            type="button"
+            aria-current={h.id === p.id || undefined}
+            data-sent={s?.sent || undefined}
+            onClick={() => setAt(i)}
+          >
+            <span className="lck-no mono">{i + 1}</span>
+            <span>
+              <b>{h.title}</b>
+              <span className="small">
+                {busy(s?.submit ?? null) ? t.waiting : s?.sent ? t.sentOk : t.notSent}
+              </span>
+            </span>
+          </button>
+        </li>
+      ) : null;
+    });
+  const denda = aturan(lcc, lang);
 
   return (
-    <div className="lcc-work">
-      {!lcc.judgeReady && (
-        <div className="lcc-banner" role="alert">
-          <PlugsIcon size={20} aria-hidden="true" />
-          <div className="stack" style={{ gap: 2 }}>
-            <b>{t.judgeOffTitle}</b>
-            <span className="hint">{t.judgeOff}</span>
+    <Bingkai
+      {...{ lang, tv, motion, left }}
+      tutup={blur}
+      total={lcc.minutes * 60_000}
+      frozen={paused || timeUp}
+      clock={<Waktu left={left} jam={tv.jam} frozen={paused} lang={lang} />}
+      simpan={<Simpan s={save} lang={lang} ok={t.saved} />}
+    >
+      <main id="main" className="lck lck--kerja" inert={blur}>
+        {linkDown && (
+          <p className="gbanner" role="status">
+            <WifiSlashIcon aria-hidden="true" />
+            <span>{TS[lang].run.liveDownBar}</span>
+          </p>
+        )}
+        {!lcc.judgeReady && (
+          <div className="gbanner gbanner--warn" role="status">
+            <PlugsIcon aria-hidden="true" />
+            <p>
+              <b>{t.judgeOffTitle}</b>. <span>{t.judgeOff}</span>
+            </p>
           </div>
-        </div>
-      )}
+        )}
+        <ol className="lck-soal" aria-label={t.problemList}>
+          {tombol(false)}
+        </ol>
+        {biasa.length < lcc.hand.length && (
+          <section className="lck-bonus" aria-labelledby="lck-b">
+            <h2 id="lck-b">
+              <SparkleIcon weight="fill" aria-hidden="true" />
+              {t.bonus.tab}
+            </h2>
+            <ol className="lck-soal">{tombol(true)}</ol>
+          </section>
+        )}
 
-      <div className="lcc-rail" role="tablist" aria-label={t.problemList}>
-        {lcc.hand.map((h, i) => (h.bonus ? null : tab(h, i)))}
+        <div className="lck-kerja">
+          <div className="lck-kiri">
+            <SoalLc
+              key={p.id}
+              lang={lang}
+              title={p.title}
+              tier={p.tier}
+              points={p.points}
+              tests={p.tests}
+              bonus={p.bonus ? lcc.bonus.nilaiPersen : undefined}
+              text={lang === "en" && p.en ? p.en : p.text}
+              samples={p.samples}
+              onSalin={onSalin}
+            />
+            <p className="small">{t.runHint}</p>
+            {denda && <p className="small">{denda}</p>}
+          </div>
+          <section className="card lck-kode" aria-labelledby="lck-f">
+            <header>
+              <h2 id="lck-f" className="mono">
+                {t.file}
+              </h2>
+              <span className="small">{t.toolchain}</span>
+              <button
+                type="button"
+                className="btn btn--ghost btn--small"
+                disabled={code === p.starter}
+                onClick={ulang}
+              >
+                <ArrowCounterClockwiseIcon aria-hidden="true" />
+                {t.reset}
+              </button>
+            </header>
+            <Suspense fallback={<StateView kind="loading" title={t.load} />}>
+              <CodeEditor
+                key={p.id}
+                value={code}
+                onChange={(v) => edit(p.id, v)}
+                ariaLabel={`${t.file}: ${p.title}`}
+              />
+            </Suspense>
+            <div role="status">
+              {hasil && (
+                <HasilLc
+                  lang={lang}
+                  sub={hasil}
+                  position={st.position}
+                  queueTotal={lcc.queueTotal}
+                />
+              )}
+            </div>
+            <div className="acts">
+              <button
+                type="button"
+                className="btn"
+                disabled={sending}
+                onClick={() => void send("run")}
+              >
+                <CodeIcon aria-hidden="true" />
+                {t.run}
+              </button>
+              <button
+                type="button"
+                className="btn btn--primary"
+                disabled={sending}
+                onClick={() => void send("submit")}
+              >
+                <PaperPlaneTiltIcon aria-hidden="true" />
+                {t.submit}
+              </button>
+            </div>
+          </section>
+        </div>
+      </main>
+      <div className="tes-bawah" inert={blur}>
+        <span className="small">{t.scoreHidden}</span>
+        <button type="button" className="btn btn--primary btn--lg" onClick={() => setFin(true)}>
+          {t.finish}
+        </button>
       </div>
-      {bonusAt.length > 0 && (
-        // Bonus problems can be many (a seat that did well is offered most of the pool), so they get
-        // their own compact group that scrolls inside itself instead of pushing the work down.
-        <div className="lcc-bonusrail">
-          <div className="lcc-bonusrail__head">
-            <SparkleIcon size={14} weight="fill" aria-hidden="true" />
-            <b>{t.bonus.tab}</b>
-            <span className="hint num">
-              {bonusDone} / {bonusAt.length}
-            </span>
-          </div>
-          <div className="lcc-rail lcc-rail--bonus" role="tablist" aria-label={t.bonus.tab}>
-            {bonusAt.map((i) => tab(lcc.hand[i], i, true))}
-          </div>
-        </div>
-      )}
 
+      {timeUp && !held && (
+        <Tutup
+          kind={belum ? "kirim" : "habis"}
+          title={TS[lang].over.upTitle}
+          body={lcc.autoSubmit ? t.upAuto : t.upBody}
+        />
+      )}
       <BonusOffer
         lang={lang}
-        open={fin && canOffer}
+        open={fin && canOffer && !blur}
         round={declines >= 1 ? 2 : 1}
-        onOpenChange={setFin}
+        // The second No closes it too, and then the plain question follows
+        onClose={() => canOffer && setFin(false)}
         quote={quote}
         busy={finBusy}
         t={t.bonus}
@@ -650,15 +531,13 @@ function Workbench({
         onNo={() => sayNo(declines + 1)}
       />
       <Dialog
-        open={fin && !canOffer}
-        onOpenChange={setFin}
+        open={fin && !canOffer && !blur}
+        onClose={() => setFin(false)}
         title={t.finishTitle}
-        description={t.finishDesc}
-        size="sm"
         lang={lang}
         actions={
           <>
-            <button type="button" className="btn btn--ghost" onClick={() => setFin(false)}>
+            <button type="button" className="btn" onClick={() => setFin(false)}>
               {t.finishKeep}
             </button>
             <button
@@ -671,275 +550,14 @@ function Workbench({
             </button>
           </>
         }
-      />
-
-      <div className="lcc-grid">
-        <section className="lcc-card lcc-statement" aria-label={t.statement}>
-          <header className="lcc-statement__head">
-            <h2 className="lcc-statement__title">{p.title}</h2>
-            <span className="lcc-chip" data-tier={p.tier}>
-              {t.tier[p.tier]}
-            </span>
-            <span className="lcc-chip lcc-chip--pts">{t.points(p.points)}</span>
-            {p.bonus && (
-              <span className="lcc-chip lcc-chip--bonus">
-                <SparkleIcon size={14} weight="fill" aria-hidden="true" /> {t.bonus.badge}
-              </span>
-            )}
-          </header>
-          {p.bonus && <p className="lcc-bonusbar">{t.bonus.bar}</p>}
-          <Md src={showLang.statement} />
-          <h3 className="lcc-h">{t.input}</h3>
-          <Md src={showLang.input} />
-          <h3 className="lcc-h">{t.output}</h3>
-          <Md src={showLang.output} />
-          <h3 className="lcc-h">{t.samples}</h3>
-          <div className="lcc-samples">
-            {p.samples.map((s, i) => (
-              <div key={i} className="lcc-sample">
-                <Block label={t.sampleIn(i + 1)} text={s.input} copy={t.copy} done={t.copied} />
-                <Block label={t.sampleOut(i + 1)} text={s.output} copy={t.copy} done={t.copied} />
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="lcc-card lcc-code" aria-label={t.file}>
-          <header className="lcc-code__head">
-            <span className="lcc-code__file">
-              <b className="mono">{t.file}</b>
-              <span className="hint">{t.toolchain}</span>
-            </span>
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              onClick={() => setAsking(true)}
-            >
-              <ArrowCounterClockwiseIcon size={18} aria-hidden="true" />
-              {t.reset}
-            </button>
-          </header>
-          {asking && (
-            <div className="lcc-ask" role="alertdialog" aria-label={t.reset}>
-              <span>{t.resetAsk}</span>
-              <span className="row" style={{ gap: 8 }}>
-                <button
-                  type="button"
-                  className="btn btn--sm btn--inverse"
-                  onClick={() => setAsking(false)}
-                >
-                  {t.resetNo}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--sm btn--primary"
-                  onClick={() => {
-                    edit(p.starter);
-                    setAsking(false);
-                  }}
-                >
-                  {t.resetYes}
-                </button>
-              </span>
-            </div>
-          )}
-          <div className="lcc-code__box">
-            <Suspense fallback={<Skeleton height={200} />}>
-              <CodeEditor
-                key={p.id}
-                value={code}
-                onChange={edit}
-                ariaLabel={`${t.file}: ${p.title}`}
-                still={false}
-              />
-            </Suspense>
-          </div>
-          <div className="lcc-actions">
-            <button
-              type="button"
-              className="btn btn--inverse"
-              disabled={sending !== null}
-              onClick={() => void send("run")}
-            >
-              <PlayIcon size={18} aria-hidden="true" />
-              {t.run}
-            </button>
-            <button
-              type="button"
-              className="btn btn--primary"
-              disabled={sending !== null}
-              onClick={() => void send("submit")}
-            >
-              <PaperPlaneTiltIcon size={18} aria-hidden="true" />
-              {t.submit}
-            </button>
-            <span className="hint lcc-actions__hint">{note ? note.text : t.runHint}</span>
-          </div>
-          {/* Was a loose line at the very bottom of the page, far from the editor it is about */}
-          <p className="lcc-note">
-            <InfoIcon size={18} aria-hidden="true" />
-            <span>{t.lineHint}</span>
+      >
+        <p>{t.finishDesc}</p>
+        {belumSubmit.length > 0 && (
+          <p className="gbanner gbanner--warn">
+            <span>{t.finishUnsent(belumSubmit, lcc.autoSubmit)}</span>
           </p>
-          {lcc.penalty && lcc.penalty.step > 0 && (
-            <p className="lcc-note">
-              <InfoIcon size={18} aria-hidden="true" />
-              <span>{t.penaltyRule(lcc.penalty.free, lcc.penalty.step, lcc.penalty.max)}</span>
-            </p>
-          )}
-          <Result
-            lang={lang}
-            sub={shown}
-            position={st.position}
-            queueTotal={lcc.queueTotal ?? null}
-          />
-        </section>
-      </div>
-      {/* Pinned to the bottom edge like the written parts' bar. No score here (15 Nov 2026): a candidate never learns it. */}
-      <div className="lcc-bar" role="group" aria-label={t.scoreHidden}>
-        <div className="lcc-bar__score">
-          <span className="lcc-bar__label">{t.scoreHidden}</span>
-        </div>
-        <button
-          type="button"
-          className="btn btn--primary lcc-bar__done"
-          onClick={() => setFin(true)}
-        >
-          <FlagCheckeredIcon size={22} weight="fill" aria-hidden="true" />
-          {t.finish}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export function Block({
-  label,
-  text,
-  copy,
-  done,
-}: {
-  label: string;
-  text: string;
-  copy: string;
-  done: string;
-}) {
-  const [ok, setOk] = useState(false);
-  return (
-    <div className="lcc-block">
-      <span className="hint">{label}</span>
-      <div className="lcc-block__row">
-        <pre className="lcc-pre">{text}</pre>
-        <button
-          type="button"
-          className="iconbtn iconbtn--sm"
-          aria-label={ok ? done : copy}
-          title={ok ? done : copy}
-          onClick={() => {
-            void navigator.clipboard?.writeText(text).then(
-              () => {
-                setOk(true);
-                setTimeout(() => setOk(false), 1200);
-              },
-              () => undefined,
-            );
-          }}
-        >
-          {ok ? <CheckIcon size={16} /> : <CopyIcon size={16} />}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------- result */
-
-function Result({
-  lang,
-  sub,
-  position,
-  queueTotal,
-}: {
-  lang: Lang;
-  sub: LccSub | null;
-  position: number | null;
-  /** Every job waiting or being judged, for "number 3 of 7" and the row of squares */
-  queueTotal: number | null;
-}) {
-  const t = LCC[lang];
-  if (!sub) {
-    return (
-      <div className="lcc-result" data-tone="idle">
-        <b>{t.resultTitle}</b>
-        <span className="hint">{t.noResult}</span>
-      </div>
-    );
-  }
-  const title = sub.kind === "run" ? t.runResult : t.submitResult;
-  const waiting = sub.status === "antre";
-  const running = sub.status === "diambil";
-  const failed = sub.status === "gagal";
-  const ce = sub.status === "selesai" && sub.compileLog !== null;
-  // A Submit is judged on hidden tests: its result is never shown (15 Nov 2026), only that it was received
-  const scored = sub.kind === "submit";
-  const all = sub.status === "selesai" && !ce && sub.passed !== null && sub.passed === sub.total;
-  // Green when every test passed, red when anything failed (a compile error, a failed judge run, or
-  // even one wrong test), amber with a spinner while it waits: the colour says the result at a glance.
-  const tone =
-    failed || ce ? "bad" : waiting || running ? "wait" : scored ? "ok" : all ? "ok" : "bad";
-  const StateIcon =
-    tone === "ok" ? CheckCircleIcon : tone === "wait" ? CircleNotchIcon : XCircleIcon;
-  return (
-    <div className="lcc-result" data-tone={tone} role="status" aria-live="polite">
-      <div className="lcc-result__head">
-        <span className="lcc-result__ic" data-spin={tone === "wait" ? "yes" : undefined}>
-          <StateIcon size={36} weight={tone === "wait" ? "bold" : "fill"} aria-hidden="true" />
-        </span>
-        <div className="lcc-result__txt">
-          <b className="lcc-result__title">{title}</b>
-          <span className="lcc-result__state">
-            {waiting
-              ? t.queued(position, queueTotal)
-              : running
-                ? t.judging
-                : failed
-                  ? t.failedTitle
-                  : ce
-                    ? t.compileError
-                    : scored
-                      ? t.submitted
-                      : all
-                        ? t.allPassed
-                        : t.somePassed(sub.passed ?? 0, sub.total ?? 0)}
-          </span>
-        </div>
-      </div>
-      {waiting && (
-        <QueueLane position={position} total={queueTotal} label={t.queued(position, queueTotal)} />
-      )}
-      {failed && <span className="lcc-result__note">{t.failedLede}</span>}
-      {ce && (
-        <>
-          <span className="lcc-result__note">{t.compileErrorLede}</span>
-          <pre className="lcc-log">{sub.compileLog}</pre>
-        </>
-      )}
-      {sub.verdicts.length > 0 && (
-        <ul className="lcc-tests" aria-label={title}>
-          {sub.verdicts.map((v: Verdict, i) => (
-            <li key={i} className="lcc-test" data-v={v === "ac" ? "ok" : "bad"}>
-              {v === "ac" ? (
-                <CheckCircleIcon size={24} weight="fill" aria-hidden="true" />
-              ) : (
-                <XCircleIcon size={24} weight="fill" aria-hidden="true" />
-              )}
-              <span className="lcc-test__t">
-                {t.testN(i + 1)}
-                <small>{t.verdict[v]}</small>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+        )}
+      </Dialog>
+    </Bingkai>
   );
 }

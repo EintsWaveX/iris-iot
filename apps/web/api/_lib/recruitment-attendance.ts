@@ -13,6 +13,7 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { ApiRequest, ApiResponse } from "./http.js";
 import { jsonBody } from "./http.js";
 import { buatPantau } from "./pantau-sheet.js";
@@ -26,6 +27,7 @@ import {
   recCandidate,
   recSlot,
   recSlotAssignment,
+  recPair,
   recSlotExaminer,
   recTeam,
   recTeamMember,
@@ -59,6 +61,7 @@ import {
   wajibEdisi,
   type Db,
 } from "./recruitment-data.js";
+import { kodePerNim } from "./recruitment-cutting.js";
 import { muatPelaku, wajibHak } from "./recruitment-rights.js";
 import { namaKandidat } from "./recruitment-akun.js";
 import { bacaSetting } from "./recruitment-settings.js";
@@ -132,20 +135,24 @@ export const bisaDipindai = (e: RecEvent, now: Date): boolean =>
   eventHadir(e) && (bebas() || eventLive(e, now));
 
 /** Whether a scan counts now: running, and for a gathering in its closing window or opened by hand. */
-export const absenBuka = (e: RecEvent, now: Date, map: QrMap | undefined): boolean =>
-  eventHadir(e) && absensiBuka(e, now, qrUntuk(map, e.id).buka === true);
+export const absenBuka = (e: RecEvent, now: Date, map: QrMap | undefined, menit: number): boolean =>
+  eventHadir(e) && absensiBuka(e, now, qrUntuk(map, e.id).buka === true, menit);
 
 /** Test mode is on for this event (the `uji` flag of its qr setting): the Panitia try the wall and a scan before the real window. */
 export const modeUji = (map: QrMap | undefined, eventId: number): boolean =>
   qrUntuk(map, eventId).uji === true;
 
 /** The event runs and its attendance is open for real, whatever the test mode says. */
-export const sungguhBuka = (e: RecEvent, now: Date, map: QrMap | undefined): boolean =>
-  bisaDipindai(e, now) && absenBuka(e, now, map);
+export const sungguhBuka = (
+  e: RecEvent,
+  now: Date,
+  map: QrMap | undefined,
+  menit: number,
+): boolean => bisaDipindai(e, now) && absenBuka(e, now, map, menit);
 
 /** Whether a scan can be taken now: for real, or because test mode is on (a scan then is saved as a test). */
-export const bisaAbsen = (e: RecEvent, now: Date, map: QrMap | undefined): boolean =>
-  eventHadir(e) && (modeUji(map, e.id) || sungguhBuka(e, now, map));
+export const bisaAbsen = (e: RecEvent, now: Date, map: QrMap | undefined, menit: number): boolean =>
+  eventHadir(e) && (modeUji(map, e.id) || sungguhBuka(e, now, map, menit));
 
 /** An event the wall may list for an Asisten: running, or starting within the lead days (to prepare the QR). */
 const bisaDisiapkan = (e: RecEvent, now: Date): boolean => eventHadir(e) && eventSegera(e, now);
@@ -315,6 +322,7 @@ export async function handleQrAcara(_req: ApiRequest, res: ApiResponse, s: Sessi
   const now = new Date();
   const events = await muatEvents(db, edisi.id);
   const qrMap = await bacaSetting(db, "qr");
+  const { menit } = await bacaSetting(db, "kehadiran");
   // An event in test mode is listed wherever it is on the calendar, so the Panitia can find it to turn the mode off.
   const hidup = events.filter(
     (e) =>
@@ -330,9 +338,9 @@ export async function handleQrAcara(_req: ApiRequest, res: ApiResponse, s: Sessi
     daftar.push({
       ...lite(e),
       qr: { mode: q.mode, link: q.mode === "luar" ? q.link : "", sheet: q.sheet },
-      // Attendance counts only inside its window: for a gathering the closing 30 minutes (or opened by hand)
-      open: uji || absenBuka(e, now, qrMap),
-      opensAt: absensiAkhir(e) ? absensiBukaJam(e) : null,
+      // Attendance counts only inside its window: for a gathering its closing minutes (or opened by hand)
+      open: uji || absenBuka(e, now, qrMap, menit),
+      opensAt: absensiAkhir(e) ? absensiBukaJam(e, menit) : null,
       manual: q.buka === true,
       test: uji,
       testCount: await hitungUji(db, e.id),
@@ -367,12 +375,13 @@ export async function handleQrToken(req: ApiRequest, res: ApiResponse, s: Sessio
   const e = events.find((v) => v.id === id);
   if (!e) return void tolak(res, "tidak_ditemukan", 404);
   const qrMap = await bacaSetting(db, "qr");
+  const { menit } = await bacaSetting(db, "kehadiran");
   // Test mode: the Panitia try the wall before the real window, so the two window checks are skipped
   const uji = eventHadir(e) && modeUji(qrMap, e.id);
   if (!uji && !bisaDipindai(e, now)) return void tolak(res, "jendela_tutup", 409);
   // A gathering takes attendance at its end: no code before then (the wall shows when it opens).
-  if (!uji && !absenBuka(e, now, qrMap))
-    return void tolak(res, "absensi_belum", 409, { opensAt: absensiBukaJam(e) });
+  if (!uji && !absenBuka(e, now, qrMap, menit))
+    return void tolak(res, "absensi_belum", 409, { opensAt: absensiBukaJam(e, menit) });
   // An event that shows a QR made from a pasted link has no IRIS token to hand out.
   if (qrUntuk(qrMap, e.id).mode === "luar") return void tolak(res, "qr_luar", 409);
   const period = periodAt(now.getTime());
@@ -462,6 +471,7 @@ export async function handleHadir(req: ApiRequest, res: ApiResponse, s: SessionP
   const events = await muatEvents(db, edisi.id);
   const periode = acceptedPeriods(now.getTime());
   const qrMap = await bacaSetting(db, "qr");
+  const { menit } = await bacaSetting(db, "kehadiran");
 
   let e: RecEvent | undefined;
   if (b.token !== undefined) {
@@ -484,10 +494,10 @@ export async function handleHadir(req: ApiRequest, res: ApiResponse, s: SessionP
   const uji = eventHadir(e) && modeUji(qrMap, e.id);
   if (!uji && !bisaDipindai(e, now)) return void tolak(res, "jendela_tutup", 409);
   // A gathering takes attendance at its end, so a scan before then is turned away.
-  if (!uji && !absenBuka(e, now, qrMap))
-    return void tolak(res, "absensi_belum", 409, { opensAt: absensiBukaJam(e) });
+  if (!uji && !absenBuka(e, now, qrMap, menit))
+    return void tolak(res, "absensi_belum", 409, { opensAt: absensiBukaJam(e, menit) });
   // A scan is a real one whenever the real window is open, even with test mode still on; otherwise it is a test.
-  const via = sungguhBuka(e, now, qrMap) ? "qr" : "uji";
+  const via = sungguhBuka(e, now, qrMap, menit) ? "qr" : "uji";
 
   const hasil = await muatHasilBanyak(db, [k.id]);
   const st = standing(k, hasil.get(k.id) ?? [], events, now);
@@ -543,6 +553,7 @@ export async function handleKehadiran(req: ApiRequest, res: ApiResponse, s: Sess
   if (!e) return void tolak(res, "tidak_ditemukan", 404);
   const diharapkan = await muatDiharapkan(db, edisi.id, e, events, now);
   const qrMap = await bacaSetting(db, "qr");
+  const { menit } = await bacaSetting(db, "kehadiran");
   const uji = eventHadir(e) && modeUji(qrMap, e.id);
   const hadir = (
     await db.select().from(recAttendance).where(eq(recAttendance.eventId, e.id))
@@ -571,10 +582,15 @@ export async function handleKehadiran(req: ApiRequest, res: ApiResponse, s: Sess
     ...diharapkan,
     ...tambahan.map((t) => ({ candidateId: t.id, nim: t.nim, nama: t.nama ?? "" })),
   ];
+  const kode = await kodePerNim(
+    db,
+    hadir.map((h) => h.by ?? ""),
+  );
   res.status(200).json({
     ok: true,
     event: lite(e),
     live: uji || bisaDipindai(e, now),
+    opensAt: absensiAkhir(e) ? absensiBukaJam(e, menit) : null,
     rows: semua.map((d) => {
       const h = peta.get(d.candidateId);
       return {
@@ -584,7 +600,7 @@ export async function handleKehadiran(req: ApiRequest, res: ApiResponse, s: Sess
         present: !!h,
         via: h?.via ?? null,
         reason: h?.reason ?? null,
-        by: h?.by ?? null,
+        by: kode.get(h?.by ?? "") ?? null,
         at: h ? h.at.toISOString() : null,
       };
     }),
@@ -640,7 +656,28 @@ export async function penguji(
       ),
     )
     .limit(1);
-  return !!r;
+  if (r) return true;
+  const sebaris = alias(recSlotAssignment, "sebaris");
+  const [q] = await db
+    .select({ slotId: recPair.slotId })
+    .from(recPair)
+    .innerJoin(recSlot, eq(recSlot.id, recPair.slotId))
+    // A pair whose own CaAs moved away gives no right over who sits there now.
+    .innerJoin(
+      sebaris,
+      and(eq(sebaris.slotId, recPair.slotId), eq(sebaris.candidateId, recPair.candidateId)),
+    )
+    .innerJoin(recSlotAssignment, eq(recSlotAssignment.slotId, recSlot.id))
+    .where(
+      and(
+        eq(recPair.asistenNim, nim),
+        eq(recSlot.eventId, eventId),
+        eq(recSlot.editionId, edisiId),
+        eq(recSlotAssignment.candidateId, candidateId),
+      ),
+    )
+    .limit(1);
+  return !!q;
 }
 
 /** POST attend-manual { id, event, reason?, undo? }: Admin or the room's examiner marks someone, or takes a manual mark back. */

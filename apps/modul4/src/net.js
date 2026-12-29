@@ -274,25 +274,22 @@
   /* ------------------------------------------------ roster */
   let rosterStamp = null;
   let rosterBusy = false;
-  let rosterPausedUntil = 0;
   const fetchRoster = (stamp) => {
     /* names are only handed to a phone that holds the join code */
-    if (rosterBusy || !N.kode || Date.now() < rosterPausedUntil) return;
+    if (rosterBusy || !N.kode) return;
     rosterBusy = true;
-    fetch("roster.json?k=" + encodeURIComponent(N.kode), { cache: "no-store" })
+    const kode = N.kode;
+    fetch("roster.json?k=" + encodeURIComponent(kode), { cache: "no-store" })
       .then((r) => {
+        if (r.status === 403 && N.kode !== kode) return null; /* the new code arrived meanwhile */
         if (r.status === 403) {
-          /* The code on this phone is from an earlier session or day. Asking again
-             with it every frame only fills the PC's failure count for this whole
-             network address, which can lock other phones out; drop it and wait
-             for the link from the site, which carries the current one. */
+          /* The code on this phone is from an earlier session or day: drop it and
+             wait for the link from the site, which carries the current one. */
           N.kode = null;
           H.write(KEY_KODE, null);
+          N.roster = { regu: {}, sesi: null }; /* those were the class before */
+          rosterStamp = null;
           changed();
-          return null;
-        }
-        if (r.status === 429) {
-          rosterPausedUntil = Date.now() + 60000;
           return null;
         }
         return r.ok ? r.json() : null;
@@ -318,6 +315,7 @@
       : location.protocol === "http:" && !/^(localhost|127\.)/.test(location.hostname);
   /* H.NET(forInternet, forIrisIot): pick the wording that matches the network */
   H.NET = (internet, lokal) => (H.lokal() ? lokal : internet);
+  const L = (...a) => H.L(...a);
   /* The server answers in short Indonesian reasons. People get a plain
      sentence in their own language, never the raw reason. */
   H.why = (r) => {
@@ -329,6 +327,15 @@
     if (t === "tidak ada sesi yang berjalan") return L("Belum ada sesi yang berjalan.", "No session is running.");
     if (t === "token salah" || t === "butuh token asisten") return L("Token salah atau belum diisi.", "Wrong or missing token.");
     if (/hanya kelompok itu/.test(t)) return L("Hanya anggota kelompok itu yang bisa mengklaim.", "Only that group's own members can claim.");
+    if (t === "timeout" || t === "offline") return L("PC tidak menjawab. Periksa sambungan, lalu coba lagi.", "The PC didn't answer. Check the connection, then try again.");
+    if (t === "klaim sedang ditinjau") return L("Klaim kelompok ini sedang dicek asisten.", "An assistant is already checking this group's claim.");
+    if (t === "sudah menang") return L("Kelompok ini sudah menemukan beaconnya.", "This group has already found its beacon.");
+    if (t === "sinyal hilang" || /^belum cukup dekat/.test(t)) return L("Sinyalnya belum cukup kuat di tempat ini. Dekati beaconnya.", "The signal isn't strong enough here. Get closer to the beacon.");
+    if (t === "batas foto kelompok tercapai") return L("Kelompok ini sudah mencapai batas jumlah foto. Kirim tanpa foto.", "This group has reached the photo limit. Send it without a photo.");
+    if (/^hunter /.test(t)) return L("Hunter kelompok itu tidak sedang mengirim data.", "That group's hunter isn't sending any data.");
+    if (/tidak masuk akal/.test(t)) return L("Sinyalnya bukan sinyal dari jarak 1 m. Pegang hunter 1 m dari beacon, lalu ukur lagi.", "That signal doesn't fit a distance of 1 m. Hold the hunter 1 m from the beacon, then measure again.");
+    if (t === "sesi sudah lebih lama dari itu") return L("Sesi ini sudah berjalan lebih lama dari itu, jadi akan langsung berakhir dan rondenya terhapus. Pilih lama sesi yang lebih panjang.", "This session has already run longer than that, so it would end at once and lose its round. Pick a longer session.");
+    if (t === "berkas aturan gagal disimpan") return L("Aturannya berlaku sekarang, tetapi tidak tersimpan di PC dan hilang saat server dimulai ulang.", "The rules hold now, but the PC couldn't store them, so a restart loses them.");
     if (t === "foto tidak dikenal") return L("Foto itu bukan dari kelompokmu. Foto lagi.", "That photo isn't from your group. Take it again.");
     return L("Coba lagi.", "Try again.");
   };
@@ -418,6 +425,7 @@
       rosterStamp = null;
     }
     N.role = m.peran || "tamu";
+    N.usang = !!m.usang; /* told to an asisten: the page on the PC was built from older sources */
     N.connId = m.id || N.connId;
     if (m.kode === "sudah_masuk") {
       /* a stale hello: the PC keeps whoever is signed in on this socket */
@@ -676,14 +684,20 @@
     }
     return r;
   });
+  /* photos and the track are only for those with the board code, like the roster */
+  H.berkode = (url) => `${url}?k=${encodeURIComponent(N.kode || "")}`;
   H.ping = (kode) => request({ aksi: "ping", kode }, balas("ping"));
-  H.panggil = (batal) => request({ aksi: "panggil_asisten", batal: !!batal }, balas("panggil_asisten"));
+  /* what this phone did a moment ago: its own answer already says so, the event that follows need not */
+  const did = {};
+  H.didJust = (kind) => Date.now() - (did[kind] || 0) < 3000;
+  H.panggil = (batal) => (did.panggil = Date.now()) && request({ aksi: "panggil_asisten", batal: !!batal }, balas("panggil_asisten"));
   H.sapuan = (arah, mode, awalDeg) => {
+    did.sapuan = Date.now();
     const msg = { aksi: "sapuan", arah, mode: mode || "manual" };
     if (typeof awalDeg === "number") msg.awal_deg = awalDeg;
     return request(msg, balas("sapuan"));
   };
-  H.klaim = (grup, foto) => request({ aksi: "klaim", grup, foto: foto || null }, balas("klaim"));
+  H.klaim = (grup, foto) => (did.klaim = Date.now()) && request({ aksi: "klaim", grup, foto: foto || null }, balas("klaim"));
   H.asisten = (aksi, extra) => request(sendAuth(Object.assign({ aksi }, extra || {})), balas(aksi));
 
   /* A claim photo: shrunk on the phone first (a 4 MB camera capture has no

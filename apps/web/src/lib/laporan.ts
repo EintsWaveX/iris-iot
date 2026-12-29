@@ -5,6 +5,7 @@
  * and Workload all work on the rows in the browser. Browser-safe.
  */
 import type { Kelas } from "./kelas.js";
+import { NILAI_KOMPONEN } from "./nilai-komponen.js";
 
 export interface SesiLaporan {
   id: number;
@@ -16,12 +17,16 @@ export interface SesiLaporan {
   status: "berjalan" | "selesai";
   jenis: "reguler" | "susulan" | "tot";
   durasiDetik: number | null;
+  /** The session's first group sits after this stored number (parallel sessions, lib/sesi-paralel.ts). */
+  kelompokDari: number;
   /** Who holds each group, in group order. */
   pasangan: { nomor: number; nim: string }[];
   /** Present students / students. */
   hadir: [number, number];
   /** Students with at least one score / students. */
   dinilai: [number, number];
+  /** Score parts still empty (`partKosong`). */
+  kosong: number;
   /** Every component score in the session: their sum and how many. */
   skor: { jumlah: number; n: number };
   /** Correct blanks / blanks the session's groups could fill. */
@@ -36,10 +41,25 @@ export interface SesiLaporan {
 
 export type StatusLaporan = "jalan" | "kurang" | "lengkap";
 
-/** Running, scores incomplete, or complete. */
-export function statusLaporan(s: Pick<SesiLaporan, "status" | "dinilai">): StatusLaporan {
+/** Running, scores incomplete (the rule Penilaian uses: a part is empty), or complete. */
+export function statusLaporan(
+  s: Pick<SesiLaporan, "status" | "dinilai" | "kosong">,
+): StatusLaporan {
   if (s.status === "berjalan") return "jalan";
-  return s.dinilai[0] < s.dinilai[1] ? "kurang" : "lengkap";
+  return s.kosong > 0 || s.dinilai[1] === 0 ? "kurang" : "lengkap";
+}
+
+/** Parts still without a score for the students in `nims`. L1 is never empty (it comes from the blanks), and a Tidak Hadir student misses nothing. */
+export function partKosong(
+  nims: string[],
+  skor: { nim: string; komponen: string }[],
+  absen: ReadonlySet<string>,
+): number {
+  const ada = new Set(skor.map((x) => `${x.nim} ${x.komponen}`));
+  const wajib = NILAI_KOMPONEN.filter((k) => k !== "L1");
+  return nims
+    .filter((n) => !absen.has(n))
+    .reduce((a, n) => a + wajib.filter((k) => !ada.has(`${n} ${k}`)).length, 0);
 }
 
 export interface Saringan {
@@ -64,10 +84,12 @@ export const SARINGAN_AWAL: Saringan = {
   status: "all",
 };
 
-/** How many filters besides the date range are set. */
-export function jumlahSaringan(f: Saringan): number {
-  return (["modul", "slot", "kelas", "asisten", "status"] as const).filter((k) => f[k] !== "all")
-    .length;
+/** How many filters besides the date range are set; showing the TOT runs is one. */
+export function jumlahSaringan(f: Saringan, tot = false): number {
+  return (
+    (["modul", "slot", "kelas", "asisten", "status"] as const).filter((k) => f[k] !== "all")
+      .length + (tot ? 1 : 0)
+  );
 }
 
 export function cocok(f: Saringan) {
@@ -107,6 +129,52 @@ export function rentangPreset(
   if (p === "all") return [null, null];
   if (p === "sem") return [awalSemester(hariIni), hariIni];
   return [geserTanggal(hariIni, -(Number(p) - 1)), hariIni];
+}
+
+/** What Laporan's filter bar holds. `dari` and `sampai` count for a free range only; a preset works them out (`terapkan`). */
+export interface FilterLaporan extends Saringan {
+  preset: Preset;
+  /** Mode TOT: the practice sessions instead of the real ones. */
+  tot: boolean;
+}
+
+export const FILTER_AWAL: FilterLaporan = { ...SARINGAN_AWAL, preset: "sem", tot: false };
+
+/** The filter with its dates on `hariIni`: a preset follows the calendar, a free range stays. */
+export function terapkan(f: FilterLaporan, hariIni: string): FilterLaporan {
+  let [dari, sampai] =
+    f.preset === "custom" ? [f.dari, f.sampai] : rentangPreset(f.preset, hariIni);
+  if (dari && sampai && dari > sampai) [dari, sampai] = [sampai, dari];
+  return { ...f, dari, sampai };
+}
+
+export const TAMPILAN = ["kurang", "intl", "saya"] as const;
+export type Tampilan = (typeof TAMPILAN)[number] | "";
+
+/** A saved view: its own filter in place of every other one, over the same dates. "" clears them. */
+export function isiTampilan(v: Tampilan, f: FilterLaporan, me: string): FilterLaporan {
+  const kosong = { ...FILTER_AWAL, preset: f.preset, dari: f.dari, sampai: f.sampai };
+  if (v === "kurang") return { ...kosong, status: "kurang" };
+  if (v === "intl") return { ...FILTER_AWAL, kelas: "internasional" };
+  if (v === "saya") return { ...kosong, asisten: me };
+  return kosong;
+}
+
+/** The saved view these filters are, or "". */
+export function tampilanKini(f: FilterLaporan, me: string): Tampilan {
+  const sama = (g: FilterLaporan) =>
+    (Object.keys(g) as (keyof FilterLaporan)[]).every((k) => f[k] === g[k]);
+  return TAMPILAN.find((v) => sama(isiTampilan(v, f, me))) ?? "";
+}
+
+/** The rows under a heading per Modul or Kelas; "" is one group without a heading. */
+export function kelompokkan(
+  rows: SesiLaporan[],
+  menurut: "" | "modul" | "kelas",
+): [string | null, SesiLaporan[]][] {
+  if (!menurut) return [[null, rows]];
+  const kunci = [...new Set(rows.map((r) => String(r[menurut])))].sort();
+  return kunci.map((k) => [k, rows.filter((r) => String(r[menurut]) === k)]);
 }
 
 const rasio = (a: number, b: number) => (b > 0 ? a / b : null);
@@ -280,7 +348,101 @@ export const KOMENTAR_MAKS = 2000;
 /** The whole document as JSON, so one report can't grow without bound. */
 export const DOKUMEN_BYTE_MAKS = 400_000;
 
-/** True when `b` looks like a block this editor writes. */
+type Uji = (v: unknown) => boolean;
+const teks: Uji = (v) => typeof v === "string";
+const angka: Uji = (v) => typeof v === "number" && Number.isFinite(v);
+const atauNull =
+  (f: Uji): Uji =>
+  (v) =>
+    v === null || f(v);
+const boleh =
+  (f: Uji): Uji =>
+  (v) =>
+    v === undefined || f(v);
+const daftar =
+  (f: Uji): Uji =>
+  (v) =>
+    Array.isArray(v) && v.every(f);
+const pasang =
+  (a: Uji, b: Uji): Uji =>
+  (v) =>
+    Array.isArray(v) && v.length === 2 && a(v[0]) && b(v[1]);
+const satuDari =
+  (...x: string[]): Uji =>
+  (v) =>
+    x.includes(v as string);
+const bentuk =
+  (f: Record<string, Uji>): Uji =>
+  (v) =>
+    !!v &&
+    typeof v === "object" &&
+    !Array.isArray(v) &&
+    Object.entries(f).every(([k, uji]) => uji((v as Record<string, unknown>)[k]));
+const skor: Uji = (v) =>
+  bentuk({})(v) && Object.values(v as object).every((x) => x == null || angka(x));
+const dua = pasang(angka, angka);
+
+/** What each kind of block holds; the data shapes are the ones blocks.tsx draws. */
+const ISI_BLOK: Record<JenisBlok, Uji> = {
+  p: boleh(teks),
+  h: boleh(teks),
+  callout: boleh(teks),
+  list: boleh(daftar(teks)),
+  check: boleh(daftar(pasang((v) => typeof v === "boolean", teks))),
+  div: () => true,
+  sesi: bentuk({
+    tanggal: teks,
+    slot: atauNull(angka),
+    mulai: teks,
+    modul: angka,
+    kelas: teks,
+    status: teks,
+    asisten: daftar(teks),
+    hadir: dua,
+    dinilai: dua,
+  }),
+  kelompok: bentuk({
+    sesi: teks,
+    nomor: angka,
+    nama: atauNull(teks),
+    pemegang: atauNull(teks),
+    anggota: daftar(teks),
+    blank: dua,
+  }),
+  praktikan: bentuk({ sesi: teks, nama: teks, nim: teks, nomor: angka, skor }),
+  nilai: bentuk({
+    sesi: teks,
+    nomor: angka,
+    baris: daftar(bentuk({ nama: teks, nim: teks, skor })),
+    pada: teks,
+  }),
+  chart: bentuk({
+    server: teks,
+    ukuran: satuDari("cpu", "suhu", "mem"),
+    rentang: teks,
+    pts: daftar(dua),
+    pada: teks,
+  }),
+  kejadian: bentuk({ sesi: teks, jam: teks, tag: teks, teks }),
+  foto: bentuk({ url: teks, nama: teks, tipe: teks, ukuran: angka, cap: boleh(teks) }),
+  serial: bentuk({
+    sesi: teks,
+    nomor: angka,
+    baris: daftar(
+      bentuk({
+        seq: angka,
+        tx: atauNull(teks),
+        rx: atauNull(teks),
+        delayMs: atauNull(angka),
+        pada: teks,
+      }),
+    ),
+  }),
+  slot: bentuk({ hari: angka, slot: angka, kelas: teks, dari: teks, ke: teks }),
+  bayar: bentuk({ jenis: teks, teks, jumlah: angka, lunas: (v) => typeof v === "boolean" }),
+};
+
+/** True when `b` is a block this editor writes: a known kind holding what that kind draws. Asked before saving and before drawing. */
 export function blokValid(b: unknown): b is Blok {
   if (!b || typeof b !== "object") return false;
   const x = b as Record<string, unknown>;
@@ -288,7 +450,8 @@ export function blokValid(b: unknown): b is Blok {
     typeof x.id === "string" &&
     x.id.length > 0 &&
     x.id.length <= 40 &&
-    ([...BLOK_TEKS, ...BLOK_DATA] as readonly string[]).includes(x.k as string)
+    Object.hasOwn(ISI_BLOK, String(x.k)) &&
+    ISI_BLOK[x.k as JenisBlok](x.v)
   );
 }
 

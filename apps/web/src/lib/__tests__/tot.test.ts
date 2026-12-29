@@ -6,6 +6,7 @@ import {
   bacaNilaiTot,
   divisiKelompokTot,
   isNimTot,
+  panggilan,
   praktikanBolehMasuk,
   rosterTot,
   ATUR_TOT_BAWAAN,
@@ -124,5 +125,12 @@ describe("Mode TOT roster", () => {
     expect(dikeluarkanTot(mode, "100000", Date.parse("2026-10-12T00:59:00Z"))).toBe(true);
     expect(dikeluarkanTot(mode, "100000", Date.parse("2026-10-12T01:01:00Z"))).toBe(false);
     expect(dikeluarkanTot(mode, "100001", 0)).toBe(false);
+  });
+});
+
+describe("panggilan", () => {
+  it("is the first name, and a TOT dummy's whole one", () => {
+    expect(panggilan({ nim: "999100000061", nama: "Aldi Pratama" })).toBe("Aldi");
+    expect(panggilan({ nim: PRAKTIKAN_TOT[0]!.nim, nama: "TOT ASO 01" })).toBe("TOT ASO 01");
   });
 });

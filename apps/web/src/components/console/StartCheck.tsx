@@ -4,17 +4,17 @@
  * the fix it can (start a stopped service, open the Server page), and lets the Asisten start anyway with a
  * reason, the same way Konsol is forced during a session.
  *
- * Used by Home's Start card and Preparation's Mode TOT start.
+ * Used by every start (home/useMulai.tsx). It brings its own .v2.
  */
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowClockwiseIcon,
-  CaretRightIcon,
   CheckCircleIcon,
   MinusCircleIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
-import Dialog from "../ui/Dialog";
+import Dialog from "../v2/Dialog";
+import Field from "../v2/Field";
 import { dict, href, postJson } from "../../lib/app";
 import { ALASAN_PAKSA_MIN, type CekMulai } from "../../lib/siap-mulai";
 import type { Lang } from "../../lib/kelas";
@@ -47,7 +47,6 @@ const T = dict({
     why: "Alasan mulai tetap",
     whyPh: "Misal: PC Server sedang diganti, praktikan pakai hotspot HP",
     whyHint: (n: number) => `Minimal ${n} karakter. Dicatat di log sesi.`,
-    cancel: "Batal",
     force: "Mulai Tetap",
     recheck: "Cek Lagi",
     all: "Semua cek lulus. Mulai sekarang?",
@@ -78,7 +77,6 @@ const T = dict({
     why: "Reason to start anyway",
     whyPh: "E.g. the PC Server is being swapped, students use a phone hotspot",
     whyHint: (n: number) => `At least ${n} characters. Saved in the session log.`,
-    cancel: "Cancel",
     force: "Start Anyway",
     recheck: "Check Again",
     all: "Every check passes. Start now?",
@@ -108,7 +106,6 @@ const T = dict({
     why: "仍要开始的原因",
     whyPh: "例如：正在更换 PC 服务器，学生使用手机热点",
     whyHint: (n: number) => `至少 ${n} 个字符，会记在这节课的记录里。`,
-    cancel: "取消",
     force: "仍然开始",
     recheck: "再检查一次",
     all: "所有检查都通过了。现在开始？",
@@ -198,7 +195,7 @@ export default function StartCheck({
         aksi:
           c.status === "gagal" ? (
             <a
-              className="btn btn--ghost btn--sm"
+              className="btn btn--small"
               href={
                 data?.serverId
                   ? `${href(lang, "/servers")}?id=${data.serverId}&dari=persiapan`
@@ -206,7 +203,6 @@ export default function StartCheck({
               }
             >
               {t.server}
-              <CaretRightIcon size={16} weight="bold" className="btn__go" aria-hidden="true" />
             </a>
           ) : undefined,
       });
@@ -220,7 +216,7 @@ export default function StartCheck({
           c.status === "gagal" && data?.serverId ? (
             <button
               type="button"
-              className="btn btn--secondary btn--sm"
+              className="btn btn--small"
               disabled={kirim}
               onClick={() => void nyalakan(u)}
             >
@@ -234,72 +230,70 @@ export default function StartCheck({
   const bolehPaksa = alasan.trim().length >= ALASAN_PAKSA_MIN;
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => !o && onClose()}
-      title={t.title}
-      description={adaGagal ? t.desc : t.all}
-      size="sm"
-      lang={lang}
-      alt={
-        <button type="button" className="btn btn--ghost" disabled={busy} onClick={onRecheck}>
-          <ArrowClockwiseIcon size={16} weight="bold" aria-hidden="true" />
-          {t.recheck}
-        </button>
-      }
-      actions={
-        <>
-          <button type="button" className="btn btn--ghost" onClick={onClose}>
-            {t.cancel}
-          </button>
-          {adaGagal ? (
-            <button
-              type="button"
-              className="btn btn--danger"
-              disabled={busy || !bolehPaksa}
-              onClick={() => onForce(alasan.trim())}
-            >
-              {t.force}
+    <div className="v2">
+      <Dialog
+        open={open}
+        onClose={onClose}
+        title={t.title}
+        sub={adaGagal ? t.desc : t.all}
+        lang={lang}
+        actions={
+          <>
+            <button type="button" className="btn" disabled={busy} onClick={onRecheck}>
+              <ArrowClockwiseIcon aria-hidden="true" />
+              {t.recheck}
             </button>
-          ) : (
-            <button type="button" className="btn btn--primary" disabled={busy} onClick={onRecheck}>
-              {t.go}
-            </button>
-          )}
-        </>
-      }
-    >
-      <ul className="startcheck">
-        {rows.map((r) => (
-          <li key={r.judul} className="startcheck__i" data-status={r.status}>
-            {r.status === "ok" ? (
-              <CheckCircleIcon size={20} aria-hidden="true" />
-            ) : r.status === "gagal" ? (
-              <WarningIcon size={20} aria-hidden="true" />
+            {adaGagal ? (
+              <button
+                type="button"
+                className="btn btn--danger"
+                disabled={busy || !bolehPaksa}
+                onClick={() => onForce(alasan.trim())}
+              >
+                {t.force}
+              </button>
             ) : (
-              <MinusCircleIcon size={20} aria-hidden="true" />
+              <button
+                type="button"
+                className="btn btn--primary"
+                disabled={busy}
+                onClick={onRecheck}
+              >
+                {t.go}
+              </button>
             )}
-            <span className="startcheck__txt">
-              <b>{r.judul}</b>
-              {r.detail && <span className="hint">{r.detail}</span>}
-            </span>
-            {r.aksi}
-          </li>
-        ))}
-      </ul>
-      {adaGagal && (
-        <label className="field">
-          <span className="field__label">{t.why}</span>
-          <input
-            className="field__input"
-            value={alasan}
-            placeholder={t.whyPh}
-            maxLength={300}
-            onChange={(e) => setAlasan(e.target.value)}
-          />
-          <span className="field__hint">{t.whyHint(ALASAN_PAKSA_MIN)}</span>
-        </label>
-      )}
-    </Dialog>
+          </>
+        }
+      >
+        <ul className="kcheck">
+          {rows.map((r) => (
+            <li key={r.judul} data-status={r.status}>
+              {r.status === "ok" ? (
+                <CheckCircleIcon weight="fill" aria-hidden="true" />
+              ) : r.status === "gagal" ? (
+                <WarningIcon weight="fill" aria-hidden="true" />
+              ) : (
+                <MinusCircleIcon aria-hidden="true" />
+              )}
+              <span>
+                <b>{r.judul}</b>
+                {r.detail && <span className="small">{r.detail}</span>}
+              </span>
+              {r.aksi}
+            </li>
+          ))}
+        </ul>
+        {adaGagal && (
+          <Field label={t.why} hint={t.whyHint(ALASAN_PAKSA_MIN)}>
+            <input
+              value={alasan}
+              placeholder={t.whyPh}
+              maxLength={300}
+              onChange={(e) => setAlasan(e.target.value)}
+            />
+          </Field>
+        )}
+      </Dialog>
+    </div>
   );
 }

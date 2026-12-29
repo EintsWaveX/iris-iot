@@ -47,3 +47,20 @@ apps/web/dist.old/
 *.tsbuildinfo
 kunci.json
 kunci.json.tmp
+
+# Local rig state (generated secrets, Postgres cluster, build, logs)
+.rig/
+rig/e2e/scratch/
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# IRIS ASO (github iris-iot-aso) lives here as its own git repo, never part of this one
+/aso/
+
+# Audit report renders: rebuilt from the .md (rig/audit/build-report.py), ~20 MB a set
+docs/maintainers/AUDIT/reports/*.html
+docs/maintainers/AUDIT/reports/*.pdf
+
+# Working files of the build (ledgers, test scripts and their output)
+.superpowers/
