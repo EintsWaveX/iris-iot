@@ -49,122 +49,120 @@ import { dict } from "../../lib/app";
 import "./Dialog.css";
 import type { Lang } from "../../lib/kelas";
 
-const T = dict({ id: "Tutup", en: "Close", zh: "关闭" });
+const T = dict({ id: "Tutup", en: "Close" });
 
 interface Props {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
-  description?: string;
-  sheet?: boolean;
-  /** sm 540px (confirms), md 680px (default), lg 740px, form 1100px (the mockup's large
-   *  dialog), xl 1040px, wide
-   *  1560px (slides, nearly the whole screen). */
-  size?: "sm" | "md" | "lg" | "form" | "lembar" | "xl" | "wide";
-  lang?: Lang;
-  children?: ReactNode;
-  /** The footer's buttons: Cancel, then the main action. */
-  actions?: ReactNode;
-  /** An alternative action, on the left of the footer. */
-  alt?: ReactNode;
-  /** "12": three buttons, the main one (first) across the top. "22": four
-   *  equal buttons in two rows, the main one second. */
-  foot?: "row" | "12" | "22";
-  /** Must be answered: Esc and outside clicks shake it instead. */
-  blocking?: boolean;
-  /** No way out but its own actions: no close button, Esc and outside
-   *  clicks do nothing (signed out on this page, 2026-10-07). */
-  required?: boolean;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    title: string;
+    description?: string;
+    sheet?: boolean;
+    /** sm 540px (confirms), md 680px (default), lg 740px, form 1100px (the mockup's large
+     *  dialog), xl 1040px, wide
+     *  1560px (slides, nearly the whole screen). */
+    size?: "sm" | "md" | "lg" | "form" | "lembar" | "xl" | "wide";
+    lang?: Lang;
+    children?: ReactNode;
+    /** The footer's buttons: Cancel, then the main action. */
+    actions?: ReactNode;
+    /** An alternative action, on the left of the footer. */
+    alt?: ReactNode;
+    /** "12": three buttons, the main one (first) across the top. "22": four
+     *  equal buttons in two rows, the main one second. */
+    foot?: "row" | "12" | "22";
+    /** Must be answered: Esc and outside clicks shake it instead. */
+    blocking?: boolean;
+    /** No way out but its own actions: no close button, Esc and outside
+     *  clicks do nothing (signed out on this page, 2026-10-07). */
+    required?: boolean;
 }
 
 export default function Dialog({
-  open,
-  onOpenChange,
-  title,
-  description,
-  sheet = false,
-  size = "md",
-  lang = "id",
-  children,
-  actions,
-  alt,
-  foot = "row",
-  blocking = false,
-  required = false,
+    open,
+    onOpenChange,
+    title,
+    description,
+    sheet = false,
+    size = "md",
+    lang = "id",
+    children,
+    actions,
+    alt,
+    foot = "row",
+    blocking = false,
+    required = false,
 }: Props) {
-  const openedFromRef = useRef<HTMLElement | null>(null);
-  const wasOpenRef = useRef(false);
-  if (open && !wasOpenRef.current) {
-    openedFromRef.current = document.activeElement as HTMLElement | null;
-  }
-  wasOpenRef.current = open;
-  // A full-screen element inside a dialog (the slides' PDF viewer) is already
-  // on screen; moving the dialog into its own child would unmount it.
-  const fsEl = useFullscreenEl();
-  const fs = fsEl && !fsEl.closest('[role="dialog"]') ? fsEl : null;
-  // A dialog over a dialog: its scrim has to cover the one beneath.
-  const z = useDialogLayer(open);
+    const openedFromRef = useRef<HTMLElement | null>(null);
+    const wasOpenRef = useRef(false);
+    if (open && !wasOpenRef.current) {
+        openedFromRef.current = document.activeElement as HTMLElement | null;
+    }
+    wasOpenRef.current = open;
+    // A full-screen element inside a dialog (the slides' PDF viewer) is already
+    // on screen; moving the dialog into its own child would unmount it.
+    const fsEl = useFullscreenEl();
+    const fs = fsEl && !fsEl.closest('[role="dialog"]') ? fsEl : null;
+    // A dialog over a dialog: its scrim has to cover the one beneath.
+    const z = useDialogLayer(open);
 
-  return (
-    <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
-      <RadixDialog.Portal container={fs ?? undefined}>
-        <RadixDialog.Overlay className="dialog__overlay" style={{ zIndex: z.overlay }} />
-        <RadixDialog.Content
-          className={[
-            "dialog__panel",
-            sheet && "dialog__panel--sheet",
-            `dialog__panel--${size}`,
-            alt != null && "dialog__panel--alt",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-          style={{ zIndex: z.panel }}
-          tabIndex={-1}
-          onOpenAutoFocus={(e) => {
-            // Focus the panel, as the mockup does: landing on the close
-            // button would pop its tooltip the moment the dialog opens.
-            e.preventDefault();
-            (e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
-          }}
-          onFocusOutside={(e) => (blocking || required) && e.preventDefault()}
-          onEscapeKeyDown={(e) => required && e.preventDefault()}
-          onPointerDownOutside={(e) => required && e.preventDefault()}
-          onKeyDown={(e) => enterPressesMain(e, e.currentTarget, ".dialog__actions")}
-          onCloseAutoFocus={(e) => {
-            if (openedFromRef.current) {
-              e.preventDefault();
-              openedFromRef.current.focus();
-            }
-          }}
-        >
-          <header className="dialog__head">
-            <div className="dialog__titles">
-              <RadixDialog.Title className="dialog__title">{title}</RadixDialog.Title>
-              {description && (
-                <RadixDialog.Description className="dialog__lede">
-                  {description}
-                </RadixDialog.Description>
-              )}
-            </div>
-            {!required && (
-              <RadixDialog.Close asChild>
-                <IconButton icon={XIcon} label={T[lang]} />
-              </RadixDialog.Close>
-            )}
-          </header>
-          {children != null && <div className="dialog__body">{children}</div>}
-          {(actions || alt) && (
-            <footer
-              className={
-                foot === "row" ? "dialog__actions" : `dialog__actions dialog__actions--${foot}`
-              }
-            >
-              {alt != null && <span className="dialog__alt">{alt}</span>}
-              {actions}
-            </footer>
-          )}
-        </RadixDialog.Content>
-      </RadixDialog.Portal>
-    </RadixDialog.Root>
-  );
+    return (
+        <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
+            <RadixDialog.Portal container={fs ?? undefined}>
+                <RadixDialog.Overlay className="dialog__overlay" style={{ zIndex: z.overlay }} />
+                <RadixDialog.Content
+                    className={[
+                        "dialog__panel",
+                        sheet && "dialog__panel--sheet",
+                        `dialog__panel--${size}`,
+                        alt != null && "dialog__panel--alt",
+                    ]
+                        .filter(Boolean)
+                        .join(" ")}
+                    style={{ zIndex: z.panel }}
+                    tabIndex={-1}
+                    onOpenAutoFocus={(e) => {
+                        // Focus the panel, as the mockup does: landing on the close
+                        // button would pop its tooltip the moment the dialog opens.
+                        e.preventDefault();
+                        (e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
+                    }}
+                    onFocusOutside={(e) => (blocking || required) && e.preventDefault()}
+                    onEscapeKeyDown={(e) => required && e.preventDefault()}
+                    onPointerDownOutside={(e) => required && e.preventDefault()}
+                    onKeyDown={(e) => enterPressesMain(e, e.currentTarget, ".dialog__actions")}
+                    onCloseAutoFocus={(e) => {
+                        if (openedFromRef.current) {
+                            e.preventDefault();
+                            openedFromRef.current.focus();
+                        }
+                    }}
+                >
+                    <header className="dialog__head">
+                        <div className="dialog__titles">
+                            <RadixDialog.Title className="dialog__title">{title}</RadixDialog.Title>
+                            {description && (
+                                <RadixDialog.Description className="dialog__lede">
+                                    {description}
+                                </RadixDialog.Description>
+                            )}
+                        </div>
+                        {!required && (
+                            <RadixDialog.Close asChild>
+                                <IconButton icon={XIcon} label={T[lang]} />
+                            </RadixDialog.Close>
+                        )}
+                    </header>
+                    {children != null && <div className="dialog__body">{children}</div>}
+                    {(actions || alt) && (
+                        <footer
+                            className={foot === "row" ? "dialog__actions" : `dialog__actions dialog__actions--${foot}`}
+                        >
+                            {alt != null && <span className="dialog__alt">{alt}</span>}
+                            {actions}
+                        </footer>
+                    )}
+                </RadixDialog.Content>
+            </RadixDialog.Portal>
+        </RadixDialog.Root>
+    );
 }

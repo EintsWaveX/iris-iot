@@ -17,28 +17,28 @@ import { bolehDuduk } from "../../src/lib/recruitment/rights.js";
 export { petaHak } from "../../src/lib/hak.js";
 
 export interface OrangHak extends Orang {
-  nim: string;
-  kode: string;
-  nama: string;
-  status: string;
+    nim: string;
+    kode: string;
+    nama: string;
+    status: string;
 }
 
 export async function muatOrang(nim: string): Promise<OrangHak | null> {
-  const [row] = await getDb()
-    .select({
-      nim: asisten.nim,
-      kode: asisten.kode,
-      nama: asisten.nama,
-      tier: asisten.tier,
-      divisi: asisten.divisi,
-      badges: asisten.badges,
-      hakOverride: asisten.hakOverride,
-      status: asisten.status,
-    })
-    .from(asisten)
-    .where(eq(asisten.nim, nim))
-    .limit(1);
-  return row ?? null;
+    const [row] = await getDb()
+        .select({
+            nim: asisten.nim,
+            kode: asisten.kode,
+            nama: asisten.nama,
+            tier: asisten.tier,
+            divisi: asisten.divisi,
+            badges: asisten.badges,
+            hakOverride: asisten.hakOverride,
+            status: asisten.status,
+        })
+        .from(asisten)
+        .where(eq(asisten.nim, nim))
+        .limit(1);
+    return row ?? null;
 }
 
 /** Loads the person and checks one right. Sends 403 and returns null when
@@ -46,10 +46,10 @@ export async function muatOrang(nim: string): Promise<OrangHak | null> {
  *  outlives the status). "own" counts as having it; callers that need the
  *  full right check `hakDari(orang, key) === true` themselves. */
 export async function cekHak(res: ApiResponse, nim: string, key: HakKey): Promise<OrangHak | null> {
-  const orang = await muatOrang(nim);
-  if (!orang || !bolehDuduk(orang.status) || !boleh(orang, key)) {
-    res.status(403).json({ ok: false, kode: "tanpa_hak", hak: key });
-    return null;
-  }
-  return orang;
+    const orang = await muatOrang(nim);
+    if (!orang || !bolehDuduk(orang.status) || !boleh(orang, key)) {
+        res.status(403).json({ ok: false, kode: "tanpa_hak", hak: key });
+        return null;
+    }
+    return orang;
 }

@@ -14,7 +14,7 @@
  * unless backticked.
  */
 
-export type Potongan = { kode: boolean; teks: string };
+type Potongan = { kode: boolean; teks: string };
 
 const KONSTANTA = ["HIGH", "LOW", "INPUT", "OUTPUT", "NAN"];
 
@@ -22,53 +22,52 @@ const KONSTANTA = ["HIGH", "LOW", "INPUT", "OUTPUT", "NAN"];
 const BUKAN_KODE = new Set(["LoRaWAN", "dBm", "dBi", "kHz", "mAh", "iOS", "iPhone", "macOS"]);
 
 const POLA = new RegExp(
-  [
-    "`([^`\\n]+)`",
-    "#(?:include|define)\\b",
-    "(?<![\\w.])[A-Za-z_]\\w+(?:\\.[A-Za-z_]\\w*)+(?:\\(\\))?",
-    "(?<![\\w.])\\.(?:h|ino|py|cpp)\\b",
-    "(?<![\\w.])[A-Za-z_]\\w*\\(\\)",
-    "\\b[A-Za-z0-9]*_[A-Za-z0-9_]*",
-    "\\b[a-z]+[A-Z][A-Za-z0-9]*\\b",
-    "\\b[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*\\b",
-    "\\b0x[0-9A-Fa-f]+\\b",
-    `\\b(?:${KONSTANTA.join("|")})\\b`,
-  ].join("|"),
-  "g",
+    [
+        "`([^`\\n]+)`",
+        "#(?:include|define)\\b",
+        "(?<![\\w.])[A-Za-z_]\\w+(?:\\.[A-Za-z_]\\w*)+(?:\\(\\))?",
+        "(?<![\\w.])\\.(?:h|ino|py|cpp)\\b",
+        "(?<![\\w.])[A-Za-z_]\\w*\\(\\)",
+        "\\b[A-Za-z0-9]*_[A-Za-z0-9_]*",
+        "\\b[a-z]+[A-Z][A-Za-z0-9]*\\b",
+        "\\b[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*\\b",
+        "\\b0x[0-9A-Fa-f]+\\b",
+        `\\b(?:${KONSTANTA.join("|")})\\b`,
+    ].join("|"),
+    "g",
 );
 
 /** Capitals in a word, for the class-name rule. */
 function kapital(s: string): number {
-  return (s.match(/[A-Z]/g) ?? []).length;
+    return (s.match(/[A-Z]/g) ?? []).length;
 }
 
 function kodeKah(m: string): boolean {
-  if (BUKAN_KODE.has(m)) return false;
-  if (/^[A-Z][A-Za-z0-9]*$/.test(m) && /[a-z]/.test(m) && !KONSTANTA.includes(m))
-    return kapital(m) >= 3;
-  if (/^_+$/.test(m)) return false;
-  if (/^[0-9_]+$/.test(m)) return false;
-  return true;
+    if (BUKAN_KODE.has(m)) return false;
+    if (/^[A-Z][A-Za-z0-9]*$/.test(m) && /[a-z]/.test(m) && !KONSTANTA.includes(m)) return kapital(m) >= 3;
+    if (/^_+$/.test(m)) return false;
+    if (/^[0-9_]+$/.test(m)) return false;
+    return true;
 }
 
 export function pecahKode(teks: string): Potongan[] {
-  const out: Potongan[] = [];
-  const tambah = (kode: boolean, s: string) => {
-    if (!s) return;
-    const akhir = out[out.length - 1];
-    if (akhir && akhir.kode === kode && !kode) akhir.teks += s;
-    else out.push({ kode, teks: s });
-  };
-  let dari = 0;
-  for (const m of teks.matchAll(POLA)) {
-    const i = m.index ?? 0;
-    const isi = m[1] ?? m[0];
-    const kode = m[1] !== undefined || kodeKah(m[0]);
-    tambah(false, teks.slice(dari, i));
-    if (kode) tambah(true, isi);
-    else tambah(false, m[0]);
-    dari = i + m[0].length;
-  }
-  tambah(false, teks.slice(dari));
-  return out;
+    const out: Potongan[] = [];
+    const tambah = (kode: boolean, s: string) => {
+        if (!s) return;
+        const akhir = out[out.length - 1];
+        if (akhir && akhir.kode === kode && !kode) akhir.teks += s;
+        else out.push({ kode, teks: s });
+    };
+    let dari = 0;
+    for (const m of teks.matchAll(POLA)) {
+        const i = m.index ?? 0;
+        const isi = m[1] ?? m[0];
+        const kode = m[1] !== undefined || kodeKah(m[0]);
+        tambah(false, teks.slice(dari, i));
+        if (kode) tambah(true, isi);
+        else tambah(false, m[0]);
+        dari = i + m[0].length;
+    }
+    tambah(false, teks.slice(dari));
+    return out;
 }

@@ -11,27 +11,25 @@ import { describe, expect, it } from "vitest";
 const SRC = resolve(__dirname, "..", "..");
 
 function semua(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    const p = join(dir, e.name);
-    if (e.isDirectory()) return e.name === "__tests__" ? [] : semua(p);
-    return /\.(css|tsx?|astro)$/.test(e.name) ? [p] : [];
-  });
+    return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) return e.name === "__tests__" ? [] : semua(p);
+        return /\.(css|tsx?|astro)$/.test(e.name) ? [p] : [];
+    });
 }
 
 describe("fonts under the CSP", () => {
-  it("embeds no font as a data: URL", () => {
-    const hits = semua(SRC).filter((f) =>
-      /@font-face[^}]*url\(\s*['"]?data:/s.test(readFileSync(f, "utf8")),
-    );
-    expect(hits).toEqual([]);
-  });
+    it("embeds no font as a data: URL", () => {
+        const hits = semua(SRC).filter((f) => /@font-face[^}]*url\(\s*['"]?data:/s.test(readFileSync(f, "utf8")));
+        expect(hits).toEqual([]);
+    });
 
-  it("never imports Swiper's stylesheet with its embedded icon font", () => {
-    const hits = semua(SRC).filter((f) =>
-      /from\s+["']swiper\/(css|swiper\.css|swiper-bundle\.css|css\/bundle)["']|import\s+["']swiper\/(css|swiper\.css|swiper-bundle\.css|css\/bundle)["']/.test(
-        readFileSync(f, "utf8"),
-      ),
-    );
-    expect(hits).toEqual([]);
-  });
+    it("never imports Swiper's stylesheet with its embedded icon font", () => {
+        const hits = semua(SRC).filter((f) =>
+            /from\s+["']swiper\/(css|swiper\.css|swiper-bundle\.css|css\/bundle)["']|import\s+["']swiper\/(css|swiper\.css|swiper-bundle\.css|css\/bundle)["']/.test(
+                readFileSync(f, "utf8"),
+            ),
+        );
+        expect(hits).toEqual([]);
+    });
 });

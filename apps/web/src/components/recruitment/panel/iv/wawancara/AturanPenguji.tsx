@@ -4,10 +4,10 @@ import type { Lang } from "../../../../../lib/kelas";
 import { isFail, ubahSetelan } from "../../../../../lib/recruitment/client";
 import { IV_DEFAULT } from "../../../../../lib/recruitment/interview";
 import type { IvCrewResponse } from "../../../../../lib/recruitment/iv-client";
-import Stepper from "../../../../v2/Stepper";
 import { bilang } from "../../jadwal/bantu";
 import SetelanDialog from "../../SetelanDialog";
 import { WV } from "./wawancaraStrings";
+import NumberRow from "../../../../v2/NumberRow";
 
 const KUNCI = ["per", "pjOut", "pjIn"] as const;
 type Isi = Record<(typeof KUNCI)[number], number>;
@@ -15,65 +15,55 @@ const ambil = (x: Isi): Isi => ({ per: x.per, pjOut: x.pjOut, pjIn: x.pjIn });
 const sama = (a: Isi, b: Isi) => KUNCI.every((k) => a[k] === b[k]);
 
 export default function AturanPenguji({
-  lang,
-  value,
-  onClose,
-  onSaved,
+    lang,
+    value,
+    onClose,
+    onSaved,
 }: {
-  lang: Lang;
-  value: IvCrewResponse["template"];
-  onClose(): void;
-  onSaved(): void;
+    lang: Lang;
+    value: IvCrewResponse["template"];
+    onClose(): void;
+    onSaved(): void;
 }) {
-  const a = WV[lang].aturan,
-    bawaan = ambil(IV_DEFAULT.wawancara);
-  const [awal] = useState(() => ambil(value));
-  const [isi, setIsi] = useState(awal);
-  const baris = (k: keyof Isi, nama: string, bantu: string, min: number, max: number) => (
-    <div className="ed__row">
-      <span>
-        <b>{nama}</b>
-        <span className="small">{bantu}</span>
-      </span>
-      <Stepper
-        lang={lang}
-        value={isi[k]}
-        min={min}
-        max={max}
-        onChange={(n) => setIsi((x) => ({ ...x, [k]: n }))}
-      />
-    </div>
-  );
-  async function kirim() {
-    const beda = Object.fromEntries(
-      KUNCI.filter((k) => isi[k] !== awal[k]).map((k) => [k, isi[k]]),
+    const a = WV[lang].aturan,
+        bawaan = ambil(IV_DEFAULT.wawancara);
+    const [awal] = useState(() => ambil(value));
+    const [isi, setIsi] = useState(awal);
+    const baris = (k: keyof Isi, nama: string, bantu: string, min: number, max: number) => (
+        <NumberRow
+            lang={lang}
+            name={nama}
+            hint={bantu}
+            value={isi[k]}
+            min={min}
+            max={max}
+            onChange={(n) => setIsi((x) => ({ ...x, [k]: n }))}
+        />
     );
-    if (
-      isFail(
-        await ubahSetelan("wawancara", (kini) => ({ ...IV_DEFAULT.wawancara, ...kini, ...beda })),
-      )
-    )
-      return false;
-    bilang(a.saved);
-    onSaved();
-    return true;
-  }
-  return (
-    <SetelanDialog
-      lang={lang}
-      title={a.title}
-      sub={a.sub}
-      kotor={!sama(isi, awal)}
-      bawaan={sama(isi, bawaan)}
-      onBawaan={() => setIsi(bawaan)}
-      kirim={kirim}
-      onClose={onClose}
-    >
-      <div className="pan-angka">
-        {baris("per", a.per, a.perBantu, 1, 8)}
-        {baris("pjOut", a.luar, a.luarBantu, 0, 6)}
-        {baris("pjIn", a.dalam, a.dalamBantu, 0, 10)}
-      </div>
-    </SetelanDialog>
-  );
+    async function kirim() {
+        const beda = Object.fromEntries(KUNCI.filter((k) => isi[k] !== awal[k]).map((k) => [k, isi[k]]));
+        if (isFail(await ubahSetelan("wawancara", (kini) => ({ ...IV_DEFAULT.wawancara, ...kini, ...beda }))))
+            return false;
+        bilang(a.saved);
+        onSaved();
+        return true;
+    }
+    return (
+        <SetelanDialog
+            lang={lang}
+            title={a.title}
+            sub={a.sub}
+            kotor={!sama(isi, awal)}
+            bawaan={sama(isi, bawaan)}
+            onBawaan={() => setIsi(bawaan)}
+            kirim={kirim}
+            onClose={onClose}
+        >
+            <div className="pan-angka">
+                {baris("per", a.per, a.perBantu, 1, 8)}
+                {baris("pjOut", a.luar, a.luarBantu, 0, 6)}
+                {baris("pjIn", a.dalam, a.dalamBantu, 0, 10)}
+            </div>
+        </SetelanDialog>
+    );
 }

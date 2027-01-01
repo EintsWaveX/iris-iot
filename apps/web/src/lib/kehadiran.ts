@@ -8,7 +8,7 @@
 export const ONLINE_MS = 150_000;
 
 export function sedangOnline(terakhirAktif: string | null | undefined, now = Date.now()): boolean {
-  if (!terakhirAktif) return false;
-  const t = Date.parse(terakhirAktif);
-  return Number.isFinite(t) && now - t < ONLINE_MS;
+    if (!terakhirAktif) return false;
+    const t = Date.parse(terakhirAktif);
+    return Number.isFinite(t) && now - t < ONLINE_MS;
 }

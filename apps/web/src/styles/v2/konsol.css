@@ -2,1000 +2,918 @@
    (DECISIONS 42). Page 04a: the band (hero, timeline, actions, mini bar) and the dialogs it opens. Page 04b: the room, the blank heads and the comparison. */
 
 .v2 {
-  .hero {
-    @apply bg-surface-1 border-b border-hairline;
-  }
-  .hero .small {
-    @apply m-0;
-  }
-  .hero__in {
-    @apply grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-12 gap-y-5 pt-6 pb-5
-                     max-desktop:gap-x-8 max-desktop:grid-cols-2 max-tablet:gap-x-4 max-tablet:pt-4;
-  }
-  .hero__id {
-    @apply min-w-0 grid gap-1.5 justify-items-start max-desktop:col-span-full;
-  }
-  .hero__state {
-    @apply m-0 inline-flex items-center gap-2 t-label text-ok;
-  }
-  .hero__state i {
-    @apply size-2 rounded-full bg-ok;
-  }
-  .hero__state--done {
-    @apply text-muted;
-  }
-  .hero__state--done i {
-    @apply bg-faint;
-  }
-  .hero__id h1 {
-    @apply m-0 font-display font-bold text-[1.9rem]/[1.15] tracking-[-0.015em] max-tablet:text-[1.45rem];
-  }
-  .hero__meta {
-    @apply m-0 text-muted;
-  }
-  .hero__codes {
-    @apply inline-flex flex-wrap gap-1 ml-2 align-middle;
-  }
-  .hero__codes span {
-    @apply font-mono text-[0.75rem] font-bold py-0.5 px-1.5 rounded-[6px] bg-surface-2 text-text;
-  }
-  .hero__codes span[data-me] {
-    @apply bg-accent-soft text-accent-bright;
-  }
+    .hero {
+        @apply bg-surface-1 border-b border-hairline;
+    }
+    .hero .small {
+        @apply m-0;
+    }
+    .hero__id {
+        @apply min-w-0 grid gap-1.5 justify-items-start max-desktop:col-span-full;
+    }
+    .hero__state {
+        @apply m-0 inline-flex items-center gap-2 t-label text-ok;
+    }
+    .hero__state i {
+        @apply size-2 rounded-full bg-ok;
+    }
+    .hero__state--done {
+        @apply text-muted;
+    }
+    .hero__state--done i {
+        @apply bg-faint;
+    }
+    .hero__id h1 {
+        @apply m-0 font-display font-bold text-[1.9rem]/[1.15] tracking-[-0.015em] max-tablet:text-[1.45rem];
+    }
+    .hero__meta {
+        @apply m-0 text-muted;
+    }
+    .hero__codes {
+        @apply inline-flex flex-wrap gap-1 ml-2 align-middle;
+    }
+    .hero__codes span {
+        @apply font-mono text-[0.75rem] font-bold py-0.5 px-1.5 rounded-[6px] bg-surface-2 text-text;
+    }
+    .hero__codes span[data-me] {
+        @apply bg-accent-soft text-accent-bright;
+    }
 
-  /* The join code: what the room reads off the wall. Biggest thing on the page. */
-  .hero__code {
-    @apply grid justify-items-center gap-2 max-desktop:justify-items-start;
-  }
-  .hero__code .lbl,
-  .hero__time .lbl {
-    @apply m-0;
-  }
-  .kode {
-    @apply flex gap-2;
-  }
-  .kode b {
-    @apply grid place-items-center w-16 h-20 rounded-ctl bg-page border border-hairline-strong font-mono font-bold text-[3.1rem] leading-none
+    /* The join code: what the room reads off the wall. Biggest thing on the page. */
+    .hero__code {
+        @apply grid justify-items-center gap-2 max-desktop:justify-items-start;
+    }
+    .hero__code .lbl,
+    .hero__time .lbl {
+        @apply m-0;
+    }
+    .kode {
+        @apply flex gap-2;
+    }
+    .kode b {
+        @apply grid place-items-center w-16 h-20 rounded-ctl bg-page border border-hairline-strong font-mono font-bold text-[3.1rem] leading-none
                    max-desktop:w-13 max-desktop:h-16 max-desktop:text-[2.5rem] max-tablet:w-10 max-tablet:h-13 max-tablet:text-[1.9rem];
-  }
-  .hero__codeacts {
-    @apply flex flex-wrap gap-2;
-  }
-  .hero .btn svg,
-  .dlg .btn svg {
-    @apply size-4.5 flex-none fill-current;
-  }
-  .hero__time {
-    @apply grid justify-items-end gap-1 max-tablet:self-start;
-  }
-  .hero__done {
-    @apply col-span-2 grid justify-items-end gap-2 text-right max-tablet:col-span-full max-tablet:justify-items-start max-tablet:text-left;
-  }
-  .hero__done-t {
-    @apply m-0 text-[1.25rem];
-  }
-  .hero__done-t b {
-    @apply text-warn;
-  }
-  .hero__time b {
-    @apply font-mono font-bold text-[3.1rem] leading-none tabular-nums max-desktop:text-[2.5rem] max-tablet:text-[1.9rem];
-  }
-  .hero__time b.is-low,
-  .mini__time b.is-low {
-    @apply text-warn;
-  } /* the last 10 minutes */
-  /* Module 4: the quiz link and the assistant token under the code */
-  .hero__game {
-    @apply col-span-full flex flex-wrap items-center gap-3;
-  }
-  .hero__game a {
-    @apply font-mono text-accent-bright;
-  }
+    }
+    .hero__codeacts {
+        @apply flex flex-wrap gap-2;
+    }
+    .hero .btn svg,
+    .dlg .btn svg {
+        @apply size-4.5 flex-none fill-current;
+    }
+    .hero__time {
+        @apply grid justify-items-end gap-1 max-tablet:self-start;
+    }
+    .hero__done {
+        @apply col-span-2 grid justify-items-end gap-2 text-right max-tablet:col-span-full max-tablet:justify-items-start max-tablet:text-left;
+    }
+    .hero__done-t {
+        @apply m-0 text-[1.25rem];
+    }
+    .hero__done-t b {
+        @apply text-warn;
+    }
+    .hero__time b {
+        @apply font-mono font-bold text-[3.1rem] leading-none tabular-nums max-desktop:text-[2.5rem] max-tablet:text-[1.9rem];
+    }
+    .hero__time b.is-low,
+    .mini__time b.is-low {
+        @apply text-warn;
+    } /* the last 10 minutes */
+    /* Module 4: the quiz link and the assistant token under the code */
+    .hero__game {
+        @apply col-span-full flex flex-wrap items-center gap-3;
+    }
+    .hero__game a {
+        @apply font-mono text-accent-bright;
+    }
 
-  /* Kode Besar: the code across the projector */
-  .dlg:has(.kode-big) {
-    @apply w-[min(760px,calc(100vw-24px))];
-  }
-  .kode-big {
-    @apply m-0 flex justify-center gap-[2vmin];
-  }
-  .kode-big span {
-    @apply grid place-items-center w-[min(150px,20vw)] aspect-[3/4] rounded-card border-2 border-hairline-strong bg-page font-mono font-bold text-[min(7rem,16vw)] leading-none;
-  }
+    /* Kode Besar: the code across the projector */
+    .dlg:has(.kode-big) {
+        @apply w-[min(760px,calc(100vw-24px))];
+    }
+    .kode-big {
+        @apply m-0 flex justify-center gap-[2vmin];
+    }
+    .kode-big span {
+        @apply grid place-items-center w-[min(150px,20vw)] aspect-[3/4] rounded-card border-2 border-hairline-strong bg-page font-mono font-bold text-[min(7rem,16vw)] leading-none;
+    }
 
-  /* Timeline: start, the class's checkpoints (hover or focus for the words), now, the end, and what Perpanjang can add. */
-  .tl {
-    @apply col-span-full pt-7;
-  }
-  .tl__track {
-    @apply relative h-2.5 rounded-pill bg-surface-2;
-  }
-  .tl__done {
-    @apply absolute inset-y-0 left-0 rounded-pill bg-accent;
-  }
-  .tl__ext {
-    @apply absolute inset-y-0 rounded-r-pill opacity-70;
-    background: repeating-linear-gradient(
-      135deg,
-      var(--hairline-strong) 0 4px,
-      transparent 4px 8px
-    );
-  }
-  .tl__mk {
-    @apply absolute top-1/2 -translate-x-1/2 -translate-y-1/2 size-5 grid place-items-center rounded-full cursor-default outline-none;
-  }
-  .tl__mk i {
-    @apply size-3 rounded-full bg-surface-1 border-2 border-accent-bright;
-  }
-  .tl__mk--warn i {
-    @apply border-warn bg-warn;
-  }
-  .tl__mk > span {
-    @apply absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 whitespace-nowrap py-1 px-2 rounded-[6px] bg-elevated border border-hairline
+    /* Timeline: start, the class's checkpoints (hover or focus for the words), now, the end, and what Perpanjang can add. */
+    .tl {
+        @apply col-span-full pt-7;
+    }
+    .tl__ext {
+        @apply absolute inset-y-0 rounded-r-pill opacity-70;
+        background: repeating-linear-gradient(135deg, var(--hairline-strong) 0 4px, transparent 4px 8px);
+    }
+    .tl__mk {
+        @apply absolute top-1/2 -translate-x-1/2 -translate-y-1/2 size-5 grid place-items-center rounded-full cursor-default outline-none;
+    }
+    .tl__mk i {
+        @apply size-3 rounded-full bg-surface-1 border-2 border-accent-bright;
+    }
+    .tl__mk--warn i {
+        @apply border-warn bg-warn;
+    }
+    .tl__mk > span {
+        @apply absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 whitespace-nowrap py-1 px-2 rounded-[6px] bg-elevated border border-hairline
                           text-[0.82rem] shadow-panel opacity-0 pointer-events-none transition-opacity duration-150;
-  }
-  .tl__mk:first-child > span {
-    @apply left-0 translate-x-0;
-  }
-  .tl__mk:focus-visible > span {
-    @apply opacity-100;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .tl__mk:hover > span {
-      @apply opacity-100;
     }
-  }
-  .tl__mk:focus-visible i {
-    @apply ring-2 ring-focus;
-  }
-  .tl__now {
-    @apply absolute -top-[26px] -translate-x-1/2 grid justify-items-center;
-  }
-  .tl__now b {
-    @apply py-0.5 px-1.5 rounded-[5px] bg-accent text-accent-ink text-[0.8rem];
-  }
-  .tl__now::after {
-    content: "";
-    @apply block w-0.5 h-[22px] bg-accent;
-  }
-  .tl__axis {
-    @apply relative flex justify-between mt-2 text-[0.82rem] text-muted;
-  }
-  .tl__end,
-  .tl__extl {
-    @apply absolute -translate-x-1/2;
-  }
-  .tl__end {
-    @apply text-text font-semibold;
-  }
-  .tl__extl {
-    @apply whitespace-nowrap max-wide:hidden;
-  }
+    .tl__mk:first-child > span {
+        @apply left-0 translate-x-0;
+    }
+    .tl__mk:focus-visible > span {
+        @apply opacity-100;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .tl__mk:hover > span {
+            @apply opacity-100;
+        }
+    }
+    .tl__mk:focus-visible i {
+        @apply ring-2 ring-focus;
+    }
+    .tl__now {
+        @apply absolute -top-[26px] -translate-x-1/2 grid justify-items-center;
+    }
+    .tl__now b {
+        @apply py-0.5 px-1.5 rounded-[5px] bg-accent text-accent-ink text-[0.8rem];
+    }
+    .tl__now::after {
+        content: "";
+        @apply block w-0.5 h-[22px] bg-accent;
+    }
+    .tl__axis {
+        @apply relative flex justify-between mt-2 text-[0.82rem] text-muted;
+    }
+    .tl__end,
+    .tl__extl {
+        @apply absolute -translate-x-1/2;
+    }
+    .tl__end {
+        @apply text-text font-semibold;
+    }
+    .tl__extl {
+        @apply whitespace-nowrap max-wide:hidden;
+    }
 
-  /* Shared bits the mockup's console.css carries (not yet in the primitives) */
-  .btn__n {
-    @apply font-mono text-[0.8rem] font-bold py-px px-1.5 rounded-pill text-warn bg-warn-soft;
-  }
+    /* Shared bits the mockup's console.css carries (not yet in the primitives) */
+    .btn__n {
+        @apply font-mono text-[0.8rem] font-bold py-px px-1.5 rounded-pill text-warn bg-warn-soft;
+    }
 
-  /* The actions row: every session action in view; Lainnya holds the rare ones */
-  .hero__acts {
-    @apply col-span-full flex flex-wrap items-center gap-2 pt-1 max-tablet:grid max-tablet:grid-cols-2;
-  }
-  .hero__acts .btn {
-    @apply h-11 max-tablet:w-full;
-  }
-  .hero__acts .btn svg {
-    @apply tablet:max-desktop:hidden;
-  } /* the seven labelled buttons fit two rows at 700 to 1099 only without icons */
-  .hero__sep {
-    @apply flex-1 max-tablet:hidden;
-  }
-  .hero__acts > .att {
-    @apply max-tablet:col-span-full max-tablet:-order-1;
-  } /* on the phone: its own row first, the other six pair up */
-  .srv-dot {
-    @apply inline-block size-2.5 rounded-full bg-ok;
-  }
-  .srv-dot[data-tone="off"] {
-    @apply bg-faint;
-  }
-  .srv-dot[data-tone="danger"] {
-    @apply bg-danger;
-  }
-  .srv-dot[data-tone="warn"] {
-    @apply bg-warn;
-  }
-  .hero__acts > .hero__ext,
-  .hero__acts > .hero__end,
-  .hero__sep {
-    @apply max-tablet:hidden;
-  } /* on the phone they live in Lainnya */
-  .hero__note {
-    @apply m-0 flex items-start gap-2.5 max-w-[46ch] text-[0.9rem] text-muted;
-  }
-  .hero__note svg {
-    @apply size-4.5 flex-none mt-0.5 fill-current;
-  }
-  .hero__note b {
-    @apply text-text;
-  }
+    /* The actions row: every session action in view; Lainnya holds the rare ones */
+    .hero__acts {
+        @apply col-span-full flex flex-wrap items-center gap-2 pt-1 max-tablet:grid max-tablet:grid-cols-2;
+    }
+    .hero__acts .btn {
+        @apply h-11 max-tablet:w-full;
+    }
+    .hero__acts .btn svg {
+        @apply tablet:max-desktop:hidden;
+    } /* the seven labelled buttons fit two rows at 700 to 1099 only without icons */
+    .hero__sep {
+        @apply flex-1 max-tablet:hidden;
+    }
+    .hero__acts > .att {
+        @apply max-tablet:col-span-full max-tablet:-order-1;
+    } /* on the phone: its own row first, the other six pair up */
+    .srv-dot {
+        @apply inline-block size-2.5 rounded-full bg-ok;
+    }
+    .srv-dot[data-tone="off"] {
+        @apply bg-faint;
+    }
+    .srv-dot[data-tone="danger"] {
+        @apply bg-danger;
+    }
+    .srv-dot[data-tone="warn"] {
+        @apply bg-warn;
+    }
+    .hero__acts > .hero__ext,
+    .hero__acts > .hero__end,
+    .hero__sep {
+        @apply max-tablet:hidden;
+    } /* on the phone they live in Lainnya */
+    .hero__note {
+        @apply m-0 flex items-start gap-2.5 max-w-[46ch] text-[0.9rem] text-muted;
+    }
+    .hero__note svg {
+        @apply size-4.5 flex-none mt-0.5 fill-current;
+    }
+    .hero__note b {
+        @apply text-text;
+    }
 
-  /* Lainnya (a Radix popover: Content carries .v2, so these rules reach it) */
-  .more {
-    @apply w-[min(400px,calc(100vw-16px))] max-h-[min(640px,var(--radix-popover-content-available-height,640px))] overflow-y-auto p-2 rounded-card bg-elevated border border-hairline shadow-panel;
-  }
-  .more__h {
-    @apply m-0 pt-3 pb-1 px-2.5 t-label text-muted first:pt-1;
-  }
-  .mrow {
-    font: inherit;
-    @apply w-full no-underline grid grid-cols-[40px_minmax(0,1fr)_auto_auto] items-center gap-3 p-2 rounded-ctl border-0 bg-transparent text-left text-text cursor-pointer
+    /* Lainnya (a Radix popover: Content carries .v2, so these rules reach it) */
+    .more {
+        @apply w-[min(400px,calc(100vw-16px))] max-h-[min(640px,var(--radix-popover-content-available-height,640px))] overflow-y-auto p-2 rounded-card bg-elevated border border-hairline shadow-panel;
+    }
+    .more__h {
+        @apply m-0 pt-3 pb-1 px-2.5 t-label text-muted first:pt-1;
+    }
+    .mrow {
+        font: inherit;
+        @apply w-full no-underline grid grid-cols-[40px_minmax(0,1fr)_auto_auto] items-center gap-3 p-2 rounded-ctl border-0 bg-transparent text-left text-text cursor-pointer
                  transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-focus;
-  }
-  .mrow__ic {
-    @apply size-10 grid place-items-center rounded-ctl bg-surface-2 text-accent transition-colors duration-150;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .mrow:hover .mrow__ic {
-      @apply bg-accent-soft;
     }
-  }
-  .mrow__ic svg {
-    @apply size-5 fill-current;
-  }
-  .mrow__b {
-    @apply grid gap-0.5 min-w-0;
-  }
-  .mrow__b b {
-    @apply font-semibold;
-  }
-  .mrow__b > span {
-    @apply text-muted text-[0.84rem];
-  }
-  .mrow > svg {
-    @apply size-4 fill-current text-muted col-start-4;
-  }
-  .mrow[aria-disabled="true"] {
-    @apply cursor-not-allowed hover:bg-transparent;
-  }
-  .mrow[aria-disabled="true"] .mrow__ic {
-    @apply text-muted bg-surface-2;
-  }
-  .mrow__why svg {
-    @apply inline-block size-3.5 mr-1 fill-current align-[-2px];
-  }
-  .mrow--danger .mrow__ic {
-    @apply text-danger bg-danger-soft;
-  }
-  .more__phone {
-    @apply tablet:hidden;
-  }
-  .more__panel {
-    @apply grid gap-3 p-2;
-  }
-  .more__back {
-    @apply justify-self-start px-2;
-  }
-  .more__t {
-    @apply px-1 font-display text-[1.05rem];
-  }
-  .access {
-    @apply m-0 p-0 list-none grid gap-1.5;
-  }
-  .access li {
-    @apply grid grid-cols-[72px_1fr_auto] items-center gap-3 py-2 px-3 rounded-ctl border border-hairline;
-  }
-  .mod {
-    @apply font-mono text-[0.8rem] font-bold text-muted;
-  }
-  .access .switch {
-    @apply justify-self-end;
-  }
+    .mrow__ic {
+        @apply size-10 grid place-items-center rounded-ctl bg-surface-2 text-accent transition-colors duration-150;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .mrow:hover .mrow__ic {
+            @apply bg-accent-soft;
+        }
+    }
+    .mrow__ic svg {
+        @apply size-5 fill-current;
+    }
+    .mrow__b {
+        @apply grid gap-0.5 min-w-0;
+    }
+    .mrow__b b {
+        @apply font-semibold;
+    }
+    .mrow__b > span {
+        @apply text-muted text-[0.84rem];
+    }
+    .mrow > svg {
+        @apply size-4 fill-current text-muted col-start-4;
+    }
+    .mrow[aria-disabled="true"] {
+        @apply cursor-not-allowed hover:bg-transparent;
+    }
+    .mrow[aria-disabled="true"] .mrow__ic {
+        @apply text-muted bg-surface-2;
+    }
+    .mrow__why svg {
+        @apply inline-block size-3.5 mr-1 fill-current align-[-2px];
+    }
+    .mrow--danger .mrow__ic {
+        @apply text-danger bg-danger-soft;
+    }
+    .more__phone {
+        @apply tablet:hidden;
+    }
+    .more__panel {
+        @apply grid gap-3 p-2;
+    }
+    .more__back {
+        @apply justify-self-start px-2;
+    }
+    .access {
+        @apply m-0 p-0 list-none grid gap-1.5;
+    }
+    .access li {
+        @apply grid grid-cols-[72px_1fr_auto] items-center gap-3 py-2 px-3 rounded-ctl border border-hairline;
+    }
+    .mod {
+        @apply font-mono text-[0.8rem] font-bold text-muted;
+    }
+    .access .switch {
+        @apply justify-self-end;
+    }
 
-  /* Buka POV Praktikan: one radio per group */
-  .pick {
-    @apply m-0 p-0 border-0 grid gap-1.5;
-  }
-  .pick legend {
-    @apply p-0 mb-1.5 font-semibold;
-  }
-  .pick label {
-    @apply flex items-center gap-3 min-h-11 py-2 px-3 rounded-ctl border border-hairline cursor-pointer has-checked:border-accent has-checked:bg-accent-soft;
-  }
-  .pick input {
-    @apply appearance-none size-5 m-0 flex-none rounded-full border-2 border-hairline-strong bg-page cursor-pointer transition-colors duration-150
+    /* Buka POV Praktikan: one radio per group */
+    .pick {
+        @apply m-0 p-0 border-0 grid gap-1.5;
+    }
+    .pick legend {
+        @apply p-0 mb-1.5 font-semibold;
+    }
+    .pick label {
+        @apply flex items-center gap-3 min-h-11 py-2 px-3 rounded-ctl border border-hairline cursor-pointer has-checked:border-accent has-checked:bg-accent-soft;
+    }
+    .pick input {
+        @apply appearance-none size-5 m-0 flex-none rounded-full border-2 border-hairline-strong bg-page cursor-pointer transition-colors duration-150
                        checked:border-accent checked:bg-[radial-gradient(circle,var(--accent)_38%,transparent_42%)] focus-visible:outline-2 focus-visible:outline-focus;
-  }
+    }
 
-  /* Umumkan */
-  .ann {
-    @apply grid gap-3;
-  }
-  .ann textarea {
-    font: inherit;
-    @apply w-full min-h-24 p-3 rounded-ctl border border-hairline-strong bg-page text-text resize-y focus:outline-none focus:border-accent;
-  }
-  .ann__prev {
-    @apply m-0 grid gap-1;
-  }
-  .ann__bell {
-    @apply py-2 px-3 rounded-ctl bg-surface-2 text-[0.92rem];
-  }
-  .ann__foot {
-    @apply flex items-center justify-between gap-3 -mt-2 text-muted text-[0.82rem];
-  }
-  .ann__last {
-    @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3 px-4 rounded-ctl border border-hairline max-tablet:grid-cols-1;
-  }
-  .ann__last p {
-    @apply col-start-1;
-  }
-  .ann__last .btn {
-    @apply justify-self-start tablet:row-span-2 tablet:col-start-2 tablet:row-start-1;
-  } /* the phone has no room beside the text: below it */
+    /* Umumkan */
+    .ann {
+        @apply grid gap-3;
+    }
+    .ann textarea {
+        font: inherit;
+        @apply w-full min-h-24 p-3 rounded-ctl border border-hairline-strong bg-page text-text resize-y focus:outline-none focus:border-accent;
+    }
+    .ann__bell {
+        @apply py-2 px-3 rounded-ctl bg-surface-2 text-[0.92rem];
+    }
+    .ann__foot {
+        @apply flex items-center justify-between gap-3 -mt-2 text-muted text-[0.82rem];
+    }
+    .ann__last {
+        @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3 px-4 rounded-ctl border border-hairline max-tablet:grid-cols-1;
+    }
+    .ann__last p {
+        @apply col-start-1;
+    }
+    .ann__last .btn {
+        @apply justify-self-start tablet:row-span-2 tablet:col-start-2 tablet:row-start-1;
+    } /* the phone has no room beside the text: below it */
 
-  /* Ada Masalah?: the checks, the guides by area, Belum Ketemu?, and the line a fix leaves */
-  .dlg:has(.checks) .dlg__body,
-  .dlg:has(.checks) .dlg__in {
-    @apply gap-4;
-  }
-  .dlg__in > label.search {
-    @apply flex flex-row items-center gap-2 h-11 px-3 font-normal text-muted;
-  } /* dialog.css makes a label a grid */
-  .search input[type="search"] {
-    @apply h-full flex-1 min-w-0 border-0 px-0 bg-transparent outline-none;
-  }
-  .search svg {
-    @apply size-4.5 fill-current flex-none;
-  }
-  .checks {
-    @apply m-0 p-0 list-none flex flex-wrap gap-2;
-  }
-  .checks li {
-    @apply inline-flex items-center gap-2 py-1.5 px-3 rounded-pill border border-hairline text-[0.9rem];
-  }
-  .checks li svg {
-    @apply size-4.5 flex-none fill-warn;
-  }
-  .checks li.warn {
-    @apply border-warn;
-  }
-  .checks li.ok {
-    @apply text-muted;
-  }
-  .checks li.ok svg {
-    @apply fill-ok;
-  }
-  .guides {
-    @apply m-0 p-0 list-none;
-  }
-  .guides__sec {
-    @apply pt-4 pb-1 t-label text-muted;
-  }
-  .guide-q {
-    font: inherit;
-    @apply w-full flex items-center gap-2.5 py-3 border-0 border-t border-hairline-faint bg-transparent text-text text-left font-semibold cursor-pointer hover:text-accent-bright;
-  }
-  .guide-q > span:not(.badge) {
-    @apply flex-1;
-  }
-  .guide-q svg {
-    @apply size-4 flex-none fill-muted transition-transform duration-150;
-  }
-  .guide-q[aria-expanded="true"] svg {
-    @apply rotate-90;
-  }
-  .guides p {
-    @apply m-0 pl-[26px] pb-3.5 text-muted text-[0.92rem];
-  }
-  .guides .det {
-    @apply block text-warn mb-1;
-  }
-  .guide__acts {
-    @apply flex gap-2 mt-2.5;
-  }
-  .dev {
-    @apply grid gap-2.5 pt-4 border-t border-hairline;
-  }
-  .dev textarea {
-    font: inherit;
-    @apply w-full min-h-16 py-2.5 px-3 rounded-ctl border border-hairline-strong bg-page text-text;
-  }
-  .guide__a .fixed {
-    @apply mb-3.5 ml-[26px];
-  }
-  .fixed {
-    @apply inline-flex items-center gap-2 py-1.5 px-3 rounded-ctl text-ok font-semibold text-[0.88rem];
-    background: linear-gradient(var(--ok-soft), var(--ok-soft)), var(--bg);
-  }
-  .fixed svg {
-    @apply size-4 flex-none fill-current;
-  }
-  .fixed--wait {
-    @apply text-warn;
-    background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
-  }
+    /* Ada Masalah?: the checks, the guides by area, Belum Ketemu?, and the line a fix leaves */
+    .dlg:has(.checks) .dlg__in {
+        @apply gap-4;
+    }
+    .dlg__in > label.search {
+        @apply flex flex-row items-center gap-2 h-11 px-3 font-normal text-muted;
+    } /* dialog.css makes a label a grid */
+    .search input[type="search"] {
+        @apply h-full flex-1 min-w-0 border-0 px-0 bg-transparent outline-none;
+    }
+    .search svg {
+        @apply size-4.5 fill-current flex-none;
+    }
+    .checks {
+        @apply m-0 p-0 list-none flex flex-wrap gap-2;
+    }
+    .checks li {
+        @apply inline-flex items-center gap-2 py-1.5 px-3 rounded-pill border border-hairline text-[0.9rem];
+    }
+    .checks li svg {
+        @apply size-4.5 flex-none fill-warn;
+    }
+    .checks li.warn {
+        @apply border-warn;
+    }
+    .checks li.ok {
+        @apply text-muted;
+    }
+    .checks li.ok svg {
+        @apply fill-ok;
+    }
+    .guides {
+        @apply m-0 p-0 list-none;
+    }
+    .guide-q {
+        font: inherit;
+        @apply w-full flex items-center gap-2.5 py-3 border-0 border-t border-hairline-faint bg-transparent text-text text-left font-semibold cursor-pointer hover:text-accent-bright;
+    }
+    .guide-q > span:not(.badge) {
+        @apply flex-1;
+    }
+    .guide-q svg {
+        @apply size-4 flex-none fill-muted transition-transform duration-150;
+    }
+    .guide-q[aria-expanded="true"] svg {
+        @apply rotate-90;
+    }
+    .guides p {
+        @apply m-0 pl-[26px] pb-3.5 text-muted text-[0.92rem];
+    }
+    .guides .det {
+        @apply block text-warn mb-1;
+    }
+    .guide__acts {
+        @apply flex gap-2 mt-2.5;
+    }
+    .dev {
+        @apply grid gap-2.5 pt-4 border-t border-hairline;
+    }
+    .dev textarea {
+        font: inherit;
+        @apply w-full min-h-16 py-2.5 px-3 rounded-ctl border border-hairline-strong bg-page text-text;
+    }
+    .guide__a .fixline {
+        @apply mb-3.5 ml-[26px];
+    }
+    .fixline {
+        @apply inline-flex items-center gap-2 py-1.5 px-3 rounded-ctl text-ok font-semibold text-[0.88rem];
+        background: linear-gradient(var(--ok-soft), var(--ok-soft)), var(--bg);
+    }
+    .fixline svg {
+        @apply size-4 flex-none fill-current;
+    }
 
-  /* Server: the summary (groups that stopped sending open their group), the health figures */
-  .gchips {
-    @apply flex flex-wrap gap-1.5;
-  }
-  .gchip {
-    font: inherit;
-    @apply py-1 px-2.5 rounded-pill border border-(--g) bg-transparent text-text text-[0.88rem] font-semibold cursor-pointer hover:bg-surface-2;
-  }
-  .srvsum {
-    @apply grid grid-cols-[40px_minmax(0,1fr)] gap-3 p-4 rounded-card border border-hairline bg-surface-1;
-  }
-  .srvsum[data-tone="warn"] {
-    @apply border-warn/45;
-  }
-  .srvsum > div {
-    @apply grid gap-1.5;
-  }
-  .srvsum .small {
-    @apply m-0;
-  }
-  .figs--srv {
-    @apply grid-cols-4 gap-y-4 py-3 max-tablet:grid-cols-2;
-  }
-  .figs--srv dd {
-    @apply text-[1.05rem];
-  }
+    /* Server: the summary (groups that stopped sending open their group), the health figures */
+    .gchip {
+        font: inherit;
+        @apply py-1 px-2.5 rounded-pill border border-(--g) bg-transparent text-text text-[0.88rem] font-semibold cursor-pointer hover:bg-surface-2;
+    }
+    .srvsum {
+        @apply grid grid-cols-[40px_minmax(0,1fr)] gap-3 p-4 rounded-card border border-hairline bg-surface-1;
+    }
+    .srvsum[data-tone="warn"] {
+        @apply border-warn/45;
+    }
+    .srvsum > div {
+        @apply grid gap-1.5;
+    }
+    .srvsum .small {
+        @apply m-0;
+    }
+    .figs--srv {
+        @apply grid-cols-4 gap-y-4 py-3 max-tablet:grid-cols-2;
+    }
+    .figs--srv dd {
+        @apply text-[1.05rem];
+    }
 
-  /* Absensi Asisten: the band button's dots, the counts, the slot's zones with arrival marks, one row per Asisten */
-  .att__dots {
-    @apply inline-flex gap-1 ml-0.5;
-  }
-  .att__dots i {
-    @apply size-2 rounded-full border border-hairline-strong;
-  }
-  .att__dots i.on {
-    @apply bg-ok border-ok;
-  }
-  .att > b {
-    @apply text-[0.9rem];
-  }
-  .att__no {
-    @apply text-danger;
-  }
-  .zones {
-    @apply flex rounded-ctl overflow-hidden text-[0.8rem] font-semibold;
-  }
-  .z {
-    @apply py-2 px-2.5 min-w-0 leading-snug;
-  }
-  .z--ok {
-    @apply bg-ok-soft text-ok;
-  }
-  .z--warn {
-    @apply bg-warn-soft text-warn;
-  }
-  .z--no {
-    @apply text-danger;
-    background: var(--danger-soft);
-  }
-  .who__b {
-    @apply grid;
-  }
-  .who__b > span {
-    @apply text-muted text-[0.85rem];
-  }
-  .ext__scale {
-    @apply w-full flex justify-between font-mono text-[0.78rem] text-muted;
-  }
-  .asum {
-    @apply flex flex-wrap gap-2;
-  }
-  .asum > span {
-    @apply inline-flex items-center gap-2 h-9 pl-1.5 pr-3.5 rounded-pill border border-hairline bg-surface-1 font-semibold text-[0.9rem];
-  }
-  .zwrap {
-    @apply relative grid gap-1.5 pt-8;
-  }
-  .mk {
-    @apply absolute top-0 left-(--x) -translate-x-1/2 py-0.5 px-1.5 rounded-pill not-italic font-mono font-bold text-[0.72rem] bg-elevated border border-hairline-strong
+    /* Absensi Asisten: the band button's dots, the counts, the slot's zones with arrival marks, one row per Asisten */
+    .att__dots {
+        @apply inline-flex gap-1 ml-0.5;
+    }
+    .att__dots i {
+        @apply size-2 rounded-full border border-hairline-strong;
+    }
+    .att__dots i.on {
+        @apply bg-ok border-ok;
+    }
+    .att > b {
+        @apply text-[0.9rem];
+    }
+    .att__no {
+        @apply text-danger;
+    }
+    .zones {
+        @apply flex rounded-ctl overflow-hidden text-[0.8rem] font-semibold;
+    }
+    .z {
+        @apply py-2 px-2.5 min-w-0 leading-snug;
+    }
+    .z--ok {
+        @apply bg-ok-soft text-ok;
+    }
+    .z--warn {
+        @apply bg-warn-soft text-warn;
+    }
+    .z--no {
+        @apply text-danger;
+        background: var(--danger-soft);
+    }
+    .who__b {
+        @apply grid;
+    }
+    .who__b > span {
+        @apply text-muted text-[0.85rem];
+    }
+    .ext__scale {
+        @apply w-full flex justify-between font-mono text-[0.78rem] text-muted;
+    }
+    .asum {
+        @apply flex flex-wrap gap-2;
+    }
+    .asum > span {
+        @apply inline-flex items-center gap-2 h-9 pl-1.5 pr-3.5 rounded-pill border border-hairline bg-surface-1 font-semibold text-[0.9rem];
+    }
+    .zwrap {
+        @apply relative grid gap-1.5 pt-8;
+    }
+    .mk {
+        @apply absolute top-0 left-(--x) -translate-x-1/2 py-0.5 px-1.5 rounded-pill not-italic font-mono font-bold text-[0.72rem] bg-elevated border border-hairline-strong
                after:absolute after:left-1/2 after:top-full after:h-3 after:w-0.5 after:-translate-x-1/2 after:bg-hairline-strong;
-  }
-  .mk[data-tone="ok"] {
-    @apply border-ok text-ok after:bg-ok;
-  }
-  .mk[data-tone="warn"] {
-    @apply border-warn text-warn after:bg-warn;
-  }
-  .asis {
-    @apply m-0 p-0 list-none grid gap-2;
-  }
-  .asis li {
-    @apply grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 px-3.5 rounded-card border border-hairline bg-surface-1;
-  }
-  .asis li[data-tone="no"] {
-    @apply border-danger/40;
-  }
-  .asis__offer {
-    @apply border-accent;
-  }
-  .asis .who__b {
-    @apply grid min-w-0;
-  }
-  .asis .who__b > span {
-    @apply text-muted text-[0.86rem];
-  }
-  .asis .badge {
-    @apply col-start-2 justify-self-start;
-  }
-  .asis .acts {
-    @apply col-start-3 row-start-2 justify-self-end;
-  }
-  .asis li[data-tone="ok"] .av {
-    @apply border-ok text-ok bg-ok-soft;
-  }
-  .asis li[data-tone="warn"] .av {
-    @apply border-warn text-warn bg-warn-soft;
-  }
-  .asis li[data-tone="no"] .av {
-    @apply border-dashed border-danger text-danger bg-transparent;
-  }
-  .asis li[data-tone="info"] .av {
-    @apply border-accent text-text bg-accent-soft;
-  }
-  .arr {
-    @apply text-muted;
-  }
-  .asis__foot {
-    @apply justify-between items-center pt-2;
-  }
-  .arr--none {
-    @apply font-body text-[0.88rem] text-muted;
-  }
-  .asis__foot {
-    @apply flex flex-wrap items-center gap-2;
-  }
-  .note .acts {
-    @apply mt-2;
-  }
-  .asis .pay {
-    @apply col-start-2 -mt-1;
-  }
-  .asis li {
-    @apply max-tablet:grid-cols-[40px_minmax(0,1fr)];
-  } /* the phone: time, status and pay under the name, the acts on their own line */
-  .asis .arr {
-    @apply max-tablet:col-start-2;
-  }
-  .asis .acts {
-    @apply max-tablet:col-start-1 max-tablet:col-span-2 max-tablet:row-start-auto;
-  }
-  .asis li > :empty {
-    @apply hidden;
-  } /* a row without a time or a status keeps its acts in place */
-  .geser {
-    @apply flex flex-wrap items-center gap-3;
-  }
+    }
+    .mk[data-tone="ok"] {
+        @apply border-ok text-ok after:bg-ok;
+    }
+    .mk[data-tone="warn"] {
+        @apply border-warn text-warn after:bg-warn;
+    }
+    .asis {
+        @apply m-0 p-0 list-none grid gap-2;
+    }
+    .asis li {
+        @apply grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 px-3.5 rounded-card border border-hairline bg-surface-1;
+    }
+    .asis li[data-tone="no"] {
+        @apply border-danger/40;
+    }
+    .asis .who__b {
+        @apply grid min-w-0;
+    }
+    .asis .who__b > span {
+        @apply text-muted text-[0.86rem];
+    }
+    .asis .badge {
+        @apply col-start-2 justify-self-start;
+    }
+    .asis .acts {
+        @apply col-start-3 row-start-2 justify-self-end;
+    }
+    .asis li[data-tone="ok"] .av {
+        @apply border-ok text-ok bg-ok-soft;
+    }
+    .asis li[data-tone="warn"] .av {
+        @apply border-warn text-warn bg-warn-soft;
+    }
+    .asis li[data-tone="no"] .av {
+        @apply border-dashed border-danger text-danger bg-transparent;
+    }
+    .asis li[data-tone="info"] .av {
+        @apply border-accent text-text bg-accent-soft;
+    }
+    .arr {
+        @apply text-muted;
+    }
+    .asis__foot {
+        @apply justify-between items-center pt-2;
+    }
+    .asis__foot {
+        @apply flex flex-wrap items-center gap-2;
+    }
+    .note .acts {
+        @apply mt-2;
+    }
+    .asis .pay {
+        @apply col-start-2 -mt-1;
+    }
+    .asis li {
+        @apply max-tablet:grid-cols-[40px_minmax(0,1fr)];
+    } /* the phone: time, status and pay under the name, the acts on their own line */
+    .asis .arr {
+        @apply max-tablet:col-start-2;
+    }
+    .asis .acts {
+        @apply max-tablet:col-start-1 max-tablet:col-span-2 max-tablet:row-start-auto;
+    }
+    .asis li > :empty {
+        @apply hidden;
+    } /* a row without a time or a status keeps its acts in place */
+    .geser {
+        @apply flex flex-wrap items-center gap-3;
+    }
 
-  /* ---------- Task 8: mini bar, Perpanjang, Akhiri, offline band, session strip (mockup console.css) ---------- */
-  /* Once the band scrolls away: code, time and help stay under the header. Hidden means hidden (not a layer parked under the header). */
-  .mini {
-    @apply fixed inset-x-0 top-16 z-8 bg-surface-1 border-b border-hairline invisible -translate-y-full transition-[translate,visibility] duration-200 max-tablet:hidden;
-  }
-  .mini.show {
-    @apply visible translate-y-0;
-  }
-  .mini__in {
-    @apply flex items-center gap-8 h-13;
-  }
-  .mini__in > b {
-    @apply mr-auto font-display;
-  }
-  .mini__code,
-  .mini__time {
-    @apply inline-flex items-baseline gap-2;
-  }
-  .mini__code b {
-    @apply text-[1.4rem] tracking-[0.18em];
-  }
-  .mini__time b {
-    @apply text-[1.4rem];
-  }
-  /* ---------- Perpanjang: one centred dial you can type into, quick picks, and the session drawn to scale ---------- */
-  .ext {
-    @apply grid justify-items-center gap-4 py-2 text-center;
-  }
-  .ext__dial {
-    @apply flex items-center gap-4 max-tablet:gap-2;
-  }
-  .icon-btn--lg {
-    @apply size-13 rounded-full max-tablet:size-11;
-  }
-  .icon-btn--lg svg {
-    @apply size-6;
-  }
-  .ext__num {
-    @apply flex items-baseline gap-2 py-2 pl-4 pr-5 rounded-card border-2 border-hairline-strong bg-page cursor-text transition-colors duration-150
+    /* ---------- Task 8: mini bar, Perpanjang, Akhiri, offline band, session strip (mockup console.css) ---------- */
+    /* Once the band scrolls away: code, time and help stay under the header. Hidden means hidden (not a layer parked under the header). */
+    .mini {
+        @apply fixed inset-x-0 top-16 z-8 bg-surface-1 border-b border-hairline invisible -translate-y-full transition-[translate,visibility] duration-200 max-tablet:hidden;
+    }
+    .mini.show {
+        @apply visible translate-y-0;
+    }
+    .mini__in {
+        @apply flex items-center gap-8 h-13;
+    }
+    .mini__in > b {
+        @apply mr-auto font-display;
+    }
+    .mini__code,
+    .mini__time {
+        @apply inline-flex items-baseline gap-2;
+    }
+    .mini__code b {
+        @apply text-[1.4rem] tracking-[0.18em];
+    }
+    .mini__time b {
+        @apply text-[1.4rem];
+    }
+    /* ---------- Perpanjang: one centred dial you can type into, quick picks, and the session drawn to scale ---------- */
+    .ext {
+        @apply grid justify-items-center gap-4 py-2 text-center;
+    }
+    .ext__dial {
+        @apply flex items-center gap-4 max-tablet:gap-2;
+    }
+    .icon-btn--lg {
+        @apply size-13 rounded-full max-tablet:size-11;
+    }
+    .icon-btn--lg svg {
+        @apply size-6;
+    }
+    .ext__num {
+        @apply flex items-baseline gap-2 py-2 pl-4 pr-5 rounded-card border-2 border-hairline-strong bg-page cursor-text transition-colors duration-150
                      focus-within:border-accent hover:border-text/40;
-  }
-  .dlg .ext__num input[inputmode] {
-    font: inherit;
-    @apply h-auto w-[3.2ch] p-0 rounded-none border-0 bg-transparent text-center font-mono font-bold text-[2.75rem] leading-none max-tablet:text-[2.2rem] text-text outline-none;
-  }
-  .ext__num > span:last-child {
-    @apply text-muted font-semibold;
-  }
-  .ext__quick {
-    @apply flex flex-wrap justify-center gap-2;
-  }
-  .chipbtn {
-    @apply min-h-0 min-w-0 aria-pressed:text-text h-9 px-3.5 rounded-pill border border-hairline-strong bg-surface-1 text-text font-semibold text-[0.88rem] cursor-pointer
+    }
+    .dlg .ext__num input[inputmode] {
+        font: inherit;
+        @apply h-auto w-[3.2ch] p-0 rounded-none border-0 bg-transparent text-center font-mono font-bold text-[2.75rem] leading-none max-tablet:text-[2.2rem] text-text outline-none;
+    }
+    .ext__num > span:last-child {
+        @apply text-muted font-semibold;
+    }
+    .chipbtn {
+        @apply min-h-0 min-w-0 aria-pressed:text-text h-9 px-3.5 rounded-pill border border-hairline-strong bg-surface-1 text-text font-semibold text-[0.88rem] cursor-pointer
                     transition-[background-color,border-color] duration-150 hover:bg-surface-2 aria-pressed:bg-accent-soft aria-pressed:border-accent;
-  } /* the min and pressed-text resets: v1 console.css has its own .chipbtn */
-  .ext__track {
-    @apply relative w-full h-3 mt-2 rounded-pill bg-surface-2 overflow-hidden;
-  }
-  .ext__len {
-    @apply absolute inset-y-0 left-0 w-(--len) bg-accent-soft border-r-2 border-accent transition-[width] duration-300 ease-out motion-reduce:transition-none;
-  }
-  .ext__done {
-    @apply absolute inset-y-0 left-0 w-(--done) bg-accent;
-  }
-  .ext__plan {
-    @apply absolute inset-y-0 left-(--plan) w-0.5 bg-text/50;
-  }
-  .ext__end {
-    @apply m-0 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[1.05rem];
-  }
-  .ext__end b {
-    @apply text-[1.35rem];
-  }
-  .ext__end .n {
-    @apply h-6 px-2.5 font-body font-semibold text-[0.82rem];
-  }
-  .ext .cell-note {
-    @apply m-0;
-  }
+    } /* the min and pressed-text resets: v1 console.css has its own .chipbtn */
+    .ext__end {
+        @apply m-0 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[1.05rem];
+    }
+    .ext__end b {
+        @apply text-[1.35rem];
+    }
+    .ext__end .n {
+        @apply h-6 px-2.5 font-body font-semibold text-[0.82rem];
+    }
+    .ext .cell-note {
+        @apply m-0;
+    }
 
-  /* ---------- Akhiri Sesi: a progress line and one card per open item; settled cards go quiet and move last ---------- */
-  .endsum {
-    @apply flex items-center gap-4;
-  }
-  .endsum__bar {
-    @apply flex-1 h-2 rounded-pill bg-surface-2 overflow-hidden;
-  }
-  .endsum__bar i {
-    @apply block h-full w-(--w) bg-ok rounded-pill transition-[width] duration-300;
-  }
-  .endsum b {
-    @apply whitespace-nowrap;
-  }
-  .endgrid {
-    @apply m-0 p-0 list-none grid grid-cols-2 gap-3 max-tablet:grid-cols-1;
-  }
-  .endc {
-    @apply grid grid-cols-[40px_minmax(0,1fr)] gap-3 p-4 rounded-card border border-hairline bg-surface-1 transition-colors duration-200;
-  }
-  .endc[data-tone="warn"] {
-    @apply border-warn/45;
-  }
-  .endc[data-tone="ok"] {
-    @apply bg-transparent border-dashed;
-  }
-  .endc__b {
-    @apply grid gap-2 content-start min-w-0;
-  }
-  .endc__t {
-    @apply flex items-center gap-2 font-semibold text-[1.02rem];
-  }
-  .endc .small {
-    @apply m-0;
-  }
-  .endc .acts {
-    @apply justify-start;
-  }
-  .endnote {
-    @apply m-0;
-  }
-  /* ---------- Edge states: offline, outside your slot, an empty class, ended by someone else ---------- */
-  .band {
-    @apply bg-surface-2 border-b border-hairline;
-  }
-  .band--warn {
-    background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
-    @apply border-warn/40;
-  }
-  .band__in {
-    @apply flex items-center gap-4 py-3 max-tablet:flex-wrap max-tablet:gap-3;
-  }
-  .band__in > svg {
-    @apply size-5 flex-none fill-current;
-  }
-  .band--warn .band__in > svg,
-  .band--warn .band__in b {
-    @apply text-warn;
-  }
-  .band__in p {
-    @apply m-0 flex-1 min-w-[16rem];
-  }
-  .band__in p > span {
-    @apply text-muted;
-  }
-  .sesis {
-    @apply self-stretch w-full flex flex-wrap items-center gap-3 py-3;
-  } /* .console is a flex column: without the stretch, .wrap centres a shrunk strip */
-  .sesis .seg {
-    @apply max-w-full overflow-x-auto whitespace-nowrap;
-  }
-  .dlg__acts > .btn--text-danger {
-    @apply mr-auto;
-  } /* the destructive way out sits apart from Kembali and the hold */
+    /* ---------- Akhiri Sesi: a progress line and one card per open item; settled cards go quiet and move last ---------- */
+    .endsum {
+        @apply flex items-center gap-4;
+    }
+    .endsum__bar {
+        @apply flex-1 h-2 rounded-pill bg-surface-2 overflow-hidden;
+    }
+    .endsum__bar i {
+        @apply block h-full w-(--w) bg-ok rounded-pill transition-[width] duration-300;
+    }
+    .endsum b {
+        @apply whitespace-nowrap;
+    }
+    .endc {
+        @apply grid grid-cols-[40px_minmax(0,1fr)] gap-3 p-4 rounded-card border border-hairline bg-surface-1 transition-colors duration-200;
+    }
+    .endc[data-tone="warn"] {
+        @apply border-warn/45;
+    }
+    .endc[data-tone="ok"] {
+        @apply bg-transparent border-dashed;
+    }
+    .endc .small {
+        @apply m-0;
+    }
+    .endc .acts {
+        @apply justify-start;
+    }
+    /* ---------- Edge states: offline, outside your slot, an empty class, ended by someone else ---------- */
+    .band {
+        @apply bg-surface-2 border-b border-hairline;
+    }
+    .band--warn {
+        background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
+        @apply border-warn/40;
+    }
+    .band__in {
+        @apply flex items-center gap-4 py-3 max-tablet:flex-wrap max-tablet:gap-3;
+    }
+    .band__in > svg {
+        @apply size-5 flex-none fill-current;
+    }
+    .band--warn .band__in > svg,
+    .band--warn .band__in b {
+        @apply text-warn;
+    }
+    .band__in p {
+        @apply m-0 flex-1 min-w-[16rem];
+    }
+    .band__in p > span {
+        @apply text-muted;
+    }
+    .sesis {
+        @apply self-stretch w-full flex flex-wrap items-center gap-3 py-3;
+    } /* .console is a flex column: without the stretch, .wrap centres a shrunk strip */
+    .sesis .seg {
+        @apply max-w-full overflow-x-auto whitespace-nowrap;
+    }
+    .dlg__acts > .btn--text-danger {
+        @apply mr-auto;
+    } /* the destructive way out sits apart from Kembali and the hold */
 
-  /* ---------- The floor: the room (left) and the work (right). Opening a group widens the right side; the room's desks reflow. ---------- */
-  .floor {
-    @apply self-stretch w-full grid grid-cols-[minmax(0,1fr)_minmax(400px,0.62fr)] gap-6 items-start pt-8 wide:gap-8
+    /* ---------- The floor: the room (left) and the work (right). Opening a group widens the right side; the room's desks reflow. ---------- */
+    .floor {
+        @apply self-stretch w-full grid grid-cols-[minmax(0,1fr)_minmax(400px,0.62fr)] gap-6 items-start pt-8 wide:gap-8
                   transition-[grid-template-columns] duration-300 ease-out motion-reduce:transition-none max-desktop:grid-cols-1 max-desktop:pt-6;
-  }
-  /* An open group takes most of the width (its score table fits without scrolling sideways); the room keeps one or two desk columns. */
-  .floor:has(.side:not([data-mode="todo"])) {
-    @apply desktop:grid-cols-[minmax(0,0.6fr)_minmax(680px,1fr)];
-  }
-  .room {
-    @apply @container min-w-0 grid grid-cols-[minmax(0,1fr)] gap-4;
-  } /* minmax(0): the scrolling lens bar must not widen the room */
-  .room__bar .btn svg,
-  .room__empty .btn svg {
-    @apply size-4.5 flex-none fill-current;
-  }
-  .room__bar {
-    @apply flex flex-wrap items-center gap-x-6 gap-y-3;
-  }
-  .room__t {
-    @apply grid gap-1 mr-auto;
-  }
-  .room__t .small {
-    @apply m-0;
-  }
-  .lensbar {
-    @apply basis-full min-w-0;
-  }
-  .lensbar .tabs {
-    @apply border bg-surface-1 rounded-card;
-  } /* outlined all round: on the light page a bottom line alone left it floating */
-  /* phone: five equal columns, icon over word over count, nothing off screen */
-  /* the room narrows when a group is open: the same stacked tabs, by the room's own width */
-  .lensbar [role="tab"] {
-    @apply @max-[46rem]:flex-col @max-[46rem]:gap-1 @max-[46rem]:h-auto @max-[46rem]:py-2 @max-[46rem]:px-0.5 @max-[46rem]:text-[0.82rem] @max-[46rem]:min-w-0;
-  }
-  .lensbar [role="tab"] {
-    @apply max-tablet:flex-col max-tablet:gap-1 max-tablet:h-auto max-tablet:py-2 max-tablet:px-0.5 max-tablet:text-[0.82rem] max-tablet:min-w-0;
-  }
-  .room__mine {
-    @apply text-[0.92rem];
-  }
+    }
+    /* An open group takes most of the width (its score table fits without scrolling sideways); the room keeps one or two desk columns. */
+    .floor:has(.side:not([data-mode="todo"])) {
+        @apply desktop:grid-cols-[minmax(0,0.6fr)_minmax(680px,1fr)];
+    }
+    .room {
+        @apply @container min-w-0 grid grid-cols-[minmax(0,1fr)] gap-4;
+    } /* minmax(0): the scrolling lens bar must not widen the room */
+    .room__bar .btn svg,
+    .room__empty .btn svg {
+        @apply size-4.5 flex-none fill-current;
+    }
+    .room__bar {
+        @apply flex flex-wrap items-center gap-x-6 gap-y-3;
+    }
+    .room__t {
+        @apply grid gap-1 mr-auto;
+    }
+    .room__t .small {
+        @apply m-0;
+    }
+    .lensbar {
+        @apply basis-full min-w-0;
+    }
+    .lensbar .tabs {
+        @apply border bg-surface-1 rounded-card;
+    } /* outlined all round: on the light page a bottom line alone left it floating */
+    /* phone: five equal columns, icon over word over count, nothing off screen */
+    /* the room narrows when a group is open: the same stacked tabs, by the room's own width */
+    .lensbar [role="tab"] {
+        @apply @max-[46rem]:flex-col @max-[46rem]:gap-1 @max-[46rem]:h-auto @max-[46rem]:py-2 @max-[46rem]:px-0.5 @max-[46rem]:text-[0.82rem] @max-[46rem]:min-w-0;
+    }
+    .lensbar [role="tab"] {
+        @apply max-tablet:flex-col max-tablet:gap-1 max-tablet:h-auto max-tablet:py-2 max-tablet:px-0.5 max-tablet:text-[0.82rem] max-tablet:min-w-0;
+    }
+    .room__mine {
+        @apply text-[0.92rem];
+    }
 
-  /* The plan: the front of P313, then the desks. Three across when there is room, two when the group page takes the right side. */
-  .plan__klp {
-    @apply m-0;
-  }
-  .plan__front {
-    @apply m-0 flex items-baseline justify-center gap-3 py-2 rounded-ctl border border-dashed border-hairline-strong text-muted;
-  }
-  .plan__front > span:first-child {
-    @apply t-label;
-  }
-  .plan {
-    @apply m-0 p-0 list-none grid grid-cols-1 gap-3 @min-[30rem]:grid-cols-2 @min-[48rem]:grid-cols-3 @min-[48rem]:gap-4;
-  }
-  .desk {
-    @apply relative min-w-0;
-  }
-  .desk__open {
-    font: inherit;
-    @apply w-full h-full grid content-start gap-3 py-4 px-4.5 rounded-card border border-hairline bg-surface-1 text-left text-text cursor-pointer
+    /* The plan: the front of P313, then the desks. Three across when there is room, two when the group page takes the right side. */
+    .plan__klp {
+        @apply m-0;
+    }
+    .plan__front {
+        @apply m-0 flex items-baseline justify-center gap-3 py-2 rounded-ctl border border-dashed border-hairline-strong text-muted;
+    }
+    .plan__front > span:first-child {
+        @apply t-label;
+    }
+    .plan {
+        @apply m-0 p-0 list-none grid grid-cols-1 gap-3 @min-[30rem]:grid-cols-2 @min-[48rem]:grid-cols-3 @min-[48rem]:gap-4;
+    }
+    .desk {
+        @apply relative min-w-0;
+    }
+    .desk__open {
+        font: inherit;
+        @apply w-full h-full grid content-start gap-3 py-4 px-4.5 rounded-card border border-hairline bg-surface-1 text-left text-text cursor-pointer
                                      transition-[border-color,background-color,box-shadow] duration-150
                                      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .desk__open:hover {
-      @apply border-hairline-strong bg-surface-2;
     }
-    .bh:hover {
-      @apply border-hairline-strong text-text;
+    @media (hover: hover) and (pointer: fine) {
+        .desk__open:hover {
+            @apply border-hairline-strong bg-surface-2;
+        }
+        .bh:hover {
+            @apply border-hairline-strong text-text;
+        }
     }
-  }
-  .desk[data-tone="warn"] .desk__open {
-    @apply border-warn;
-    background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--surface-1);
-  }
-  .desk__open[aria-pressed="true"] {
-    @apply border-accent shadow-[0_0_0_2px_var(--accent)];
-  }
-  .room[data-stale] .desk__open {
-    @apply border-dashed;
-  }
-  .desk__klp {
-    @apply justify-self-start;
-  }
-  .desk__head {
-    @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-1 whitespace-nowrap;
-  }
-  .desk__head .grp b {
-    @apply text-[1.02rem] font-semibold;
-  }
-  .desk__as {
-    @apply font-mono text-[0.8rem] text-muted;
-  }
-  .say {
-    @apply flex items-start gap-2 font-display font-bold text-[1.18rem]/[1.3] min-h-[2.6em] text-balance;
-  }
-  .say svg {
-    @apply size-5 flex-none mt-0.5;
-  }
-  .say--warn svg {
-    @apply fill-warn;
-  }
-  .say--ok svg {
-    @apply fill-ok;
-  }
-  .desk__fig {
-    @apply grid grid-cols-12 gap-[3px];
-  }
-  .desk__fig .bcell {
-    @apply rounded-[5px] text-[0.68rem];
-  }
-  .desk__fig .bcell svg {
-    @apply size-3;
-  }
-  .desk__pulse {
-    @apply flex gap-1.5 text-[0.85rem] text-muted;
-  }
-  .seats {
-    @apply flex gap-1.5;
-  }
-  .seats i {
-    @apply grid place-items-center size-8 rounded-full border border-dashed border-hairline-strong font-mono not-italic text-[0.7rem] font-bold text-faint;
-  }
-  .seats i.on {
-    @apply border-solid border-hairline bg-elevated text-text;
-  }
+    .desk[data-tone="warn"] .desk__open {
+        @apply border-warn;
+        background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--surface-1);
+    }
+    .desk__open[aria-pressed="true"] {
+        @apply border-accent shadow-[0_0_0_2px_var(--accent)];
+    }
+    .room[data-stale] .desk__open {
+        @apply border-dashed;
+    }
+    .desk__head {
+        @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-1 whitespace-nowrap;
+    }
+    .desk__head .grp b {
+        @apply text-[1.02rem] font-semibold;
+    }
+    .desk__as {
+        @apply font-mono text-[0.8rem] text-muted;
+    }
+    .say {
+        @apply flex items-start gap-2 font-display font-bold text-[1.18rem]/[1.3] min-h-[2.6em] text-balance;
+    }
+    .say svg {
+        @apply size-5 flex-none mt-0.5;
+    }
+    .say--warn svg {
+        @apply fill-warn;
+    }
+    .say--ok svg {
+        @apply fill-ok;
+    }
+    .desk__fig {
+        @apply grid grid-cols-12 gap-[3px];
+    }
+    .desk__fig .bcell {
+        @apply rounded-[5px] text-[0.68rem];
+    }
+    .desk__fig .bcell svg {
+        @apply size-3;
+    }
+    .desk__pulse {
+        @apply flex gap-1.5 text-[0.85rem] text-muted;
+    }
+    .seats {
+        @apply flex gap-1.5;
+    }
+    .seats i {
+        @apply grid place-items-center size-8 rounded-full border border-dashed border-hairline-strong font-mono not-italic text-[0.7rem] font-bold text-faint;
+    }
+    .seats i.on {
+        @apply border-solid border-hairline bg-elevated text-text;
+    }
 
-  /* Blank lens: the twelve blanks under the room, each opens that blank across every group. */
-  .bheads {
-    @apply grid gap-2.5 pt-2;
-  }
-  .bheads__t {
-    @apply flex flex-wrap items-center justify-between gap-3;
-  }
-  .bheads__row {
-    @apply grid grid-cols-12 gap-1.5 max-tablet:grid-cols-6;
-  }
-  .bh {
-    font: inherit;
-    @apply grid justify-items-center gap-0.5 py-1.5 rounded-ctl border border-hairline bg-surface-1 text-muted cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus;
-  }
-  .bh b {
-    @apply font-mono text-[0.88rem] text-text;
-  }
-  .bh span {
-    @apply font-mono text-[0.75rem];
-  }
-  .bh.hot {
-    @apply border-warn;
-  }
-  .bh.hot b {
-    @apply text-warn;
-  }
-  .bh[aria-pressed="true"] {
-    @apply bg-accent border-accent;
-  }
-  .bh[aria-pressed="true"] b,
-  .bh[aria-pressed="true"] span {
-    @apply text-accent-ink;
-  }
-  .bcell {
-    @apply mx-auto w-full max-w-8 aspect-square grid place-items-center rounded-[7px] border border-hairline font-mono text-[0.82rem] font-bold leading-none;
-  }
-  .bcell svg {
-    @apply size-4 fill-ok;
-  }
-  .bcell--ok {
-    @apply border-transparent bg-ok-soft;
-  }
-  .bcell--no {
-    @apply border-warn text-warn bg-warn-soft;
-  }
-  .bh.hot[aria-pressed="true"] b {
-    @apply text-accent-ink;
-  }
-  .kwarn {
-    @apply m-0 flex items-center gap-2 text-warn text-[0.88rem];
-  }
-  .kwarn svg {
-    @apply size-4.5 fill-warn flex-none;
-  }
+    /* Blank lens: the twelve blanks under the room, each opens that blank across every group. */
+    .bheads {
+        @apply grid gap-2.5 pt-2;
+    }
+    .bh {
+        font: inherit;
+        @apply grid justify-items-center gap-0.5 py-1.5 rounded-ctl border border-hairline bg-surface-1 text-muted cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus;
+    }
+    .bh b {
+        @apply font-mono text-[0.88rem] text-text;
+    }
+    .bh span {
+        @apply font-mono text-[0.75rem];
+    }
+    .bh.hot {
+        @apply border-warn;
+    }
+    .bh.hot b {
+        @apply text-warn;
+    }
+    .bh[aria-pressed="true"] {
+        @apply bg-accent border-accent;
+    }
+    .bh[aria-pressed="true"] b,
+    .bh[aria-pressed="true"] span {
+        @apply text-accent-ink;
+    }
+    .bcell {
+        @apply mx-auto w-full max-w-8 aspect-square grid place-items-center rounded-[7px] border border-hairline font-mono text-[0.82rem] font-bold leading-none;
+    }
+    .bcell svg {
+        @apply size-4 fill-ok;
+    }
+    .bh.hot[aria-pressed="true"] b {
+        @apply text-accent-ink;
+    }
+    .kwarn {
+        @apply m-0 flex items-center gap-2 text-warn text-[0.88rem];
+    }
+    .kwarn svg {
+        @apply size-4.5 fill-warn flex-none;
+    }
 
-  /* ---------- The side: Untuk Dikerjakan, or the open group's page, or one blank across every group ---------- */
-  .side {
-    @apply min-w-0 rounded-card border border-hairline bg-surface-1 desktop:sticky desktop:z-1 desktop:top-[140px] desktop:max-h-[calc(100dvh-160px)] desktop:overflow-y-auto desktop:overscroll-contain;
-  }
-  /* Below 1100: the group page and the comparison are a sheet; Untuk Dikerjakan stays in the page under the room. */
-  .side:not([data-mode="todo"]) {
-    @apply max-desktop:fixed max-desktop:z-30 max-desktop:inset-y-0 max-desktop:right-0 max-desktop:w-[min(720px,100%)] max-desktop:rounded-none
+    /* ---------- The side: Untuk Dikerjakan, or the open group's page, or one blank across every group ---------- */
+    .side {
+        @apply min-w-0 rounded-card border border-hairline bg-surface-1 desktop:sticky desktop:z-1 desktop:top-[140px] desktop:max-h-[calc(100dvh-160px)] desktop:overflow-y-auto desktop:overscroll-contain;
+    }
+    /* Below 1100: the group page and the comparison are a sheet; Untuk Dikerjakan stays in the page under the room. */
+    .side:not([data-mode="todo"]) {
+        @apply max-desktop:fixed max-desktop:z-30 max-desktop:inset-y-0 max-desktop:right-0 max-desktop:w-[min(720px,100%)] max-desktop:rounded-none
                                          max-desktop:border-0 max-desktop:border-l max-desktop:shadow-panel max-desktop:overflow-y-auto max-desktop:overscroll-contain;
-  }
+    }
 
-  /* One blank across every group */
-  .xb {
-    @apply grid gap-4 content-start pt-5 px-6 pb-6 max-tablet:px-4;
-  }
-  .xb .small {
-    @apply m-0;
-  }
-  .xb__head {
-    @apply flex items-center justify-between gap-2;
-  }
-  .xb__head .h3 {
-    @apply text-[1.3rem] font-display;
-  }
-  .xb .grp b {
-    @apply font-semibold;
-  }
-  .xb__foot {
-    @apply flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-hairline;
-  }
-  .key {
-    @apply m-0 text-warn text-[0.88rem];
-  }
+    /* One blank across every group */
+    .xb {
+        @apply grid gap-4 content-start pt-5 px-6 pb-6 max-tablet:px-4;
+    }
+    .xb .small {
+        @apply m-0;
+    }
+    .xb__head {
+        @apply flex items-center justify-between gap-2;
+    }
+    .xb__head .h3 {
+        @apply text-[1.3rem] font-display;
+    }
+    .xb .grp b {
+        @apply font-semibold;
+    }
+    .xb__foot {
+        @apply flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-hairline;
+    }
+    .key {
+        @apply m-0 text-warn text-[0.88rem];
+    }
 
-  .blk {
-    @apply m-0 p-0 list-none;
-  }
-  .blk li {
-    @apply grid gap-2 py-3 border-t border-hairline-faint first:border-t-0;
-  }
-  .blk li.blk__file + li {
-    @apply border-t-0;
-  }
-  .blk__top {
-    @apply flex flex-wrap items-center gap-x-3 gap-y-1;
-  }
-  .blk__top > .btn {
-    @apply ml-auto;
-  }
-  .blk__who {
-    @apply text-muted text-[0.85rem];
-  }
-  .blk code {
-    @apply block font-mono text-[0.88rem] whitespace-pre overflow-x-auto text-muted py-2 px-3 rounded-ctl bg-page;
-  }
-  .blk code mark {
-    @apply py-px px-1 rounded-[4px] bg-surface-2 text-text;
-  }
-  .blk code mark.no {
-    @apply bg-warn-soft text-warn;
-  }
-  .blk li.blk__file {
-    @apply pt-4 pb-1 border-t-0 t-label text-muted first:pt-0;
-  }
-  .room__stale {
-    @apply m-0 mt-1 flex items-center gap-1.5 text-warn;
-  }
-  .room__stale svg {
-    @apply size-4 fill-current;
-  }
-  .room__empty {
-    @apply grid justify-items-center gap-2.5 py-16 px-6 text-center rounded-card border border-dashed border-hairline-strong;
-  }
-  .room__empty > svg {
-    @apply size-10 fill-muted;
-  }
-  .room__empty b {
-    @apply font-display text-[1.25rem];
-  }
-  .room__empty .small {
-    @apply m-0 max-w-[48ch];
-  }
-  .room__empty .acts {
-    @apply justify-center mt-2;
-  }
-  .prep__back {
-    @apply self-stretch w-full pt-6;
-  }
+    .blk {
+        @apply m-0 p-0 list-none;
+    }
+    .blk li {
+        @apply grid gap-2 py-3 border-t border-hairline-faint first:border-t-0;
+    }
+    .blk li.blk__file + li {
+        @apply border-t-0;
+    }
+    .blk__top {
+        @apply flex flex-wrap items-center gap-x-3 gap-y-1;
+    }
+    .blk__top > .btn {
+        @apply ml-auto;
+    }
+    .blk__who {
+        @apply text-muted text-[0.85rem];
+    }
+    .blk code {
+        @apply block font-mono text-[0.88rem] whitespace-pre overflow-x-auto text-muted py-2 px-3 rounded-ctl bg-page;
+    }
+    .blk code mark {
+        @apply py-px px-1 rounded-[4px] bg-surface-2 text-text;
+    }
+    .blk code mark.no {
+        @apply bg-warn-soft text-warn;
+    }
+    .blk li.blk__file {
+        @apply pt-4 pb-1 border-t-0 t-label text-muted first:pt-0;
+    }
+    .room__stale {
+        @apply m-0 mt-1 flex items-center gap-1.5 text-warn;
+    }
+    .room__stale svg {
+        @apply size-4 fill-current;
+    }
+    .room__empty {
+        @apply grid justify-items-center gap-2.5 py-16 px-6 text-center rounded-card border border-dashed border-hairline-strong;
+    }
+    .room__empty > svg {
+        @apply size-10 fill-muted;
+    }
+    .room__empty b {
+        @apply font-display text-[1.25rem];
+    }
+    .room__empty .small {
+        @apply m-0 max-w-[48ch];
+    }
+    .room__empty .acts {
+        @apply justify-center mt-2;
+    }
 }

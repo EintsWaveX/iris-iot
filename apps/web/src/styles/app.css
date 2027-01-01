@@ -9,7 +9,7 @@
    1280px wide, easing down to 87.5% (14px) on a 360px phone. Percentages
    keep a reader's own browser font size in charge. */
 html {
-  font-size: clamp(87.5%, 82.5% + 0.21vw, 100%);
+    font-size: clamp(87.5%, 82.5% + 0.21vw, 100%);
 }
 
 /* Phase 9 final pass: the page grid of the signed-off mockup (styles.css
@@ -17,48 +17,60 @@ html {
    36px at under 640 / 640 to 1279 / 1280 and up, containers 820 / 1240 /
    1640px. These tokens are apps/web's own, so the Arena site is untouched. */
 :root {
-  --nav-size: 64px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --container-narrow: 820px;
-  --container-regular: 1240px;
-  --container-wide: 1640px;
-  --page-margin: 24px;
-  --space-page-top: 30px;
+    /* The rainbow of a swept edge: decorative only, never under text. */
+    --sweep-ring: linear-gradient(
+        100deg,
+        var(--accent),
+        var(--group-2),
+        var(--group-3),
+        var(--group-4),
+        var(--gold),
+        var(--group-1),
+        var(--group-5),
+        var(--accent)
+    );
+    --nav-size: 64px;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --container-narrow: 820px;
+    --container-regular: 1240px;
+    --container-wide: 1640px;
+    --page-margin: 24px;
+    --space-page-top: 30px;
 }
 
 @media (min-width: 1280px) {
-  :root {
-    --page-margin: 36px;
-    --space-page-top: 36px;
-  }
+    :root {
+        --page-margin: 36px;
+        --space-page-top: 36px;
+    }
 }
 
 @media (max-width: 639px) {
-  :root {
-    --page-margin: 14px;
-    --space-page-top: 18px;
-  }
+    :root {
+        --page-margin: 14px;
+        --space-page-top: 18px;
+    }
 }
 
 /* The mockup's eyebrow (styles.css .eyebrow): bold, accent, no trailing
    rule. */
 .eyebrow {
-  color: var(--accent-bright, var(--accent));
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+    color: var(--accent-bright, var(--accent));
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
 }
 
 .eyebrow::after {
-  content: none;
+    content: none;
 }
 
 /* ---------- Phone layer ----------
    A tap leaves no grey flash, fires at once (no double tap zoom wait) and
    never selects a control's label; content text stays selectable. */
 html {
-  -webkit-tap-highlight-color: transparent;
+    -webkit-tap-highlight-color: transparent;
 }
 
 button,
@@ -69,7 +81,7 @@ summary,
 [role="switch"],
 [role="option"],
 [role="menuitem"] {
-  touch-action: manipulation;
+    touch-action: manipulation;
 }
 
 button,
@@ -78,486 +90,267 @@ summary,
 [role="tab"],
 [role="switch"],
 [role="menuitem"] {
-  -webkit-touch-callout: none;
-  -webkit-user-select: none;
-  user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 /* Safari zooms into any field under 16px and stays zoomed, so every field
    on a touch screen is at least 16px, whatever its component sets. */
 @media (pointer: coarse) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-  textarea,
-  select {
-    font-size: max(1rem, 16px) !important;
-  }
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    textarea,
+    select {
+        font-size: max(1rem, 16px) !important;
+    }
 }
 
 /* Small controls keep their look on a touch screen but get a finger sized
    hit area around them (an invisible ring, at least 44px across). */
-@media (pointer: coarse), (max-width: 759px) {
-  .journey__star,
-  .blankchip,
-  .mtx__c,
-  .rp-thsort,
-  .h11inbox {
-    position: relative;
-  }
-
-  .journey__star::after,
-  .blankchip::after,
-  .mtx__c::after,
-  .rp-thsort::after,
-  .h11inbox::after {
-    content: "";
-    inset: -8px;
-    position: absolute;
-  }
-
-  /* Sort headers are text height: the ring reaches the row above and below. */
-  .rp-thsort::after {
-    inset: -14px -6px;
-  }
-}
 
 /* Scroll inside a sheet, drawer or panel never drags the page behind it. */
-.dialog__body,
 .drawer,
 .drawer__body,
 .popover__panel,
-.minibar__pop,
-.appnav__menu {
-  overscroll-behavior: contain;
+.minibar__pop {
+    overscroll-behavior: contain;
 }
 
 .skip-link {
-  background: var(--accent);
-  border-radius: var(--radius-md);
-  color: var(--accent-ink);
-  font-weight: 600;
-  left: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  position: fixed;
-  top: -100px;
-  z-index: 300;
+    background: var(--accent);
+    border-radius: var(--radius-md);
+    color: var(--accent-ink);
+    font-weight: 600;
+    left: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    position: fixed;
+    top: -100px;
+    z-index: 300;
 }
 
 .skip-link:focus {
-  top: var(--space-3);
+    top: var(--space-3);
 }
 
 .page-main {
-  padding-bottom: var(--space-9);
+    padding-bottom: var(--space-9);
 }
 
 /* A short page (a gate card, a locked step) keeps the footer at the
    screen's bottom instead of leaving an empty band under it. */
 body {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
 }
 
 body > .page-main {
-  flex: 1 0 auto;
+    flex: 1 0 auto;
 }
 
 /* A page that is only a gate card (a guest on the Console, Schedule, Tim,
    an error) gets the same top space as a page header. */
 .page-main > astro-island:first-child > :is(.state-view, .errview):first-child {
-  margin-top: var(--space-page-top);
+    margin-top: var(--space-page-top);
 }
 
 /* Outside a page column the card keeps the page's side margins on a phone. */
 .page-main > astro-island > .errview {
-  width: calc(100% - 2 * var(--gutter));
+    width: calc(100% - 2 * var(--gutter));
 }
 
 /* ---------------------------------------------------------------- panel */
 
 .panel {
-  /* Phase 9: solid, like the mockup's cards; the sky no longer shows
-     through behind text. */
-  background: var(--surface-1);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-  padding: var(--space-5);
-}
-
-.panel--tight {
-  gap: var(--space-3);
-  padding: var(--space-4);
-}
-
-.panel--flush {
-  padding: 0;
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    padding: var(--space-5);
 }
 
 .panel--raised {
-  background: color-mix(in srgb, var(--surface-2) 92%, transparent);
-  box-shadow: var(--shadow-panel);
+    box-shadow: var(--shadow-panel);
 }
 
 /* The key card: a rainbow top edge only, for the one card that carries a
    screen's main job (Preparation, Start a session). */
 .panel--key {
-  overflow: hidden;
-  position: relative;
+    overflow: hidden;
+    position: relative;
 }
 
 .panel--key::before {
-  background: var(--sweep);
-  background-size: 300% 100%;
-  content: "";
-  height: 3px;
-  left: 0;
-  position: absolute;
-  right: 0;
-  top: 0;
+    background: var(--sweep);
+    background-size: 300% 100%;
+    content: "";
+    height: 3px;
+    left: 0;
+    position: absolute;
+    right: 0;
+    top: 0;
 }
 
 /* One pass of the rainbow when the card appears, then it stands still: nothing loops while idle (see the
    sweep note in controls.css). --sweep starts and ends on the same colour, so the pass ends where it began. */
-:root:not([data-motion-tier="0"]) .panel--key::before {
-  animation: kit-sweep 3s ease-out 1;
-}
-
-/* A card alone on its view is centred (round 4). */
-.panel--solo {
-  margin-inline: auto;
-  max-width: 980px;
-  width: 100%;
+.panel--key::before {
+    animation: kit-sweep 3s ease-out 1;
 }
 
 /* A card ending in its buttons: they sit on the bottom edge. */
-.panel > :last-child:is(.slr-acts, .panel__actions, .btn) {
-  margin-top: auto;
-}
-.panel.slr-card:has(> :last-child:is(.slr-acts, .panel__actions, .btn)) {
-  display: flex;
-  flex-direction: column;
-}
-
-/* Card actions sit on the card's bottom edge, so buttons in neighbouring
-   equal-height cards line up. */
-.panel__actions {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: auto;
-  padding-top: 4px;
-}
-
-.panel__head {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-  justify-content: space-between;
-  min-height: 32px;
-}
-
-/* Badges at a card's top right corner, kept together as one group. */
-.panel__badges {
-  align-items: center;
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: flex-end;
-  margin-left: auto;
+.panel > :last-child:is(.slr-acts, .btn) {
+    margin-top: auto;
 }
 
 /* On a phone a group of buttons in a card head takes the card's width,
    each button an equal share. */
-@media (max-width: 639px) {
-  .panel__head > .row:has(> .btn + .btn) {
-    flex: 1 1 100%;
-  }
-
-  .panel__head > .row:has(> .btn + .btn) > .btn {
-    flex: 1 1 0;
-    justify-content: center;
-  }
-}
 
 .panel__title {
-  align-items: center;
-  display: inline-flex;
-  font-family: var(--font-body);
-  font-size: 1.2rem;
-  font-weight: 700;
-  gap: var(--space-2);
-  letter-spacing: -0.01em;
-  margin: 0;
+    align-items: center;
+    display: inline-flex;
+    font-family: var(--font-body);
+    font-size: 1.2rem;
+    font-weight: 700;
+    gap: var(--space-2);
+    letter-spacing: -0.01em;
+    margin: 0;
 }
 
 .panel__title svg {
-  color: var(--accent);
-  flex: none;
-}
-
-.panel__sub {
-  color: var(--text-muted);
-  font-size: 0.95rem;
-  margin: 0;
-}
-
-.panel__foot {
-  align-items: center;
-  border-top: 1px solid var(--hairline);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  justify-content: flex-end;
-  margin-top: auto;
-  padding-top: var(--space-4);
+    color: var(--accent);
+    flex: none;
 }
 
 /* ---------------------------------------------------------- flex/grid */
 
 .stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.stack--sm {
-  gap: var(--space-2);
-}
-
-.stack--lg {
-  gap: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
 }
 
 .row {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  min-width: 0;
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-width: 0;
 }
 
 .row--between {
-  justify-content: space-between;
-}
-
-.row--end {
-  justify-content: flex-end;
-}
-
-.row--nowrap {
-  flex-wrap: nowrap;
-}
-
-.grow {
-  flex: 1;
-  min-width: 0;
-}
-
-.grid-3,
-.grid-auto {
-  display: grid;
-  gap: var(--space-4);
-  grid-template-columns: minmax(0, 1fr);
-}
-
-@media (min-width: 820px) {
-  .grid-3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1200px) {
-  .grid-3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.grid-auto {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    justify-content: space-between;
 }
 
 /* ---------------------------------------------------------------- text */
 
 .hint {
-  color: var(--text-muted);
-  font-size: var(--fs-small);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
 }
 
 .faint {
-  color: var(--text-faint);
+    color: var(--text-faint);
 }
 
 .num {
-  font-variant-numeric: tabular-nums;
+    font-variant-numeric: tabular-nums;
 }
 
 .label-caps {
-  color: var(--text-faint);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: var(--tracking-eyebrow);
-  text-transform: uppercase;
-}
-
-.truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* A practicum row (Praktikan dashboard and account): the module's hue on
-   the left edge. Set --m. */
-.pracrow {
-  align-items: center;
-  background: var(--surface-2);
-  border: 1px solid var(--hairline);
-  border-left: 4px solid var(--m);
-  border-radius: var(--radius-md);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  min-height: 56px;
-  padding: 8px 12px;
-}
-
-/* The name keeps room for itself, so a narrow row wraps its score and
-   badges onto the next line instead of drawing them over the name. */
-.pracrow > .grow {
-  min-width: min(9rem, 100%);
+    color: var(--text-faint);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
 }
 
 /* ---------------------------------------------------------------- stats */
 
 .stat {
-  background: var(--surface-2);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: 14px 16px;
-}
-
-/* The mockup's stat (styles.css .stat b): Inter 700, 1.5rem; the root
-   size scales it on smaller screens. */
-.stat__value {
-  font: 700 1.5rem/1.2 var(--font-body);
-  font-variant-numeric: tabular-nums;
-}
-
-.stat__label {
-  color: var(--text-faint);
-  font-size: 0.86rem;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 14px 16px;
 }
 
 @media (max-width: 639px) {
-  .stat {
-    padding: 10px 12px;
-  }
+    .stat {
+        padding: 10px 12px;
+    }
 }
 
 /* A slim progress bar; set --meter (0-100) and optionally --meter-hue. */
 .meter {
-  background: var(--surface-3);
-  border-radius: 999px;
-  height: 8px;
-  min-width: 48px;
-  overflow: hidden;
-  position: relative;
+    background: var(--surface-3);
+    border-radius: 999px;
+    height: 8px;
+    min-width: 48px;
+    overflow: hidden;
+    position: relative;
 }
 
 .meter::after {
-  background: linear-gradient(
-    90deg,
-    var(--meter-hue, var(--accent)),
-    color-mix(in srgb, var(--meter-hue, var(--accent)) 60%, white)
-  );
-  border-radius: inherit;
-  content: "";
-  inset: 0 auto 0 0;
-  position: absolute;
-  transition: width var(--dur-slow) var(--ease-out-expo);
-  width: calc(var(--meter, 0) * 1%);
-}
-
-.meter--lg {
-  height: 12px;
+    background: linear-gradient(
+        90deg,
+        var(--meter-hue, var(--accent)),
+        color-mix(in srgb, var(--meter-hue, var(--accent)) 60%, white)
+    );
+    border-radius: inherit;
+    content: "";
+    inset: 0 auto 0 0;
+    position: absolute;
+    transition: width var(--dur-slow) var(--ease-out-expo);
+    width: calc(var(--meter, 0) * 1%);
 }
 
 /* ----------------------------------------------------------------- dots */
 
 .dot {
-  background: var(--text-faint);
-  border-radius: 50%;
-  display: inline-block;
-  flex: none;
-  height: 9px;
-  width: 9px;
-}
-
-.dot--ok {
-  background: var(--ok);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--ok) 60%, transparent);
-}
-
-.dot--warn {
-  background: var(--warn);
-}
-
-.dot--danger {
-  background: var(--danger);
-}
-
-.dot--off {
-  background: transparent;
-  border: 1.5px solid var(--text-faint);
+    background: var(--text-faint);
+    border-radius: 50%;
+    display: inline-block;
+    flex: none;
+    height: 9px;
+    width: 9px;
 }
 
 /* "Live" dots: a ring that grows and fades. It used to animate box-shadow, which the main thread repaints every
    frame (and kept the page from ever going idle); the ring is now a pseudo-element moved by transform and opacity.
    The ring takes the dot's own colour. */
-.dot--pulse,
-.rec-labpc__dot,
-.rec-oprec__dot {
-  position: relative;
+.rec-labpc__dot {
+    position: relative;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion-tier="0"]) :is(.dot--pulse, .rec-labpc__dot, .rec-oprec__dot)::after {
-    animation: live-ring 2s ease-out infinite;
-    background: inherit;
-    border-radius: 50%;
-    content: "";
-    inset: 0;
-    pointer-events: none;
-    position: absolute;
-  }
-  :root:not([data-motion-tier="0"]) .rec-labpc[data-tone="retry"] .rec-labpc__dot::after {
-    animation-duration: 0.9s;
-  }
+    .rec-labpc__dot::after {
+        animation: live-ring 2s ease-out infinite;
+        background: inherit;
+        border-radius: 50%;
+        content: "";
+        inset: 0;
+        pointer-events: none;
+        position: absolute;
+    }
+    .rec-labpc[data-tone="retry"] .rec-labpc__dot::after {
+        animation-duration: 0.9s;
+    }
 }
 @keyframes live-ring {
-  from {
-    opacity: 0.6;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(3);
-  }
-}
-@keyframes live-pulse {
-  50% {
-    opacity: 0.55;
-    transform: scale(1.5);
-  }
+    from {
+        opacity: 0.6;
+        transform: scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: scale(3);
+    }
 }
 
 /* Code anywhere reads in the code editor's font (2026-10-18): the browser's
@@ -566,206 +359,146 @@ code,
 kbd,
 pre,
 samp {
-  font-family: var(--font-mono);
+    font-family: var(--font-mono);
 }
 
 /* Code inside a sentence (ui/KodeTeks.tsx): a hint's getService(). */
 .kode-inline {
-  background: color-mix(in srgb, currentColor 9%, transparent);
-  border-radius: 4px;
-  font-size: 0.92em;
-  overflow-wrap: anywhere;
-  padding: 0 0.25em;
+    background: color-mix(in srgb, currentColor 9%, transparent);
+    border-radius: 4px;
+    font-size: 0.92em;
+    overflow-wrap: anywhere;
+    padding: 0 0.25em;
 }
 
 /* A hint's answer, from the third wrong try. */
 .kode-jawab {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  overflow-wrap: anywhere;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    overflow-wrap: anywhere;
 }
 
 /* A three-letter assistant code in a circle (NAT, GRY). */
 .code-badge {
-  align-items: center;
-  background: var(--surface-3);
-  border: 1px solid var(--hairline-strong);
-  border-radius: 50%;
-  color: var(--text);
-  display: inline-flex;
-  flex: none;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 700;
-  height: 36px;
-  justify-content: center;
-  width: 36px;
+    align-items: center;
+    background: var(--surface-3);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 50%;
+    color: var(--text);
+    display: inline-flex;
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    height: 36px;
+    justify-content: center;
+    width: 36px;
 }
 
 .code-badge[data-me="yes"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
 }
 
 /* An Asisten's code as a small chip (Phase 9): "NUE", the viewer's own
    in the accent. */
 .acode {
-  background: var(--surface-4);
-  border: 1px solid var(--hairline-strong);
-  border-radius: 6px;
-  flex: none;
-  font: 700 0.8rem var(--font-mono);
-  padding: 3px 7px;
+    background: var(--surface-4);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 6px;
+    flex: none;
+    font: 700 0.8rem var(--font-mono);
+    padding: 3px 7px;
 }
 
 /* Online dot (ui/AsistenKode.tsx): green while their app is open. */
 .acode[data-online] {
-  position: relative;
+    position: relative;
 }
 
 .acode[data-online]::after {
-  background: var(--text-faint);
-  border: 2px solid var(--surface-1);
-  border-radius: 50%;
-  content: "";
-  height: 10px;
-  position: absolute;
-  right: -5px;
-  top: -5px;
-  width: 10px;
+    background: var(--text-faint);
+    border: 2px solid var(--surface-1);
+    border-radius: 50%;
+    content: "";
+    height: 10px;
+    position: absolute;
+    right: -5px;
+    top: -5px;
+    width: 10px;
 }
 
 .acode[data-online="yes"]::after {
-  background: var(--ok);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--ok) 60%, transparent);
-}
-
-.acode--me {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-
-/* Covers (the Schedule, the Dasbor's day strip): a solid violet edge for a Substitute, dashed for a Volunteer, a
-   violet tint on both unless the chip is your own */
-.acode--pengganti,
-.acode--sukarela {
-  border-color: var(--violet);
-  border-width: 1.5px;
-}
-
-.acode--sukarela {
-  border-style: dashed;
-}
-
-.acode--pengganti:not(.acode--me),
-.acode--sukarela:not(.acode--me) {
-  background: color-mix(in srgb, var(--violet) 28%, var(--surface-4));
-  color: color-mix(in srgb, var(--violet) 45%, var(--text));
+    background: var(--ok);
+    box-shadow: 0 0 6px color-mix(in srgb, var(--ok) 60%, transparent);
 }
 
 /* A group's colour stripe: set --g to var(--group-N). */
 .g-stripe {
-  background: var(--g, var(--accent));
-  border-radius: 3px;
-  flex: none;
-  width: 4px;
+    background: var(--g, var(--accent));
+    border-radius: 3px;
+    flex: none;
+    width: 4px;
 }
 
 /* ---------------------------------------------------------- empty state */
-
-.empty-note {
-  align-items: center;
-  border: 1px dashed var(--hairline-strong);
-  border-radius: var(--radius-lg);
-  color: var(--text-muted);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  justify-content: center;
-  padding: var(--space-6) var(--space-4);
-  text-align: center;
-}
-
-/* The same box, smaller: for a list inside a card, a drawer section or a table cell. */
-.empty-note--sm {
-  font-size: 0.9rem;
-  line-height: 1.45;
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-}
 
 /* ------------------------------------------------- forced colors (Windows high contrast)
    The browser drops background colours there, so anything that shows a state or a size
    with a fill alone (the open tab, a pressed chip, a progress bar) would disappear.
    System colours survive, so each of those gets one back. */
 @media (forced-colors: active) {
-  :where([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
-  :where(.appnav__link, .appbar__item)[aria-current="page"] {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
-  :where(.panel, .empty-note, .ctl-stepper, .field__input, .textarea) {
-    border: 1px solid CanvasText;
-  }
-  :where(.empty-note) {
-    border-style: dashed;
-  }
-  :where(
-    .rec-funnel__bar i,
-    .b1-fun__bar i,
-    .r3pool__bar i,
-    .tp-bar2 i,
-    .n7-prog i,
-    progress,
-    meter
-  ) {
-    background-color: Highlight;
-    forced-color-adjust: none;
-  }
-  :where(.ctl-stepper input:focus-visible, .btn:focus-visible, button:focus-visible) {
-    outline: 2px solid Highlight;
-    outline-offset: 2px;
-  }
+    :where([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+    :where(.panel, .ctl-stepper, .field__input, .textarea) {
+        border: 1px solid CanvasText;
+    }
+    :where(.rec-funnel__bar i, .tp-bar2 i, progress, meter) {
+        background-color: Highlight;
+        forced-color-adjust: none;
+    }
+    :where(.ctl-stepper input:focus-visible, .btn:focus-visible, button:focus-visible) {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
 }
 
 /* ------------------------------------------------------ entrance motion */
 
-:root:not([data-motion-tier="0"]) .rise {
-  animation: app-rise var(--dur-slow) var(--ease-out-expo) both;
+.rise {
+    animation: app-rise var(--dur-slow) var(--ease-out-expo) both;
 }
 
 @keyframes app-rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
 }
 
-:root:not([data-motion-tier="0"]) .rise:nth-child(2) {
-  animation-delay: 40ms;
+.rise:nth-child(2) {
+    animation-delay: 40ms;
 }
-:root:not([data-motion-tier="0"]) .rise:nth-child(3) {
-  animation-delay: 80ms;
+.rise:nth-child(3) {
+    animation-delay: 80ms;
 }
-:root:not([data-motion-tier="0"]) .rise:nth-child(4) {
-  animation-delay: 120ms;
+.rise:nth-child(4) {
+    animation-delay: 120ms;
 }
-:root:not([data-motion-tier="0"]) .rise:nth-child(5) {
-  animation-delay: 160ms;
+.rise:nth-child(5) {
+    animation-delay: 160ms;
 }
-:root:not([data-motion-tier="0"]) .rise:nth-child(n + 6) {
-  animation-delay: 200ms;
+.rise:nth-child(n + 6) {
+    animation-delay: 200ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise {
-    animation: none !important;
-  }
+    .rise {
+        animation: none !important;
+    }
 }
 
 /* --------------------------------------------------------------- seg
@@ -774,16 +507,16 @@ samp {
    role=radio / role=tab and aria-checked / aria-selected set by the
    caller). Used where SegmentedControl's Radix group would be overkill. */
 .seg {
-  background: var(--bg-sunken);
-  border: 1px solid var(--hairline-strong);
-  border-radius: calc(var(--radius-md) + 4px);
-  display: grid;
-  gap: 4px;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  max-width: 100%;
-  padding: 4px;
-  width: 100%;
+    background: var(--bg-sunken);
+    border: 1px solid var(--hairline-strong);
+    border-radius: calc(var(--radius-md) + 4px);
+    display: grid;
+    gap: 4px;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    max-width: 100%;
+    padding: 4px;
+    width: 100%;
 }
 
 /* Phase 9: every switch fills its card (or the row it sits in) in equal
@@ -792,13 +525,8 @@ samp {
    fits beside them. */
 .row > .seg,
 .row > .segmented {
-  flex: 1 1 auto;
-  width: auto;
-}
-
-.seg--wide {
-  display: grid;
-  width: 100%;
+    flex: 1 1 auto;
+    width: auto;
 }
 
 /* When the options cannot be equal in one row, SegFit.tsx sets data-cols:
@@ -806,165 +534,165 @@ samp {
    takes the whole row. */
 .seg[data-cols],
 .segmented[data-cols] {
-  display: grid;
-  grid-auto-flow: row;
-  grid-template-columns: repeat(var(--seg-cols, 2), minmax(0, 1fr));
+    display: grid;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(var(--seg-cols, 2), minmax(0, 1fr));
 }
 
 .seg[data-cols="1"],
 .segmented[data-cols="1"] {
-  --seg-cols: 1;
+    --seg-cols: 1;
 }
 
 .seg[data-cols="2"] > :last-child:nth-child(odd),
 .segmented[data-cols="2"] > :last-child:nth-child(odd) {
-  grid-column: 1 / -1;
+    grid-column: 1 / -1;
 }
 
 .seg button {
-  align-items: center;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  color: var(--text-muted);
-  cursor: pointer;
-  display: inline-flex;
-  font: inherit;
-  font-size: 1.02rem;
-  font-weight: 650;
-  gap: var(--space-2);
-  justify-content: center;
-  min-height: 46px;
-  min-width: 0;
-  padding: 0 18px;
-  transition:
-    background var(--dur-mid) var(--ease-reveal),
-    border-color var(--dur-mid) var(--ease-reveal),
-    color var(--dur-fast) var(--ease-reveal);
-  white-space: nowrap;
+    align-items: center;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    font: inherit;
+    font-size: 1.02rem;
+    font-weight: 650;
+    gap: var(--space-2);
+    justify-content: center;
+    min-height: 46px;
+    min-width: 0;
+    padding: 0 18px;
+    transition:
+        background var(--dur-mid) var(--ease-reveal),
+        border-color var(--dur-mid) var(--ease-reveal),
+        color var(--dur-fast) var(--ease-reveal);
+    white-space: nowrap;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .seg button:hover:not(:disabled) {
-    background: var(--hairline-faint);
-    color: var(--text);
-  }
+    .seg button:hover:not(:disabled) {
+        background: var(--hairline-faint);
+        color: var(--text);
+    }
 }
 
 /* Every tab and toggle gets the swept ring on hover and focus, like the
    SegmentedControl (2026-10-07: some switches only faded). */
 .seg button {
-  position: relative;
+    position: relative;
 }
 
 .seg button::after {
-  background-image: var(--sweep-ring);
-  background-size: 200% auto;
-  border-radius: inherit;
-  content: "";
-  mask:
-    linear-gradient(var(--hex-000000) 0 0) content-box,
-    linear-gradient(var(--hex-000000) 0 0);
-  mask-composite: exclude;
-  -webkit-mask-composite: xor;
-  opacity: 0;
-  padding: 1px;
-  pointer-events: none;
-  position: absolute;
-  transition: opacity var(--dur-fast) var(--ease-reveal);
-  inset: 0;
+    background-image: var(--sweep-ring);
+    background-size: 200% auto;
+    border-radius: inherit;
+    content: "";
+    mask:
+        linear-gradient(var(--hex-000000) 0 0) content-box,
+        linear-gradient(var(--hex-000000) 0 0);
+    mask-composite: exclude;
+    -webkit-mask-composite: xor;
+    opacity: 0;
+    padding: 1px;
+    pointer-events: none;
+    position: absolute;
+    transition: opacity var(--dur-fast) var(--ease-reveal);
+    inset: 0;
 }
 
 .seg button:focus-visible::after {
-  opacity: 1;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .seg button:hover:not(:disabled)::after {
     opacity: 1;
-  }
-}
-
-:root:not([data-motion-tier="0"]) .seg button:focus-visible::after {
-  animation: aurora-sweep 2.2s linear infinite;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :root:not([data-motion-tier="0"]) .seg button:hover:not(:disabled)::after {
+    .seg button:hover:not(:disabled)::after {
+        opacity: 1;
+    }
+}
+
+.seg button:focus-visible::after {
     animation: aurora-sweep 2.2s linear infinite;
-  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .seg button:hover:not(:disabled)::after {
+        animation: aurora-sweep 2.2s linear infinite;
+    }
 }
 
 .seg button:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
+    cursor: not-allowed;
+    opacity: 0.45;
 }
 
 .seg button[aria-pressed="true"],
 .seg button[aria-selected="true"],
 .seg button[aria-checked="true"] {
-  background: var(--surface-4);
-  border-color: var(--hairline-strong);
-  box-shadow:
-    0 1px 0 rgb(var(--rgb-255-255-255) / 0.06) inset,
-    0 4px 14px rgb(var(--rgb-0-0-0) / 0.22);
-  color: var(--text);
+    background: var(--surface-4);
+    border-color: var(--hairline-strong);
+    box-shadow:
+        0 1px 0 rgb(var(--rgb-255-255-255) / 0.06) inset,
+        0 4px 14px rgb(var(--rgb-0-0-0) / 0.22);
+    color: var(--text);
 }
 
 :root[data-theme="light"] .seg button[aria-pressed="true"],
 :root[data-theme="light"] .seg button[aria-selected="true"],
 :root[data-theme="light"] .seg button[aria-checked="true"] {
-  background: var(--hex-ffffff);
-  box-shadow: 0 2px 8px rgb(var(--rgb-16-34-70) / 0.14);
+    background: var(--hex-ffffff);
+    box-shadow: 0 2px 8px rgb(var(--rgb-16-34-70) / 0.14);
 }
 
 /* A choice whose value carries meaning (class type, module) keeps its
    own colour when picked. */
 .seg button[data-tone="violet"][aria-pressed="true"],
 .seg button[data-tone="violet"][aria-selected="true"] {
-  background: var(--violet-soft);
-  border-color: var(--violet);
-  color: var(--violet);
+    background: var(--violet-soft);
+    border-color: var(--violet);
+    color: var(--violet);
 }
 
 .seg button[data-tone="accent"][aria-pressed="true"],
 .seg button[data-tone="accent"][aria-selected="true"] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent-bright);
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-bright);
 }
 
 .seg button[style*="--mod-hue"][aria-pressed="true"] {
-  background: color-mix(in srgb, var(--mod-hue) 24%, var(--surface-1));
-  border-color: var(--mod-hue);
-  color: var(--mod-hue);
+    background: color-mix(in srgb, var(--mod-hue) 24%, var(--surface-1));
+    border-color: var(--mod-hue);
+    color: var(--mod-hue);
 }
 
 .seg--big button {
-  font-size: 1.15rem;
-  min-height: 58px;
-  padding: 0 26px;
+    font-size: 1.15rem;
+    min-height: 58px;
+    padding: 0 26px;
 }
 
 @media (max-width: 1279px) {
-  .seg button {
-    font-size: 0.98rem;
-    min-height: 44px;
-    padding: 0 14px;
-  }
+    .seg button {
+        font-size: 0.98rem;
+        min-height: 44px;
+        padding: 0 14px;
+    }
 }
 
 @media (max-width: 639px) {
-  .seg button {
-    font-size: 0.95rem;
-    padding: 0 10px;
-  }
+    .seg button {
+        font-size: 0.95rem;
+        padding: 0 10px;
+    }
 
-  .seg--big button {
-    font-size: 1.02rem;
-    min-height: 52px;
-    padding: 0 12px;
-  }
+    .seg--big button {
+        font-size: 1.02rem;
+        min-height: 52px;
+        padding: 0 12px;
+    }
 }
 
 /* Every in-page view switch fades in (Fade.tsx) */
@@ -972,27 +700,27 @@ samp {
    identity one) makes this box the containing block of every fixed child,
    which threw drag previews and popups off the pointer (2026-10-05). */
 .fade {
-  animation: kit-fade 260ms var(--ease-out-expo) backwards;
+    animation: kit-fade 260ms var(--ease-out-expo) backwards;
 }
 
 @keyframes kit-fade {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
 }
 
 /* ...and out: the view being left fades up and away, quicker than it came (Fade.tsx holds it 120 ms). */
 .fade--out {
-  animation: kit-fade-out 120ms cubic-bezier(0.4, 0, 1, 1) forwards;
-  pointer-events: none;
+    animation: kit-fade-out 120ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    pointer-events: none;
 }
 
 @keyframes kit-fade-out {
-  to {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
+    to {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
 }
 
 /* ------------------------------------------------------ page reveal (cards, panels, reading plates)
@@ -1007,354 +735,163 @@ samp {
    - Not for panels inside a panel, a Fade view (it already fades) or the app's dialogs, drawers and popovers
      (portaled, with their own in and out).
    - "backwards", and the keyframes name only the start: nothing is left on the box afterwards.
-   - Reduced motion and Low Detail (motion tier 0) get no reveal at all. */
+   - Reduced motion gets no reveal at all. */
 @media (prefers-reduced-motion: no-preference) {
-  :where(
-    :root:not([data-motion-tier="0"])
-      .page-main
-      :is(.panel, .reading, .plate):not(:is(.panel, .reading, .plate, .fade) *)
-  ) {
-    animation: kit-reveal 320ms var(--ease-out-expo) backwards;
-  }
-  :where(
-    :root:not([data-motion-tier="0"])
-      .page-main
-      :is(.panel, .reading, .plate):not(:is(.panel, .reading, .plate, .fade) *)
-  ):nth-child(2) {
-    animation-delay: 50ms;
-  }
-  :where(
-    :root:not([data-motion-tier="0"])
-      .page-main
-      :is(.panel, .reading, .plate):not(:is(.panel, .reading, .plate, .fade) *)
-  ):nth-child(3) {
-    animation-delay: 100ms;
-  }
-  :where(
-    :root:not([data-motion-tier="0"])
-      .page-main
-      :is(.panel, .reading, .plate):not(:is(.panel, .reading, .plate, .fade) *)
-  ):nth-child(n + 4) {
-    animation-delay: 150ms;
-  }
+    :where(.page-main .panel:not(:is(.panel, .fade) *)) {
+        animation: kit-reveal 320ms var(--ease-out-expo) backwards;
+    }
+    :where(.page-main .panel:not(:is(.panel, .fade) *)):nth-child(2) {
+        animation-delay: 50ms;
+    }
+    :where(.page-main .panel:not(:is(.panel, .fade) *)):nth-child(3) {
+        animation-delay: 100ms;
+    }
+    :where(.page-main .panel:not(:is(.panel, .fade) *)):nth-child(n + 4) {
+        animation-delay: 150ms;
+    }
 }
 
 @keyframes kit-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
 }
 
-/* ------------------------------------------------------ filter chips
 /* ------------------------------------------------------ filter chips
    (the board's filter row; also used by /servers and /reports) */
-
-.board__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.board__filter {
-  align-items: center;
-  background: var(--surface-1);
-  border: 1px solid var(--hairline);
-  border-radius: 999px;
-  color: var(--text-muted);
-  cursor: pointer;
-  display: inline-flex;
-  font: inherit;
-  font-size: var(--fs-small);
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 var(--space-3) 0 var(--space-4);
-  transition:
-    background var(--dur-fast) var(--ease-reveal),
-    border-color var(--dur-fast) var(--ease-reveal),
-    color var(--dur-fast) var(--ease-reveal);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .board__filter:hover:not(:disabled) {
-    border-color: var(--hairline-strong);
-    color: var(--text);
-  }
-}
-
-.board__filter:disabled {
-  cursor: default;
-  opacity: 0.45;
-}
-
-.board__filter[aria-pressed="true"] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--text);
-}
-
-.board__count {
-  background: var(--surface-3);
-  border-radius: 999px;
-  font-size: 0.72rem;
-  min-width: 1.6rem;
-  padding: 2px 6px;
-  text-align: center;
-}
-
-.board__filter[aria-pressed="true"] .board__count {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
 
 /* ---------------------------------------------------------- lock screen */
 /* A locked module (scripts/modul-akses.ts), on the detail and live pages. */
 
 .lockscreen {
-  align-items: center;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  margin: var(--space-9) auto;
-  max-width: 34rem;
-  text-align: center;
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin: var(--space-9) auto;
+    max-width: 34rem;
+    text-align: center;
 }
 
 .lockscreen__icon {
-  align-items: center;
-  background: var(--surface-2);
-  border: 1px solid var(--hairline-strong);
-  border-radius: 50%;
-  color: var(--accent);
-  display: inline-flex;
-  height: 88px;
-  justify-content: center;
-  position: relative;
-  width: 88px;
+    align-items: center;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 50%;
+    color: var(--accent);
+    display: inline-flex;
+    height: 88px;
+    justify-content: center;
+    position: relative;
+    width: 88px;
 }
 
 .lockscreen__icon::after {
-  border: 2px solid var(--accent);
-  border-radius: 50%;
-  content: "";
-  inset: -6px;
-  opacity: 0;
-  position: absolute;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    content: "";
+    inset: -6px;
+    opacity: 0;
+    position: absolute;
 }
 
-:root:not([data-motion-tier="0"]) .lockscreen__icon::after {
-  animation: login-burst 2.6s ease-out infinite;
+.lockscreen__icon::after {
+    animation: login-burst 2.6s ease-out infinite;
 }
 
 .lockscreen__title {
-  font-family: var(--font-display);
-  font-weight: var(--display-weight);
-  letter-spacing: var(--display-track);
-  font-size: var(--fs-display-sm);
-  margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    letter-spacing: var(--display-track);
+    font-size: var(--fs-display-sm);
+    margin: 0;
 }
 
 .lockscreen p {
-  color: var(--text-muted);
-  margin: 0;
-}
-
-/* A search field with its icon (Phase 9): Team, Preparation. */
-.searchbox {
-  align-items: center;
-  background: var(--bg-sunken);
-  border: 1px solid var(--control-border, var(--hairline-strong));
-  border-radius: var(--radius-md);
-  color: var(--text-muted);
-  display: flex;
-  flex: 1 1 220px;
-  gap: var(--space-2);
-  min-height: 44px;
-  min-width: 0;
-  padding: 0 var(--space-3);
-}
-
-.searchbox:focus-within {
-  border-color: var(--accent);
-  box-shadow: var(--glow-ring);
-}
-
-.searchbox input {
-  background: transparent;
-  border: 0;
-  color: var(--text);
-  flex: 1;
-  font: inherit;
-  min-width: 0;
-  outline: none;
+    color: var(--text-muted);
+    margin: 0;
 }
 
 /* A one-line notice inside a card or dialog (Phase 8 Console, shared from
    Phase 9): plain, ok (green), warn (amber) and lock (dashed, read only). */
 .banner {
-  align-items: center;
-  background: var(--surface-2);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 12px 16px;
+    align-items: center;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-md);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 16px;
 }
 
 .banner > span {
-  flex: 1 1 240px;
-  min-width: 0;
+    flex: 1 1 240px;
+    min-width: 0;
 }
 
 .banner > svg {
-  flex: none;
+    flex: none;
 }
 
 /* A switch in a banner keeps the mockup's one-line banner height; the
    banner's own padding is its touch margin. */
 .banner .ctl-switch {
-  min-height: 30px;
-}
-
-.banner--warn {
-  background: var(--warn-soft);
-  border-color: var(--warn);
-}
-
-.banner--warn > svg {
-  color: var(--warn);
+    min-height: 30px;
 }
 
 .banner--danger {
-  background: var(--danger-soft);
-  border-color: var(--danger);
+    background: var(--danger-soft);
+    border-color: var(--danger);
 }
 
 .banner--danger > svg {
-  color: var(--danger);
-}
-
-/* Where you came from and what to do here (2026-10-06). */
-.banner--accent {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-}
-
-.banner--accent > svg {
-  color: var(--accent-bright, var(--accent));
-}
-
-.banner--ok {
-  background: var(--ok-soft);
-  border-color: color-mix(in srgb, var(--ok) 60%, transparent);
-}
-
-.banner--ok > svg {
-  color: var(--ok);
+    color: var(--danger);
 }
 
 .banner--lock {
-  background: var(--surface-3);
-  border-style: dashed;
+    background: var(--surface-3);
+    border-style: dashed;
 }
 
 /* Tier badge (Tim, Konsol): Admin, Pengelola, Asisten */
 .tier {
-  align-items: center;
-  border: 1px solid;
-  border-radius: 6px;
-  display: inline-flex;
-  font: 700 0.76rem/1 var(--font-body);
-  letter-spacing: 0.06em;
-  min-height: 26px;
-  padding: 2px 10px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.tier--admin {
-  background: var(--gold-soft);
-  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
-  color: var(--gold);
-}
-
-.tier--pengelola {
-  background: var(--violet-soft);
-  border-color: color-mix(in srgb, var(--violet) 55%, transparent);
-  color: var(--violet);
-}
-
-.tier--asisten {
-  background: var(--surface-3);
-  border-color: var(--hairline-strong);
-  color: var(--text-muted);
-}
-
-/* Phase 9 "?" sheet, "Tampilkan Tombol Pintasan": a control with a shortcut
-   carries a KeyHint (ui/KeyHint.tsx); its key cap shows only when the reader
-   turned the hints on. */
-.keyhint {
-  display: none;
-}
-html[data-keyhints="on"] .keyhint {
-  background: var(--surface-3);
-  border: 1px solid var(--hairline-strong);
-  border-bottom-width: 2px;
-  border-radius: 5px;
-  color: var(--text-muted);
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 600;
-  line-height: 1;
-  margin-inline-start: 6px;
-  padding: 3px 5px;
-  vertical-align: middle;
-  white-space: nowrap;
-}
-html[data-keyhints="on"] .keyhint--corner {
-  font-size: 0.6rem;
-  margin: 0;
-  padding: 2px 4px;
-  pointer-events: none;
-  position: absolute;
-  right: -2px;
-  top: -4px;
-  z-index: 1;
+    align-items: center;
+    border: 1px solid;
+    border-radius: 6px;
+    display: inline-flex;
+    font: 700 0.76rem/1 var(--font-body);
+    letter-spacing: 0.06em;
+    min-height: 26px;
+    padding: 2px 10px;
+    text-transform: uppercase;
+    white-space: nowrap;
 }
 
 /* The one empty value (ui/Nil.tsx): muted, never louder than a real one. */
 .nil {
-  color: var(--text-faint);
-  font-size: 0.92em;
-  font-variant-numeric: normal;
-  font-weight: 500;
-  white-space: nowrap;
+    color: var(--text-faint);
+    font-size: 0.92em;
+    font-variant-numeric: normal;
+    font-weight: 500;
+    white-space: nowrap;
 }
 
 .nil--auto::before {
-  content: "Belum ada";
+    content: "Belum ada";
 }
 
 :lang(en) .nil--auto::before {
-  content: "None yet";
-}
-
-:lang(zh) .nil--auto::before {
-  content: "暂无";
+    content: "None yet";
 }
 
 .nil--dot.nil--auto::before {
-  content: "·" / "Belum ada";
+    content: "·" / "Belum ada";
 }
 
 :lang(en) .nil--dot.nil--auto::before {
-  content: "·" / "None yet";
-}
-
-:lang(zh) .nil--dot.nil--auto::before {
-  content: "·" / "暂无";
+    content: "·" / "None yet";
 }
 
 /* ---------------------------------------------------------- live data */
@@ -1363,49 +900,119 @@ html[data-keyhints="on"] .keyhint--corner {
    second (the score flash's colour, ctl-flash), a ticking number keeps its
    width, and a row that arrived after the first load slides in like the
    room feed's. Two names restart the wash on each change. Nothing moves
-   at motion tier 0 or under reduced motion; the wash is colour only. */
+   under reduced motion; the wash is colour only. */
 .sorot {
-  border-radius: 4px;
+    border-radius: 4px;
 }
 
 .angka {
-  font-variant-numeric: tabular-nums;
+    font-variant-numeric: tabular-nums;
 }
 
-:root:not([data-motion-tier="0"]) [data-sorot="a"] {
-  animation: p12-sorot-a 1000ms var(--ease-out-expo);
+[data-sorot="a"] {
+    animation: p12-sorot-a 1000ms var(--ease-out-expo);
 }
 
-:root:not([data-motion-tier="0"]) [data-sorot="b"] {
-  animation: p12-sorot-b 1000ms var(--ease-out-expo);
+[data-sorot="b"] {
+    animation: p12-sorot-b 1000ms var(--ease-out-expo);
 }
 
 @keyframes p12-sorot-a {
-  from {
-    background-color: var(--accent-soft);
-  }
+    from {
+        background-color: var(--accent-soft);
+    }
 }
 
 @keyframes p12-sorot-b {
-  from {
-    background-color: var(--accent-soft);
-  }
+    from {
+        background-color: var(--accent-soft);
+    }
 }
 
-:root:not([data-motion-tier="0"]) [data-baru="yes"] {
-  animation: p12-baris-masuk 200ms var(--ease-out-expo) both;
+[data-baru="yes"] {
+    animation: p12-baris-masuk 200ms var(--ease-out-expo) both;
 }
 
 @keyframes p12-baris-masuk {
-  from {
-    background-color: var(--accent-soft);
-    opacity: 0;
-    transform: translateY(4px);
-  }
+    from {
+        background-color: var(--accent-soft);
+        opacity: 0;
+        transform: translateY(4px);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-baru="yes"] {
-    animation: none;
-  }
+    [data-baru="yes"] {
+        animation: none;
+    }
+}
+
+/* ----------------------------------------------------------- sweep edge
+
+   .sweep-edge: a rainbow hairline along the top edge of a featured surface. */
+/* :where() keeps this at zero specificity, so a host that is already
+   fixed or absolute (a dialog panel, a drawer) keeps its own position. */
+:where(.sweep-edge) {
+    position: relative;
+}
+
+.sweep-edge::before {
+    background-image: var(--sweep-ring);
+    background-size: 200% auto;
+    border-radius: inherit;
+    content: "";
+    height: 2px;
+    inset: 0 0 auto;
+    mask: linear-gradient(90deg, transparent, var(--hex-000000) 12%, var(--hex-000000) 88%, transparent);
+    opacity: 0.85;
+    pointer-events: none;
+    position: absolute;
+}
+
+/* ---------------------------------------------------------- scrollbars
+
+   The platform's own scrollbars are a native widget too; tint them to the
+   theme instead of the operating system's grey. */
+html {
+    scrollbar-color: var(--surface-4) transparent;
+    scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+    height: 10px;
+    width: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--surface-4);
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar-thumb:hover {
+        background: var(--accent);
+        background-clip: padding-box;
+    }
+}
+
+/* Native number spinners are never used for scores (they are text inputs
+   with inputmode="numeric"), but hide them wherever a number input remains. */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+}
+
+input[type="number"] {
+    appearance: textfield;
+}
+
+textarea {
+    resize: vertical;
 }

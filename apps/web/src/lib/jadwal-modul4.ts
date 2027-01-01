@@ -20,26 +20,23 @@ type SlotJadwal = JadwalModul4["sesi"][number];
  * running session, else the earliest slot. A group that loses all its members
  * to another slot is dropped from this one; a group that never had any stays.
  */
-export function satuSlotPerNim(
-  slots: readonly SlotJadwal[],
-  berjalan: ReadonlySet<number>,
-): SlotJadwal[] {
-  const urutan = [...slots].sort((a, b) => {
-    const rank = (s: SlotJadwal) => (s.berburu ? 0 : berjalan.has(s.id) ? 1 : 2);
-    return rank(a) - rank(b) || a.id - b.id;
-  });
+export function satuSlotPerNim(slots: readonly SlotJadwal[], berjalan: ReadonlySet<number>): SlotJadwal[] {
+    const urutan = [...slots].sort((a, b) => {
+        const rank = (s: SlotJadwal) => (s.berburu ? 0 : berjalan.has(s.id) ? 1 : 2);
+        return rank(a) - rank(b) || a.id - b.id;
+    });
 
-  const dipakai = new Set<string>();
-  const hasil = new Map<number, SlotJadwal>();
-  for (const slot of urutan) {
-    const regu: SlotJadwal["regu"] = {};
-    for (const [nomor, kelompok] of Object.entries(slot.regu)) {
-      const anggota = kelompok.anggota.filter((a) => !dipakai.has(a.nim));
-      if (anggota.length === 0 && kelompok.anggota.length > 0) continue;
-      for (const a of anggota) dipakai.add(a.nim);
-      regu[nomor] = { ...kelompok, anggota };
+    const dipakai = new Set<string>();
+    const hasil = new Map<number, SlotJadwal>();
+    for (const slot of urutan) {
+        const regu: SlotJadwal["regu"] = {};
+        for (const [nomor, kelompok] of Object.entries(slot.regu)) {
+            const anggota = kelompok.anggota.filter((a) => !dipakai.has(a.nim));
+            if (anggota.length === 0 && kelompok.anggota.length > 0) continue;
+            for (const a of anggota) dipakai.add(a.nim);
+            regu[nomor] = { ...kelompok, anggota };
+        }
+        hasil.set(slot.id, { ...slot, regu });
     }
-    hasil.set(slot.id, { ...slot, regu });
-  }
-  return slots.map((s) => hasil.get(s.id)!);
+    return slots.map((s) => hasil.get(s.id)!);
 }

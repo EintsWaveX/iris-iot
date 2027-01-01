@@ -10,12 +10,12 @@ let paku: number | null = null;
 
 /** The session in view; 0 (or nothing) for a session from 0 and for any view of no session. */
 export function aturKelompokDari(n: number | null | undefined): void {
-  dari = n && n > 0 ? n : 0;
+    dari = n && n > 0 ? n : 0;
 }
 
 /** A page about one past session keeps its own numbers whatever the running session sets; `null` lets go. */
 export function pakuKelompokDari(n: number | null): void {
-  paku = n;
+    paku = n;
 }
 
 /**
@@ -23,5 +23,5 @@ export function pakuKelompokDari(n: number | null): void {
  * of a session other than the running one (Laporan) passes that session's own `kelompokDari`.
  */
 export function tampil(nomor: number, kelompokDari: number = paku ?? dari): number {
-  return nomor > kelompokDari ? nomor - kelompokDari : nomor;
+    return nomor > kelompokDari ? nomor - kelompokDari : nomor;
 }

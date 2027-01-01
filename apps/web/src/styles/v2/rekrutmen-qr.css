@@ -1,141 +1,125 @@
 /* The attendance wall, /recruitment/qr (phase 3c): read from the back of a room, so one large QR and few words. */
 .v2 {
-  .rkq {
-    @apply flex flex-col gap-6 min-h-dvh px-4 py-4 tablet:px-8 desktop:px-14;
-    margin-bottom: calc(-1 * var(--space-9));
-  } /* no footer here, so none of its distance (.page-main) */
-  .rkq > .sv {
-    @apply my-auto;
-  }
-  .rkq__kepala {
-    @apply flex flex-wrap items-center gap-3;
-  }
-  .rkq__kepala img {
-    @apply h-10 w-auto;
-  }
-  .rkq__edisi {
-    @apply mr-auto font-semibold text-muted;
-  }
-  .rkq__kepala .fld {
-    @apply w-56;
-  }
-  .rkq__jam {
-    @apply font-mono text-[1.6rem] whitespace-nowrap;
-  }
-  .rkq__jam small {
-    @apply text-[0.9rem] text-muted;
-  }
-  .rkq__uji {
-    @apply m-0 px-4 py-2 rounded-ctl bg-warn-soft text-text;
-  }
-  .rkq__uji b {
-    @apply text-warn;
-  }
-
-  .rkq__isi {
-    @apply grid gap-8 items-stretch desktop:grid-cols-[auto_minmax(0,1fr)] desktop:gap-10;
-  }
-  .rkq__kiri {
-    @apply grid gap-3 content-start mx-auto;
-  }
-  /* As large as the screen allows, with room left for the names below; black on white in both themes, or a camera does not read it. */
-  .rkq__qr {
-    @apply w-[min(62dvh,46vw)] aspect-square p-6 rounded-card border border-hairline-strong bg-[#fff] max-desktop:w-[min(62dvh,100%)] max-desktop:min-w-[min(22rem,calc(100vw-2rem))] max-tablet:p-4;
-  }
-  .rkq__qr svg {
-    @apply block size-full;
-  }
-  .rkq__qr--tunggu {
-    @apply grid place-items-center text-center bg-surface-1 text-muted text-[1.6rem] font-semibold;
-  }
-  .rkq__sisa {
-    @apply block h-1.5 rounded-pill bg-surface-2 overflow-hidden;
-  }
-  .rkq__sisa i {
-    @apply block h-full bg-accent origin-left;
-    animation: rkq-sisa linear forwards;
-  }
-
-  .rkq__info {
-    @apply grid gap-4 content-center min-w-0 p-5 desktop:px-12 rounded-card border border-hairline bg-surface-1;
-  }
-  .rkq__info > * {
-    @apply m-0;
-  }
-  .rkq__info h1 {
-    @apply text-[clamp(2rem,4vw,4.5rem)] leading-tight;
-  }
-  .rkq__kapan {
-    @apply text-muted text-[clamp(1rem,1.3vw,1.5rem)];
-  }
-  .rkq__n {
-    @apply flex items-baseline gap-3 text-muted text-[clamp(1rem,1.3vw,1.5rem)];
-  }
-  .rkq__n b {
-    @apply text-accent-bright font-display text-[clamp(3rem,5vw,6rem)] leading-none tabular-nums;
-  }
-  .rkq__cara {
-    @apply grid gap-2 max-w-[60ch] text-[clamp(1rem,1.45vw,1.8rem)] leading-snug;
-  }
-  .rkq__cara .small {
-    @apply text-[clamp(0.9rem,1.1vw,1.35rem)];
-  }
-  .rkq__cara p {
-    @apply m-0;
-  }
-  .rkq__kode {
-    @apply font-mono text-[clamp(2.4rem,4vw,4.5rem)] leading-tight tracking-[0.12em];
-  }
-
-  .rkq__nama {
-    @apply grid gap-3 mt-auto p-5 rounded-card border border-hairline bg-surface-1;
-  }
-  .rkq__nama h2 {
-    @apply m-0 text-[1.1rem];
-  }
-  .rkq__nama p {
-    @apply m-0 text-muted;
-  }
-  .rkq__nama ul {
-    @apply grid gap-x-4 gap-y-2 m-0 p-0 list-none grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))];
-  }
-  .rkq__nama li {
-    @apply flex items-baseline gap-2 min-w-0 text-[1.1rem];
-  }
-  .rkq__nama li span {
-    @apply truncate;
-  }
-  .rkq__nama li small,
-  .rkq__lagi {
-    @apply text-muted;
-  }
-
-  .rkq__pratinjau {
-    @apply flex items-center gap-4;
-  }
-  .rkq__pratinjau > div {
-    @apply size-28 flex-none p-2 rounded-ctl bg-[#fff];
-  }
-  .rkq__pratinjau svg {
-    @apply block size-full;
-  }
-  .rkq__cobacoba {
-    @apply grid gap-3 pt-4 border-t border-hairline;
-  }
-  .rkq__cobacoba .switch > span {
-    @apply grid gap-1;
-  }
-  .rkq__cobacoba .small {
-    @apply font-normal;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .rkq__sisa {
-      @apply hidden;
+    .rkq {
+        @apply flex flex-col gap-6 min-h-dvh px-4 py-4 tablet:px-8 desktop:px-14;
+        margin-bottom: calc(-1 * var(--space-9));
+    } /* no footer here, so none of its distance (.page-main) */
+    .rkq > .sv {
+        @apply my-auto;
     }
-  }
+    .rkq__kepala {
+        @apply flex flex-wrap items-center gap-3;
+    }
+    .rkq__kepala img {
+        @apply h-10 w-auto;
+    }
+    .rkq__kepala .fld {
+        @apply w-56;
+    }
+    .rkq__jam {
+        @apply font-mono text-[1.6rem] whitespace-nowrap;
+    }
+    .rkq__jam small {
+        @apply text-[0.9rem] text-muted;
+    }
+    .rkq__uji {
+        @apply m-0 px-4 py-2 rounded-ctl bg-warn-soft text-text;
+    }
+    .rkq__uji b {
+        @apply text-warn;
+    }
+    /* As large as the screen allows, with room left for the names below; black on white in both themes, or a camera does not read it. */
+    .rkq__qr {
+        @apply w-[min(62dvh,46vw)] aspect-square p-6 rounded-card border border-hairline-strong bg-[#fff] max-desktop:w-[min(62dvh,100%)] max-desktop:min-w-[min(22rem,calc(100vw-2rem))] max-tablet:p-4;
+    }
+    .rkq__qr svg {
+        @apply block size-full;
+    }
+    .rkq__sisa {
+        @apply block h-1.5 rounded-pill bg-surface-2 overflow-hidden;
+    }
+    .rkq__sisa i {
+        @apply block h-full bg-accent origin-left;
+        animation: rkq-sisa linear forwards;
+    }
+
+    .rkq__info {
+        @apply grid gap-4 content-center min-w-0 p-5 desktop:px-12 rounded-card border border-hairline bg-surface-1;
+    }
+    .rkq__info > * {
+        @apply m-0;
+    }
+    .rkq__info h1 {
+        @apply text-[clamp(2rem,4vw,4.5rem)] leading-tight;
+    }
+    .rkq__n {
+        @apply flex items-baseline gap-3 text-muted text-[clamp(1rem,1.3vw,1.5rem)];
+    }
+    .rkq__n b {
+        @apply text-accent-bright font-display text-[clamp(3rem,5vw,6rem)] leading-none tabular-nums;
+    }
+    .rkq__cara {
+        @apply grid gap-2 max-w-[60ch] text-[clamp(1rem,1.45vw,1.8rem)] leading-snug;
+    }
+    .rkq__cara .small {
+        @apply text-[clamp(0.9rem,1.1vw,1.35rem)];
+    }
+    .rkq__cara p {
+        @apply m-0;
+    }
+    .rkq__kode {
+        @apply font-mono text-[clamp(2.4rem,4vw,4.5rem)] leading-tight tracking-[0.12em];
+    }
+
+    .rkq__nama {
+        @apply grid gap-3 mt-auto p-5 rounded-card border border-hairline bg-surface-1;
+    }
+    .rkq__nama h2 {
+        @apply m-0 text-[1.1rem];
+    }
+    .rkq__nama p {
+        @apply m-0 text-muted;
+    }
+    .rkq__nama ul {
+        @apply grid gap-x-4 gap-y-2 m-0 p-0 list-none grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))];
+    }
+    .rkq__nama li {
+        @apply flex items-baseline gap-2 min-w-0 text-[1.1rem];
+    }
+    .rkq__nama li span {
+        @apply truncate;
+    }
+    .rkq__nama li small,
+    .rkq__lagi {
+        @apply text-muted;
+    }
+
+    .rkq__pratinjau {
+        @apply flex items-center gap-4;
+    }
+    .rkq__pratinjau > div {
+        @apply size-28 flex-none p-2 rounded-ctl bg-[#fff];
+    }
+    .rkq__pratinjau svg {
+        @apply block size-full;
+    }
+    .rkq__cobacoba {
+        @apply grid gap-3 pt-4 border-t border-hairline;
+    }
+    .rkq__cobacoba .switch > span {
+        @apply grid gap-1;
+    }
+    .rkq__cobacoba .small {
+        @apply font-normal;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .rkq__sisa {
+            @apply hidden;
+        }
+    }
 }
 @keyframes rkq-sisa {
-  to {
-    transform: scaleX(0);
-  }
+    to {
+        transform: scaleX(0);
+    }
 }

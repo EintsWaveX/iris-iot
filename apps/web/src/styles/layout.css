@@ -4,24 +4,24 @@
    ========================================================================= */
 
 :root {
-  --gutter: clamp(16px, 3.4vw, 56px);
-  /* Radius scale: cards and bands, controls, pills. (The app used 20 px on everything.) */
-  --r-card: 16px;
-  --r-ctl: 12px;
-  --r-pill: 999px;
-  /* The shared kosmik tokens (packages/kosmik, also used by Arena) say 8 / 14 / 20. Here they follow the scale:
+    --gutter: clamp(16px, 3.4vw, 56px);
+    /* Radius scale: cards and bands, controls, pills. (The app used 20 px on everything.) */
+    --r-card: 16px;
+    --r-ctl: 12px;
+    --r-pill: 999px;
+    /* The shared kosmik tokens (packages/kosmik, also used by Arena) say 8 / 14 / 20. Here they follow the scale:
      --radius-xl and --radius-lg are cards and bands, --radius-md is a control. */
-  --radius-xl: var(--r-card);
-  --radius-lg: var(--r-card);
-  --radius-md: var(--r-ctl);
-  /* Vertical rhythm between sections (Home already used this) */
-  --sec-gap: clamp(56px, 8vw, 112px);
+    --radius-xl: var(--r-card);
+    --radius-lg: var(--r-card);
+    --radius-md: var(--r-ctl);
+    /* Vertical rhythm between sections (Home already used this) */
+    --sec-gap: clamp(56px, 8vw, 112px);
 }
 
 /* A page as wide as every v2 page (.wrap in v2/shell.css): the full screen up to 1920, with a gutter that grows with it. */
 .page-col {
-  margin-inline: auto;
-  max-width: 1920px;
-  padding-inline: var(--gutter);
-  width: 100%;
+    margin-inline: auto;
+    max-width: 1920px;
+    padding-inline: var(--gutter);
+    width: 100%;
 }

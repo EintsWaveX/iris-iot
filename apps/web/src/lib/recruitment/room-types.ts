@@ -6,9 +6,9 @@
 
 /** One board lent to a seat (9.3a): DevKit V1 or ESP32-S3. */
 export interface KitBoard {
-  n: 1 | 2;
-  chip: "esp32" | "esp32s3";
-  code?: string;
+    n: 1 | 2;
+    chip: "esp32" | "esp32s3";
+    code?: string;
 }
 
 /**
@@ -24,12 +24,12 @@ export type HotspotOwner = string | { seat: number };
  * seat's Wi-Fi boards, so the stored one only counts for the pengawas rows.
  */
 export interface RoomHotspot {
-  id: string;
-  owner: HotspotOwner;
-  ssid: string;
-  pass: string;
-  cap: number;
-  by?: "cand" | "master";
+    id: string;
+    owner: HotspotOwner;
+    ssid: string;
+    pass: string;
+    cap: number;
+    by?: "cand" | "master";
 }
 
 /** A hotspot as the console and the room setup see it: no password, ever. */
@@ -37,7 +37,7 @@ export type HotspotView = Omit<RoomHotspot, "pass"> & { hasPass: boolean };
 
 /** A seat's three check-in steps (5.5), each the server time it passed. */
 export interface SeatCheckin {
-  fullscreen?: number;
-  connection?: { at: number; rttMs?: number; offsetMs?: number; chromium?: boolean };
-  name?: number;
+    fullscreen?: number;
+    connection?: { at: number; rttMs?: number; offsetMs?: number; chromium?: boolean };
+    name?: number;
 }

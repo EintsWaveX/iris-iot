@@ -8,7 +8,7 @@
 let hook: () => boolean = () => false;
 
 export const setBebasHook = (f: () => boolean): void => {
-  hook = f;
+    hook = f;
 };
 
 export const bebas = (): boolean => hook();

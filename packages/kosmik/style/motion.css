@@ -174,7 +174,8 @@
   *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
+    /* Off, not short: with a duration every style change ends in a transitionend, and a popup that places itself on those never stops. */
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 

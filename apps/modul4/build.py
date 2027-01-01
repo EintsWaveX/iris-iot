@@ -11,11 +11,10 @@ self-contained file, which is what modul4/server.py serves from the PC.
 A single file matters here: the PC is an access point with no
 upstream internet, so anything the page cannot carry itself is simply
 unavailable on lab day. That includes the typefaces (inlined as @font-face
-data URIs), Preact and htm (vendored), the icons, the IRIS mark and the
-Mandarin strings with a CJK font cut down to the characters they use.
+data URIs), Preact and htm (vendored), the icons and the IRIS mark.
 
 The client is the Phase 9 design: Preact + htm screens ported from the
-Phase 9 mockup, in three languages (Indonesian, English, Mandarin). See
+Phase 9 mockup, in two languages (Indonesian, English). See
 SETUP.md for where each source comes from and how to refresh it.
 
 Stdlib only, Python 3.10: this also runs on the PC itself
@@ -28,7 +27,6 @@ shipped to production through that build, and because an unescaped
 
 import base64
 import hashlib
-import json
 import re
 import sys
 from pathlib import Path
@@ -38,8 +36,6 @@ SRC_DIR = SCRIPT_DIR / "src"
 OUTPUT_PATH = SCRIPT_DIR / "public" / "index.html"
 SHELL_PATH = SRC_DIR / "shell.html"
 FONT_DIR = SRC_DIR / "fonts"
-ZH_PATH = SRC_DIR / "i18n" / "zh.json"
-CJK_CHARS_PATH = FONT_DIR / "cjk-chars.txt"
 LOGO_PATH = SRC_DIR / "logo.webp"
 
 # Order IS the cascade: the mockup's styles (generated, pruned to what the
@@ -67,19 +63,16 @@ SCRIPT_FILES = [
     "app.js",
 ]
 
-# The typefaces: (family, weight, file, unicode-range or None).
-CJK_RANGE = "U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF"
+# The typefaces: (family, weight, file).
 FONTS = [
-    ("Inter", 400, "inter-latin-400-normal.woff2", None),
-    ("Inter", 500, "inter-latin-500-normal.woff2", None),
-    ("Inter", 600, "inter-latin-600-normal.woff2", None),
-    ("Inter", 700, "inter-latin-700-normal.woff2", None),
-    ("Plus Jakarta Sans", 700, "plus-jakarta-sans-latin-700-normal.woff2", None),
-    ("Plus Jakarta Sans", 800, "plus-jakarta-sans-latin-800-normal.woff2", None),
-    ("JetBrains Mono", 400, "jetbrains-mono-latin-400-normal.woff2", None),
-    ("JetBrains Mono", 600, "jetbrains-mono-latin-600-normal.woff2", None),
-    ("Noto Sans SC", 400, "noto-sans-sc-hunt-400.woff2", CJK_RANGE),
-    ("Noto Sans SC", 700, "noto-sans-sc-hunt-700.woff2", CJK_RANGE),
+    ("Inter", 400, "inter-latin-400-normal.woff2"),
+    ("Inter", 500, "inter-latin-500-normal.woff2"),
+    ("Inter", 600, "inter-latin-600-normal.woff2"),
+    ("Inter", 700, "inter-latin-700-normal.woff2"),
+    ("Plus Jakarta Sans", 700, "plus-jakarta-sans-latin-700-normal.woff2"),
+    ("Plus Jakarta Sans", 800, "plus-jakarta-sans-latin-800-normal.woff2"),
+    ("JetBrains Mono", 400, "jetbrains-mono-latin-400-normal.woff2"),
+    ("JetBrains Mono", 600, "jetbrains-mono-latin-600-normal.woff2"),
 ]
 
 PLACEHOLDER_STYLE = "<!--STYLE-->"
@@ -189,7 +182,7 @@ def font_faces():
     """The woff2 files as @font-face rules with data URIs."""
     rules = []
     total = 0
-    for family, weight, name, urange in FONTS:
+    for family, weight, name in FONTS:
         path = FONT_DIR / name
         if not path.is_file():
             raise BuildError(f"Missing font: src/fonts/{name} (see SETUP.md, 'Sumber berkas')")
@@ -202,46 +195,9 @@ def font_faces():
             "  font-style: normal;\n"
             f"  font-weight: {weight};\n"
             "  font-display: swap;\n"
-            + (f"  unicode-range: {urange};\n" if urange else "")
-            + f'  src: url(data:font/woff2;base64,{encoded}) format("woff2");\n'
+            f'  src: url(data:font/woff2;base64,{encoded}) format("woff2");\n'
             "}")
     return "\n".join(rules), total
-
-
-def mandarin():
-    """zh.json, checked: every key the scripts use, no dashes, and every
-    CJK character covered by the subset font."""
-    # Both helpers are stdlib at import time (subset_cjk only loads
-    # fontTools inside its own main), so the PC can run this too.
-    sys.path.insert(0, str(SCRIPT_DIR / "tools"))
-    try:
-        import subset_cjk
-        import zh_sync
-    finally:
-        sys.path.pop(0)
-
-    text = read_required(ZH_PATH, "src/i18n/zh.json")
-    try:
-        zh = json.loads(text)
-    except json.JSONDecodeError as err:
-        raise BuildError(f"src/i18n/zh.json is not valid JSON: {err}") from err
-    check_no_dashes(text, "src/i18n/zh.json")
-
-    gone = zh_sync.missing(zh)
-    if gone:
-        listed = "\n    ".join(gone[:20])
-        raise BuildError(
-            f"{len(gone)} English string(s) have no Mandarin in src/i18n/zh.json:\n    {listed}\n"
-            "  Run python tools/zh_sync.py --check, translate them, then build again.")
-
-    covered = set(read_required(CJK_CHARS_PATH, "src/fonts/cjk-chars.txt").strip())
-    need = subset_cjk.needed()
-    lacking = sorted(set(need) - covered)
-    if lacking:
-        raise BuildError(
-            f"{len(lacking)} CJK character(s) are not in the subset font: {''.join(lacking[:40])}\n"
-            "  Run python tools/subset_cjk.py again.")
-    return zh
 
 
 def wrap_standalone(inner):
@@ -298,16 +254,12 @@ def main():
         sizes.append((f"src/{name}", len(text.encode("utf-8"))))
         scripts.append(text)
 
-    # Data the scripts read at start: the Mandarin strings and the IRIS
-    # mark. "</" is escaped so a string can never close the script block.
-    zh = mandarin()
-    zh_js = json.dumps(zh, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    # Data the scripts read at start: the IRIS mark.
     if not LOGO_PATH.is_file():
         raise BuildError("Missing src/logo.webp")
     logo = base64.b64encode(LOGO_PATH.read_bytes()).decode("ascii")
-    prelude = (f"window.HUNT_ZH={zh_js};\n"
-               f'window.HUNT_LOGO="data:image/webp;base64,{logo}";')
-    sizes.append(("src/i18n/zh.json + logo", len(prelude.encode("utf-8"))))
+    prelude = f'window.HUNT_LOGO="data:image/webp;base64,{logo}";'
+    sizes.append(("src/logo.webp", len(prelude.encode("utf-8"))))
     scripts.append(f"/* ---- data ---- */\n{prelude}")
 
     for name in SCRIPT_FILES:

@@ -20,44 +20,36 @@ import { useDialogHost } from "./dialogHost";
 import { enterPressesMain } from "./enterKey";
 
 interface Props {
-  trigger: ReactNode;
-  children: ReactNode;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  align?: "start" | "center" | "end";
-  /** Added to the panel's class (e.g. popover__panel--menu, a short list) */
-  className?: string;
-  /** The panel is a dialog: it needs a name a screen reader can announce */
-  label?: string;
+    trigger: ReactNode;
+    children: ReactNode;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    align?: "start" | "center" | "end";
+    /** Added to the panel's class (e.g. popover__panel--menu, a short list) */
+    className?: string;
+    /** The panel is a dialog: it needs a name a screen reader can announce */
+    label?: string;
 }
 
-export default function Popover({
-  trigger,
-  children,
-  open,
-  onOpenChange,
-  align = "start",
-  className,
-  label,
-}: Props) {
-  const dialogHost = useDialogHost();
-  return (
-    <RadixPopover.Root open={open} onOpenChange={onOpenChange}>
-      <RadixPopover.Trigger asChild>{trigger}</RadixPopover.Trigger>
-      {dialogHost.marker}
-      <RadixPopover.Portal container={dialogHost.host}>
-        <RadixPopover.Content
-          className={className ? `popover__panel ${className}` : "popover__panel"}
-          // Enter presses the button marked data-enter (a small form's Save).
-          onKeyDown={(e) => enterPressesMain(e, e.currentTarget, "[data-enter-foot]")}
-          aria-label={label}
-          align={align}
-          sideOffset={8}
-          collisionPadding={16}
-        >
-          {children}
-        </RadixPopover.Content>
-      </RadixPopover.Portal>
-    </RadixPopover.Root>
-  );
+export default function Popover({ trigger, children, open, onOpenChange, align = "start", className, label }: Props) {
+    const dialogHost = useDialogHost();
+    return (
+        <RadixPopover.Root open={open} onOpenChange={onOpenChange}>
+            <RadixPopover.Trigger asChild>{trigger}</RadixPopover.Trigger>
+            {dialogHost.marker}
+            <RadixPopover.Portal container={dialogHost.host}>
+                <RadixPopover.Content
+                    className={className ? `popover__panel ${className}` : "popover__panel"}
+                    // Enter presses the button marked data-enter (a small form's Save).
+                    onKeyDown={(e) => enterPressesMain(e, e.currentTarget, "[data-enter-foot]")}
+                    aria-label={label}
+                    align={align}
+                    sideOffset={8}
+                    collisionPadding={16}
+                >
+                    {children}
+                </RadixPopover.Content>
+            </RadixPopover.Portal>
+        </RadixPopover.Root>
+    );
 }

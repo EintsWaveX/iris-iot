@@ -19,303 +19,267 @@ import { tanggalWib } from "./data";
 import { Paged } from "../ui/Pager";
 
 interface Catatan {
-  batas: string;
-  pada: string;
-  oleh: string;
-  otomatis: boolean;
+    batas: string;
+    pada: string;
+    oleh: string;
+    otomatis: boolean;
 }
 
-export interface Retensi {
-  ok: boolean;
-  sekarang: string;
-  batas: string;
-  berikut: string;
-  terakhir: Catatan | null;
-  semester: string[];
-  boleh: boolean;
+interface Retensi {
+    ok: boolean;
+    sekarang: string;
+    batas: string;
+    berikut: string;
+    terakhir: Catatan | null;
+    semester: string[];
+    boleh: boolean;
 }
 
 const T = dict({
-  id: {
-    open: "Data Semester",
-    title: "Data Semester",
-    rule: (hapus: string, label: string) =>
-      `Catatan praktikum disimpan satu semester. Pada ${hapus}, semua data ${label} terhapus otomatis: sesi, kehadiran, jawaban, nilai, umpan balik, honor, laporan tertulis, jadwal dan log.`,
-    export: "Ekspor yang masih kamu perlukan dari Laporan sebelum tanggal itu.",
-    last: (pada: string, oleh: string, batas: string) =>
-      `Terakhir dihapus ${pada} oleh ${oleh}: semua data sebelum ${batas}.`,
-    system: "sistem",
-    now: "Semester Berjalan",
-    held: "Masih Tersimpan",
-    remove: "Hapus",
-    loading: "Memuat data semester",
-    loadFail: "Data semester belum bisa dimuat.",
-    again: "Coba Lagi",
-    onlyAdmin: "Hanya Admin yang bisa menghapus lebih awal.",
-    typeTitle: (label: string) => `Hapus Semua Data ${label}`,
-    typeBody: (label: string) =>
-      `Ini tidak bisa dibatalkan. Semua data ${label} dan sebelumnya terhapus. Ketik "${label}" untuk melanjutkan.`,
-    typeLabel: "Nama semester",
-    confirm: "Hapus Sekarang",
-    cancel: "Batal",
-    done: (label: string) => `Data ${label} sudah dihapus.`,
-    err: {
-      sesi_berjalan: "Ada sesi yang sedang berjalan. Hapus setelah sesinya selesai.",
-      konfirmasi_salah: "Nama semester belum cocok.",
-      tidak_berhak: "Hanya Admin yang bisa menghapus.",
-      semester_mendatang: "Semester ini belum berjalan.",
-      lain: "Gagal menghapus. Coba lagi sebentar.",
-    } as Record<string, string>,
-    banner: (label: string, hapus: string) =>
-      `Data ${label} terhapus otomatis ${hapus}. Ekspor yang masih kamu perlukan sebelum itu.`,
-    none: "Tidak ada data semester yang tersimpan.",
-    sem: (ganjil: boolean, a: number, b: number) => `${ganjil ? "Ganjil" : "Genap"} ${a}/${b}`,
-  },
-  en: {
-    open: "Semester Data",
-    title: "Semester Data",
-    rule: (hapus: string, label: string) =>
-      `Practicum records are kept for one semester. On ${hapus}, all ${label} data is deleted automatically: sessions, attendance, answers, scores, feedback, pay, written reports, the schedule and the logs.`,
-    export: "Export what you still need from Reports before that date.",
-    last: (pada: string, oleh: string, batas: string) =>
-      `Last deleted ${pada} by ${oleh}: everything before ${batas}.`,
-    system: "the system",
-    now: "Current Semester",
-    held: "Still Stored",
-    remove: "Delete",
-    loading: "Loading semester data",
-    loadFail: "Semester data couldn't be loaded.",
-    again: "Try Again",
-    onlyAdmin: "Only an Admin can delete early.",
-    typeTitle: (label: string) => `Delete All ${label} Data`,
-    typeBody: (label: string) =>
-      `This can't be undone. All ${label} data and everything older is deleted. Type "${label}" to go on.`,
-    typeLabel: "Semester name",
-    confirm: "Delete Now",
-    cancel: "Cancel",
-    done: (label: string) => `${label} data deleted.`,
-    err: {
-      sesi_berjalan: "A session is running. Delete after it ends.",
-      konfirmasi_salah: "The semester name doesn't match yet.",
-      tidak_berhak: "Only an Admin can delete.",
-      semester_mendatang: "That semester hasn't started.",
-      lain: "Couldn't delete. Try again in a moment.",
-    } as Record<string, string>,
-    banner: (label: string, hapus: string) =>
-      `${label} data is deleted automatically on ${hapus}. Export what you still need before then.`,
-    none: "No semester data is stored.",
-    sem: (ganjil: boolean, a: number, b: number) => `${ganjil ? "Odd" : "Even"} ${a}/${b}`,
-  },
-  zh: {
-    open: "学期数据",
-    title: "学期数据",
-    rule: (hapus: string, label: string) =>
-      `实验记录保存一个学期。${hapus}，${label} 的所有数据会自动删除：课堂、出勤、答案、成绩、反馈、报酬、书面报告、课表和日志。`,
-    export: "请在那之前从报告中导出你还需要的内容。",
-    last: (pada: string, oleh: string, batas: string) =>
-      `上次删除：${pada}，由${oleh}执行，删除了 ${batas} 之前的所有数据。`,
-    system: "系统",
-    now: "当前学期",
-    held: "仍在保存",
-    remove: "删除",
-    loading: "正在加载学期数据",
-    loadFail: "学期数据暂时无法加载。",
-    again: "重试",
-    onlyAdmin: "只有管理员可以提前删除。",
-    typeTitle: (label: string) => `删除 ${label} 的全部数据`,
-    typeBody: (label: string) =>
-      `此操作无法撤销。${label} 及更早的所有数据都会删除。输入"${label}"继续。`,
-    typeLabel: "学期名称",
-    confirm: "立即删除",
-    cancel: "取消",
-    done: (label: string) => `${label} 的数据已删除。`,
-    err: {
-      sesi_berjalan: "有课正在进行。请在下课后删除。",
-      konfirmasi_salah: "学期名称还不一致。",
-      tidak_berhak: "只有管理员可以删除。",
-      semester_mendatang: "这个学期还没开始。",
-      lain: "删除失败。请稍后再试。",
-    } as Record<string, string>,
-    banner: (label: string, hapus: string) =>
-      `${label} 的数据会在 ${hapus} 自动删除。请在那之前导出你还需要的内容。`,
-    none: "没有保存的学期数据。",
-    sem: (ganjil: boolean, a: number, b: number) =>
-      `${a}/${b} 学年${ganjil ? "第一学期" : "第二学期"}`,
-  },
+    id: {
+        open: "Data Semester",
+        title: "Data Semester",
+        rule: (hapus: string, label: string) =>
+            `Catatan praktikum disimpan satu semester. Pada ${hapus}, semua data ${label} terhapus otomatis: sesi, kehadiran, jawaban, nilai, umpan balik, honor, laporan tertulis, jadwal dan log.`,
+        export: "Ekspor yang masih kamu perlukan dari Laporan sebelum tanggal itu.",
+        last: (pada: string, oleh: string, batas: string) =>
+            `Terakhir dihapus ${pada} oleh ${oleh}: semua data sebelum ${batas}.`,
+        system: "sistem",
+        now: "Semester Berjalan",
+        held: "Masih Tersimpan",
+        remove: "Hapus",
+        loading: "Memuat data semester",
+        loadFail: "Data semester belum bisa dimuat.",
+        again: "Coba Lagi",
+        onlyAdmin: "Hanya Admin yang bisa menghapus lebih awal.",
+        typeTitle: (label: string) => `Hapus Semua Data ${label}`,
+        typeBody: (label: string) =>
+            `Ini tidak bisa dibatalkan. Semua data ${label} dan sebelumnya terhapus. Ketik "${label}" untuk melanjutkan.`,
+        typeLabel: "Nama semester",
+        confirm: "Hapus Sekarang",
+        cancel: "Batal",
+        done: (label: string) => `Data ${label} sudah dihapus.`,
+        err: {
+            sesi_berjalan: "Ada sesi yang sedang berjalan. Hapus setelah sesinya selesai.",
+            konfirmasi_salah: "Nama semester belum cocok.",
+            tidak_berhak: "Hanya Admin yang bisa menghapus.",
+            semester_mendatang: "Semester ini belum berjalan.",
+            lain: "Gagal menghapus. Coba lagi sebentar.",
+        } as Record<string, string>,
+        banner: (label: string, hapus: string) =>
+            `Data ${label} terhapus otomatis ${hapus}. Ekspor yang masih kamu perlukan sebelum itu.`,
+        none: "Tidak ada data semester yang tersimpan.",
+        sem: (ganjil: boolean, a: number, b: number) => `${ganjil ? "Ganjil" : "Genap"} ${a}/${b}`,
+    },
+    en: {
+        open: "Semester Data",
+        title: "Semester Data",
+        rule: (hapus: string, label: string) =>
+            `Practicum records are kept for one semester. On ${hapus}, all ${label} data is deleted automatically: sessions, attendance, answers, scores, feedback, pay, written reports, the schedule and the logs.`,
+        export: "Export what you still need from Reports before that date.",
+        last: (pada: string, oleh: string, batas: string) =>
+            `Last deleted ${pada} by ${oleh}: everything before ${batas}.`,
+        system: "the system",
+        now: "Current Semester",
+        held: "Still Stored",
+        remove: "Delete",
+        loading: "Loading semester data",
+        loadFail: "Semester data couldn't be loaded.",
+        again: "Try Again",
+        onlyAdmin: "Only an Admin can delete early.",
+        typeTitle: (label: string) => `Delete All ${label} Data`,
+        typeBody: (label: string) =>
+            `This can't be undone. All ${label} data and everything older is deleted. Type "${label}" to go on.`,
+        typeLabel: "Semester name",
+        confirm: "Delete Now",
+        cancel: "Cancel",
+        done: (label: string) => `${label} data deleted.`,
+        err: {
+            sesi_berjalan: "A session is running. Delete after it ends.",
+            konfirmasi_salah: "The semester name doesn't match yet.",
+            tidak_berhak: "Only an Admin can delete.",
+            semester_mendatang: "That semester hasn't started.",
+            lain: "Couldn't delete. Try again in a moment.",
+        } as Record<string, string>,
+        banner: (label: string, hapus: string) =>
+            `${label} data is deleted automatically on ${hapus}. Export what you still need before then.`,
+        none: "No semester data is stored.",
+        sem: (ganjil: boolean, a: number, b: number) => `${ganjil ? "Odd" : "Even"} ${a}/${b}`,
+    },
 });
 
 /** "2026-ganjil" as the people say it: Ganjil 2026/2027 */
 export function label(s: string, lang: Lang): string {
-  const [y, j] = s.split("-");
-  const n = Number(y);
-  return j === "ganjil" ? T[lang].sem(true, n, n + 1) : T[lang].sem(false, n - 1, n);
+    const [y, j] = s.split("-");
+    const n = Number(y);
+    return j === "ganjil" ? T[lang].sem(true, n, n + 1) : T[lang].sem(false, n - 1, n);
 }
 
 /** What each semester still holds and when the next deletion is. */
 export function useRetensi() {
-  return usePoll(
-    async () => {
-      const d = await getJson<Retensi>("/api/session/retensi");
-      if (!d.ok) throw new Error("retensi");
-      return d;
-    },
-    300_000,
-    true,
-    ["sesi"],
-    10_000,
-  );
+    return usePoll(
+        async () => {
+            const d = await getJson<Retensi>("/api/session/retensi");
+            if (!d.ok) throw new Error("retensi");
+            return d;
+        },
+        300_000,
+        true,
+        ["sesi"],
+        10_000,
+    );
 }
 
 /** Shown in the two weeks before the automatic deletion. */
 export function DataSemesterBanner({
-  lang,
-  s,
-  hariIni,
-  onOpen,
+    lang,
+    s,
+    hariIni,
+    onOpen,
 }: {
-  lang: Lang;
-  s: Retensi;
-  hariIni: string;
-  onOpen(): void;
+    lang: Lang;
+    s: Retensi;
+    hariIni: string;
+    onOpen(): void;
 }) {
-  const t = T[lang];
-  const sisa = (Date.parse(s.berikut) - Date.parse(hariIni)) / 86_400_000;
-  if (sisa > 14 || sisa < 0) return null;
-  return (
-    <div className="gbanner gbanner--warn" role="status">
-      <WarningIcon aria-hidden="true" />
-      <span>{t.banner(label(s.sekarang, lang), tanggalPanjang(s.berikut, lang))}</span>
-      <button type="button" className="btn btn--small" onClick={onOpen}>
-        {t.open}
-      </button>
-    </div>
-  );
+    const t = T[lang];
+    const sisa = (Date.parse(s.berikut) - Date.parse(hariIni)) / 86_400_000;
+    if (sisa > 14 || sisa < 0) return null;
+    return (
+        <div className="gbanner gbanner--warn" role="status">
+            <WarningIcon aria-hidden="true" />
+            <span>{t.banner(label(s.sekarang, lang), tanggalPanjang(s.berikut, lang))}</span>
+            <button type="button" className="btn btn--small" onClick={onOpen}>
+                {t.open}
+            </button>
+        </div>
+    );
 }
 
 export default function DataSemester({
-  lang,
-  poll,
-  onClose,
+    lang,
+    poll,
+    onClose,
 }: {
-  lang: Lang;
-  poll: ReturnType<typeof useRetensi>;
-  onClose(): void;
+    lang: Lang;
+    poll: ReturnType<typeof useRetensi>;
+    onClose(): void;
 }) {
-  const t = T[lang];
-  const s = poll.data;
-  const [pilih, setPilih] = useState<string | null>(null);
-  const [ketik, setKetik] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  const nama = pilih ? label(pilih, lang) : "";
+    const t = T[lang];
+    const s = poll.data;
+    const [pilih, setPilih] = useState<string | null>(null);
+    const [ketik, setKetik] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [err, setErr] = useState("");
+    const nama = pilih ? label(pilih, lang) : "";
 
-  async function hapus() {
-    if (ketik.trim().toLowerCase() !== nama.toLowerCase()) return setErr(t.err.konfirmasi_salah!);
-    setBusy(true);
-    setErr("");
-    const r = await postJson<{ ok: boolean; kode?: string }>("/api/session/retensi", {
-      semester: pilih,
-      konfirmasi: pilih,
-    }).catch((): { ok: boolean; kode?: string } => ({ ok: false }));
-    setBusy(false);
-    if (!r.ok) return setErr(t.err[r.kode ?? "lain"] ?? t.err.lain!);
-    window.Toast?.show(t.done(nama), "ok");
-    onClose();
-    location.reload();
-  }
-  const kembali = () => {
-    setPilih(null);
-    setKetik("");
-    setErr("");
-  };
+    async function hapus() {
+        if (ketik.trim().toLowerCase() !== nama.toLowerCase()) return setErr(t.err.konfirmasi_salah!);
+        setBusy(true);
+        setErr("");
+        const r = await postJson<{ ok: boolean; kode?: string }>("/api/session/retensi", {
+            semester: pilih,
+            konfirmasi: pilih,
+        }).catch((): { ok: boolean; kode?: string } => ({ ok: false }));
+        setBusy(false);
+        if (!r.ok) return setErr(t.err[r.kode ?? "lain"] ?? t.err.lain!);
+        window.Toast?.show(t.done(nama), "ok");
+        onClose();
+        location.reload();
+    }
+    const kembali = () => {
+        setPilih(null);
+        setKetik("");
+        setErr("");
+    };
 
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      tahan={() => busy}
-      title={pilih ? t.typeTitle(nama) : t.title}
-      lang={lang}
-      actions={
-        pilih ? (
-          <>
-            <button type="button" className="btn dlg__left" disabled={busy} onClick={kembali}>
-              {t.cancel}
-            </button>
-            <button
-              type="button"
-              className="btn btn--danger"
-              disabled={busy || !ketik.trim()}
-              aria-busy={busy || undefined}
-              onClick={() => void hapus()}
-            >
-              {t.confirm}
-            </button>
-          </>
-        ) : undefined
-      }
-    >
-      {!s ? (
-        <StateView
-          kind={poll.errors ? "error" : "loading"}
-          title={poll.errors ? t.loadFail : t.loading}
-          action={
-            poll.errors ? (
-              <button type="button" className="btn" onClick={() => void poll.refresh()}>
-                {t.again}
-              </button>
-            ) : undefined
-          }
-        />
-      ) : pilih ? (
-        <>
-          <p>{t.typeBody(nama)}</p>
-          <Field label={t.typeLabel} error={err || undefined}>
-            <input value={ketik} autoComplete="off" onChange={(e) => setKetik(e.target.value)} />
-          </Field>
-        </>
-      ) : (
-        <>
-          <p>{t.rule(tanggalPanjang(s.berikut, lang), label(s.sekarang, lang))}</p>
-          <p className="small muted">
-            {t.export}{" "}
-            {s.terakhir &&
-              t.last(
-                `${tanggalPanjang(tanggalWib(s.terakhir.pada), lang)} ${jamMenit(s.terakhir.pada)}`,
-                s.terakhir.otomatis ? t.system : s.terakhir.oleh,
-                tanggalPanjang(s.terakhir.batas, lang),
-              )}
-          </p>
-          {s.semester.length === 0 ? (
-            <p className="muted">{t.none}</p>
-          ) : (
-            <Paged items={[...s.semester].reverse()} id="data-semester" size={5} lang={lang}>
-              {(hal) => (
-                <ul className="ds11">
-                  {hal.map((k) => (
-                    <li key={k}>
-                      <b>{label(k, lang)}</b>
-                      <Badge tone={k === s.sekarang ? "muted" : "warn"}>
-                        {k === s.sekarang ? t.now : t.held}
-                      </Badge>
-                      {s.boleh && (
-                        <button
-                          type="button"
-                          className="btn btn--danger btn--small"
-                          onClick={() => setPilih(k)}
-                        >
-                          {t.remove}
+    return (
+        <Dialog
+            open
+            onClose={onClose}
+            tahan={() => busy}
+            title={pilih ? t.typeTitle(nama) : t.title}
+            lang={lang}
+            actions={
+                pilih ? (
+                    <>
+                        <button type="button" className="btn dlg__left" disabled={busy} onClick={kembali}>
+                            {t.cancel}
                         </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Paged>
-          )}
-          {!s.boleh && <p className="small muted">{t.onlyAdmin}</p>}
-        </>
-      )}
-    </Dialog>
-  );
+                        <button
+                            type="button"
+                            className="btn btn--danger"
+                            disabled={busy || !ketik.trim()}
+                            aria-busy={busy || undefined}
+                            onClick={() => void hapus()}
+                        >
+                            {t.confirm}
+                        </button>
+                    </>
+                ) : undefined
+            }
+        >
+            {!s ? (
+                <StateView
+                    kind={poll.errors ? "error" : "loading"}
+                    title={poll.errors ? t.loadFail : t.loading}
+                    action={
+                        poll.errors ? (
+                            <button type="button" className="btn" onClick={() => void poll.refresh()}>
+                                {t.again}
+                            </button>
+                        ) : undefined
+                    }
+                />
+            ) : pilih ? (
+                <>
+                    <p>{t.typeBody(nama)}</p>
+                    <Field label={t.typeLabel} error={err || undefined}>
+                        <input value={ketik} autoComplete="off" onChange={(e) => setKetik(e.target.value)} />
+                    </Field>
+                </>
+            ) : (
+                <>
+                    <p>{t.rule(tanggalPanjang(s.berikut, lang), label(s.sekarang, lang))}</p>
+                    <p className="small muted">
+                        {t.export}{" "}
+                        {s.terakhir &&
+                            t.last(
+                                `${tanggalPanjang(tanggalWib(s.terakhir.pada), lang)} ${jamMenit(s.terakhir.pada)}`,
+                                s.terakhir.otomatis ? t.system : s.terakhir.oleh,
+                                tanggalPanjang(s.terakhir.batas, lang),
+                            )}
+                    </p>
+                    {s.semester.length === 0 ? (
+                        <p className="muted">{t.none}</p>
+                    ) : (
+                        <Paged items={[...s.semester].reverse()} id="data-semester" size={5} lang={lang}>
+                            {(hal) => (
+                                <ul className="ds11">
+                                    {hal.map((k) => (
+                                        <li key={k}>
+                                            <b>{label(k, lang)}</b>
+                                            <Badge tone={k === s.sekarang ? "muted" : "warn"}>
+                                                {k === s.sekarang ? t.now : t.held}
+                                            </Badge>
+                                            {s.boleh && (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn--danger btn--small"
+                                                    onClick={() => setPilih(k)}
+                                                >
+                                                    {t.remove}
+                                                </button>
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </Paged>
+                    )}
+                    {!s.boleh && <p className="small muted">{t.onlyAdmin}</p>}
+                </>
+            )}
+        </Dialog>
+    );
 }

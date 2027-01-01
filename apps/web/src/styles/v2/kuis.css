@@ -1,723 +1,683 @@
 /* Kuis Modul 4 (mockup 15): a page that is the whole screen, its own bar above and the host's buttons below. The projector is read from
    the back of a room, so type and tiles grow with the screen and every phase fits 1280x720 without scrolling; phones from 360. */
 .v2 {
-  .kz-app {
-    @apply min-h-dvh flex flex-col max-tablet:bg-page;
-    margin-bottom: calc(-1 * var(--space-9));
-  } /* no footer here, so none of its distance (.page-main) */
-  .kz-app :is(h1, h2, h3, p) {
-    @apply m-0;
-  }
-  .kz-app .btn--lg {
-    @apply h-13 px-7 text-[1.1rem];
-  }
-  .kz-app .btn svg,
-  .kz-app .icon-btn svg {
-    @apply size-5 flex-none;
-  }
-  .kz-layar,
-  .kz-tahap {
-    @apply flex-1 flex flex-col min-w-0;
-  }
-  .kz-main {
-    @apply flex-1 flex flex-col w-full min-w-0 outline-none;
-    padding-inline: clamp(16px, 3.4vw, 56px);
-  }
-
-  /* ---------- the bar ---------- */
-  .kz-bar {
-    @apply sticky top-0 z-20 flex items-center justify-between gap-3 h-16 border-b border-hairline bg-page;
-    padding-inline: clamp(12px, 3.4vw, 56px);
-  }
-  .kz-bar__id {
-    @apply flex items-center gap-3 no-underline text-text min-w-0;
-  }
-  .kz-bar__id img {
-    @apply h-8 w-auto max-tablet:hidden;
-  }
-  .kz-bar__id > span {
-    @apply grid leading-tight;
-  }
-  .kz-bar__id .small {
-    @apply text-muted max-tablet:hidden;
-  }
-  .kz-bar__r {
-    @apply flex items-center gap-2 max-tablet:gap-1;
-  }
-  .kz-bar__fs {
-    @apply max-tablet:hidden;
-  }
-  .kz-bar .icon-btn[aria-pressed="false"] {
-    @apply text-muted;
-  }
-  .kz-net {
-    @apply inline-flex items-center gap-2 mr-1 text-[0.88rem] text-muted;
-  }
-  .kz-net i {
-    @apply size-2.5 rounded-full bg-ok;
-  }
-  .kz-net[data-off] i {
-    @apply bg-warn animate-pulse;
-  }
-  .kz-net > span {
-    @apply max-tablet:sr-only;
-  }
-  .kz-putus {
-    @apply flex flex-wrap items-center justify-center gap-3 py-2.5 px-4 bg-warn-soft text-text;
-  }
-  .kz-putus i {
-    @apply size-4 rounded-full border-2 border-warn border-t-transparent animate-spin;
-  }
-
-  /* ---------- people ---------- */
-  .kz-av {
-    @apply grid place-items-center size-9 flex-none rounded-full text-[0.8rem] font-bold;
-  }
-  .kz-av--accent {
-    @apply bg-accent-soft text-accent-bright;
-  }
-  .kz-av--ok {
-    @apply bg-ok-soft text-ok;
-  }
-  .kz-av--warn {
-    @apply bg-warn-soft text-warn;
-  }
-  .kz-av--danger {
-    @apply bg-danger-soft text-danger;
-  }
-  .kz-av--lg {
-    @apply size-20 text-[1.6rem];
-  }
-
-  /* ---------- the lobby ---------- */
-  .kz-lobi {
-    @apply flex-1 grid gap-5 py-6 content-start;
-  }
-  .kz-join {
-    @apply grid items-center gap-x-[clamp(1.5rem,3vw,4rem)] gap-y-4 p-6 rounded-card border border-hairline bg-surface-1 max-tablet:justify-items-center max-tablet:text-center tablet:grid-cols-[auto_minmax(0,1fr)] desktop:grid-cols-[auto_minmax(0,1fr)_auto] desktop:pr-[clamp(1.5rem,3vw,4rem)];
-  }
-  .kz-qr {
-    @apply w-[clamp(9rem,30dvh,21rem)] p-[clamp(0.6rem,1.6dvh,1.1rem)] aspect-square rounded-ctl bg-[#fff];
-  }
-  .kz-qr svg {
-    @apply block size-full;
-  }
-  .kz-join h1 {
-    @apply font-display font-bold tracking-[-0.02em] leading-tight text-[clamp(2rem,3.4vw,4rem)];
-  }
-  .kz-join__t p {
-    @apply mt-2 text-muted text-[clamp(1.05rem,1.5vw,1.8rem)] max-w-[34ch];
-  }
-  .kz-join__t b {
-    @apply text-text [overflow-wrap:anywhere];
-  }
-  .kz-join__kode {
-    @apply font-bold leading-none text-accent-bright tracking-[0.14em] -mr-[0.14em] text-[clamp(3.5rem,9vw,11rem)] max-desktop:col-span-full max-desktop:justify-self-center;
-  }
-  .kz-ruang {
-    @apply p-6 rounded-card border border-hairline bg-surface-1;
-  }
-  .kz-pls {
-    @apply flex flex-wrap items-baseline justify-between gap-2 mb-4;
-  }
-  .kz-pls h2 {
-    @apply text-[1.5rem];
-  }
-  .kz-kosong {
-    @apply py-8 text-center text-muted text-[1.15rem];
-  }
-  .kz-kgs,
-  .kz-kg ul,
-  .kz-luar ul {
-    @apply m-0 p-0 list-none;
-  }
-  .kz-kgs {
-    @apply grid items-start gap-x-8 gap-y-6 tablet:grid-cols-2 desktop:grid-cols-3 min-[1760px]:grid-cols-6;
-  }
-  .kz-kg h3,
-  .kz-luar h3 {
-    @apply t-label text-muted mb-1.5;
-  }
-  .kz-kg ul {
-    @apply grid gap-1;
-  }
-  .kz-kg li {
-    @apply grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 min-h-10;
-  }
-  .kz-kg li > span:nth-child(2) {
-    @apply truncate;
-  }
-  .kz-kg li[data-off] > .kz-av {
-    @apply opacity-50;
-  }
-  .kz-kg li[data-off] > span:nth-child(2) {
-    @apply text-muted;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .kz-kg .icon-btn {
-      @apply opacity-0 focus-visible:opacity-100;
+    .kz-app {
+        @apply min-h-dvh flex flex-col max-tablet:bg-page;
+        margin-bottom: calc(-1 * var(--space-9));
+    } /* no footer here, so none of its distance (.page-main) */
+    .kz-app :is(h1, h2, h3, p) {
+        @apply m-0;
     }
-    .kz-kg li:hover .icon-btn {
-      @apply opacity-100;
+    .kz-app .btn--lg {
+        @apply h-13 px-7 text-[1.1rem];
     }
-  }
-  .kz-luar {
-    @apply mt-6 pt-4 border-t border-hairline;
-  }
-  .kz-luar ul {
-    @apply flex flex-wrap gap-x-8 gap-y-2;
-  }
-  .kz-luar li {
-    @apply flex items-baseline gap-2.5;
-  }
-  .kz-atur {
-    @apply grid gap-5;
-  }
-  .kz-atur p.small {
-    @apply mt-1.5 text-muted;
-  }
-  .kz-fld {
-    @apply grid gap-1.5 justify-items-start;
-  }
-  .kz-fld .lbl {
-    @apply m-0;
-  }
-  .kz-fld .seg button {
-    @apply h-9 min-w-10;
-  }
+    .kz-app .btn svg,
+    .kz-app .icon-btn svg {
+        @apply size-5 flex-none;
+    }
+    .kz-layar,
+    .kz-tahap {
+        @apply flex-1 flex flex-col min-w-0;
+    }
+    .kz-main {
+        @apply flex-1 flex flex-col w-full min-w-0 outline-none;
+        padding-inline: clamp(16px, 3.4vw, 56px);
+    }
 
-  /* ---------- countdown, question, reveal ---------- */
-  .kz-cd {
-    @apply flex-1 grid place-content-center justify-items-center gap-4 py-6 text-center;
-  }
-  .kz-cd__soal {
-    @apply font-display font-bold text-[clamp(1.2rem,2vw,2.2rem)] text-muted;
-  }
-  .kz-cd__n {
-    @apply grid place-items-center size-[clamp(10rem,38dvh,24rem)] rounded-full border-2 border-accent font-display font-bold leading-none text-[clamp(3rem,14dvh,9rem)];
-  }
-  .kz-cd__s {
-    @apply font-display font-bold text-[clamp(1.5rem,2.4vw,2.6rem)];
-  }
-  .kz-app:not([data-m="reduce"]) .kz-cd__n {
-    animation: kz-denyut 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
-  }
-
-  .kz-play {
-    @apply flex-1 grid gap-[clamp(0.6rem,1.7dvh,1.5rem)] py-[clamp(0.6rem,2dvh,2rem)] grid-rows-[auto_minmax(0,1fr)_auto];
-  }
-  .kz-qh {
-    @apply flex items-start justify-between gap-6 py-[clamp(0.9rem,2.2dvh,2rem)] px-[clamp(1rem,2vw,2.5rem)] rounded-card border border-hairline bg-surface-1;
-  }
-  .kz-qh h1 {
-    @apply font-display font-bold leading-snug text-balance text-[clamp(1.35rem,2.1vw,2.7rem)];
-  }
-  .kz-qh .small {
-    @apply mt-1.5 text-muted text-[clamp(0.9rem,1vw,1.2rem)];
-  }
-  .kz-ring {
-    @apply relative grid place-items-center flex-none size-[clamp(4.5rem,13dvh,9rem)];
-  }
-  .kz-ring svg {
-    @apply absolute inset-0 size-full -rotate-90;
-  }
-  .kz-ring circle {
-    fill: none;
-    stroke-width: 3.5;
-    stroke: var(--hairline-strong);
-  }
-  .kz-ring .kz-ring__v {
-    stroke: var(--accent);
-    stroke-dasharray: 100;
-    stroke-linecap: round;
-    animation: kz-surut var(--kz-dur) linear var(--kz-tunda) both;
-  }
-  .kz-app[data-m="reduce"] .kz-ring__v {
-    animation: none;
-  }
-  .kz-ring[data-low] .kz-ring__v {
-    stroke: var(--warn);
-  }
-  .kz-ring[data-jeda] .kz-ring__v {
-    animation-play-state: paused;
-  }
-  .kz-ring b {
-    @apply text-[clamp(1.5rem,5dvh,3.4rem)];
-  }
-  .kz-ops {
-    @apply m-0 p-0 list-none grid gap-[clamp(0.6rem,1.6dvh,1.25rem)] auto-rows-fr tablet:grid-cols-2;
-  }
-  .kz-ops > li {
-    @apply grid min-w-0;
-  }
-  .kz-op {
-    font: inherit;
-    @apply relative w-full flex items-center gap-[clamp(0.75rem,1.4vw,1.75rem)] py-3 px-[clamp(1rem,1.6vw,2rem)] rounded-card border-2 text-left text-text font-semibold leading-snug overflow-hidden text-[clamp(1.1rem,1.6vw,2.1rem)] transition-[opacity,transform] duration-200;
-  }
-  .kz-op--danger {
-    @apply border-danger;
-    background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--bg);
-  }
-  .kz-op--accent {
-    @apply border-accent;
-    background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg);
-  }
-  .kz-op--warn {
-    @apply border-warn;
-    background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
-  }
-  .kz-op--ok {
-    @apply border-ok;
-    background: linear-gradient(var(--ok-soft), var(--ok-soft)), var(--bg);
-  }
-  .kz-op.is-dim {
-    @apply opacity-60;
-  }
-  .kz-op.is-right {
-    @apply ring-4 ring-ok/40;
-  }
-  .kz-op__t {
-    @apply flex-1 min-w-0 [overflow-wrap:anywhere];
-  }
-  .kz-op__n {
-    @apply font-bold text-[1.25em];
-  }
-  .kz-op__ok svg {
-    @apply block size-[1.6em] text-ok;
-  }
-  .kz-op__bar {
-    @apply absolute left-0 bottom-0 h-2 bg-current;
-    width: var(--w);
-  }
-  .kz-op--danger .kz-op__bar {
-    @apply text-danger;
-  }
-  .kz-op--accent .kz-op__bar {
-    @apply text-accent;
-  }
-  .kz-op--warn .kz-op__bar {
-    @apply text-warn;
-  }
-  .kz-op--ok .kz-op__bar {
-    @apply text-ok;
-  }
-  .kz-sh {
-    @apply size-[clamp(2.5rem,3.2vw,4rem)] p-[clamp(0.5rem,0.7vw,0.9rem)] flex-none rounded-ctl;
-  }
-  .kz-sh > * {
-    fill: currentColor;
-  }
-  .kz-sh--danger {
-    @apply bg-danger text-page;
-  }
-  .kz-sh--accent {
-    @apply bg-accent text-accent-ink;
-  }
-  .kz-sh--warn {
-    @apply bg-warn text-page;
-  }
-  .kz-sh--ok {
-    @apply bg-ok text-page;
-  }
-  .kz-got {
-    @apply flex items-center gap-5 text-[clamp(1rem,1.2vw,1.5rem)] text-muted;
-  }
-  .kz-got .tile__bar {
-    @apply flex-1 m-0;
-  }
-  .kz-got b {
-    @apply text-text;
-  }
-  .kz-app .kz-jeda {
-    @apply text-warn;
-  }
-  .kz-why {
-    @apply grid gap-1.5 py-[clamp(0.75rem,2dvh,1.5rem)] px-[clamp(1rem,2vw,2.5rem)] rounded-card border border-hairline bg-surface-1 text-[clamp(1rem,1.25vw,1.6rem)] leading-snug;
-  }
-  .kz-why h2 {
-    @apply t-label text-muted;
-  }
-  .kz-why .small {
-    @apply text-muted text-[max(0.9rem,0.75em)];
-  }
-  .kz-why__b {
-    @apply flex items-center gap-3 [overflow-wrap:anywhere];
-  }
-
-  /* ---------- scoreboard, podium, TA ---------- */
-  .kz-sc {
-    @apply flex-1 grid gap-5 py-[clamp(0.75rem,2.4dvh,2rem)] desktop:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)];
-  }
-  .kz-sc > .card {
-    @apply flex flex-col gap-[clamp(0.4rem,1.4dvh,1rem)] py-[clamp(0.75rem,2dvh,1.5rem)] px-[clamp(1rem,1.4vw,2rem)];
-  }
-  .kz-sc :is(h1, h2) {
-    @apply font-display font-bold text-[clamp(1.25rem,1.5vw,1.9rem)];
-  }
-  .kz-sc .kz-rks {
-    @apply flex-1 auto-rows-fr;
-  }
-  .kz-sc p.small {
-    @apply px-3 text-muted;
-  }
-  .kz-rks {
-    @apply m-0 p-0 list-none grid gap-1;
-  }
-  .kz-rk {
-    @apply grid grid-cols-[2.2rem_auto_minmax(0,1fr)_auto_minmax(2.6rem,auto)_auto] items-center gap-3 py-1 px-3 rounded-ctl;
-  }
-  .kz-rk.is-me {
-    @apply bg-accent-soft;
-  }
-  .kz-rk__n {
-    @apply text-muted;
-  }
-  .kz-rks > .kz-rk:nth-child(-n + 3) > .kz-rk__n {
-    @apply text-text font-bold;
-  }
-  .kz-rk__w {
-    @apply grid min-w-0 leading-tight;
-  }
-  .kz-rk__w b {
-    @apply truncate;
-  }
-  .kz-rk__w .small {
-    @apply text-muted;
-  }
-  .kz-rk__s {
-    @apply text-[1.15em] text-right min-w-16;
-  }
-  .kz-mv,
-  .kz-api {
-    @apply inline-flex items-center gap-1 text-[0.9rem];
-  }
-  .kz-mv {
-    @apply font-mono;
-  }
-  .kz-mv svg,
-  .kz-api svg {
-    @apply size-4 flex-none;
-  }
-  .kz-mv--up {
-    @apply text-ok;
-  }
-  .kz-mv--down {
-    @apply text-danger;
-  }
-  .kz-api {
-    @apply text-warn;
-  }
-  .kz-sc .kz-rk {
-    @apply text-[clamp(1rem,1.35vw,1.9rem)];
-  }
-  .kz-sc .small {
-    @apply text-[clamp(0.85rem,0.95vw,1.3rem)];
-  }
-  .kz-grp {
-    @apply flex-1 m-0 p-0 list-none grid gap-2 auto-rows-fr text-[clamp(1rem,1.35vw,1.9rem)];
-  }
-  .kz-grp li {
-    @apply grid grid-cols-[auto_minmax(0,1fr)_4em] items-center gap-3;
-  }
-  .kz-grp li > span {
-    @apply min-w-[6.4em];
-  }
-  .kz-grp i {
-    @apply block h-[clamp(0.6rem,1.8dvh,1.2rem)] rounded-r-ctl bg-accent;
-    width: var(--w);
-  }
-  .kz-grp b {
-    @apply text-right;
-  }
-
-  .kz-end {
-    @apply flex-1 grid gap-6 py-6 content-center justify-items-center;
-  }
-  .kz-end > h1 {
-    @apply font-display font-bold text-[clamp(1.6rem,2.6vw,3rem)];
-  }
-  .kz-end__sisa {
-    @apply grid gap-2 w-full max-w-3xl desktop:justify-self-start;
-  }
-  .kz-end__sisa > .small {
-    @apply px-3 text-muted;
-  }
-  .kz-end[data-sisa] {
-    @apply desktop:grid-cols-2 desktop:gap-x-[clamp(2rem,4vw,6rem)] desktop:items-end;
-  }
-  .kz-end[data-sisa] > h1 {
-    @apply desktop:col-span-2;
-  }
-  .kz-end[data-sisa] > .kz-pds {
-    @apply desktop:justify-self-end;
-  }
-  .kz-end__sisa > .kz-rks {
-    @apply p-3 rounded-card border border-hairline bg-surface-1 text-[clamp(1rem,1.15vw,1.5rem)] gap-[clamp(0.25rem,1.4dvh,1rem)];
-  }
-  .kz-pds {
-    @apply m-0 p-0 list-none grid grid-cols-3 items-end gap-3 tablet:gap-5 w-full max-w-4xl;
-  }
-  .kz-pd {
-    @apply grid justify-items-center gap-1 min-w-0 text-center;
-  }
-  .kz-pd--1 {
-    @apply col-start-2 row-start-1;
-  }
-  .kz-pd--2 {
-    @apply col-start-1 row-start-1;
-  }
-  .kz-pd--3 {
-    @apply col-start-3 row-start-1;
-  }
-  .kz-pd__m {
-    @apply size-9 text-warn;
-  }
-  .kz-pd > b {
-    @apply max-w-full truncate text-[clamp(0.95rem,1.3vw,1.6rem)];
-  }
-  .kz-pd > .small {
-    @apply text-muted;
-  }
-  .kz-pd__b {
-    @apply w-full grid content-start justify-items-center gap-1 pt-3 mt-2 rounded-t-card border border-b-0 border-hairline-strong bg-surface-1 h-[clamp(5.5rem,17dvh,12rem)];
-  }
-  .kz-pd__r {
-    @apply font-bold leading-none text-[clamp(1.8rem,6dvh,4rem)];
-  }
-  .kz-pd__b .mono:last-child {
-    @apply text-muted text-[clamp(0.8rem,1vw,1.2rem)];
-  }
-  .kz-pd--1 .kz-pd__b {
-    background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
-    @apply border-warn h-[clamp(7.5rem,27dvh,19rem)];
-  }
-  .kz-pd--1 .kz-pd__r {
-    @apply text-warn;
-  }
-  .kz-pd--3 .kz-pd__b {
-    @apply h-[clamp(4.75rem,13dvh,9rem)];
-  }
-  .kz-app:not([data-m="reduce"]) .kz-pd__b {
-    animation: kz-naik 0.7s cubic-bezier(0.2, 1, 0.3, 1) backwards;
-    transform-origin: bottom;
-  }
-  .kz-app:not([data-m="reduce"]) .kz-pd--2 .kz-pd__b {
-    animation-delay: 0.15s;
-  }
-  .kz-app:not([data-m="reduce"]) .kz-pd--1 .kz-pd__b {
-    animation-delay: 0.3s;
-  }
-  .kz-end__saya {
-    @apply grid gap-1 text-center text-muted text-[1.05rem] max-w-md;
-  }
-  .kz-end__saya b {
-    @apply text-text;
-  }
-
-  .kz-ta {
-    @apply my-6 w-full max-w-6xl self-center;
-  }
-  .kz-ta h1 {
-    @apply font-display font-bold text-[clamp(1.4rem,1.8vw,2.2rem)];
-  }
-  .kz-ta .small {
-    @apply text-muted;
-  }
-  .kz-ta .total b {
-    @apply text-[1.3rem];
-  }
-  .kz-ta__n {
-    @apply w-14;
-  }
-  .kz-who {
-    @apply flex items-center gap-3;
-  }
-  .kz-who > span:last-child {
-    @apply grid leading-tight min-w-0;
-  }
-
-  /* ---------- the host's buttons ---------- */
-  .kz-act {
-    @apply sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 min-h-20 py-3 border-t border-hairline bg-page;
-    padding-inline: clamp(16px, 3.4vw, 56px);
-  }
-  .kz-act[data-warn] {
-    @apply border-t-2 border-warn;
-  }
-  .kz-act__sum {
-    @apply flex flex-wrap items-center gap-3 text-muted;
-  }
-  .kz-act__ket {
-    @apply text-muted ml-auto;
-  }
-  .kz-act__ket + .kz-act__r {
-    @apply ml-0;
-  }
-  .kz-act__r {
-    @apply flex flex-wrap items-center gap-3 ml-auto;
-  }
-  .kz-act__info {
-    @apply flex items-center gap-3;
-  }
-  .kz-act__info svg {
-    @apply size-5 flex-none text-muted;
-  }
-  .kz-act[data-warn] .kz-act__info svg {
-    @apply text-warn;
-  }
-  /* over the bar and clear of its buttons; nested so it stays inside .v2 */
-  html:has(.kz-act) & .toast-host {
-    @apply bottom-26;
-  }
-
-  /* ---------- the phone ---------- */
-  .kz-me {
-    @apply flex items-center gap-3 py-2 border-b border-hairline-faint;
-    padding-inline: clamp(16px, 3.4vw, 56px);
-  }
-  @media (max-width: 699px) and (max-height: 720px) {
-    .kz-app:has(.kz-main[data-fase="soal"]) .kz-me {
-      @apply hidden;
-    } /* the room goes to the answers */
-  }
-  .kz-me > b {
-    @apply truncate;
-  }
-  .kz-me > .mono {
-    @apply ml-auto whitespace-nowrap;
-  }
-  .kz-pl {
-    @apply flex-1 grid place-content-center justify-items-center gap-2.5 py-8 w-full max-w-xl mx-auto text-center grid-cols-[minmax(0,1fr)];
-  }
-  .kz-pl h1 {
-    @apply font-display font-bold text-[1.8rem] leading-tight;
-  }
-  .kz-pl > p {
-    @apply text-muted text-[1.05rem] [overflow-wrap:anywhere];
-  }
-  .kz-pl .kz-rks {
-    @apply w-full mt-3 text-left;
-  }
-  .kz-pl .kz-rks + .kz-rks {
-    @apply mt-0 pt-2 border-t border-hairline;
-  }
-  .kz-pl .kz-pl__kecil {
-    @apply t-section text-muted;
-  }
-  .kz-pl > .kz-besar {
-    @apply text-text text-[4.5rem] font-bold leading-none;
-  }
-  .kz-pl > .kz-pl__sisa {
-    @apply text-[1.6rem] text-text;
-  }
-  .kz-pilih .kz-sh {
-    @apply size-24 p-5 rounded-card;
-  }
-  .kz-play--hp {
-    @apply max-tablet:gap-2.5 max-tablet:py-2.5 grid-rows-[auto_minmax(0,1fr)] w-full max-w-5xl mx-auto;
-  }
-  .kz-play--hp .kz-qh {
-    @apply p-4 gap-3 max-tablet:py-3;
-  }
-  .kz-play--hp .kz-qh h1 {
-    @apply text-[clamp(1.1rem,4.6vw,1.6rem)];
-  }
-  .kz-play--hp .kz-ring {
-    @apply size-16;
-  }
-  .kz-play--hp .kz-ring b {
-    @apply text-[1.4rem];
-  }
-  .kz-ops--hp {
-    @apply max-tablet:auto-rows-auto max-tablet:content-stretch;
-  } /* a long answer takes its own height, not everybody's */
-  .kz-ops--hp .kz-op {
-    @apply cursor-pointer min-h-14 py-2 text-[clamp(1.1rem,1.5vw,1.6rem)] active:scale-[0.98];
-  }
-  .kz-res {
-    @apply flex-1 grid gap-5 py-6 content-center w-full max-w-xl mx-auto;
-  }
-  .kz-res__h {
-    @apply grid justify-items-center gap-1.5 py-7 px-4 rounded-card text-center text-text;
-  }
-  .kz-res__h > svg {
-    @apply size-14;
-  }
-  .kz-res__h h1 {
-    @apply font-display font-bold text-[2.25rem] leading-tight;
-  }
-  .kz-res__h--benar {
-    @apply bg-ok-soft;
-  }
-  .kz-res__h--benar :is(h1, svg) {
-    @apply text-ok;
-  }
-  .kz-res__h--salah {
-    @apply bg-danger-soft;
-  }
-  .kz-res__h--salah :is(h1, svg) {
-    @apply text-danger;
-  }
-  .kz-res__h--habis {
-    @apply bg-surface-2;
-  }
-  .kz-res__p {
-    @apply text-[2.6rem] font-bold leading-tight;
-  }
-  .kz-res__r {
-    @apply flex flex-wrap items-center justify-center gap-3 text-[1.1rem];
-  }
-
-  /* ---------- before and after the game ---------- */
-  .kz-inf {
-    @apply flex-1 grid place-content-center justify-items-center gap-3 py-16 text-center max-w-lg mx-auto;
-  }
-  .kz-inf h1 {
-    @apply font-display font-bold tracking-[-0.02em] text-[clamp(1.6rem,2.4vw,2.6rem)] leading-tight;
-  }
-  .kz-inf p {
-    @apply text-muted text-[1.05rem];
-  }
-  .kz-inf .btn {
-    @apply mt-2;
-  }
-  .kz-inf__i {
-    @apply grid place-items-center size-16 rounded-full bg-surface-2 text-accent-bright;
-  }
-  .kz-inf__i svg {
-    @apply size-8;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .kz-net[data-off] i,
+    /* ---------- the bar ---------- */
+    .kz-bar {
+        @apply sticky top-0 z-20 flex items-center justify-between gap-3 h-16 border-b border-hairline bg-page;
+        padding-inline: clamp(12px, 3.4vw, 56px);
+    }
+    .kz-bar__id {
+        @apply flex items-center gap-3 no-underline text-text min-w-0;
+    }
+    .kz-bar__id img {
+        @apply h-8 w-auto max-tablet:hidden;
+    }
+    .kz-bar__id > span {
+        @apply grid leading-tight;
+    }
+    .kz-bar__id .small {
+        @apply text-muted max-tablet:hidden;
+    }
+    .kz-bar .icon-btn[aria-pressed="false"] {
+        @apply text-muted;
+    }
+    .kz-net {
+        @apply inline-flex items-center gap-2 mr-1 text-[0.88rem] text-muted;
+    }
+    .kz-net i {
+        @apply size-2.5 rounded-full bg-ok;
+    }
+    .kz-net[data-off] i {
+        @apply bg-warn animate-pulse;
+    }
+    .kz-net > span {
+        @apply max-tablet:sr-only;
+    }
+    .kz-putus {
+        @apply flex flex-wrap items-center justify-center gap-3 py-2.5 px-4 bg-warn-soft text-text;
+    }
     .kz-putus i {
-      @apply animate-none;
+        @apply size-4 rounded-full border-2 border-warn border-t-transparent animate-spin;
+    }
+
+    /* ---------- people ---------- */
+    .kz-av {
+        @apply grid place-items-center size-9 flex-none rounded-full text-[0.8rem] font-bold;
+    }
+    .kz-av--accent {
+        @apply bg-accent-soft text-accent-bright;
+    }
+    .kz-av--ok {
+        @apply bg-ok-soft text-ok;
+    }
+    .kz-av--warn {
+        @apply bg-warn-soft text-warn;
+    }
+    .kz-av--danger {
+        @apply bg-danger-soft text-danger;
+    }
+    .kz-av--lg {
+        @apply size-20 text-[1.6rem];
+    }
+
+    /* ---------- the lobby ---------- */
+    .kz-join {
+        @apply grid items-center gap-x-[clamp(1.5rem,3vw,4rem)] gap-y-4 p-6 rounded-card border border-hairline bg-surface-1 max-tablet:justify-items-center max-tablet:text-center tablet:grid-cols-[auto_minmax(0,1fr)] desktop:grid-cols-[auto_minmax(0,1fr)_auto] desktop:pr-[clamp(1.5rem,3vw,4rem)];
+    }
+    .kz-qr {
+        @apply w-[clamp(9rem,30dvh,21rem)] p-[clamp(0.6rem,1.6dvh,1.1rem)] aspect-square rounded-ctl bg-[#fff];
+    }
+    .kz-qr svg {
+        @apply block size-full;
+    }
+    .kz-join h1 {
+        @apply font-display font-bold tracking-[-0.02em] leading-tight text-[clamp(2rem,3.4vw,4rem)];
+    }
+    .kz-join__t p {
+        @apply mt-2 text-muted text-[clamp(1.05rem,1.5vw,1.8rem)] max-w-[34ch];
+    }
+    .kz-join__t b {
+        @apply text-text [overflow-wrap:anywhere];
+    }
+    .kz-join__kode {
+        @apply font-bold leading-none text-accent-bright tracking-[0.14em] -mr-[0.14em] text-[clamp(3.5rem,9vw,11rem)] max-desktop:col-span-full max-desktop:justify-self-center;
+    }
+    .kz-pls {
+        @apply flex flex-wrap items-baseline justify-between gap-2 mb-4;
+    }
+    .kz-pls h2 {
+        @apply text-[1.5rem];
+    }
+    .kz-kgs,
+    .kz-kg ul,
+    .kz-luar ul {
+        @apply m-0 p-0 list-none;
+    }
+    .kz-kgs {
+        @apply grid items-start gap-x-8 gap-y-6 tablet:grid-cols-2 desktop:grid-cols-3 min-[1760px]:grid-cols-6;
+    }
+    .kz-kg h3,
+    .kz-luar h3 {
+        @apply t-label text-muted mb-1.5;
+    }
+    .kz-kg ul {
+        @apply grid gap-1;
+    }
+    .kz-kg li {
+        @apply grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 min-h-10;
+    }
+    .kz-kg li > span:nth-child(2) {
+        @apply truncate;
+    }
+    .kz-kg li[data-off] > .kz-av {
+        @apply opacity-50;
+    }
+    .kz-kg li[data-off] > span:nth-child(2) {
+        @apply text-muted;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .kz-kg .icon-btn {
+            @apply opacity-0 focus-visible:opacity-100;
+        }
+        .kz-kg li:hover .icon-btn {
+            @apply opacity-100;
+        }
+    }
+    .kz-luar {
+        @apply mt-6 pt-4 border-t border-hairline;
+    }
+    .kz-luar ul {
+        @apply flex flex-wrap gap-x-8 gap-y-2;
+    }
+    .kz-luar li {
+        @apply flex items-baseline gap-2.5;
+    }
+    .kz-atur {
+        @apply grid gap-5;
+    }
+    .kz-atur p.small {
+        @apply mt-1.5 text-muted;
+    }
+    .kz-fld {
+        @apply grid gap-1.5 justify-items-start;
+    }
+    .kz-fld .lbl {
+        @apply m-0;
+    }
+    .kz-fld .seg button {
+        @apply h-9 min-w-10;
+    }
+
+    /* ---------- countdown, question, reveal ---------- */
+    .kz-cd__n {
+        @apply grid place-items-center size-[clamp(10rem,38dvh,24rem)] rounded-full border-2 border-accent font-display font-bold leading-none text-[clamp(3rem,14dvh,9rem)];
+    }
+    .kz-cd__s {
+        @apply font-display font-bold text-[clamp(1.5rem,2.4vw,2.6rem)];
+    }
+    .kz-cd__n {
+        animation: kz-denyut 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+    .kz-qh {
+        @apply flex items-start justify-between gap-6 py-[clamp(0.9rem,2.2dvh,2rem)] px-[clamp(1rem,2vw,2.5rem)] rounded-card border border-hairline bg-surface-1;
+    }
+    .kz-qh h1 {
+        @apply font-display font-bold leading-snug text-balance text-[clamp(1.35rem,2.1vw,2.7rem)];
+    }
+    .kz-qh .small {
+        @apply mt-1.5 text-muted text-[clamp(0.9rem,1vw,1.2rem)];
+    }
+    .kz-ring {
+        @apply relative grid place-items-center flex-none size-[clamp(4.5rem,13dvh,9rem)];
+    }
+    .kz-ring svg {
+        @apply absolute inset-0 size-full -rotate-90;
+    }
+    .kz-ring circle {
+        fill: none;
+        stroke-width: 3.5;
+        stroke: var(--hairline-strong);
+    }
+    .kz-ring .kz-ring__v {
+        stroke: var(--accent);
+        stroke-dasharray: 100;
+        stroke-linecap: round;
+        animation: kz-surut var(--kz-dur) linear var(--kz-tunda) both;
+    }
+    .kz-ring__v {
+        @apply motion-reduce:animate-none;
+    }
+    .kz-ring[data-low] .kz-ring__v {
+        stroke: var(--warn);
+    }
+    .kz-ring[data-jeda] .kz-ring__v {
+        animation-play-state: paused;
+    }
+    .kz-ring b {
+        @apply text-[clamp(1.5rem,5dvh,3.4rem)];
+    }
+    .kz-ops {
+        @apply m-0 p-0 list-none grid gap-[clamp(0.6rem,1.6dvh,1.25rem)] auto-rows-fr tablet:grid-cols-2;
+    }
+    .kz-ops > li {
+        @apply grid min-w-0;
     }
     .kz-op {
-      @apply transition-none;
+        font: inherit;
+        @apply relative w-full flex items-center gap-[clamp(0.75rem,1.4vw,1.75rem)] py-3 px-[clamp(1rem,1.6vw,2rem)] rounded-card border-2 text-left text-text font-semibold leading-snug overflow-hidden text-[clamp(1.1rem,1.6vw,2.1rem)] transition-[opacity,transform] duration-200;
     }
-  }
+    .kz-op--danger {
+        @apply border-danger;
+        background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--bg);
+    }
+    .kz-op--accent {
+        @apply border-accent;
+        background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg);
+    }
+    .kz-op--warn {
+        @apply border-warn;
+        background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
+    }
+    .kz-op--ok {
+        @apply border-ok;
+        background: linear-gradient(var(--ok-soft), var(--ok-soft)), var(--bg);
+    }
+    .kz-op.is-dim {
+        @apply opacity-60;
+    }
+    .kz-op.is-right {
+        @apply ring-4 ring-ok/40;
+    }
+    .kz-op__t {
+        @apply flex-1 min-w-0 [overflow-wrap:anywhere];
+    }
+    .kz-op__n {
+        @apply font-bold text-[1.25em];
+    }
+    .kz-op__ok svg {
+        @apply block size-[1.6em] text-ok;
+    }
+    .kz-op__bar {
+        @apply absolute left-0 bottom-0 h-2 bg-current;
+        width: var(--w);
+    }
+    .kz-op--danger .kz-op__bar {
+        @apply text-danger;
+    }
+    .kz-op--accent .kz-op__bar {
+        @apply text-accent;
+    }
+    .kz-op--warn .kz-op__bar {
+        @apply text-warn;
+    }
+    .kz-op--ok .kz-op__bar {
+        @apply text-ok;
+    }
+    .kz-sh {
+        @apply size-[clamp(2.5rem,3.2vw,4rem)] p-[clamp(0.5rem,0.7vw,0.9rem)] flex-none rounded-ctl;
+    }
+    .kz-sh > * {
+        fill: currentColor;
+    }
+    .kz-sh--danger {
+        @apply bg-danger text-page;
+    }
+    .kz-sh--accent {
+        @apply bg-accent text-accent-ink;
+    }
+    .kz-sh--warn {
+        @apply bg-warn text-page;
+    }
+    .kz-sh--ok {
+        @apply bg-ok text-page;
+    }
+    .kz-got {
+        @apply flex items-center gap-5 text-[clamp(1rem,1.2vw,1.5rem)] text-muted;
+    }
+    .kz-got .tile__bar {
+        @apply flex-1 m-0;
+    }
+    .kz-got b {
+        @apply text-text;
+    }
+    .kz-app .kz-jeda {
+        @apply text-warn;
+    }
+    .kz-why {
+        @apply grid gap-1.5 py-[clamp(0.75rem,2dvh,1.5rem)] px-[clamp(1rem,2vw,2.5rem)] rounded-card border border-hairline bg-surface-1 text-[clamp(1rem,1.25vw,1.6rem)] leading-snug;
+    }
+    .kz-why h2 {
+        @apply t-label text-muted;
+    }
+    .kz-why .small {
+        @apply text-muted text-[max(0.9rem,0.75em)];
+    }
+    .kz-why__b {
+        @apply flex items-center gap-3 [overflow-wrap:anywhere];
+    }
+
+    /* ---------- scoreboard, podium, TA ---------- */
+    .kz-sc {
+        @apply flex-1 grid gap-5 py-[clamp(0.75rem,2.4dvh,2rem)] desktop:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)];
+    }
+    .kz-sc > .card {
+        @apply flex flex-col gap-[clamp(0.4rem,1.4dvh,1rem)] py-[clamp(0.75rem,2dvh,1.5rem)] px-[clamp(1rem,1.4vw,2rem)];
+    }
+    .kz-sc :is(h1, h2) {
+        @apply font-display font-bold text-[clamp(1.25rem,1.5vw,1.9rem)];
+    }
+    .kz-sc .kz-rks {
+        @apply flex-1 auto-rows-fr;
+    }
+    .kz-sc p.small {
+        @apply px-3 text-muted;
+    }
+    .kz-rks {
+        @apply m-0 p-0 list-none grid gap-1;
+    }
+    .kz-rk {
+        @apply grid grid-cols-[2.2rem_auto_minmax(0,1fr)_auto_minmax(2.6rem,auto)_auto] items-center gap-3 py-1 px-3 rounded-ctl;
+    }
+    .kz-rk.is-me {
+        @apply bg-accent-soft;
+    }
+    .kz-rk__n {
+        @apply text-muted;
+    }
+    .kz-rks > .kz-rk:nth-child(-n + 3) > .kz-rk__n {
+        @apply text-text font-bold;
+    }
+    .kz-rk__w {
+        @apply grid min-w-0 leading-tight;
+    }
+    .kz-rk__w b {
+        @apply truncate;
+    }
+    .kz-rk__w .small {
+        @apply text-muted;
+    }
+    .kz-mv,
+    .kz-api {
+        @apply inline-flex items-center gap-1 text-[0.9rem];
+    }
+    .kz-mv {
+        @apply font-mono;
+    }
+    .kz-mv svg,
+    .kz-api svg {
+        @apply size-4 flex-none;
+    }
+    .kz-mv--up {
+        @apply text-ok;
+    }
+    .kz-mv--down {
+        @apply text-danger;
+    }
+    .kz-api {
+        @apply text-warn;
+    }
+    .kz-sc .kz-rk {
+        @apply text-[clamp(1rem,1.35vw,1.9rem)];
+    }
+    .kz-sc .small {
+        @apply text-[clamp(0.85rem,0.95vw,1.3rem)];
+    }
+    .kz-grp {
+        @apply flex-1 m-0 p-0 list-none grid gap-2 auto-rows-fr text-[clamp(1rem,1.35vw,1.9rem)];
+    }
+    .kz-grp li {
+        @apply grid grid-cols-[auto_minmax(0,1fr)_4em] items-center gap-3;
+    }
+    .kz-grp li > span {
+        @apply min-w-[6.4em];
+    }
+    .kz-grp i {
+        @apply block h-[clamp(0.6rem,1.8dvh,1.2rem)] rounded-r-ctl bg-accent;
+        width: var(--w);
+    }
+    .kz-grp b {
+        @apply text-right;
+    }
+
+    .kz-end {
+        @apply flex-1 grid gap-6 py-6 content-center justify-items-center;
+    }
+    .kz-end > h1 {
+        @apply font-display font-bold text-[clamp(1.6rem,2.6vw,3rem)];
+    }
+    .kz-end__sisa {
+        @apply grid gap-2 w-full max-w-3xl desktop:justify-self-start;
+    }
+    .kz-end__sisa > .small {
+        @apply px-3 text-muted;
+    }
+    .kz-end[data-sisa] {
+        @apply desktop:grid-cols-2 desktop:gap-x-[clamp(2rem,4vw,6rem)] desktop:items-end;
+    }
+    .kz-end[data-sisa] > h1 {
+        @apply desktop:col-span-2;
+    }
+    .kz-end[data-sisa] > .kz-pds {
+        @apply desktop:justify-self-end;
+    }
+    .kz-end__sisa > .kz-rks {
+        @apply p-3 rounded-card border border-hairline bg-surface-1 text-[clamp(1rem,1.15vw,1.5rem)] gap-[clamp(0.25rem,1.4dvh,1rem)];
+    }
+    .kz-pds {
+        @apply m-0 p-0 list-none grid grid-cols-3 items-end gap-3 tablet:gap-5 w-full max-w-4xl;
+    }
+    .kz-pd {
+        @apply grid justify-items-center gap-1 min-w-0 text-center;
+    }
+    .kz-pd--1 {
+        @apply col-start-2 row-start-1;
+    }
+    .kz-pd--2 {
+        @apply col-start-1 row-start-1;
+    }
+    .kz-pd--3 {
+        @apply col-start-3 row-start-1;
+    }
+    .kz-pd > b {
+        @apply max-w-full truncate text-[clamp(0.95rem,1.3vw,1.6rem)];
+    }
+    .kz-pd > .small {
+        @apply text-muted;
+    }
+    .kz-pd__b {
+        @apply w-full grid content-start justify-items-center gap-1 pt-3 mt-2 rounded-t-card border border-b-0 border-hairline-strong bg-surface-1 h-[clamp(5.5rem,17dvh,12rem)];
+    }
+    .kz-pd__r {
+        @apply font-bold leading-none text-[clamp(1.8rem,6dvh,4rem)];
+    }
+    .kz-pd__b .mono:last-child {
+        @apply text-muted text-[clamp(0.8rem,1vw,1.2rem)];
+    }
+    .kz-pd--1 .kz-pd__b {
+        background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
+        @apply border-warn h-[clamp(7.5rem,27dvh,19rem)];
+    }
+    .kz-pd--1 .kz-pd__r {
+        @apply text-warn;
+    }
+    .kz-pd--3 .kz-pd__b {
+        @apply h-[clamp(4.75rem,13dvh,9rem)];
+    }
+    .kz-pd__b {
+        animation: kz-naik 0.7s cubic-bezier(0.2, 1, 0.3, 1) backwards;
+        transform-origin: bottom;
+    }
+    .kz-pd--2 .kz-pd__b {
+        animation-delay: 0.15s;
+    }
+    .kz-pd--1 .kz-pd__b {
+        animation-delay: 0.3s;
+    }
+    .kz-end__saya {
+        @apply grid gap-1 text-center text-muted text-[1.05rem] max-w-md;
+    }
+    .kz-end__saya b {
+        @apply text-text;
+    }
+
+    .kz-ta {
+        @apply my-6 w-full max-w-6xl self-center;
+    }
+    .kz-ta h1 {
+        @apply font-display font-bold text-[clamp(1.4rem,1.8vw,2.2rem)];
+    }
+    .kz-ta .small {
+        @apply text-muted;
+    }
+    .kz-ta .total b {
+        @apply text-[1.3rem];
+    }
+    .kz-who {
+        @apply flex items-center gap-3;
+    }
+    .kz-who > span:last-child {
+        @apply grid leading-tight min-w-0;
+    }
+
+    /* ---------- the host's buttons ---------- */
+    .kz-act {
+        @apply sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 min-h-20 py-3 border-t border-hairline bg-page;
+        padding-inline: clamp(16px, 3.4vw, 56px);
+    }
+    .kz-act[data-warn] {
+        @apply border-t-2 border-warn;
+    }
+    .kz-act__sum {
+        @apply flex flex-wrap items-center gap-3 text-muted;
+    }
+    .kz-act__ket {
+        @apply text-muted ml-auto;
+    }
+    .kz-act__ket + .kz-act__r {
+        @apply ml-0;
+    }
+    .kz-act__r {
+        @apply flex flex-wrap items-center gap-3 ml-auto;
+    }
+    .kz-act__info {
+        @apply flex items-center gap-3;
+    }
+    .kz-act__info svg {
+        @apply size-5 flex-none text-muted;
+    }
+    .kz-act[data-warn] .kz-act__info svg {
+        @apply text-warn;
+    }
+    /* over the bar and clear of its buttons; nested so it stays inside .v2 */
+    html:has(.kz-act) & .toast-host {
+        @apply bottom-26;
+    }
+
+    /* ---------- the phone ---------- */
+    .kz-me {
+        @apply flex items-center gap-3 py-2 border-b border-hairline-faint;
+        padding-inline: clamp(16px, 3.4vw, 56px);
+    }
+    @media (max-width: 699px) and (max-height: 720px) {
+        .kz-app:has(.kz-main[data-fase="soal"]) .kz-me {
+            @apply hidden;
+        } /* the room goes to the answers */
+    }
+    .kz-me > b {
+        @apply truncate;
+    }
+    .kz-me > .mono {
+        @apply ml-auto whitespace-nowrap;
+    }
+    .kz-pl {
+        @apply flex-1 grid place-content-center justify-items-center gap-2.5 py-8 w-full max-w-xl mx-auto text-center grid-cols-[minmax(0,1fr)];
+    }
+    .kz-pl h1 {
+        @apply font-display font-bold text-[1.8rem] leading-tight;
+    }
+    .kz-pl > p {
+        @apply text-muted text-[1.05rem] [overflow-wrap:anywhere];
+    }
+    .kz-pl .kz-rks {
+        @apply w-full mt-3 text-left;
+    }
+    .kz-pl .kz-rks + .kz-rks {
+        @apply mt-0 pt-2 border-t border-hairline;
+    }
+    .kz-pl .kz-pl__kecil {
+        @apply t-section text-muted;
+    }
+    .kz-pl > .kz-besar {
+        @apply text-text text-[4.5rem] font-bold leading-none;
+    }
+    .kz-pl > .kz-pl__sisa {
+        @apply text-[1.6rem] text-text;
+    }
+    .kz-pilih .kz-sh {
+        @apply size-24 p-5 rounded-card;
+    }
+    .kz-play--hp .kz-qh {
+        @apply p-4 gap-3 max-tablet:py-3;
+    }
+    .kz-play--hp .kz-qh h1 {
+        @apply text-[clamp(1.1rem,4.6vw,1.6rem)];
+    }
+    .kz-play--hp .kz-ring {
+        @apply size-16;
+    }
+    .kz-play--hp .kz-ring b {
+        @apply text-[1.4rem];
+    }
+    .kz-ops--hp {
+        @apply max-tablet:auto-rows-auto max-tablet:content-stretch;
+    } /* a long answer takes its own height, not everybody's */
+    .kz-ops--hp .kz-op {
+        @apply cursor-pointer min-h-14 py-2 text-[clamp(1.1rem,1.5vw,1.6rem)] active:scale-[0.98];
+    }
+    .kz-res {
+        @apply flex-1 grid gap-5 py-6 content-center w-full max-w-xl mx-auto;
+    }
+    .kz-res__h {
+        @apply grid justify-items-center gap-1.5 py-7 px-4 rounded-card text-center text-text;
+    }
+    .kz-res__h > svg {
+        @apply size-14;
+    }
+    .kz-res__h h1 {
+        @apply font-display font-bold text-[2.25rem] leading-tight;
+    }
+    .kz-res__h--benar {
+        @apply bg-ok-soft;
+    }
+    .kz-res__h--benar :is(h1, svg) {
+        @apply text-ok;
+    }
+    .kz-res__h--salah {
+        @apply bg-danger-soft;
+    }
+    .kz-res__h--salah :is(h1, svg) {
+        @apply text-danger;
+    }
+    .kz-res__h--habis {
+        @apply bg-surface-2;
+    }
+    .kz-res__p {
+        @apply text-[2.6rem] font-bold leading-tight;
+    }
+
+    /* ---------- before and after the game ---------- */
+    .kz-inf {
+        @apply flex-1 grid place-content-center justify-items-center gap-3 py-16 text-center max-w-lg mx-auto;
+    }
+    .kz-inf h1 {
+        @apply font-display font-bold tracking-[-0.02em] text-[clamp(1.6rem,2.4vw,2.6rem)] leading-tight;
+    }
+    .kz-inf p {
+        @apply text-muted text-[1.05rem];
+    }
+    .kz-inf .btn {
+        @apply mt-2;
+    }
+    .kz-inf__i {
+        @apply grid place-items-center size-16 rounded-full bg-surface-2 text-accent-bright;
+    }
+    .kz-inf__i svg {
+        @apply size-8;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .kz-net[data-off] i,
+        .kz-putus i {
+            @apply animate-none;
+        }
+        .kz-op {
+            @apply transition-none;
+        }
+    }
 }
 /* The projector uses the whole width: no empty strip kept for a scrollbar that only the TA table needs. */
 html:has(.kz-app) {
-  scrollbar-gutter: auto;
+    scrollbar-gutter: auto;
 }
 @keyframes kz-surut {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: 100;
-  }
+    from {
+        stroke-dashoffset: 0;
+    }
+    to {
+        stroke-dashoffset: 100;
+    }
 }
 @keyframes kz-denyut {
-  from {
-    transform: scale(0.6);
-    opacity: 0;
-  }
+    from {
+        transform: scale(0.6);
+        opacity: 0;
+    }
 }
 @keyframes kz-naik {
-  from {
-    transform: scaleY(0.2);
-    opacity: 0;
-  }
+    from {
+        transform: scaleY(0.2);
+        opacity: 0;
+    }
 }

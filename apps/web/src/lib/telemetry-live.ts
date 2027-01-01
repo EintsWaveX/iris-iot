@@ -16,21 +16,21 @@
 import type { Reading } from "./telemetry-sim";
 
 interface TelemetryRow {
-  id?: number;
-  seq: number;
-  tx: string | null;
-  rx: string | null;
-  delayMs: number | null;
-  rssi: number | null;
-  snr: number | null;
-  nilai?: Record<string, number> | null;
-  diperbaruiPada: string;
+    id?: number;
+    seq: number;
+    tx: string | null;
+    rx: string | null;
+    delayMs: number | null;
+    rssi: number | null;
+    snr: number | null;
+    nilai?: Record<string, number> | null;
+    diperbaruiPada: string;
 }
 
-export interface LiveBatch {
-  readings: Reading[];
-  /** Pass back as `afterId` on the next call. */
-  lastId: number;
+interface LiveBatch {
+    readings: Reading[];
+    /** Pass back as `afterId` on the next call. */
+    lastId: number;
 }
 
 /**
@@ -43,47 +43,43 @@ export interface LiveBatch {
  *  it stops asking (a sign-in reloads the page, which clears this). */
 let tanpaIzin = false;
 
-export async function fetchLiveReadings(
-  modul: number,
-  group: number,
-  afterId: number,
-): Promise<LiveBatch> {
-  const none = { readings: [], lastId: afterId };
-  if (tanpaIzin) return none;
-  let res: Response;
-  try {
-    res = await fetch(`/api/session/telemetry?modul=${modul}&kelompok=${group}`);
-  } catch {
-    return none;
-  }
-  if (res.status === 401 || res.status === 403) tanpaIzin = true;
-  if (!res.ok) return none;
+export async function fetchLiveReadings(modul: number, group: number, afterId: number): Promise<LiveBatch> {
+    const none = { readings: [], lastId: afterId };
+    if (tanpaIzin) return none;
+    let res: Response;
+    try {
+        res = await fetch(`/api/session/telemetry?modul=${modul}&kelompok=${group}`);
+    } catch {
+        return none;
+    }
+    if (res.status === 401 || res.status === 403) tanpaIzin = true;
+    if (!res.ok) return none;
 
-  let body: { ok: boolean; reading: TelemetryRow | null; readings?: TelemetryRow[] };
-  try {
-    body = await res.json();
-  } catch {
-    return none;
-  }
-  if (!body.ok) return none;
-  // An older deployment answers with `reading` only.
-  const rows = body.readings ?? (body.reading ? [body.reading] : []);
-  const fresh = rows.filter((r) => (r.id ?? r.seq) > afterId);
-  if (!fresh.length) return none;
+    let body: { ok: boolean; reading: TelemetryRow | null; readings?: TelemetryRow[] };
+    try {
+        body = await res.json();
+    } catch {
+        return none;
+    }
+    if (!body.ok) return none;
+    // An older deployment answers with `reading` only.
+    const rows = body.readings ?? (body.reading ? [body.reading] : []);
+    const fresh = rows.filter((r) => (r.id ?? r.seq) > afterId);
+    if (!fresh.length) return none;
 
-  return {
-    lastId: Math.max(...fresh.map((r) => r.id ?? r.seq)),
-    readings: fresh.map((r) => ({
-      modul,
-      group,
-      ...(r.id !== undefined ? { id: r.id } : {}),
-      seq: r.seq,
-      tx: r.tx,
-      rx: r.rx,
-      delayMs: r.delayMs,
-      rssi: r.rssi,
-      snr: r.snr,
-      nilai: r.nilai ?? null,
-    })),
-  };
+    return {
+        lastId: Math.max(...fresh.map((r) => r.id ?? r.seq)),
+        readings: fresh.map((r) => ({
+            modul,
+            group,
+            ...(r.id !== undefined ? { id: r.id } : {}),
+            seq: r.seq,
+            tx: r.tx,
+            rx: r.rx,
+            delayMs: r.delayMs,
+            rssi: r.rssi,
+            snr: r.snr,
+            nilai: r.nilai ?? null,
+        })),
+    };
 }

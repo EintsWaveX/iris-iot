@@ -12,58 +12,58 @@ export type GuacLib = typeof Guac;
 
 /** One instruction: each element as LENGTH.VALUE, lengths in characters as guacd counts them. */
 export function guacPesan(elements: readonly unknown[]): string {
-  return (
-    elements
-      .map((e) => {
-        const s = String(e);
-        return `${[...s].length}.${s}`;
-      })
-      .join(",") + ";"
-  );
+    return (
+        elements
+            .map((e) => {
+                const s = String(e);
+                return `${[...s].length}.${s}`;
+            })
+            .join(",") + ";"
+    );
 }
 
-export interface SaluranGuac {
-  tunnel: Guac.Tunnel;
-  /** Bytes from the relay; an instruction may be split across frames. */
-  terima: (d: ArrayBuffer) => void;
-  /** Nothing more goes out: called before the client's own disconnect, so
-   *  its "disconnect" never reaches the connection that replaced it. */
-  tutup: () => void;
+interface SaluranGuac {
+    tunnel: Guac.Tunnel;
+    /** Bytes from the relay; an instruction may be split across frames. */
+    terima: (d: ArrayBuffer) => void;
+    /** Nothing more goes out: called before the client's own disconnect, so
+     *  its "disconnect" never reaches the connection that replaced it. */
+    tutup: () => void;
 }
 
 type TunnelHidup = Guac.Tunnel & { setState: (s: number) => void };
 
 export function buatSaluranGuac(G: GuacLib, kirim: (d: Uint8Array) => void): SaluranGuac {
-  const tunnel = new (G.Tunnel as unknown as new () => TunnelHidup)();
-  const parser = new G.Parser();
-  const dekoder = new TextDecoder("utf-8");
-  const enkoder = new TextEncoder();
-  let tutup = false;
+    const tunnel = new (G.Tunnel as unknown as new () => TunnelHidup)();
+    const parser = new G.Parser();
+    const dekoder = new TextDecoder("utf-8");
+    const enkoder = new TextEncoder();
+    let tutup = false;
 
-  parser.oninstruction = (opcode, args) => tunnel.oninstruction?.(opcode, args);
-  tunnel.connect = () => tunnel.setState(G.Tunnel.State.OPEN);
-  tunnel.disconnect = () => {
-    tutup = true;
-    tunnel.setState(G.Tunnel.State.CLOSED);
-  };
-  tunnel.sendMessage = (...elements: unknown[]) => {
-    if (!tutup) kirim(enkoder.encode(guacPesan(elements)));
-  };
-
-  return {
-    tunnel,
-    terima(d) {
-      if (tutup) return;
-      try {
-        parser.receive(dekoder.decode(d, { stream: true }));
-      } catch {
-        // Not the Guacamole protocol (a stale frame): this connection is over
+    parser.oninstruction = (opcode, args) => tunnel.oninstruction?.(opcode, args);
+    tunnel.connect = () => tunnel.setState(G.Tunnel.State.OPEN);
+    tunnel.disconnect = () => {
         tutup = true;
         tunnel.setState(G.Tunnel.State.CLOSED);
-      }
-    },
-    tutup() {
-      tutup = true;
-    },
-  };
+    };
+    tunnel.sendMessage = (...elements: unknown[]) => {
+        if (!tutup) kirim(enkoder.encode(guacPesan(elements)));
+    };
+
+    return {
+        tunnel,
+        terima(d) {
+            if (tutup) return;
+            try {
+                parser.receive(dekoder.decode(d, { stream: true }));
+            } catch {
+                // Not the Guacamole protocol (a stale frame): this connection is over
+                tutup = true;
+                tunnel.setState(G.Tunnel.State.CLOSED);
+            }
+        },
+        tutup() {
+            tutup = true;
+        },
+    };
 }

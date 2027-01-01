@@ -5,13 +5,13 @@
  */
 export const LANE_MAX = 7;
 
-export interface Lane {
-  /** Squares drawn, from 1 up to LANE_MAX */
-  slots: number;
-  /** The square (1 is the front) the seat's own job is in */
-  me: number;
-  /** Jobs ahead of the seat that do not fit in the row */
-  hidden: number;
+interface Lane {
+    /** Squares drawn, from 1 up to LANE_MAX */
+    slots: number;
+    /** The square (1 is the front) the seat's own job is in */
+    me: number;
+    /** Jobs ahead of the seat that do not fit in the row */
+    hidden: number;
 }
 
 /**
@@ -19,9 +19,9 @@ export interface Lane {
  * or null when the server did not say. The row never shows fewer jobs than the seat's own place.
  */
 export function laneOf(position: number | null, total: number | null, max = LANE_MAX): Lane | null {
-  if (position === null || !Number.isInteger(position) || position < 1) return null;
-  const all = Math.max(position, total ?? position);
-  const slots = Math.min(all, max);
-  const me = Math.min(position, slots);
-  return { slots, me, hidden: position - me };
+    if (position === null || !Number.isInteger(position) || position < 1) return null;
+    const all = Math.max(position, total ?? position);
+    const slots = Math.min(all, max);
+    const me = Math.min(position, slots);
+    return { slots, me, hidden: position - me };
 }

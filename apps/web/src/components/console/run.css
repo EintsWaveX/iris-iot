@@ -3,88 +3,54 @@
 
 /* A running session and the home run edge to edge (v2): they bring their own gutters. */
 main:has(.krun, .khome) {
-  max-width: none;
-  padding-inline: 0;
-  padding-top: 0;
+    max-width: none;
+    padding-inline: 0;
+    padding-top: 0;
 }
 
 .console.krun {
-  gap: 0;
-  padding-top: 0;
-}
-
-.krun > .console__view {
-  padding-block: 16px;
+    gap: 0;
+    padding-top: 0;
 }
 
 .krun .mono {
-  font-family: var(--font-mono);
+    font-family: var(--font-mono);
 }
 
 /* Module 4 only: the quiz game's address, always in view beside the code. */
 .shead__game {
-  align-items: flex-start;
-  align-self: stretch;
-  border-left: 1px solid var(--hairline);
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: 4px;
-  justify-content: center;
-  padding-inline: 18px;
+    align-items: flex-start;
+    align-self: stretch;
+    border-left: 1px solid var(--hairline);
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 4px;
+    justify-content: center;
+    padding-inline: 18px;
 }
 
 @media (max-width: 640px) {
-  .shead__game {
-    border-left: 0;
-    flex-basis: 100%;
-    padding-inline: 0;
-  }
-}
-
-.krun .cells__row i[data-w="yes"] {
-  background: color-mix(in srgb, var(--warn) 70%, transparent);
-}
-
-.gstar {
-  background: color-mix(in srgb, var(--g) calc(8% + var(--p) * 18%), transparent);
-  border-radius: 50%;
-  display: grid;
-  flex: none;
-  height: 34px;
-  place-items: center;
-  width: 34px;
-}
-
-.gstar i {
-  background: var(--g);
-  border-radius: 50%;
-  box-shadow: 0 0 calc(2px + var(--p) * 12px) var(--g);
-  height: calc(8px + var(--p) * 10px);
-  opacity: calc(0.5 + var(--p) * 0.5);
-  width: calc(8px + var(--p) * 10px);
+    .shead__game {
+        border-left: 0;
+        flex-basis: 100%;
+        padding-inline: 0;
+    }
 }
 
 /* ------------------------------------------------------- the workspace */
 
 .mem {
-  display: grid;
-  gap: 6px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
+    display: grid;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
 /* ------------------------------------------------------------ the feed */
 .feed {
-  gap: 12px;
-}
-
-/* Page tabs share the full width (the Server page's underline tabs). */
-.krun .console__modes .tabs__tab {
-  flex: 1 1 0;
-  justify-content: center;
-  min-width: max-content;
+    gap: 12px;
 }
 
 /* -------------------------------------------- Persiapan (c12-prep) */

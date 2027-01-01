@@ -6,30 +6,30 @@
  * stream therefore runs at most once per `ms`. Pure apart from the timers.
  */
 export function coalesce(run: () => void, ms: number): { call: () => void; cancel: () => void } {
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  let pending = false;
-  const close = () => {
-    if (pending) {
-      pending = false;
-      timer = setTimeout(close, ms);
-      run();
-    } else {
-      timer = null;
-    }
-  };
-  return {
-    call() {
-      if (timer) {
-        pending = true;
-        return;
-      }
-      timer = setTimeout(close, ms);
-      run();
-    },
-    cancel() {
-      if (timer) clearTimeout(timer);
-      timer = null;
-      pending = false;
-    },
-  };
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let pending = false;
+    const close = () => {
+        if (pending) {
+            pending = false;
+            timer = setTimeout(close, ms);
+            run();
+        } else {
+            timer = null;
+        }
+    };
+    return {
+        call() {
+            if (timer) {
+                pending = true;
+                return;
+            }
+            timer = setTimeout(close, ms);
+            run();
+        },
+        cancel() {
+            if (timer) clearTimeout(timer);
+            timer = null;
+            pending = false;
+        },
+    };
 }

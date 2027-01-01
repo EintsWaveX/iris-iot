@@ -13,10 +13,10 @@ const here = fileURLToPath(new URL(".", import.meta.url));
 
 /** The PNG's bytes, or null for a module without one (Module 4). */
 export function bacaSkemaBawaan(modul: number): Buffer | null {
-  if (![1, 2, 3].includes(modul)) return null;
-  try {
-    return readFileSync(path.join(here, "../../bundled/schematics", `Module ${modul}.png`));
-  } catch {
-    return null;
-  }
+    if (![1, 2, 3].includes(modul)) return null;
+    try {
+        return readFileSync(path.join(here, "../../bundled/schematics", `Module ${modul}.png`));
+    } catch {
+        return null;
+    }
 }

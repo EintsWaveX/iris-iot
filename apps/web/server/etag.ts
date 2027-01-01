@@ -24,35 +24,31 @@ export const ETAG_MIN_BYTE = 512;
 
 /** The tag of `isi` as it would be sent with content coding `kode` ("" = none). */
 export function buatEtag(isi: Buffer, kode: string): string {
-  const h = createHash("sha1").update(isi).digest("base64url");
-  return `"${h}${kode ? `-${kode}` : ""}"`;
+    const h = createHash("sha1").update(isi).digest("base64url");
+    return `"${h}${kode ? `-${kode}` : ""}"`;
 }
 
 /** True when an `If-None-Match` header lists `etag` (weak comparison) or says `*`. */
 export function cocokEtag(header: string | string[] | undefined, etag: string): boolean {
-  const mentah = Array.isArray(header) ? header.join(",") : (header ?? "");
-  if (!mentah) return false;
-  const sendiri = etag.replace(/^W\//, "");
-  return mentah.split(",").some((t) => {
-    const x = t.trim();
-    return x === "*" || x.replace(/^W\//, "") === sendiri;
-  });
+    const mentah = Array.isArray(header) ? header.join(",") : (header ?? "");
+    if (!mentah) return false;
+    const sendiri = etag.replace(/^W\//, "");
+    return mentah.split(",").some((t) => {
+        const x = t.trim();
+        return x === "*" || x.replace(/^W\//, "") === sendiri;
+    });
 }
 
 /** Whether an answer qualifies for a tag at all. */
-export function bolehDietag(
-  req: http.IncomingMessage,
-  res: http.ServerResponse,
-  ukuran: number,
-): boolean {
-  return (
-    (req.method === "GET" || req.method === "HEAD") &&
-    res.statusCode === 200 &&
-    ukuran >= ETAG_MIN_BYTE &&
-    !res.getHeader("ETag") &&
-    !res.getHeader("Set-Cookie") &&
-    !/no-store/i.test(String(res.getHeader("Cache-Control") ?? ""))
-  );
+export function bolehDietag(req: http.IncomingMessage, res: http.ServerResponse, ukuran: number): boolean {
+    return (
+        (req.method === "GET" || req.method === "HEAD") &&
+        res.statusCode === 200 &&
+        ukuran >= ETAG_MIN_BYTE &&
+        !res.getHeader("ETag") &&
+        !res.getHeader("Set-Cookie") &&
+        !/no-store/i.test(String(res.getHeader("Cache-Control") ?? ""))
+    );
 }
 
 /**
@@ -60,18 +56,14 @@ export function bolehDietag(
  * true. When the handler said nothing about caching the answer is marked `private, no-cache`: stored by the
  * browser, asked again every time (and never by a shared cache).
  */
-export function terapkanEtag(
-  req: http.IncomingMessage,
-  res: http.ServerResponse,
-  etag: string,
-): boolean {
-  res.setHeader("ETag", etag);
-  if (!res.getHeader("Cache-Control")) res.setHeader("Cache-Control", "private, no-cache");
-  if (!cocokEtag(req.headers["if-none-match"], etag)) return false;
-  res.removeHeader("Content-Type");
-  res.removeHeader("Content-Length");
-  res.removeHeader("Content-Encoding");
-  res.statusCode = 304;
-  res.end();
-  return true;
+export function terapkanEtag(req: http.IncomingMessage, res: http.ServerResponse, etag: string): boolean {
+    res.setHeader("ETag", etag);
+    if (!res.getHeader("Cache-Control")) res.setHeader("Cache-Control", "private, no-cache");
+    if (!cocokEtag(req.headers["if-none-match"], etag)) return false;
+    res.removeHeader("Content-Type");
+    res.removeHeader("Content-Length");
+    res.removeHeader("Content-Encoding");
+    res.statusCode = 304;
+    res.end();
+    return true;
 }

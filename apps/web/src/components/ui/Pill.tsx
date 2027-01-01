@@ -15,65 +15,53 @@ import type { CSSProperties, ReactNode } from "react";
 import "./Pill.css";
 import { tampil } from "../../lib/nomor-tampil";
 
-type Tone =
-  "ok" | "warn" | "danger" | "accent" | "gold" | "violet" | "teal" | "solid" | "fit" | "a24";
+type Tone = "ok" | "warn" | "danger" | "accent" | "gold" | "violet" | "teal" | "solid" | "fit" | "a24";
 
 interface Props {
-  children: ReactNode;
-  tone?: Tone;
-  group?: number;
-  modul?: number;
-  mono?: boolean;
-  lg?: boolean;
-  title?: string;
-  className?: string;
-  /** Present => renders a <button aria-pressed>. */
-  pressed?: boolean;
-  onClick?: () => void;
+    children: ReactNode;
+    tone?: Tone;
+    group?: number;
+    modul?: number;
+    mono?: boolean;
+    lg?: boolean;
+    title?: string;
+    className?: string;
+    /** Present => renders a <button aria-pressed>. */
+    pressed?: boolean;
+    onClick?: () => void;
 }
 
-export default function Pill({
-  children,
-  tone,
-  group,
-  modul,
-  mono,
-  lg,
-  title,
-  className,
-  pressed,
-  onClick,
-}: Props) {
-  const cls = [
-    "pill",
-    tone && `pill--${tone}`,
-    (group || modul) && "pill--group",
-    mono && "pill--mono",
-    lg && "pill--lg",
-    onClick && "pill--button",
-    className,
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const hue = group ? `var(--group-${tampil(group)})` : modul ? `var(--mod-${modul})` : undefined;
-  const style = hue ? ({ "--pill-hue": hue } as CSSProperties) : undefined;
-  if (onClick) {
+export default function Pill({ children, tone, group, modul, mono, lg, title, className, pressed, onClick }: Props) {
+    const cls = [
+        "pill",
+        tone && `pill--${tone}`,
+        (group || modul) && "pill--group",
+        mono && "pill--mono",
+        lg && "pill--lg",
+        onClick && "pill--button",
+        className,
+    ]
+        .filter(Boolean)
+        .join(" ");
+    const hue = group ? `var(--group-${tampil(group)})` : modul ? `var(--mod-${modul})` : undefined;
+    const style = hue ? ({ "--pill-hue": hue } as CSSProperties) : undefined;
+    if (onClick) {
+        return (
+            <button
+                type="button"
+                className={cls}
+                style={style}
+                aria-label={title}
+                aria-pressed={pressed}
+                onClick={onClick}
+            >
+                {children}
+            </button>
+        );
+    }
     return (
-      <button
-        type="button"
-        className={cls}
-        style={style}
-        aria-label={title}
-        aria-pressed={pressed}
-        onClick={onClick}
-      >
-        {children}
-      </button>
+        <span className={cls} style={style} aria-label={title}>
+            {children}
+        </span>
     );
-  }
-  return (
-    <span className={cls} style={style} aria-label={title}>
-      {children}
-    </span>
-  );
 }

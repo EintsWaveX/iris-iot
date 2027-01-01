@@ -29,70 +29,6 @@
    that wants the identical feel opts in with one class instead of
    redeclaring it.
    ----------------------------------------------------------------------- */
-.control-hover {
-  position: relative;
-  transition:
-    background var(--dur-fast) var(--ease-reveal),
-    border-color var(--dur-fast) var(--ease-reveal),
-    box-shadow var(--dur-fast) var(--ease-reveal),
-    color var(--dur-fast) var(--ease-reveal),
-    transform var(--dur-fast) var(--ease-out-expo);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .control-hover:hover:not(:disabled):not([aria-disabled="true"]) {
-    box-shadow: var(--shadow-lift);
-    transform: var(--lift-control);
-  }
-}
-
-.control-hover:active:not(:disabled):not([aria-disabled="true"]) {
-  transform: translateY(0) scale(0.98);
-}
-
-.control-hover::after {
-  background-image: var(--sweep-ring);
-  background-size: 200% auto;
-  border-radius: inherit;
-  content: "";
-  inset: 0;
-  mask:
-    linear-gradient(var(--hex-000000) 0 0) content-box,
-    linear-gradient(var(--hex-000000) 0 0);
-  mask-composite: exclude;
-  -webkit-mask-composite: xor;
-  opacity: 0;
-  padding: 1px;
-  pointer-events: none;
-  position: absolute;
-  transition: opacity var(--dur-fast) var(--ease-reveal);
-}
-
-/* The sweep animation itself is gated on motion tier (P6.3): a device
-   pinned at tier 0 -- reduced motion, or one that measured too weak to run
-   the cosmos canvas at all -- still gets the ring's opacity (a real, static
-   affordance that something is focused/hovered) with no infinite loop
-   underneath it. Same idiom BlankEditor.css already uses for its own
-   tier-gated pulse. */
-:root:not([data-motion-tier="0"]) .control-hover:focus-visible:not([aria-disabled="true"])::after {
-  animation: aurora-sweep 2.2s linear infinite;
-}
-@media (hover: hover) and (pointer: fine) {
-  :root:not([data-motion-tier="0"])
-    .control-hover:hover:not(:disabled):not([aria-disabled="true"])::after {
-    animation: aurora-sweep 2.2s linear infinite;
-  }
-}
-
-.control-hover:focus-visible:not([aria-disabled="true"])::after {
-  opacity: 1;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .control-hover:hover:not(:disabled):not([aria-disabled="true"])::after {
-    opacity: 1;
-  }
-}
 
 /* -----------------------------------------------------------------------
    .btn -- the full button component (Phase 9 kit, the mockup's g-kit).
@@ -111,124 +47,123 @@
      danger-soft  the quieter red, for Discard in a dialog footer.
    ----------------------------------------------------------------------- */
 .btn {
-  align-items: center;
-  background: var(--surface-3);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  color: var(--text);
-  cursor: pointer;
-  display: inline-flex;
-  font-family: var(--font-body);
-  font-size: 1rem;
-  font-weight: 650;
-  gap: 9px;
-  isolation: isolate;
-  justify-content: center;
-  min-height: max(var(--tap), var(--tap-lg, 48px));
-  padding: 0 20px;
-  position: relative;
-  text-decoration: none;
-  transition:
-    background var(--dur-mid) var(--ease-reveal),
-    border-color var(--dur-mid) var(--ease-reveal),
-    box-shadow var(--dur-mid) var(--ease-reveal),
-    color var(--dur-mid) var(--ease-reveal),
-    opacity var(--dur-fast) var(--ease-reveal),
-    transform var(--dur-fast) var(--ease-out-expo);
-  white-space: nowrap;
+    align-items: center;
+    background: var(--surface-3);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    cursor: pointer;
+    display: inline-flex;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 650;
+    gap: 9px;
+    isolation: isolate;
+    justify-content: center;
+    min-height: max(var(--tap), var(--tap-lg, 48px));
+    padding: 0 20px;
+    position: relative;
+    text-decoration: none;
+    transition:
+        background var(--dur-mid) var(--ease-reveal),
+        border-color var(--dur-mid) var(--ease-reveal),
+        box-shadow var(--dur-mid) var(--ease-reveal),
+        color var(--dur-mid) var(--ease-reveal),
+        opacity var(--dur-fast) var(--ease-reveal),
+        transform var(--dur-fast) var(--ease-out-expo);
+    white-space: nowrap;
 }
 
 /* The native `hidden` attribute is otherwise silently defeated: the UA
    stylesheet's `[hidden] { display: none }` and `.btn { display:
    inline-flex }` are the same specificity, and author CSS wins the tie. */
 .btn[hidden] {
-  display: none;
+    display: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .btn:hover:not(:disabled):not([aria-disabled="true"]) {
-    transform: var(--lift-control);
-  }
+    .btn:hover:not(:disabled):not([aria-disabled="true"]) {
+        transform: var(--lift-control);
+    }
 }
 
 .btn:active:not(:disabled):not([aria-disabled="true"]) {
-  transform: translateY(0) scale(0.98);
+    transform: translateY(0) scale(0.98);
 }
 
 .btn:focus-visible {
-  box-shadow: var(--glow-ring);
+    box-shadow: var(--glow-ring);
 }
 
 .btn:disabled,
 .btn[aria-disabled="true"] {
-  box-shadow: none;
-  cursor: not-allowed;
-  opacity: 0.45;
-  transform: none;
+    box-shadow: none;
+    cursor: not-allowed;
+    opacity: 0.45;
+    transform: none;
 }
 
 /* A disabled primary was the accent at 45% (dark label on dim blue). Use the calm surface pair instead, 4.5 to 1 or better. */
 .btn--primary:disabled,
 .btn--primary[aria-disabled="true"] {
-  opacity: 1;
-  background: var(--surface-3);
-  color: var(--text-muted);
-  border-color: var(--hairline-strong);
+    opacity: 1;
+    background: var(--surface-3);
+    color: var(--text-muted);
+    border-color: var(--hairline-strong);
 }
 
 /* The swept ring: a 1.5px frame painted with --sweep and punched out with
    mask-composite so only the ring shows. Base, secondary and ghost only. */
 .btn::after {
-  background: var(--sweep);
-  background-size: 300% 100%;
-  border-radius: inherit;
-  content: "";
-  inset: -1px;
-  mask:
-    linear-gradient(var(--hex-000000) 0 0) content-box,
-    linear-gradient(var(--hex-000000) 0 0);
-  mask-composite: exclude;
-  -webkit-mask-composite: xor;
-  opacity: 0;
-  padding: 1.5px;
-  pointer-events: none;
-  position: absolute;
-  transition: opacity var(--dur-mid) var(--ease-reveal);
+    background: var(--sweep);
+    background-size: 300% 100%;
+    border-radius: inherit;
+    content: "";
+    inset: -1px;
+    mask:
+        linear-gradient(var(--hex-000000) 0 0) content-box,
+        linear-gradient(var(--hex-000000) 0 0);
+    mask-composite: exclude;
+    -webkit-mask-composite: xor;
+    opacity: 0;
+    padding: 1.5px;
+    pointer-events: none;
+    position: absolute;
+    transition: opacity var(--dur-mid) var(--ease-reveal);
 }
 
 .btn:focus-visible:not([aria-disabled="true"])::after {
-  opacity: 1;
+    opacity: 1;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .btn:hover:not(:disabled):not([aria-disabled="true"])::after {
-    opacity: 1;
-  }
+    .btn:hover:not(:disabled):not([aria-disabled="true"])::after {
+        opacity: 1;
+    }
 }
 
 /* The sweep runs only while the ring or fill is shown (hover and keyboard focus), never idle.
    background-position cannot run on the compositor, so a loop keeps the main thread producing a frame on
    every screen refresh, even for a pseudo-element that is invisible at opacity 0 and even when only two or
-   three are on the page. Measured (Dashboard, Low Detail, 6x slower CPU): 81-90 fps idle with them,
-   143 without; about 50 fps scrolling with them, 88-97 without. Low Detail (motion tier 0) and the OS
-   reduced-motion setting keep the ring still. The same rule holds for every sweep: nothing loops while idle. */
-:root:not([data-motion-tier="0"]) .btn:focus-visible:not([aria-disabled="true"])::after,
-:root:not([data-motion-tier="0"]) .btn--primary:focus-visible:not([aria-disabled="true"])::before {
-  animation: kit-sweep 4s linear infinite;
+   three are on the page. Measured (Dashboard, 6x slower CPU): 81-90 fps idle with them,
+   143 without; about 50 fps scrolling with them, 88-97 without. The OS reduced-motion setting
+   keeps the ring still. The same rule holds for every sweep: nothing loops while idle. */
+.btn:focus-visible:not([aria-disabled="true"])::after,
+.btn--primary:focus-visible:not([aria-disabled="true"])::before {
+    animation: kit-sweep 4s linear infinite;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :root:not([data-motion-tier="0"]) .btn:hover:not(:disabled):not([aria-disabled="true"])::after,
-  :root:not([data-motion-tier="0"])
+    .btn:hover:not(:disabled):not([aria-disabled="true"])::after,
     .btn--primary:hover:not(:disabled):not([aria-disabled="true"])::before {
-    animation: kit-sweep 4s linear infinite;
-  }
+        animation: kit-sweep 4s linear infinite;
+    }
 }
 
 @keyframes kit-sweep {
-  to {
-    background-position: -300% 0;
-  }
+    to {
+        background-position: -300% 0;
+    }
 }
 
 .btn--primary::after,
@@ -237,195 +172,171 @@
 .btn--danger-soft::after,
 .btn:disabled::after,
 .btn[aria-disabled="true"]::after {
-  display: none;
+    display: none;
 }
 
 /* -- secondary: the base look, named -- */
 .btn--secondary {
-  background: var(--surface-3);
+    background: var(--surface-3);
 }
 
 /* -- primary -- */
 .btn--primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
 }
 
 .btn--primary::before {
-  background: var(--sweep-surface);
-  background-size: 300% 100%;
-  border-radius: inherit;
-  content: "";
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
-  position: absolute;
-  transition: opacity var(--dur-mid) var(--ease-reveal);
-  z-index: -1;
+    background: var(--sweep-surface);
+    background-size: 300% 100%;
+    border-radius: inherit;
+    content: "";
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
+    transition: opacity var(--dur-mid) var(--ease-reveal);
+    z-index: -1;
 }
 
 .btn--primary:focus-visible:not([aria-disabled="true"])::before {
-  opacity: 1;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .btn--primary:hover:not(:disabled):not([aria-disabled="true"])::before {
     opacity: 1;
-  }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .btn--primary:hover:not(:disabled):not([aria-disabled="true"]) {
-    box-shadow: 0 10px 30px var(--accent-glow);
-  }
+    .btn--primary:hover:not(:disabled):not([aria-disabled="true"])::before {
+        opacity: 1;
+    }
 }
 
-.btn--primary .btn__label,
-.btn--primary .btn__spinner {
-  position: relative;
-  z-index: 1;
+@media (hover: hover) and (pointer: fine) {
+    .btn--primary:hover:not(:disabled):not([aria-disabled="true"]) {
+        box-shadow: 0 10px 30px var(--accent-glow);
+    }
 }
 
 /* -- inverse -- */
 .btn--inverse {
-  background: var(--surface-4);
-  border: 1.5px solid var(--text);
-  color: var(--text);
+    background: var(--surface-4);
+    border: 1.5px solid var(--text);
+    color: var(--text);
 }
 
 .btn--inverse:active:not(:disabled):not([aria-disabled="true"]),
 .btn--inverse[aria-pressed="true"] {
-  background: var(--invert-bg);
-  box-shadow: 0 10px 30px var(--accent-glow);
-  color: var(--invert-ink);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .btn--inverse:hover:not(:disabled):not([aria-disabled="true"]) {
     background: var(--invert-bg);
     box-shadow: 0 10px 30px var(--accent-glow);
     color: var(--invert-ink);
-  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn--inverse:hover:not(:disabled):not([aria-disabled="true"]) {
+        background: var(--invert-bg);
+        box-shadow: 0 10px 30px var(--accent-glow);
+        color: var(--invert-ink);
+    }
 }
 
 /* -- inverse, green: a choice that is in use. At rest a green-edged
    outline, tinted on hover; chosen, solid green with near-black words. -- */
 .btn--inverse-ok {
-  --pick: var(--hex-34d399);
-  --pick-hover: var(--hex-6ee7b7);
-  --pick-ink: var(--hex-03140c);
-  background: var(--surface-3);
-  border: 1.5px solid color-mix(in srgb, var(--pick) 45%, transparent);
-  color: var(--text);
+    --pick: var(--hex-34d399);
+    --pick-hover: var(--hex-6ee7b7);
+    --pick-ink: var(--hex-03140c);
+    background: var(--surface-3);
+    border: 1.5px solid color-mix(in srgb, var(--pick) 45%, transparent);
+    color: var(--text);
 }
 :root[data-theme="light"] .btn--inverse-ok {
-  --pick: var(--hex-22c55e);
-  --pick-hover: var(--hex-16a34a);
+    --pick: var(--hex-22c55e);
+    --pick-hover: var(--hex-16a34a);
 }
 .btn--inverse-ok[aria-checked="true"],
 .btn--inverse-ok[aria-pressed="true"] {
-  background: var(--pick);
-  border-color: var(--pick);
-  color: var(--pick-ink);
+    background: var(--pick);
+    border-color: var(--pick);
+    color: var(--pick-ink);
 }
 @media (hover: hover) and (pointer: fine) {
-  .btn--inverse-ok:hover:not(:disabled):not([aria-checked="true"]):not([aria-pressed="true"]) {
-    background: color-mix(in srgb, var(--pick) 16%, var(--surface-3));
-    border-color: var(--pick);
-  }
-  .btn--inverse-ok:is([aria-checked="true"], [aria-pressed="true"]):hover:not(:disabled) {
-    background: var(--pick-hover);
-    border-color: var(--pick-hover);
-    box-shadow: 0 10px 30px color-mix(in srgb, var(--pick) 35%, transparent);
-  }
+    .btn--inverse-ok:hover:not(:disabled):not([aria-checked="true"]):not([aria-pressed="true"]) {
+        background: color-mix(in srgb, var(--pick) 16%, var(--surface-3));
+        border-color: var(--pick);
+    }
+    .btn--inverse-ok:is([aria-checked="true"], [aria-pressed="true"]):hover:not(:disabled) {
+        background: var(--pick-hover);
+        border-color: var(--pick-hover);
+        box-shadow: 0 10px 30px color-mix(in srgb, var(--pick) 35%, transparent);
+    }
 }
 
 /* -- ghost -- */
 .btn--ghost {
-  background: transparent;
-  border-color: transparent;
-  color: var(--text-muted);
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-muted);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .btn--ghost:hover:not(:disabled):not([aria-disabled="true"]) {
-    background: var(--hairline-faint);
-    color: var(--text);
-  }
+    .btn--ghost:hover:not(:disabled):not([aria-disabled="true"]) {
+        background: var(--hairline-faint);
+        color: var(--text);
+    }
 }
 
 .btn--ghost:has(> svg) {
-  gap: 6px;
+    gap: 6px;
 }
 .btn--ghost > svg {
-  flex: none;
-}
-.btn__go,
-.btn__back {
-  transition: transform 160ms var(--ease-out-expo);
-}
-@media (hover: hover) and (pointer: fine) {
-  .btn:hover:not(:disabled) > .btn__go {
-    transform: translateX(2px);
-  }
-  .btn:hover:not(:disabled) > .btn__back {
-    transform: translateX(-2px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .btn__go,
-  .btn__back {
-    transition: none;
-  }
+    flex: none;
 }
 
 /* -- danger -- */
 .btn--danger {
-  background: var(--danger-solid);
-  border-color: var(--danger-solid);
-  color: var(--danger-ink);
+    background: var(--danger-solid);
+    border-color: var(--danger-solid);
+    color: var(--danger-ink);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .btn--danger:hover:not(:disabled):not([aria-disabled="true"]) {
-    background: color-mix(in srgb, var(--danger-solid) 82%, var(--hex-ffffff));
-    box-shadow: 0 10px 30px color-mix(in srgb, var(--danger-solid) 40%, transparent);
-  }
+    .btn--danger:hover:not(:disabled):not([aria-disabled="true"]) {
+        background: color-mix(in srgb, var(--danger-solid) 82%, var(--hex-ffffff));
+        box-shadow: 0 10px 30px color-mix(in srgb, var(--danger-solid) 40%, transparent);
+    }
 }
 
 .btn--danger-soft {
-  background: var(--danger-soft);
-  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
-  color: var(--danger);
+    background: var(--danger-soft);
+    border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+    color: var(--danger);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .btn--danger-soft:hover:not(:disabled):not([aria-disabled="true"]) {
-    border-color: var(--danger);
-  }
+    .btn--danger-soft:hover:not(:disabled):not([aria-disabled="true"]) {
+        border-color: var(--danger);
+    }
 }
 
 /* -- quiet: the old bordered icon-only control -- */
 .btn--quiet {
-  background: var(--surface-2);
+    background: var(--surface-2);
 }
 
 /* -- sizes -- */
 .btn--sm {
-  font-size: 0.95rem;
-  min-height: 44px;
-  padding-inline: 14px;
+    font-size: 0.95rem;
+    min-height: 44px;
+    padding-inline: 14px;
 }
 
 .btn--lg {
-  font-size: 1.12rem;
-  min-height: 60px;
-  padding-inline: 26px;
+    font-size: 1.12rem;
+    min-height: 60px;
+    padding-inline: 26px;
 }
 
 .btn--block {
-  width: 100%;
+    width: 100%;
 }
 
 /* -- icon: a square, icon-only footprint that combines with any kind.
@@ -433,21 +344,21 @@
    and the aria-label; these stay for existing call sites. -- */
 .btn--icon,
 .btn--quiet {
-  flex-shrink: 0;
-  min-height: 46px;
-  padding: 0;
-  width: 46px;
+    flex-shrink: 0;
+    min-height: 46px;
+    padding: 0;
+    width: 46px;
 }
 
 .btn--icon.btn--sm,
 .btn--sm.btn--quiet {
-  min-height: 38px;
-  width: 38px;
+    min-height: 38px;
+    width: 38px;
 }
 
 .btn--icon.btn--lg {
-  min-height: 60px;
-  width: 60px;
+    min-height: 60px;
+    width: 60px;
 }
 
 /* -----------------------------------------------------------------------
@@ -455,149 +366,117 @@
    tooltip and an aria-label. Only for actions whose icon says it all.
    ----------------------------------------------------------------------- */
 .iconbtn {
-  align-items: center;
-  background: var(--surface-2);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  color: var(--text);
-  cursor: pointer;
-  display: inline-grid;
-  flex: none;
-  height: 46px;
-  justify-items: center;
-  padding: 0;
-  position: relative;
-  transition:
-    background var(--dur-fast) var(--ease-reveal),
-    border-color var(--dur-fast) var(--ease-reveal),
-    transform var(--dur-fast) var(--ease-out-expo);
-  width: 46px;
+    align-items: center;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    cursor: pointer;
+    display: inline-grid;
+    flex: none;
+    height: 46px;
+    justify-items: center;
+    padding: 0;
+    position: relative;
+    transition:
+        background var(--dur-fast) var(--ease-reveal),
+        border-color var(--dur-fast) var(--ease-reveal),
+        transform var(--dur-fast) var(--ease-out-expo);
+    width: 46px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .iconbtn:hover:not(:disabled):not([aria-disabled="true"]) {
-    background: var(--surface-4);
-    border-color: var(--text-muted);
-    transform: translateY(-1px);
-  }
+    .iconbtn:hover:not(:disabled):not([aria-disabled="true"]) {
+        background: var(--surface-4);
+        border-color: var(--text-muted);
+        transform: translateY(-1px);
+    }
 }
 
 .iconbtn:focus-visible {
-  box-shadow: var(--glow-ring);
-  outline: none;
+    box-shadow: var(--glow-ring);
+    outline: none;
 }
 
 .iconbtn[aria-pressed="true"] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent-bright);
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-bright);
 }
 
 .iconbtn--ghost {
-  background: transparent;
-  border-color: transparent;
+    background: transparent;
+    border-color: transparent;
 }
 
 .iconbtn--danger {
-  background: var(--danger-solid);
-  border-color: var(--danger-solid);
-  color: var(--danger-ink);
+    background: var(--danger-solid);
+    border-color: var(--danger-solid);
+    color: var(--danger-ink);
 }
 
 /* A row's quiet remove: red mark, filled only under the pointer, so a list
    of rows doesn't read as a column of alarms */
 .iconbtn--ghost.iconbtn--danger {
-  background: transparent;
-  border-color: transparent;
-  color: var(--danger);
+    background: transparent;
+    border-color: transparent;
+    color: var(--danger);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .iconbtn--danger:hover:not(:disabled):not([aria-disabled="true"]) {
-    background: color-mix(in srgb, var(--danger-solid) 82%, var(--hex-ffffff));
-    border-color: color-mix(in srgb, var(--danger-solid) 82%, var(--hex-ffffff));
-    color: var(--danger-ink);
-  }
+    .iconbtn--danger:hover:not(:disabled):not([aria-disabled="true"]) {
+        background: color-mix(in srgb, var(--danger-solid) 82%, var(--hex-ffffff));
+        border-color: color-mix(in srgb, var(--danger-solid) 82%, var(--hex-ffffff));
+        color: var(--danger-ink);
+    }
 }
 
 .iconbtn--sm {
-  height: 38px;
-  width: 38px;
+    height: 38px;
+    width: 38px;
 }
 
 .iconbtn:disabled,
 .iconbtn[aria-disabled="true"] {
-  cursor: not-allowed;
-  opacity: 0.35;
+    cursor: not-allowed;
+    opacity: 0.35;
 }
 
 /* -----------------------------------------------------------------------
    .back -- the one Back button (BackButton.tsx)
    ----------------------------------------------------------------------- */
 .back {
-  align-items: center;
-  align-self: start;
-  background: var(--surface-2);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-pill);
-  color: var(--text);
-  cursor: pointer;
-  display: inline-flex;
-  font-family: var(--font-body);
-  font-size: 0.98rem;
-  font-weight: 650;
-  gap: 8px;
-  justify-self: start;
-  min-height: 44px;
-  padding: 0 16px 0 10px;
-  text-decoration: none;
-  transition:
-    background var(--dur-fast) var(--ease-reveal),
-    transform var(--dur-fast) var(--ease-out-expo);
+    align-items: center;
+    align-self: start;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-pill);
+    color: var(--text);
+    cursor: pointer;
+    display: inline-flex;
+    font-family: var(--font-body);
+    font-size: 0.98rem;
+    font-weight: 650;
+    gap: 8px;
+    justify-self: start;
+    min-height: 44px;
+    padding: 0 16px 0 10px;
+    text-decoration: none;
+    transition:
+        background var(--dur-fast) var(--ease-reveal),
+        transform var(--dur-fast) var(--ease-out-expo);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .back:hover {
-    background: var(--surface-4);
-    transform: translateX(-2px);
-  }
+    .back:hover {
+        background: var(--surface-4);
+        transform: translateX(-2px);
+    }
 }
 
 .back:focus-visible {
-  box-shadow: var(--glow-ring);
-  outline: none;
-}
-
-/* -- loading state -- */
-.btn__spinner {
-  display: none;
-}
-
-.btn[data-loading="yes"] .btn__label {
-  visibility: hidden;
-}
-
-.btn[data-loading="yes"] .btn__spinner {
-  animation: btn-spin 0.7s linear infinite;
-  border: 2px solid currentColor;
-  border-radius: 50%;
-  border-top-color: transparent;
-  display: block;
-  height: 1em;
-  position: absolute;
-  width: 1em;
-}
-
-@keyframes btn-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .btn[data-loading="yes"] .btn__spinner {
-    animation-duration: 1.4s;
-  }
+    box-shadow: var(--glow-ring);
+    outline: none;
 }
 
 /* -----------------------------------------------------------------------
@@ -607,21 +486,6 @@
    the --tile-hue accent bar each caller sets inline, but shares the same
    .control-hover interaction as every button on the site.
    ----------------------------------------------------------------------- */
-.picker-btn {
-  border: 1px solid var(--hairline);
-  border-left: 3px solid var(--tile-hue, var(--hairline));
-  border-radius: var(--radius-md);
-  color: var(--text-muted);
-  cursor: pointer;
-  font-family: var(--font-body);
-  font-size: var(--fs-small);
-  padding: var(--space-2) var(--space-3);
-}
-
-.picker-btn[aria-selected="true"] {
-  background: var(--bg-elevated);
-  color: var(--text);
-}
 
 /* -----------------------------------------------------------------------
    Module access (P6.5) -- global, not scoped to any one page's \3c style>
@@ -635,57 +499,33 @@
    JS-inserted node regardless of which page inserted it.
    ----------------------------------------------------------------------- */
 a[data-locked="yes"] {
-  opacity: 0.55;
-}
-
-/* Positioning context for .modul-lock-badge below, scoped to the two
-   card-grid links specifically (index.astro's .modules__link,
-   ModulesIndexView's .modules-index__card-link) rather than every
-   a[data-locked="yes"]: both wrap a Card in a flex row, so a badge
-   appended as a plain flex sibling of the card (modul-akses.ts's DOM-level
-   appendChild) rendered as a second column overflowing past the card
-   instead of on it. A small link elsewhere (e.g. ModuleDetailView's
-   prev/next nav) has no such problem and keeps the badge's normal inline
-   flow below. */
-.modules__link[data-locked="yes"],
-.modules-index__card-link[data-locked="yes"] {
-  position: relative;
+    opacity: 0.55;
 }
 
 a[data-locked="yes"] .card {
-  cursor: not-allowed;
+    cursor: not-allowed;
 }
 
 .modul-lock-badge {
-  background: var(--hairline-faint);
-  border-radius: var(--radius-pill);
-  color: var(--text-faint);
-  display: inline-block;
-  font-size: var(--fs-small);
-  font-weight: 500;
-  margin-left: var(--space-2);
-  padding: var(--space-1) var(--space-3);
-}
-
-/* Only the two card-grid links above need the absolute corner treatment;
-   every other .modul-lock-badge (a heading, a small prev/next link) keeps
-   the default inline flow from the base rule. */
-.modules__link[data-locked="yes"] > .modul-lock-badge,
-.modules-index__card-link[data-locked="yes"] > .modul-lock-badge {
-  bottom: var(--space-4);
-  position: absolute;
-  right: var(--space-4);
+    background: var(--hairline-faint);
+    border-radius: var(--radius-pill);
+    color: var(--text-faint);
+    display: inline-block;
+    font-size: var(--fs-small);
+    font-weight: 500;
+    margin-left: var(--space-2);
+    padding: var(--space-1) var(--space-3);
 }
 
 .modul-lock-screen {
-  display: flex;
-  justify-content: center;
-  padding-block: var(--space-10);
+    display: flex;
+    justify-content: center;
+    padding-block: var(--space-10);
 }
 
 .modul-lock-screen p {
-  color: var(--text-muted);
-  font-size: var(--fs-body-lg);
-  max-width: 48ch;
-  text-align: center;
+    color: var(--text-muted);
+    font-size: var(--fs-body-lg);
+    max-width: 48ch;
+    text-align: center;
 }

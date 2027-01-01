@@ -9,28 +9,28 @@ import { getDb } from "./db.js";
 import { pengaturan } from "./schema.js";
 import { bacaJaringan, type Jaringan } from "./jaringan.js";
 
-export const KUNCI_JARINGAN = "modul4_jaringan";
+const KUNCI_JARINGAN = "modul4_jaringan";
 
 export async function bacaJaringanHunt(): Promise<Jaringan> {
-  const [row] = await getDb()
-    .select({ nilai: pengaturan.nilai })
-    .from(pengaturan)
-    .where(eq(pengaturan.kunci, KUNCI_JARINGAN))
-    .limit(1);
-  return bacaJaringan(row?.nilai);
+    const [row] = await getDb()
+        .select({ nilai: pengaturan.nilai })
+        .from(pengaturan)
+        .where(eq(pengaturan.kunci, KUNCI_JARINGAN))
+        .limit(1);
+    return bacaJaringan(row?.nilai);
 }
 
 export async function tulisJaringanHunt(jaringan: Jaringan, nim: string): Promise<void> {
-  await getDb()
-    .insert(pengaturan)
-    .values({
-      kunci: KUNCI_JARINGAN,
-      nilai: { jaringan },
-      diubahOleh: nim,
-      diubahPada: sql`now()`,
-    })
-    .onConflictDoUpdate({
-      target: pengaturan.kunci,
-      set: { nilai: { jaringan }, diubahOleh: nim, diubahPada: sql`now()` },
-    });
+    await getDb()
+        .insert(pengaturan)
+        .values({
+            kunci: KUNCI_JARINGAN,
+            nilai: { jaringan },
+            diubahOleh: nim,
+            diubahPada: sql`now()`,
+        })
+        .onConflictDoUpdate({
+            target: pengaturan.kunci,
+            set: { nilai: { jaringan }, diubahOleh: nim, diubahPada: sql`now()` },
+        });
 }

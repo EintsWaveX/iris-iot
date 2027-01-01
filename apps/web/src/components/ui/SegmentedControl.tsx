@@ -23,44 +23,44 @@ import * as RadixToggleGroup from "@radix-ui/react-toggle-group";
 import "./SegmentedControl.css";
 
 interface Option {
-  value: string;
-  label: ReactNode;
+    value: string;
+    label: ReactNode;
 }
 
 interface Props {
-  value: string;
-  onValueChange: (value: string) => void;
-  options: Option[];
-  enforceSelection?: boolean;
-  /** Stretch the options to share the full width (the mockup's filled tabs). */
-  fill?: boolean;
-  "aria-label": string;
+    value: string;
+    onValueChange: (value: string) => void;
+    options: Option[];
+    enforceSelection?: boolean;
+    /** Stretch the options to share the full width (the mockup's filled tabs). */
+    fill?: boolean;
+    "aria-label": string;
 }
 
 export default function SegmentedControl({
-  value,
-  onValueChange,
-  options,
-  enforceSelection = true,
-  fill = false,
-  ...rest
+    value,
+    onValueChange,
+    options,
+    enforceSelection = true,
+    fill = false,
+    ...rest
 }: Props) {
-  return (
-    <RadixToggleGroup.Root
-      className={fill ? "segmented segmented--fill" : "segmented"}
-      type="single"
-      value={value}
-      onValueChange={(next) => {
-        if (!next && enforceSelection) return;
-        if (next) onValueChange(next);
-      }}
-      aria-label={rest["aria-label"]}
-    >
-      {options.map((opt) => (
-        <RadixToggleGroup.Item key={opt.value} className="segmented__item" value={opt.value}>
-          {opt.label}
-        </RadixToggleGroup.Item>
-      ))}
-    </RadixToggleGroup.Root>
-  );
+    return (
+        <RadixToggleGroup.Root
+            className={fill ? "segmented segmented--fill" : "segmented"}
+            type="single"
+            value={value}
+            onValueChange={(next) => {
+                if (!next && enforceSelection) return;
+                if (next) onValueChange(next);
+            }}
+            aria-label={rest["aria-label"]}
+        >
+            {options.map((opt) => (
+                <RadixToggleGroup.Item key={opt.value} className="segmented__item" value={opt.value}>
+                    {opt.label}
+                </RadixToggleGroup.Item>
+            ))}
+        </RadixToggleGroup.Root>
+    );
 }

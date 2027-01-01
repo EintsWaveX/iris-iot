@@ -7,16 +7,16 @@ import { sejak, useDetik } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
 
 export default function Lalu({
-  iso,
-  lang,
-  fmt,
+    iso,
+    lang,
+    fmt,
 }: {
-  iso: string | null | undefined;
-  lang: Lang;
-  fmt?: (s: string) => string;
+    iso: string | null | undefined;
+    lang: Lang;
+    fmt?: (s: string) => string;
 }) {
-  const now = useDetik();
-  if (!iso) return null;
-  const s = sejak(iso, lang, now);
-  return <>{fmt ? fmt(s) : s}</>;
+    const now = useDetik();
+    if (!iso) return null;
+    const s = sejak(iso, lang, now);
+    return <>{fmt ? fmt(s) : s}</>;
 }

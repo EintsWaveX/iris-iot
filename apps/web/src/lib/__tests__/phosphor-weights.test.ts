@@ -13,39 +13,39 @@ const a = new Map([
 export { a as default };`;
 
 describe("dropIconWeights", () => {
-  const out = dropIconWeights(icon);
-  it("removes thin and light and keeps the rest", () => {
-    expect(out).not.toContain('"thin"');
-    expect(out).not.toContain('"light"');
-    expect(out).toContain('"bold"');
-    expect(out).toContain('"regular"');
-    expect(out).toContain("M8,9");
-    expect(out).not.toContain("M6,7");
-  });
-  it("keeps the brackets and parentheses balanced", () => {
-    const count = (s: string, c: string) => s.split(c).length - 1;
-    expect(count(out, "[") - count(out, "]")).toBe(count(icon, "[") - count(icon, "]"));
-    expect(count(out, "(")).toBe(count(out, ")"));
-  });
-  it("leaves a module alone when it has no such entries", () => {
-    expect(dropIconWeights("const a = 1;")).toBe("const a = 1;");
-  });
+    const out = dropIconWeights(icon);
+    it("removes thin and light and keeps the rest", () => {
+        expect(out).not.toContain('"thin"');
+        expect(out).not.toContain('"light"');
+        expect(out).toContain('"bold"');
+        expect(out).toContain('"regular"');
+        expect(out).toContain("M8,9");
+        expect(out).not.toContain("M6,7");
+    });
+    it("keeps the brackets and parentheses balanced", () => {
+        const count = (s: string, c: string) => s.split(c).length - 1;
+        expect(count(out, "[") - count(out, "]")).toBe(count(icon, "[") - count(icon, "]"));
+        expect(count(out, "(")).toBe(count(out, ")"));
+    });
+    it("leaves a module alone when it has no such entries", () => {
+        expect(dropIconWeights("const a = 1;")).toBe("const a = 1;");
+    });
 });
 
 function walk(dir: string, out: string[] = []): string[] {
-  for (const f of readdirSync(dir)) {
-    const p = join(dir, f);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (/\.tsx$/.test(f)) out.push(p);
-  }
-  return out;
+    for (const f of readdirSync(dir)) {
+        const p = join(dir, f);
+        if (statSync(p).isDirectory()) walk(p, out);
+        else if (/\.tsx$/.test(f)) out.push(p);
+    }
+    return out;
 }
 
 describe("icons in the app", () => {
-  it('never ask for the "thin" or "light" weight (the build drops those drawings)', () => {
-    const bad = walk(join(__dirname, "../../components")).filter((f) =>
-      /weight=\{?["'](thin|light)["']/.test(readFileSync(f, "utf8")),
-    );
-    expect(bad).toEqual([]);
-  });
+    it('never ask for the "thin" or "light" weight (the build drops those drawings)', () => {
+        const bad = walk(join(__dirname, "../../components")).filter((f) =>
+            /weight=\{?["'](thin|light)["']/.test(readFileSync(f, "utf8")),
+        );
+        expect(bad).toEqual([]);
+    });
 });

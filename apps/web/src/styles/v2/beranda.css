@@ -1,352 +1,313 @@
 /* IRIS web v2: Beranda (page 09): the hero, the viewer's band, and the lab's own sections. The module cards, .langit and .kday belong to their own pages. */
 .v2 {
-  .ber9 {
-    @apply grid grid-cols-[minmax(0,1fr)] content-start pb-16;
-  }
-  .ber9 .ph {
-    @apply mt-8 mb-5;
-  }
-  .ber9__tunggu {
-    @apply min-h-dvh;
-  } /* the page keeps its room until it is known who looks */
-  .ber9__langit {
-    @apply mt-6;
-  }
-  .ber9__langit .langit {
-    @apply mb-0;
-  }
-  .ber9__muat {
-    @apply h-[60rem] rounded-card bg-surface-1 motion-safe:animate-pulse;
-  }
-  .ber9__antre {
-    @apply text-warn;
-  }
-  .ber9__hari {
-    @apply h-80 rounded-card;
-  }
-
-  /* ---------- the hero: words on the left, the logo on the right, no box ---------- */
-  .hero9 {
-    @apply grid grid-cols-[minmax(0,1fr)] items-center gap-10 py-10 desktop:grid-cols-[1.1fr_1fr] desktop:py-14 desktop:min-h-[min(68dvh,720px)];
-  }
-  .hero9 h1 {
-    @apply font-display font-bold text-[2.4rem]/[1.1] tablet:text-[3.4rem]/[1.05] wide:text-[4rem]/[1.05] tracking-[-0.02em] m-0 mb-4;
-  }
-  .lede9 {
-    @apply text-[1.08rem]/[1.65] wide:text-[1.18rem]/[1.65] text-muted max-w-[56ch] m-0 mb-6;
-  }
-  .hero9 .acts {
-    @apply gap-3;
-  }
-  .hero9__figs {
-    @apply mt-10 max-w-[44rem];
-  }
-  .hero9__art {
-    @apply m-0 grid place-items-center max-desktop:order-first;
-  }
-  .hero9__art img {
-    filter: drop-shadow(0 0 28px color-mix(in srgb, var(--accent) 55%, transparent));
-    @apply w-[78%] h-auto;
-  }
-
-  /* ---------- a band: a few words left, what to do right ---------- */
-  .band9 {
-    @apply flex flex-wrap items-center justify-between gap-x-10 gap-y-5 p-6 tablet:p-8 mt-6;
-  }
-  .band9 > :first-child {
-    @apply min-w-0 flex-1 basis-[22rem] max-tablet:basis-full;
-  }
-  .band9 h2 {
-    @apply font-display font-bold text-[1.45rem]/[1.25] m-0 mb-1.5;
-  }
-  .band9 .badge + h2,
-  .band9__tanda + h2 {
-    @apply mt-3;
-  }
-  .band9 p {
-    @apply m-0 text-muted max-w-[64ch];
-  }
-  .band9 p.small {
-    @apply mt-1.5;
-  }
-  .band9 .eyebrow {
-    @apply mb-2;
-  }
-  .band9 p.band9__tanda {
-    @apply flex flex-wrap items-center gap-2 max-w-none;
-  }
-  .band9 h2 + .band9__tanda {
-    @apply mt-3;
-  }
-  .band9--tunggu {
-    @apply min-h-36 motion-safe:animate-pulse bg-surface-1;
-  }
-  .band9--end {
-    @apply mt-20;
-  }
-
-  /* ---------- the sections ---------- */
-  .sec9 {
-    @apply mt-20 tablet:mt-28;
-  }
-  .sec9__h {
-    @apply flex flex-wrap items-end justify-between gap-x-8 gap-y-4 mb-8;
-  }
-  .sec9__h > div {
-    @apply max-w-[62ch];
-  }
-  .sec9__h h2,
-  .about9 h2 {
-    @apply font-display font-bold text-[1.8rem]/[1.2] tablet:text-[2.1rem]/[1.15] tracking-[-0.015em] m-0;
-  }
-  .sec9__h p {
-    @apply m-0 mt-2 text-muted;
-  }
-
-  .about9 {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-10 wide:gap-16 items-center desktop:grid-cols-2;
-  }
-  .about9__t > p:not(.mchips) {
-    @apply text-muted max-w-[60ch] m-0 mb-6;
-  }
-  .about9__t h2 {
-    @apply mb-3;
-  }
-  .about9__t .lede9 {
-    @apply text-text;
-  }
-  .about9__t .lbl {
-    @apply block;
-  }
-  .about9__t .mchips {
-    @apply m-0;
-  }
-  .about9__img {
-    @apply grid grid-cols-[1.4fr_1fr] gap-4 items-end;
-  }
-  .about9__img img {
-    @apply w-full h-auto rounded-card border border-hairline object-cover aspect-[4/5];
-  }
-  .about9__img img + img {
-    @apply aspect-square;
-  }
-
-  .logo9__grid {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-6 desktop:grid-cols-[1.2fr_1fr] items-stretch;
-  }
-  .logo9__fig {
-    @apply m-0 grid items-center rounded-card border border-hairline bg-surface-1 p-8 tablet:p-12;
-  }
-  .logo9__fig > span {
-    @apply relative block;
-  } /* the pins sit on the picture, not on its padding */
-  .logo9__fig img {
-    @apply block w-full h-auto;
-  }
-  .logo9__pin {
-    left: var(--x);
-    top: var(--y);
-    translate: -50% -50%;
-    @apply absolute grid place-items-center size-7 rounded-full bg-elevated border border-hairline-strong font-mono not-italic text-[0.78rem] text-muted motion-safe:transition-[scale,background-color,color] duration-150;
-  }
-  .logo9__pin[data-on] {
-    @apply bg-accent text-accent-ink border-accent scale-125;
-  }
-  .logo9__parts {
-    @apply m-0 p-2 list-none grid gap-1 rounded-card border border-hairline bg-surface-1;
-  }
-  .logo9__parts li {
-    @apply grid;
-  }
-  .logo9__parts button {
-    font: inherit;
-    @apply w-full grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 items-center text-left py-4 px-4 rounded-ctl border border-transparent bg-transparent text-text cursor-pointer motion-safe:transition-colors duration-150;
-  }
-  .logo9__parts button[aria-pressed="true"] {
-    @apply bg-surface-2 border-hairline-strong;
-  }
-  .logo9__parts .mono {
-    @apply text-muted;
-  }
-  .logo9__parts [aria-pressed="true"] .mono {
-    @apply text-accent-bright;
-  }
-  .logo9__parts b {
-    @apply block mb-1;
-  }
-  .logo9__parts .small {
-    @apply block text-muted;
-  }
-
-  .divs9 {
-    @apply m-0 p-0 list-none grid gap-4 grid-cols-[minmax(0,1fr)] tablet:grid-cols-2 desktop:grid-cols-3;
-  }
-  .divs9 li {
-    @apply grid min-w-0;
-  }
-  .divs9__inti {
-    @apply tablet:col-span-2 desktop:col-span-3;
-  }
-  .div9 {
-    font: inherit;
-    @apply grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] gap-4 p-6 text-left text-text cursor-pointer motion-safe:transition-[border-color,background-color] duration-150;
-  }
-  .div9--inti {
-    @apply desktop:grid-cols-[8rem_minmax(0,1fr)_auto] desktop:grid-rows-1 desktop:items-center desktop:gap-8;
-  }
-  .div9__code {
-    @apply text-[1.6rem] font-bold text-accent-bright;
-  }
-  .div9__t {
-    @apply grid gap-1 content-start;
-  }
-  .div9__t b {
-    @apply text-[1.05rem];
-  }
-  .div9 .small {
-    @apply text-muted;
-  }
-  .div9__long {
-    @apply text-muted mt-2 max-w-[60ch] max-desktop:hidden;
-  }
-  .div9__foot {
-    @apply flex items-center justify-between gap-3 pt-4 border-t border-hairline-faint;
-  }
-  .div9__foot > .small {
-    @apply whitespace-nowrap;
-  }
-  .div9--inti .div9__foot {
-    @apply desktop:border-0 desktop:pt-0 desktop:flex-col desktop:items-end;
-  }
-
-  /* a division opened: its photo, what it does, its people */
-  .grup9 {
-    @apply block p-0 border border-hairline rounded-ctl overflow-hidden bg-surface-2 cursor-zoom-in;
-  }
-  .grup9 img {
-    @apply block w-full aspect-[16/9] object-cover;
-  }
-  .ppl9 {
-    @apply m-0 p-0 list-none grid gap-2;
-  }
-  .ppl9 li > * {
-    font: inherit;
-    @apply w-full grid grid-cols-[3.25rem_minmax(0,1fr)] gap-3 items-center py-2.5 px-3 rounded-ctl border border-hairline-faint bg-transparent text-left text-text;
-  }
-  .ppl9 button {
-    @apply cursor-zoom-in;
-  }
-  .ppl9 img {
-    @apply block size-13 rounded-ctl object-cover;
-  }
-  .ppl9 b,
-  .ppl9 .small {
-    @apply block;
-  }
-  .ppl9 .small {
-    @apply text-muted;
-  }
-
-  .bersama9__bar {
-    @apply flex flex-wrap items-center gap-x-6 gap-y-3 mb-5;
-  }
-  .bersama9__bar p {
-    @apply m-0 text-muted;
-  }
-  .bersama9__foto {
-    @apply block w-full p-0 rounded-card border border-hairline overflow-hidden bg-surface-1 cursor-zoom-in;
-  }
-  .bersama9__foto img {
-    @apply block w-full object-cover aspect-[21/9] max-tablet:aspect-[4/3];
-  }
-
-  .prs9 {
-    @apply m-0 p-0 list-none grid gap-4 grid-cols-[minmax(0,1fr)] tablet:grid-cols-2 desktop:grid-cols-3;
-  }
-  .prs9 li {
-    @apply grid min-w-0;
-  }
-  .pr9 {
-    font: inherit;
-    @apply grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] gap-0 p-0 overflow-hidden text-left text-text cursor-pointer motion-safe:transition-[border-color] duration-150;
-  }
-  .pr9 img,
-  .pr9__kosong {
-    @apply w-full aspect-[16/10] object-cover block bg-surface-2;
-  }
-  .pr9__b {
-    @apply grid gap-1.5 content-start p-5;
-  }
-  .pr9__b .badge {
-    @apply justify-self-start;
-  }
-  .pr9__b .small {
-    @apply text-muted;
-  }
-  .prs9__baru {
-    @apply mt-5 mb-0 items-center;
-  }
-
-  :is(
-    .div9,
-    .pr9,
-    .grup9,
-    .bersama9__foto,
-    .ppl9 button,
-    .logo9__parts button,
-    .foto9__strip button
-  ):focus-visible {
-    @apply outline-2 outline-offset-2 outline-focus;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .div9:hover,
-    .ppl9 button:hover {
-      @apply border-hairline-strong bg-surface-2;
+    .ber9 {
+        @apply grid grid-cols-[minmax(0,1fr)] content-start pb-16;
     }
-    .pr9:hover,
-    .grup9:hover,
-    .bersama9__foto:hover {
-      @apply border-hairline-strong;
+    .ber9 .ph {
+        @apply mt-8 mb-5;
+    } /* the page keeps its room until it is known who looks */
+    .ber9__langit {
+        @apply mt-6;
     }
-    .logo9__parts button:not([aria-pressed="true"]):hover {
-      @apply bg-surface-2;
+    .ber9__langit .langit {
+        @apply mb-0;
     }
-  }
+    .ber9__antre {
+        @apply text-warn;
+    }
 
-  /* ---------- a photo as large as fits ---------- */
-  .dlg--foto {
-    @apply w-[min(1400px,calc(100vw-24px))];
-  }
-  .foto9 {
-    @apply m-0 grid gap-3 justify-items-center;
-  }
-  .foto9 img {
-    @apply block max-w-full max-h-[calc(100dvh-19rem)] w-auto h-auto rounded-ctl bg-surface-2;
-    min-height: min(20rem, 40dvh);
-    object-fit: contain;
-  }
-  .foto9 figcaption {
-    @apply grid gap-0.5 text-center;
-  }
-  .foto9 .small {
-    @apply text-muted;
-  }
-  .foto9__kaki {
-    @apply grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3;
-  }
-  .foto9__strip {
-    @apply flex gap-2 overflow-x-auto p-1;
-  }
-  .foto9__strip button {
-    @apply flex-none p-0 w-20 rounded-[8px] overflow-hidden border-2 border-transparent bg-transparent cursor-pointer max-tablet:w-14;
-  }
-  .foto9__strip button[aria-current="true"] {
-    @apply border-accent;
-  }
-  .foto9__strip img {
-    @apply block w-full aspect-[4/3] object-cover;
-  }
-  .foto9__n {
-    @apply text-muted whitespace-nowrap;
-  }
+    /* ---------- the hero: words on the left, the logo on the right, no box ---------- */
+    .hero9 {
+        @apply grid grid-cols-[minmax(0,1fr)] items-center gap-10 py-10 desktop:grid-cols-[1.1fr_1fr] desktop:py-14 desktop:min-h-[min(68dvh,720px)];
+    }
+    .hero9 h1 {
+        @apply font-display font-bold text-[2.4rem]/[1.1] tablet:text-[3.4rem]/[1.05] wide:text-[4rem]/[1.05] tracking-[-0.02em] m-0 mb-4;
+    }
+    .lede9 {
+        @apply text-[1.08rem]/[1.65] wide:text-[1.18rem]/[1.65] text-muted max-w-[56ch] m-0 mb-6;
+    }
+    .hero9 .acts {
+        @apply gap-3;
+    }
+    .hero9__art {
+        @apply m-0 grid place-items-center max-desktop:order-first;
+    }
+    .hero9__art img {
+        filter: drop-shadow(0 0 28px color-mix(in srgb, var(--accent) 55%, transparent));
+        @apply w-[78%] h-auto;
+    }
+
+    /* ---------- a band: a few words left, what to do right ---------- */
+    .band9 {
+        @apply flex flex-wrap items-center justify-between gap-x-10 gap-y-5 p-6 tablet:p-8 mt-6;
+    }
+    .band9 > :first-child {
+        @apply min-w-0 flex-1 basis-[22rem] max-tablet:basis-full;
+    }
+    .band9 h2 {
+        @apply font-display font-bold text-[1.45rem]/[1.25] m-0 mb-1.5;
+    }
+    .band9 .badge + h2,
+    .band9__tanda + h2 {
+        @apply mt-3;
+    }
+    .band9 p {
+        @apply m-0 text-muted max-w-[64ch];
+    }
+    .band9 p.small {
+        @apply mt-1.5;
+    }
+    .band9 .eyebrow {
+        @apply mb-2;
+    }
+    .band9 p.band9__tanda {
+        @apply flex flex-wrap items-center gap-2 max-w-none;
+    }
+    .band9 h2 + .band9__tanda {
+        @apply mt-3;
+    }
+    .band9--tunggu {
+        @apply min-h-36 motion-safe:animate-pulse bg-surface-1;
+    }
+    .band9--end {
+        @apply mt-20;
+    }
+
+    /* ---------- the sections ---------- */
+    .sec9__h {
+        @apply flex flex-wrap items-end justify-between gap-x-8 gap-y-4 mb-8;
+    }
+    .sec9__h > div {
+        @apply max-w-[62ch];
+    }
+    .sec9__h h2,
+    .about9 h2 {
+        @apply font-display font-bold text-[1.8rem]/[1.2] tablet:text-[2.1rem]/[1.15] tracking-[-0.015em] m-0;
+    }
+    .sec9__h p {
+        @apply m-0 mt-2 text-muted;
+    }
+
+    .about9 {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-10 wide:gap-16 items-center desktop:grid-cols-2;
+    }
+    .about9__t > p:not(.mchips) {
+        @apply text-muted max-w-[60ch] m-0 mb-6;
+    }
+    .about9__t h2 {
+        @apply mb-3;
+    }
+    .about9__t .lede9 {
+        @apply text-text;
+    }
+    .about9__t .lbl {
+        @apply block;
+    }
+    .about9__t .mchips {
+        @apply m-0;
+    }
+    .about9__img {
+        @apply grid grid-cols-[1.4fr_1fr] gap-4 items-end;
+    }
+    .about9__img img {
+        @apply w-full h-auto rounded-card border border-hairline object-cover aspect-[4/5];
+    }
+    .about9__img img + img {
+        @apply aspect-square;
+    }
+    .logo9__fig {
+        @apply m-0 grid items-center rounded-card border border-hairline bg-surface-1 p-8 tablet:p-12;
+    }
+    .logo9__fig > span {
+        @apply relative block;
+    } /* the pins sit on the picture, not on its padding */
+    .logo9__fig img {
+        @apply block w-full h-auto;
+    }
+    .logo9__pin {
+        left: var(--x);
+        top: var(--y);
+        translate: -50% -50%;
+        @apply absolute grid place-items-center size-7 rounded-full bg-elevated border border-hairline-strong font-mono not-italic text-[0.78rem] text-muted motion-safe:transition-[scale,background-color,color] duration-150;
+    }
+    .logo9__pin[data-on] {
+        @apply bg-accent text-accent-ink border-accent scale-125;
+    }
+    .logo9__parts {
+        @apply m-0 p-2 list-none grid gap-1 rounded-card border border-hairline bg-surface-1;
+    }
+    .logo9__parts li {
+        @apply grid;
+    }
+    .logo9__parts button {
+        font: inherit;
+        @apply w-full grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 items-center text-left py-4 px-4 rounded-ctl border border-transparent bg-transparent text-text cursor-pointer motion-safe:transition-colors duration-150;
+    }
+    .logo9__parts button[aria-pressed="true"] {
+        @apply bg-surface-2 border-hairline-strong;
+    }
+    .logo9__parts .mono {
+        @apply text-muted;
+    }
+    .logo9__parts [aria-pressed="true"] .mono {
+        @apply text-accent-bright;
+    }
+    .logo9__parts b {
+        @apply block mb-1;
+    }
+    .logo9__parts .small {
+        @apply block text-muted;
+    }
+
+    .divs9 {
+        @apply m-0 p-0 list-none grid gap-4 grid-cols-[minmax(0,1fr)] tablet:grid-cols-2 desktop:grid-cols-3;
+    }
+    .divs9 li {
+        @apply grid min-w-0;
+    }
+    .div9 {
+        font: inherit;
+        @apply grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] gap-4 p-6 text-left text-text cursor-pointer motion-safe:transition-[border-color,background-color] duration-150;
+    }
+    .div9--inti {
+        @apply desktop:grid-cols-[8rem_minmax(0,1fr)_auto] desktop:grid-rows-1 desktop:items-center desktop:gap-8;
+    }
+    .div9__code {
+        @apply text-[1.6rem] font-bold text-accent-bright;
+    }
+    .div9__t {
+        @apply grid gap-1 content-start;
+    }
+    .div9__t b {
+        @apply text-[1.05rem];
+    }
+    .div9 .small {
+        @apply text-muted;
+    }
+    .div9__foot {
+        @apply flex items-center justify-between gap-3 pt-4 border-t border-hairline-faint;
+    }
+    .div9__foot > .small {
+        @apply whitespace-nowrap;
+    }
+    .div9--inti .div9__foot {
+        @apply desktop:border-0 desktop:pt-0 desktop:flex-col desktop:items-end;
+    }
+
+    /* a division opened: its photo, what it does, its people */
+    .grup9 {
+        @apply block p-0 border border-hairline rounded-ctl overflow-hidden bg-surface-2 cursor-zoom-in;
+    }
+    .grup9 img {
+        @apply block w-full aspect-[16/9] object-cover;
+    }
+    .ppl9 {
+        @apply m-0 p-0 list-none grid gap-2;
+    }
+    .ppl9 li > * {
+        font: inherit;
+        @apply w-full grid grid-cols-[3.25rem_minmax(0,1fr)] gap-3 items-center py-2.5 px-3 rounded-ctl border border-hairline-faint bg-transparent text-left text-text;
+    }
+    .ppl9 button {
+        @apply cursor-zoom-in;
+    }
+    .ppl9 img {
+        @apply block size-13 rounded-ctl object-cover;
+    }
+    .ppl9 b,
+    .ppl9 .small {
+        @apply block;
+    }
+    .ppl9 .small {
+        @apply text-muted;
+    }
+
+    .bersama9__bar {
+        @apply flex flex-wrap items-center gap-x-6 gap-y-3 mb-5;
+    }
+    .bersama9__bar p {
+        @apply m-0 text-muted;
+    }
+    .bersama9__foto {
+        @apply block w-full p-0 rounded-card border border-hairline overflow-hidden bg-surface-1 cursor-zoom-in;
+    }
+    .bersama9__foto img {
+        @apply block w-full object-cover aspect-[21/9] max-tablet:aspect-[4/3];
+    }
+
+    .prs9 {
+        @apply m-0 p-0 list-none grid gap-4 grid-cols-[minmax(0,1fr)] tablet:grid-cols-2 desktop:grid-cols-3;
+    }
+    .prs9 li {
+        @apply grid min-w-0;
+    }
+    .pr9 {
+        font: inherit;
+        @apply grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] gap-0 p-0 overflow-hidden text-left text-text cursor-pointer motion-safe:transition-[border-color] duration-150;
+    }
+    .pr9 img,
+    .pr9__kosong {
+        @apply w-full aspect-[16/10] object-cover block bg-surface-2;
+    }
+    .pr9__b {
+        @apply grid gap-1.5 content-start p-5;
+    }
+    .pr9__b .badge {
+        @apply justify-self-start;
+    }
+    .pr9__b .small {
+        @apply text-muted;
+    }
+
+    :is(.div9, .pr9, .grup9, .bersama9__foto, .ppl9 button, .logo9__parts button, .foto9__strip button):focus-visible {
+        @apply outline-2 outline-offset-2 outline-focus;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .div9:hover,
+        .ppl9 button:hover {
+            @apply border-hairline-strong bg-surface-2;
+        }
+        .pr9:hover,
+        .grup9:hover,
+        .bersama9__foto:hover {
+            @apply border-hairline-strong;
+        }
+        .logo9__parts button:not([aria-pressed="true"]):hover {
+            @apply bg-surface-2;
+        }
+    }
+
+    /* ---------- a photo as large as fits ---------- */
+    .dlg--foto {
+        @apply w-[min(1400px,calc(100vw-24px))];
+    }
+    .foto9 {
+        @apply m-0 grid gap-3 justify-items-center;
+    }
+    .foto9 img {
+        @apply block max-w-full max-h-[calc(100dvh-19rem)] w-auto h-auto rounded-ctl bg-surface-2;
+        min-height: min(20rem, 40dvh);
+        object-fit: contain;
+    }
+    .foto9 figcaption {
+        @apply grid gap-0.5 text-center;
+    }
+    .foto9 .small {
+        @apply text-muted;
+    }
+    .foto9__strip {
+        @apply flex gap-2 overflow-x-auto p-1;
+    }
+    .foto9__strip button {
+        @apply flex-none p-0 w-20 rounded-[8px] overflow-hidden border-2 border-transparent bg-transparent cursor-pointer max-tablet:w-14;
+    }
+    .foto9__strip button[aria-current="true"] {
+        @apply border-accent;
+    }
+    .foto9__strip img {
+        @apply block w-full aspect-[4/3] object-cover;
+    }
+    .foto9__n {
+        @apply text-muted whitespace-nowrap;
+    }
 }

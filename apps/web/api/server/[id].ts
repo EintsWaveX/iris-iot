@@ -46,13 +46,13 @@ import { getDb } from "../../src/lib/db.js";
 import { server, denyut, perintah } from "../../src/lib/schema.js";
 import { writeAudit } from "../../src/lib/auth.js";
 import {
-  generateEnrollToken,
-  enrollTokenExpiry,
-  sha256,
-  batasLuringDetik,
-  rentangValid,
-  RENTANG_DETIK,
-  sweepPerintahKedaluwarsa,
+    generateEnrollToken,
+    enrollTokenExpiry,
+    sha256,
+    batasLuringDetik,
+    rentangValid,
+    RENTANG_DETIK,
+    sweepPerintahKedaluwarsa,
 } from "../../src/lib/server-lib.js";
 import { currentSesi } from "../../src/lib/sesi.js";
 import { desc, and, eq, inArray, lt, sql } from "drizzle-orm";
@@ -63,136 +63,130 @@ import { ringkasRiwayat } from "../_lib/server-riwayat.js";
 
 const MAX_TEXT_LEN = 500;
 const AKSI_TERAKHIR = [
-  "diag.siap",
-  "diag.rinci",
-  "diag.journal",
-  "diag.ringkas",
-  "diag.jaringan",
-  "diag.dmesg",
-  "diag.log",
-  "info.segarkan",
+    "diag.siap",
+    "diag.rinci",
+    "diag.journal",
+    "diag.ringkas",
+    "diag.jaringan",
+    "diag.dmesg",
+    "diag.log",
+    "info.segarkan",
 ];
 const PERINTAH_PER_HALAMAN = 20;
 
 async function handleGet(_req: ApiRequest, res: ApiResponse, id: number, full: boolean) {
-  const db = getDb();
-  // A silent PC runs no sweep of its own: the page that asks at a
-  // command's expiry (Phase 12) sees it expired.
-  await sweepPerintahKedaluwarsa();
-  const [row] = await db.select().from(server).where(eq(server.id, id)).limit(1);
-  if (!row) {
-    res.status(200).json({ ok: false, kode: "tidak_ditemukan" });
-    return;
-  }
+    const db = getDb();
+    // A silent PC runs no sweep of its own: the page that asks at a
+    // command's expiry (Phase 12) sees it expired.
+    await sweepPerintahKedaluwarsa();
+    const [row] = await db.select().from(server).where(eq(server.id, id)).limit(1);
+    if (!row) {
+        res.status(200).json({ ok: false, kode: "tidak_ditemukan" });
+        return;
+    }
 
-  const [denyutTerakhir] = await db
-    .select()
-    .from(denyut)
-    .where(eq(denyut.serverId, id))
-    .orderBy(desc(denyut.pada))
-    .limit(1);
+    const [denyutTerakhir] = await db
+        .select()
+        .from(denyut)
+        .where(eq(denyut.serverId, id))
+        .orderBy(desc(denyut.pada))
+        .limit(1);
 
-  const running = await currentSesi();
-  const sesiMulaiPada = running ? (running.mulaiPada ?? running.dibuatPada) : null;
+    const running = await currentSesi();
+    const sesiMulaiPada = running ? (running.mulaiPada ?? running.dibuatPada) : null;
 
-  const daftarPerintah = await db
-    .select(kolomPerintah(full))
-    .from(perintah)
-    .where(eq(perintah.serverId, id))
-    .orderBy(desc(perintah.id))
-    .limit(PERINTAH_PER_HALAMAN);
+    const daftarPerintah = await db
+        .select(kolomPerintah(full))
+        .from(perintah)
+        .where(eq(perintah.serverId, id))
+        .orderBy(desc(perintah.id))
+        .limit(PERINTAH_PER_HALAMAN);
 
-  // Stage 5: each diagnostic's newest finished result (per service for
-  // diag.log), so a busy command list never pushes one off the page.
-  const layananArg = sql<string>`coalesce(${perintah.argumen}->>'layanan', '')`;
-  const terakhir = await db
-    .selectDistinctOn([perintah.aksi, layananArg], kolomPerintah(full))
-    .from(perintah)
-    .where(
-      and(
-        eq(perintah.serverId, id),
-        inArray(perintah.aksi, AKSI_TERAKHIR),
-        inArray(perintah.status, ["selesai", "gagal"]),
-      ),
-    )
-    .orderBy(perintah.aksi, layananArg, desc(perintah.id));
-  const siapRiwayat = await db
-    .select()
-    .from(perintah)
-    .where(
-      and(
-        eq(perintah.serverId, id),
-        eq(perintah.aksi, "diag.siap"),
-        inArray(perintah.status, ["selesai", "gagal"]),
-      ),
-    )
-    .orderBy(desc(perintah.id))
-    .limit(9);
+    // Stage 5: each diagnostic's newest finished result (per service for
+    // diag.log), so a busy command list never pushes one off the page.
+    const layananArg = sql<string>`coalesce(${perintah.argumen}->>'layanan', '')`;
+    const terakhir = await db
+        .selectDistinctOn([perintah.aksi, layananArg], kolomPerintah(full))
+        .from(perintah)
+        .where(
+            and(
+                eq(perintah.serverId, id),
+                inArray(perintah.aksi, AKSI_TERAKHIR),
+                inArray(perintah.status, ["selesai", "gagal"]),
+            ),
+        )
+        .orderBy(perintah.aksi, layananArg, desc(perintah.id));
+    const siapRiwayat = await db
+        .select()
+        .from(perintah)
+        .where(
+            and(
+                eq(perintah.serverId, id),
+                eq(perintah.aksi, "diag.siap"),
+                inArray(perintah.status, ["selesai", "gagal"]),
+            ),
+        )
+        .orderBy(desc(perintah.id))
+        .limit(9);
 
-  res.status(200).json({
-    ok: true,
-    server: {
-      id: row.id,
-      nama: row.nama,
-      kode: row.kode,
-      alamatLan: row.alamatLan,
-      lokasi: row.lokasi,
-      catatan: row.catatan,
-      penanggungJawab: row.penanggungJawab,
-      agenVersi: row.agenVersi,
-      infoSistem: row.infoSistem,
-      infoSistemPada: row.infoSistemPada,
-      kondisi: row.kondisi,
-      kondisiPada: row.kondisiPada,
-      riwayatSejak: row.riwayatSejak,
-      terdaftar: row.terdaftarPada !== null,
-      terdaftarPada: row.terdaftarPada,
-    },
-    // 2026-10-08: the one-line install's progress, for the wizard.
-    pasang: await bacaRekamPasang(id),
-    // Stage 5: what the Updates card compares the PC's bundle with. Set by
-    // the server's deploy script (IRIS_BUILD_SHA); null in local runs, where
-    // the card shows the SHA only.
-    situsIot: process.env.IRIS_BUILD_SHA ?? null,
-    // 2026-10-07: the newest bundle CI published, what Update installs.
-    bundelTerbit: await bundelTerbaru(),
-    denyutTerakhir: denyutTerakhir ?? null,
-    batasLuringDetik: batasLuringDetik(denyutTerakhir?.pada ?? null, sesiMulaiPada),
-    // Command output is for the full Server view, bar the Ready check's
-    // and Sync Clock's.
-    perintah: saringKeluaran(daftarPerintah, full),
-    terakhir: saringKeluaran(terakhir, full),
-    siapRiwayat,
-    sesiModul: running?.modul ?? null,
-  });
+    res.status(200).json({
+        ok: true,
+        server: {
+            id: row.id,
+            nama: row.nama,
+            kode: row.kode,
+            alamatLan: row.alamatLan,
+            lokasi: row.lokasi,
+            catatan: row.catatan,
+            penanggungJawab: row.penanggungJawab,
+            agenVersi: row.agenVersi,
+            infoSistem: row.infoSistem,
+            infoSistemPada: row.infoSistemPada,
+            kondisi: row.kondisi,
+            kondisiPada: row.kondisiPada,
+            riwayatSejak: row.riwayatSejak,
+            terdaftar: row.terdaftarPada !== null,
+            terdaftarPada: row.terdaftarPada,
+        },
+        // 2026-10-08: the one-line install's progress, for the wizard.
+        pasang: await bacaRekamPasang(id),
+        // Stage 5: what the Updates card compares the PC's bundle with. Set by
+        // the server's deploy script (IRIS_BUILD_SHA); null in local runs, where
+        // the card shows the SHA only.
+        situsIot: process.env.IRIS_BUILD_SHA ?? null,
+        // 2026-10-07: the newest bundle CI published, what Update installs.
+        bundelTerbit: await bundelTerbaru(),
+        denyutTerakhir: denyutTerakhir ?? null,
+        batasLuringDetik: batasLuringDetik(denyutTerakhir?.pada ?? null, sesiMulaiPada),
+        // Command output is for the full Server view, bar the Ready check's
+        // and Sync Clock's.
+        perintah: saringKeluaran(daftarPerintah, full),
+        terakhir: saringKeluaran(terakhir, full),
+        siapRiwayat,
+        sesiModul: running?.modul ?? null,
+    });
 }
 
 /** Phase 9: one page of older commands for "Semua perintah", keyed by id
  *  (ids only grow, so a page boundary never shifts while new commands are
  *  queued above it). `lagi` says whether another page exists. */
-async function handlePerintah(
-  _req: ApiRequest,
-  res: ApiResponse,
-  id: number,
-  sebelum: number,
-  full: boolean,
-) {
-  if (!Number.isInteger(sebelum) || sebelum <= 0) {
-    res.status(200).json({ ok: false, kode: "format_salah" });
-    return;
-  }
-  const db = getDb();
-  const rows = await db
-    .select(kolomPerintah(full))
-    .from(perintah)
-    .where(and(eq(perintah.serverId, id), lt(perintah.id, sebelum)))
-    .orderBy(desc(perintah.id))
-    .limit(PERINTAH_PER_HALAMAN + 1);
-  res.status(200).json({
-    ok: true,
-    perintah: saringKeluaran(rows.slice(0, PERINTAH_PER_HALAMAN), full),
-    lagi: rows.length > PERINTAH_PER_HALAMAN,
-  });
+async function handlePerintah(_req: ApiRequest, res: ApiResponse, id: number, sebelum: number, full: boolean) {
+    if (!Number.isInteger(sebelum) || sebelum <= 0) {
+        res.status(200).json({ ok: false, kode: "format_salah" });
+        return;
+    }
+    const db = getDb();
+    const rows = await db
+        .select(kolomPerintah(full))
+        .from(perintah)
+        .where(and(eq(perintah.serverId, id), lt(perintah.id, sebelum)))
+        .orderBy(desc(perintah.id))
+        .limit(PERINTAH_PER_HALAMAN + 1);
+    res.status(200).json({
+        ok: true,
+        perintah: saringKeluaran(rows.slice(0, PERINTAH_PER_HALAMAN), full),
+        lagi: rows.length > PERINTAH_PER_HALAMAN,
+    });
 }
 
 /**
@@ -204,36 +198,32 @@ async function handlePerintah(
  * reboot or gap is never blurred away.
  */
 async function handleRiwayat(_req: ApiRequest, res: ApiResponse, id: number, rentang: string) {
-  if (!rentangValid(rentang)) {
-    res.status(200).json({ ok: false, kode: "format_salah" });
-    return;
-  }
-  const db = getDb();
-  const mulai = new Date(Date.now() - RENTANG_DETIK[rentang] * 1000);
-  const akhir = new Date();
-  const [srv] = await db
-    .select({ sejak: server.riwayatSejak })
-    .from(server)
-    .where(eq(server.id, id))
-    .limit(1);
-  // Stage 5: events before "Kosongkan log" stay out of the lists; the
-  // chart series and availability still use every row.
-  const sejak = srv?.sejak?.toISOString() ?? "";
+    if (!rentangValid(rentang)) {
+        res.status(200).json({ ok: false, kode: "format_salah" });
+        return;
+    }
+    const db = getDb();
+    const mulai = new Date(Date.now() - RENTANG_DETIK[rentang] * 1000);
+    const akhir = new Date();
+    const [srv] = await db.select({ sejak: server.riwayatSejak }).from(server).where(eq(server.id, id)).limit(1);
+    // Stage 5: events before "Kosongkan log" stay out of the lists; the
+    // chart series and availability still use every row.
+    const sejak = srv?.sejak?.toISOString() ?? "";
 
-  // Postgres scans the heartbeats; Node only gets what the page draws (api/_lib/server-riwayat.ts).
-  const r = await ringkasRiwayat(db, id, mulai, akhir);
+    // Postgres scans the heartbeats; Node only gets what the page draws (api/_lib/server-riwayat.ts).
+    const r = await ringkasRiwayat(db, id, mulai, akhir);
 
-  res.status(200).json({
-    ok: true,
-    rentang,
-    mulai: mulai.toISOString(),
-    akhir: akhir.toISOString(),
-    seri: r.seri,
-    reboot: r.reboot.filter((x) => x.pada >= sejak),
-    gap: r.gap.filter((g) => g.sampai >= sejak),
-    ketersediaan: r.ketersediaan,
-    timelineLayanan: r.timelineLayanan.filter((x) => x.dari >= sejak),
-  });
+    res.status(200).json({
+        ok: true,
+        rentang,
+        mulai: mulai.toISOString(),
+        akhir: akhir.toISOString(),
+        seri: r.seri,
+        reboot: r.reboot.filter((x) => x.pada >= sejak),
+        gap: r.gap.filter((g) => g.sampai >= sejak),
+        ketersediaan: r.ketersediaan,
+        timelineLayanan: r.timelineLayanan.filter((x) => x.dari >= sejak),
+    });
 }
 
 /** P6.7: PATCH /api/server/:id -- the server centre's Pengaturan tab. Any
@@ -241,11 +231,11 @@ async function handleRiwayat(_req: ApiRequest, res: ApiResponse, id: number, ren
  *  left alone (not cleared), a present one with an empty string clears it
  *  (catatan/lokasi/penanggungJawab/alamatLan are all nullable). */
 interface ServerPatch {
-  nama?: string;
-  lokasi?: string | null;
-  catatan?: string | null;
-  penanggungJawab?: string | null;
-  alamatLan?: string | null;
+    nama?: string;
+    lokasi?: string | null;
+    catatan?: string | null;
+    penanggungJawab?: string | null;
+    alamatLan?: string | null;
 }
 
 /** Reads and validates one optional string field from the PATCH body.
@@ -254,124 +244,117 @@ interface ServerPatch {
  *  otherwise, or throws a sentinel by returning the FORMAT_SALAH symbol
  *  when the raw value isn't a string or exceeds the length cap. */
 const FORMAT_SALAH = Symbol("format_salah");
-function readField(
-  body: Record<string, unknown>,
-  field: string,
-): string | null | undefined | typeof FORMAT_SALAH {
-  if (!(field in body)) return undefined;
-  const raw = body[field];
-  if (typeof raw !== "string" || raw.length > MAX_TEXT_LEN) return FORMAT_SALAH;
-  const trimmed = raw.trim();
-  return trimmed === "" ? null : trimmed;
+function readField(body: Record<string, unknown>, field: string): string | null | undefined | typeof FORMAT_SALAH {
+    if (!(field in body)) return undefined;
+    const raw = body[field];
+    if (typeof raw !== "string" || raw.length > MAX_TEXT_LEN) return FORMAT_SALAH;
+    const trimmed = raw.trim();
+    return trimmed === "" ? null : trimmed;
 }
 
 async function handlePatch(req: ApiRequest, res: ApiResponse, id: number, aktorNim: string) {
-  const body = jsonBody(req);
-  const patch: ServerPatch = {};
+    const body = jsonBody(req);
+    const patch: ServerPatch = {};
 
-  const nama = readField(body, "nama");
-  // nama is not nullable -- an explicit blank, like an invalid value, is a
-  // format error rather than a clear.
-  if (nama === FORMAT_SALAH || nama === null) {
-    res.status(200).json({ ok: false, kode: "format_salah" });
-    return;
-  }
-  if (nama !== undefined) patch.nama = nama;
-
-  for (const field of ["lokasi", "catatan", "penanggungJawab", "alamatLan"] as const) {
-    const value = readField(body, field);
-    if (value === FORMAT_SALAH) {
-      res.status(200).json({ ok: false, kode: "format_salah" });
-      return;
+    const nama = readField(body, "nama");
+    // nama is not nullable -- an explicit blank, like an invalid value, is a
+    // format error rather than a clear.
+    if (nama === FORMAT_SALAH || nama === null) {
+        res.status(200).json({ ok: false, kode: "format_salah" });
+        return;
     }
-    if (value !== undefined) patch[field] = value;
-  }
+    if (nama !== undefined) patch.nama = nama;
 
-  if (Object.keys(patch).length === 0) {
-    res.status(200).json({ ok: false, kode: "format_salah" });
-    return;
-  }
+    for (const field of ["lokasi", "catatan", "penanggungJawab", "alamatLan"] as const) {
+        const value = readField(body, field);
+        if (value === FORMAT_SALAH) {
+            res.status(200).json({ ok: false, kode: "format_salah" });
+            return;
+        }
+        if (value !== undefined) patch[field] = value;
+    }
 
-  const db = getDb();
-  const result = await db
-    .update(server)
-    .set(patch)
-    .where(eq(server.id, id))
-    .returning({ id: server.id });
-  if (result.length === 0) {
-    res.status(200).json({ ok: false, kode: "tidak_ditemukan" });
-    return;
-  }
-  await writeAudit(aktorNim, "server_ubah", { id, ...patch });
-  res.status(200).json({ ok: true });
+    if (Object.keys(patch).length === 0) {
+        res.status(200).json({ ok: false, kode: "format_salah" });
+        return;
+    }
+
+    const db = getDb();
+    const result = await db.update(server).set(patch).where(eq(server.id, id)).returning({ id: server.id });
+    if (result.length === 0) {
+        res.status(200).json({ ok: false, kode: "tidak_ditemukan" });
+        return;
+    }
+    await writeAudit(aktorNim, "server_ubah", { id, ...patch });
+    res.status(200).json({ ok: true });
 }
 
 async function handleDelete(_req: ApiRequest, res: ApiResponse, id: number, aktorNim: string) {
-  const db = getDb();
-  const result = await db.delete(server).where(eq(server.id, id)).returning({ kode: server.kode });
-  if (result.length === 0) {
-    res.status(200).json({ ok: false, kode: "tidak_ditemukan" });
-    return;
-  }
-  await hapusRekamPasang(id);
-  await writeAudit(aktorNim, "server_hapus", { id, kode: result[0].kode });
-  res.status(200).json({ ok: true });
+    const db = getDb();
+    const result = await db.delete(server).where(eq(server.id, id)).returning({ kode: server.kode });
+    if (result.length === 0) {
+        res.status(200).json({ ok: false, kode: "tidak_ditemukan" });
+        return;
+    }
+    await hapusRekamPasang(id);
+    await writeAudit(aktorNim, "server_hapus", { id, kode: result[0].kode });
+    res.status(200).json({ ok: true });
 }
 
 async function handleTokenBaru(_req: ApiRequest, res: ApiResponse, id: number, aktorNim: string) {
-  const token = generateEnrollToken();
-  const db = getDb();
-  const result = await db
-    .update(server)
-    .set({ daftarTokenHash: sha256(token), daftarTokenExp: enrollTokenExpiry() })
-    .where(eq(server.id, id))
-    .returning({ kode: server.kode });
-  if (result.length === 0) {
-    res.status(200).json({ ok: false, kode: "tidak_ditemukan" });
-    return;
-  }
-  await hapusRekamPasang(id);
-  await writeAudit(aktorNim, "server_token_baru", { id, kode: result[0].kode });
-  res.status(200).json({ ok: true, id, kode: result[0].kode, token });
+    const token = generateEnrollToken();
+    const db = getDb();
+    const result = await db
+        .update(server)
+        .set({ daftarTokenHash: sha256(token), daftarTokenExp: enrollTokenExpiry() })
+        .where(eq(server.id, id))
+        .returning({ kode: server.kode });
+    if (result.length === 0) {
+        res.status(200).json({ ok: false, kode: "tidak_ditemukan" });
+        return;
+    }
+    await hapusRekamPasang(id);
+    await writeAudit(aktorNim, "server_token_baru", { id, kode: result[0].kode });
+    res.status(200).json({ ok: true, id, kode: result[0].kode, token });
 }
 
 async function handler(req: ApiRequest, res: ApiResponse) {
-  noStore(res);
+    noStore(res);
 
-  const session = requireRole(req, res, "asisten");
-  if (!session) return;
+    const session = requireRole(req, res, "asisten");
+    if (!session) return;
 
-  // Phase 9 Stage 9: the nav's dot for DEVs, Konsol requests waiting on
-  // them across every PC (0 for everyone else).
-  if (req.query.id === "konsol" && req.method === "GET") {
-    res.status(200).json({ ok: true, menunggu: await konsolMenunggu(session.nim) });
-    return;
-  }
+    // Phase 9 Stage 9: the nav's dot for DEVs, Konsol requests waiting on
+    // them across every PC (0 for everyone else).
+    if (req.query.id === "konsol" && req.method === "GET") {
+        res.status(200).json({ ok: true, menunggu: await konsolMenunggu(session.nim) });
+        return;
+    }
 
-  const id = Number(req.query.id);
-  if (!Number.isInteger(id) || id <= 0) {
-    res.status(200).json({ ok: false, kode: "format_salah" });
-    return;
-  }
+    const id = Number(req.query.id);
+    if (!Number.isInteger(id) || id <= 0) {
+        res.status(200).json({ ok: false, kode: "format_salah" });
+        return;
+    }
 
-  if (req.method === "GET") {
-    const aksi = req.query.aksi;
-    if (aksi === "riwayat") return handleRiwayat(req, res, id, String(req.query.rentang ?? ""));
-    const orang = await muatOrang(session.nim);
-    const full = !!orang && boleh(orang, "full");
-    if (aksi === "perintah") return handlePerintah(req, res, id, Number(req.query.sebelum), full);
-    if (aksi === "konsol") return handleKonsolGet(res, id, session.nim);
-    return handleGet(req, res, id, full);
-  }
-  // Phase 9: settings, removing a PC and new enrolment tokens are the full
-  // Server view (Admin and DEV).
-  if (!(await cekHak(res, session.nim, "full"))) return;
-  if (req.method === "PATCH") return handlePatch(req, res, id, session.nim);
-  if (req.method === "DELETE") return handleDelete(req, res, id, session.nim);
-  if (req.method === "POST") return handleTokenBaru(req, res, id, session.nim);
+    if (req.method === "GET") {
+        const aksi = req.query.aksi;
+        if (aksi === "riwayat") return handleRiwayat(req, res, id, String(req.query.rentang ?? ""));
+        const orang = await muatOrang(session.nim);
+        const full = !!orang && boleh(orang, "full");
+        if (aksi === "perintah") return handlePerintah(req, res, id, Number(req.query.sebelum), full);
+        if (aksi === "konsol") return handleKonsolGet(res, id, session.nim);
+        return handleGet(req, res, id, full);
+    }
+    // Phase 9: settings, removing a PC and new enrolment tokens are the full
+    // Server view (Admin and DEV).
+    if (!(await cekHak(res, session.nim, "full"))) return;
+    if (req.method === "PATCH") return handlePatch(req, res, id, session.nim);
+    if (req.method === "DELETE") return handleDelete(req, res, id, session.nim);
+    if (req.method === "POST") return handleTokenBaru(req, res, id, session.nim);
 
-  res.setHeader("Allow", "GET, PATCH, DELETE, POST");
-  res.status(405).json({ ok: false, kode: "metode_tidak_diizinkan" });
+    res.setHeader("Allow", "GET, PATCH, DELETE, POST");
+    res.status(405).json({ ok: false, kode: "metode_tidak_diizinkan" });
 }
 
 // A successful write tells every open page what changed (_lib/siaran.ts).

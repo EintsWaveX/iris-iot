@@ -20,181 +20,134 @@ import type { Release, UpgradeLatest, UpgradeStatus } from "../../../deploy/upgr
 import { Paged } from "../ui/Pager";
 
 interface Answer {
-  ok: true;
-  enabled: boolean;
-  host: string;
-  build: string | null;
-  busy: boolean;
-  status: UpgradeStatus | null;
-  latest: UpgradeLatest | null;
-  rollback: Release[];
-  log: string[];
-  examLive: boolean;
-  sessionLive: boolean;
+    ok: true;
+    enabled: boolean;
+    host: string;
+    build: string | null;
+    busy: boolean;
+    status: UpgradeStatus | null;
+    latest: UpgradeLatest | null;
+    rollback: Release[];
+    log: string[];
+    examLive: boolean;
+    sessionLive: boolean;
 }
 
 const T = dict({
-  id: {
-    title: "Upgrade Website",
-    lead: "Pasang versi terbaru situs di PC lab, atau kembali ke versi sebelumnya, tanpa buka SSH.",
-    running: "sedang jalan",
-    on: "di",
-    idle: "Siap",
-    working: "Sedang bekerja",
-    done: "Selesai",
-    failed: "Gagal",
-    notSetUp: "Belum dipasang di mesin ini. Pemasangan sekali jalan ada di DEPLOY.md bagian 7.",
-    checkTitle: "Versi terbaru",
-    checkedAt: (t: string) => `Dicek ${t}`,
-    neverChecked: "Belum dicek.",
-    upToDate: "Sudah versi terbaru.",
-    checkFirst: "Cek pembaruan dulu.",
-    ahead: (n: number) => `${n} perubahan baru di main`,
-    check: "Cek Pembaruan",
-    upgrade: "Tahan untuk Upgrade",
-    upgradeHint:
-      "Membangun versi baru dulu (2 sampai 4 menit), lalu situs mulai ulang sekitar 3 detik. Kalau gagal, versi lama dipasang lagi otomatis.",
-    blockedExam: "Ada ruang ujian yang sedang jalan. Upgrade menunggu sampai selesai.",
-    blockedSession: "Ada sesi praktikum yang sedang jalan. Upgrade menunggu sampai selesai.",
-    blockedBusy: "Masih ada pekerjaan berjalan.",
-    rollbackTitle: "Kembali ke versi sebelumnya",
-    rollbackNone:
-      "Belum ada versi untuk kembali. Daftarnya terisi setelah upgrade pertama lewat tombol ini.",
-    rollbackHint:
-      "Hanya versi yang pernah jalan lewat tombol ini, supaya tombolnya sendiri tidak hilang.",
-    rollback: "Tahan untuk Kembali",
-    seed: "versi saat tombol dipasang",
-    viaDeploy: "upgrade",
-    viaRollback: "rollback",
-    logTitle: "Catatan pekerjaan",
-    reconnecting: "Situs sedang mulai ulang. Halaman ini tersambung lagi sendiri.",
-    asked: "Permintaan terkirim. Pekerjaannya mulai sebentar lagi.",
-    fail: "Belum bisa mengirim permintaan. Coba lagi.",
-    kode: {
-      sedang_jalan: "Masih ada pekerjaan berjalan.",
-      sedang_ujian: "Ada ruang ujian yang sedang jalan.",
-      sedang_sesi: "Ada sesi praktikum yang sedang jalan.",
-      belum_terpasang: "Belum dipasang di mesin ini.",
-      bukan_tujuan_rollback: "Versi itu tidak bisa dipakai untuk rollback.",
-      tanpa_hak: "Hanya Pencipta yang bisa memakai ini.",
-    } as Record<string, string>,
-  },
-  en: {
-    title: "Website Upgrade",
-    lead: "Put the newest version of the site on the lab PC, or go back to an earlier one, without opening SSH.",
-    running: "is running",
-    on: "on",
-    idle: "Ready",
-    working: "Working",
-    done: "Done",
-    failed: "Failed",
-    notSetUp: "Not set up on this machine yet. The one-time setup is in DEPLOY.md section 7.",
-    checkTitle: "Latest version",
-    checkedAt: (t: string) => `Checked ${t}`,
-    neverChecked: "Not checked yet.",
-    upToDate: "Already the newest version.",
-    checkFirst: "Check for updates first.",
-    ahead: (n: number) => `${n} newer change${n === 1 ? "" : "s"} on main`,
-    check: "Check for Updates",
-    upgrade: "Hold to Upgrade",
-    upgradeHint:
-      "Builds the new version first (2 to 4 minutes), then the site restarts for about 3 seconds. If it fails, the old version is put back by itself.",
-    blockedExam: "An exam room is running. The upgrade waits until it is over.",
-    blockedSession: "A practicum session is running. The upgrade waits until it is over.",
-    blockedBusy: "A job is still running.",
-    rollbackTitle: "Go back to an earlier version",
-    rollbackNone:
-      "Nothing to go back to yet. The list fills in after the first upgrade through this button.",
-    rollbackHint:
-      "Only versions that ran through this button, so the button itself never goes away.",
-    rollback: "Hold to Go Back",
-    seed: "the version when the button was added",
-    viaDeploy: "upgrade",
-    viaRollback: "rollback",
-    logTitle: "Job log",
-    reconnecting: "The site is restarting. This page reconnects by itself.",
-    asked: "Request sent. The job starts in a moment.",
-    fail: "Couldn't send the request. Please try again.",
-    kode: {
-      sedang_jalan: "A job is still running.",
-      sedang_ujian: "An exam room is running.",
-      sedang_sesi: "A practicum session is running.",
-      belum_terpasang: "Not set up on this machine yet.",
-      bukan_tujuan_rollback: "That version can't be used for a rollback.",
-      tanpa_hak: "Only the Pencipta can use this.",
-    } as Record<string, string>,
-  },
-  zh: {
-    title: "网站升级",
-    lead: "无需打开 SSH，即可把网站的最新版本部署到实验室电脑，或回到之前的版本。",
-    running: "正在运行，",
-    on: "在",
-    idle: "就绪",
-    working: "进行中",
-    done: "完成",
-    failed: "失败",
-    notSetUp: "此机器尚未设置。一次性设置见 DEPLOY.md 第 7 节。",
-    checkTitle: "最新版本",
-    checkedAt: (t: string) => `检查于 ${t}`,
-    neverChecked: "尚未检查。",
-    upToDate: "已是最新版本。",
-    checkFirst: "请先检查更新。",
-    ahead: (n: number) => `main 上有 ${n} 项新更改`,
-    check: "检查更新",
-    upgrade: "按住升级",
-    upgradeHint: "先构建新版本（2 到 4 分钟），然后网站重启约 3 秒。若失败，会自动恢复旧版本。",
-    blockedExam: "有考场正在进行。升级会等到结束后。",
-    blockedSession: "有实验课正在进行。升级会等到结束后。",
-    blockedBusy: "仍有任务在运行。",
-    rollbackTitle: "回到之前的版本",
-    rollbackNone: "暂无可回退的版本。通过此按钮完成第一次升级后，列表才会出现。",
-    rollbackHint: "只能回到通过此按钮运行过的版本，这样按钮本身不会消失。",
-    rollback: "按住回退",
-    seed: "添加按钮时的版本",
-    viaDeploy: "升级",
-    viaRollback: "回退",
-    logTitle: "任务日志",
-    reconnecting: "网站正在重启。此页面会自动重新连接。",
-    asked: "请求已发送。任务稍后开始。",
-    fail: "暂时无法发送请求，请再试一次。",
-    kode: {
-      sedang_jalan: "仍有任务在运行。",
-      sedang_ujian: "有考场正在进行。",
-      sedang_sesi: "有实验课正在进行。",
-      belum_terpasang: "此机器尚未设置。",
-      bukan_tujuan_rollback: "该版本不能用于回退。",
-      tanpa_hak: "只有 Pencipta 可以使用。",
-    } as Record<string, string>,
-  },
+    id: {
+        title: "Upgrade Website",
+        lead: "Pasang versi terbaru situs di PC lab, atau kembali ke versi sebelumnya, tanpa buka SSH.",
+        running: "sedang jalan",
+        on: "di",
+        idle: "Siap",
+        working: "Sedang bekerja",
+        done: "Selesai",
+        failed: "Gagal",
+        notSetUp: "Belum dipasang di mesin ini. Pemasangan sekali jalan ada di DEPLOY.md bagian 7.",
+        checkTitle: "Versi terbaru",
+        checkedAt: (t: string) => `Dicek ${t}`,
+        neverChecked: "Belum dicek.",
+        upToDate: "Sudah versi terbaru.",
+        checkFirst: "Cek pembaruan dulu.",
+        ahead: (n: number) => `${n} perubahan baru di main`,
+        check: "Cek Pembaruan",
+        upgrade: "Tahan untuk Upgrade",
+        upgradeHint:
+            "Membangun versi baru dulu (2 sampai 4 menit), lalu situs mulai ulang sekitar 3 detik. Kalau gagal, versi lama dipasang lagi otomatis.",
+        blockedExam: "Ada ruang ujian yang sedang jalan. Upgrade menunggu sampai selesai.",
+        blockedSession: "Ada sesi praktikum yang sedang jalan. Upgrade menunggu sampai selesai.",
+        blockedBusy: "Masih ada pekerjaan berjalan.",
+        rollbackTitle: "Kembali ke versi sebelumnya",
+        rollbackNone: "Belum ada versi untuk kembali. Daftarnya terisi setelah upgrade pertama lewat tombol ini.",
+        rollbackHint: "Hanya versi yang pernah jalan lewat tombol ini, supaya tombolnya sendiri tidak hilang.",
+        rollback: "Tahan untuk Kembali",
+        seed: "versi saat tombol dipasang",
+        viaDeploy: "upgrade",
+        viaRollback: "rollback",
+        logTitle: "Catatan pekerjaan",
+        reconnecting: "Situs sedang mulai ulang. Halaman ini tersambung lagi sendiri.",
+        asked: "Permintaan terkirim. Pekerjaannya mulai sebentar lagi.",
+        fail: "Belum bisa mengirim permintaan. Coba lagi.",
+        kode: {
+            sedang_jalan: "Masih ada pekerjaan berjalan.",
+            sedang_ujian: "Ada ruang ujian yang sedang jalan.",
+            sedang_sesi: "Ada sesi praktikum yang sedang jalan.",
+            belum_terpasang: "Belum dipasang di mesin ini.",
+            bukan_tujuan_rollback: "Versi itu tidak bisa dipakai untuk rollback.",
+            tanpa_hak: "Hanya Pencipta yang bisa memakai ini.",
+        } as Record<string, string>,
+    },
+    en: {
+        title: "Website Upgrade",
+        lead: "Put the newest version of the site on the lab PC, or go back to an earlier one, without opening SSH.",
+        running: "is running",
+        on: "on",
+        idle: "Ready",
+        working: "Working",
+        done: "Done",
+        failed: "Failed",
+        notSetUp: "Not set up on this machine yet. The one-time setup is in DEPLOY.md section 7.",
+        checkTitle: "Latest version",
+        checkedAt: (t: string) => `Checked ${t}`,
+        neverChecked: "Not checked yet.",
+        upToDate: "Already the newest version.",
+        checkFirst: "Check for updates first.",
+        ahead: (n: number) => `${n} newer change${n === 1 ? "" : "s"} on main`,
+        check: "Check for Updates",
+        upgrade: "Hold to Upgrade",
+        upgradeHint:
+            "Builds the new version first (2 to 4 minutes), then the site restarts for about 3 seconds. If it fails, the old version is put back by itself.",
+        blockedExam: "An exam room is running. The upgrade waits until it is over.",
+        blockedSession: "A practicum session is running. The upgrade waits until it is over.",
+        blockedBusy: "A job is still running.",
+        rollbackTitle: "Go back to an earlier version",
+        rollbackNone: "Nothing to go back to yet. The list fills in after the first upgrade through this button.",
+        rollbackHint: "Only versions that ran through this button, so the button itself never goes away.",
+        rollback: "Hold to Go Back",
+        seed: "the version when the button was added",
+        viaDeploy: "upgrade",
+        viaRollback: "rollback",
+        logTitle: "Job log",
+        reconnecting: "The site is restarting. This page reconnects by itself.",
+        asked: "Request sent. The job starts in a moment.",
+        fail: "Couldn't send the request. Please try again.",
+        kode: {
+            sedang_jalan: "A job is still running.",
+            sedang_ujian: "An exam room is running.",
+            sedang_sesi: "A practicum session is running.",
+            belum_terpasang: "Not set up on this machine yet.",
+            bukan_tujuan_rollback: "That version can't be used for a rollback.",
+            tanpa_hak: "Only the Pencipta can use this.",
+        } as Record<string, string>,
+    },
 });
 
-const LOCALE: Record<Lang, string> = { id: "id-ID", en: "en-GB", zh: "zh-CN" };
+const LOCALE: Record<Lang, string> = { id: "id-ID", en: "en-GB" };
 const when = (ms: number, lang: Lang) =>
-  titikDua(
-    new Date(ms).toLocaleString(LOCALE[lang], {
-      timeZone: "Asia/Jakarta",
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
-  );
+    titikDua(
+        new Date(ms).toLocaleString(LOCALE[lang], {
+            timeZone: "Asia/Jakarta",
+            day: "numeric",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+        }),
+    );
 
 type Aksi = "check" | "deploy" | "rollback";
 /** How the card reaches the PC: the Server page's own route, or ZSH behind its locks. */
 export interface Jalur {
-  status(): Promise<Answer | { ok: false }>;
-  minta(aksi: Aksi, ref?: string): Promise<{ ok: boolean; kode?: string }>;
+    status(): Promise<Answer | { ok: false }>;
+    minta(aksi: Aksi, ref?: string): Promise<{ ok: boolean; kode?: string }>;
 }
 const JALUR_SERVER: Jalur = {
-  status: () =>
-    fetch("/api/upgrade/status", { headers: { Accept: "application/json" } }).then((r) => r.json()),
-  minta: (aksi, ref) =>
-    fetch(`/api/upgrade/${aksi}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(ref ? { ref } : {}),
-    }).then((r) => r.json()),
+    status: () => fetch("/api/upgrade/status", { headers: { Accept: "application/json" } }).then((r) => r.json()),
+    minta: (aksi, ref) =>
+        fetch(`/api/upgrade/${aksi}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(ref ? { ref } : {}),
+        }).then((r) => r.json()),
 };
 
 /**
@@ -203,189 +156,181 @@ const JALUR_SERVER: Jalur = {
  * failed ask keeps the last answer), every 20 s otherwise, and never while the tab is hidden.
  */
 function useJobStatus(jalur: Jalur): { data: Answer | null; errors: number; refresh: () => void } {
-  const [data, setData] = useState<Answer | null>(null);
-  const [errors, setErrors] = useState(0);
-  const busy = useRef(false);
-  const load = useCallback(async () => {
-    try {
-      const a = await jalur.status();
-      if (!a.ok) throw new Error("refused");
-      busy.current = a.busy;
-      setData(a);
-      setErrors(0);
-    } catch {
-      setErrors((n) => n + 1);
-    }
-  }, [jalur]);
-  useEffect(() => {
-    let lalu = 0;
-    const tik = () => {
-      if (document.hidden || (!busy.current && Date.now() - lalu < 19_000)) return;
-      lalu = Date.now();
-      void load();
-    };
-    tik();
-    const id = setInterval(tik, 3000);
-    return () => clearInterval(id);
-  }, [load]);
-  return { data, errors, refresh: () => void load() };
+    const [data, setData] = useState<Answer | null>(null);
+    const [errors, setErrors] = useState(0);
+    const busy = useRef(false);
+    const load = useCallback(async () => {
+        try {
+            const a = await jalur.status();
+            if (!a.ok) throw new Error("refused");
+            busy.current = a.busy;
+            setData(a);
+            setErrors(0);
+        } catch {
+            setErrors((n) => n + 1);
+        }
+    }, [jalur]);
+    useEffect(() => {
+        let lalu = 0;
+        const tik = () => {
+            if (document.hidden || (!busy.current && Date.now() - lalu < 19_000)) return;
+            lalu = Date.now();
+            void load();
+        };
+        tik();
+        const id = setInterval(tik, 3000);
+        return () => clearInterval(id);
+    }, [load]);
+    return { data, errors, refresh: () => void load() };
 }
 
 export default function WebUpgrade({ lang, jalur = JALUR_SERVER }: { lang: Lang; jalur?: Jalur }) {
-  const t = T[lang];
-  const poll = useJobStatus(jalur);
-  const d = poll.data;
-  const [sending, setSending] = useState(false);
+    const t = T[lang];
+    const poll = useJobStatus(jalur);
+    const d = poll.data;
+    const [sending, setSending] = useState(false);
 
-  async function ask(aksi: Aksi, ref?: string) {
-    setSending(true);
-    const j = await jalur.minta(aksi, ref).catch(() => ({ ok: false, kode: undefined }));
-    if (j.ok) window.Toast?.show(t.asked, "ok");
-    else window.Toast?.show((j.kode && t.kode[j.kode]) || t.fail, "danger");
-    setSending(false);
-    poll.refresh();
-  }
+    async function ask(aksi: Aksi, ref?: string) {
+        setSending(true);
+        const j = await jalur.minta(aksi, ref).catch(() => ({ ok: false, kode: undefined }));
+        if (j.ok) window.Toast?.show(t.asked, "ok");
+        else window.Toast?.show((j.kode && t.kode[j.kode]) || t.fail, "danger");
+        setSending(false);
+        poll.refresh();
+    }
 
-  // The log of the last job stays open when it ends: a failure is read there.
-  const pernah = useRef(false);
-  if (!d) return <section className="card web10" aria-busy="true" />;
+    // The log of the last job stays open when it ends: a failure is read there.
+    const pernah = useRef(false);
+    if (!d) return <section className="card web10" aria-busy="true" />;
 
-  const st = d.status;
-  const running = d.busy && st?.state === "running";
-  if (running) pernah.current = true;
-  const [tone, state] = running
-    ? (["warn", t.working] as const)
-    : st?.state === "failed"
-      ? (["danger", t.failed] as const)
-      : st?.state === "ok"
-        ? (["ok", t.done] as const)
-        : (["muted", t.idle] as const);
-  const blocked = d.busy
-    ? t.blockedBusy
-    : d.examLive
-      ? t.blockedExam
-      : d.sessionLive
-        ? t.blockedSession
-        : null;
-  // The last check only counts for the build that runs now; after a manual deploy it is out of date.
-  const fresh = !!d.latest && samaSha(d.latest.current, d.build);
-  const ahead = fresh ? (d.latest?.ahead ?? []) : [];
-  // Why Upgrade cannot be pressed: a job or an exam first, then nothing new, or nothing checked yet.
-  const reason = blocked ?? (!fresh ? t.checkFirst : ahead.length === 0 ? t.upToDate : null);
-  const kabar = running
-    ? `${st.step}${poll.errors > 0 ? ` · ${t.reconnecting}` : ""}`
-    : st?.message;
+    const st = d.status;
+    const running = d.busy && st?.state === "running";
+    if (running) pernah.current = true;
+    const [tone, state] = running
+        ? (["warn", t.working] as const)
+        : st?.state === "failed"
+          ? (["danger", t.failed] as const)
+          : st?.state === "ok"
+            ? (["ok", t.done] as const)
+            : (["muted", t.idle] as const);
+    const blocked = d.busy ? t.blockedBusy : d.examLive ? t.blockedExam : d.sessionLive ? t.blockedSession : null;
+    // The last check only counts for the build that runs now; after a manual deploy it is out of date.
+    const fresh = !!d.latest && samaSha(d.latest.current, d.build);
+    const ahead = fresh ? (d.latest?.ahead ?? []) : [];
+    // Why Upgrade cannot be pressed: a job or an exam first, then nothing new, or nothing checked yet.
+    const reason = blocked ?? (!fresh ? t.checkFirst : ahead.length === 0 ? t.upToDate : null);
+    const kabar = running ? `${st.step}${poll.errors > 0 ? ` · ${t.reconnecting}` : ""}` : st?.message;
 
-  return (
-    <section className="card web10" aria-labelledby="web-h">
-      <div className="card__head">
-        <div>
-          <h2 id="web-h">{t.title}</h2>
-          <p className="small">{t.lead}</p>
-        </div>
-        <Badge tone={tone}>{state}</Badge>
-      </div>
-      {!d.enabled ? (
-        <p className="note note--warn">{t.notSetUp}</p>
-      ) : (
-        <>
-          {kabar && (
-            <p
-              className={`note web10__job${!running && st?.state === "failed" ? " note--warn" : ""}`}
-              role="status"
-            >
-              {kabar}
-            </p>
-          )}
-          <div className="web10__grid">
-            <div className="web10__col">
-              <h3 className="h3">{t.checkTitle}</h3>
-              <p className="web10__v">
-                <b>v{VERSION}</b> {t.running} {t.on} {d.host}{" "}
-                <span className="small mono">{d.build ?? "?"}</span>
-              </p>
-              <p className="small">
-                {d.latest ? t.checkedAt(when(d.latest.fetchedAt, lang)) : t.neverChecked}
-                {ahead.length > 0 && ` · ${t.ahead(ahead.length)}`}
-              </p>
-              {ahead.length > 0 && (
-                <Paged items={ahead} id="web-commit" size={5} lang={lang}>
-                  {(hal) => (
-                    <ul className="web10__new small">
-                      {hal.map((c) => (
-                        <li key={c.sha}>
-                          <b>{c.versi ? `v${c.versi}` : c.sha}</b> {c.subject}{" "}
-                          {c.versi && <span className="mono">{c.sha.slice(0, 7)}</span>}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </Paged>
-              )}
-              <div className="acts">
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={sending || d.busy}
-                  onClick={() => void ask("check")}
-                >
-                  <ArrowsClockwiseIcon aria-hidden="true" />
-                  {t.check}
-                </button>
-                <HoldButton
-                  label={t.upgrade}
-                  disabled={sending || !!reason}
-                  onHeld={() => void ask("deploy")}
-                />
-              </div>
-              <p className="small web10__why">{reason ?? t.upgradeHint}</p>
+    return (
+        <section className="card web10" aria-labelledby="web-h">
+            <div className="card__head">
+                <div>
+                    <h2 id="web-h">{t.title}</h2>
+                    <p className="small">{t.lead}</p>
+                </div>
+                <Badge tone={tone}>{state}</Badge>
             </div>
-            <div className="web10__col">
-              <h3 className="h3">{t.rollbackTitle}</h3>
-              {d.rollback.length === 0 ? (
-                <p className="small">{t.rollbackNone}</p>
-              ) : (
+            {!d.enabled ? (
+                <p className="note note--warn">{t.notSetUp}</p>
+            ) : (
                 <>
-                  <Paged items={d.rollback} id="web-mundur" size={5} lang={lang}>
-                    {(hal) => (
-                      <ul className="rows web10__old">
-                        {hal.map((r) => (
-                          <li key={r.sha}>
-                            <span>
-                              <b>{r.versi ? `v${r.versi}` : r.sha}</b>{" "}
-                              <span className="small">
-                                {r.versi && `${r.sha.slice(0, 7)} · `}
-                                {r.action === "seed"
-                                  ? t.seed
-                                  : `${r.action === "rollback" ? t.viaRollback : t.viaDeploy} · ${when(r.at, lang)}`}
-                              </span>
-                            </span>
-                            <HoldButton
-                              label={t.rollback}
-                              ms={1500}
-                              disabled={sending || d.busy}
-                              onHeld={() => void ask("rollback", r.sha)}
-                            />
-                          </li>
-                        ))}
-                      </ul>
+                    {kabar && (
+                        <p
+                            className={`note web10__job${!running && st?.state === "failed" ? " note--warn" : ""}`}
+                            role="status"
+                        >
+                            {kabar}
+                        </p>
                     )}
-                  </Paged>
-                  <p className="small">{t.rollbackHint}</p>
+                    <div className="grid gap-8 desktop:grid-cols-2 desktop:gap-12">
+                        <div className="web10__col">
+                            <h3 className="h3">{t.checkTitle}</h3>
+                            <p className="web10__v">
+                                <b>v{VERSION}</b> {t.running} {t.on} {d.host}{" "}
+                                <span className="small mono">{d.build ?? "?"}</span>
+                            </p>
+                            <p className="small">
+                                {d.latest ? t.checkedAt(when(d.latest.fetchedAt, lang)) : t.neverChecked}
+                                {ahead.length > 0 && ` · ${t.ahead(ahead.length)}`}
+                            </p>
+                            {ahead.length > 0 && (
+                                <Paged items={ahead} id="web-commit" size={5} lang={lang}>
+                                    {(hal) => (
+                                        <ul className="web10__new small">
+                                            {hal.map((c) => (
+                                                <li key={c.sha}>
+                                                    <b>{c.versi ? `v${c.versi}` : c.sha}</b> {c.subject}{" "}
+                                                    {c.versi && <span className="mono">{c.sha.slice(0, 7)}</span>}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </Paged>
+                            )}
+                            <div className="acts">
+                                <button
+                                    type="button"
+                                    className="btn"
+                                    disabled={sending || d.busy}
+                                    onClick={() => void ask("check")}
+                                >
+                                    <ArrowsClockwiseIcon aria-hidden="true" />
+                                    {t.check}
+                                </button>
+                                <HoldButton
+                                    label={t.upgrade}
+                                    disabled={sending || !!reason}
+                                    onHeld={() => void ask("deploy")}
+                                />
+                            </div>
+                            <p className="small web10__why">{reason ?? t.upgradeHint}</p>
+                        </div>
+                        <div className="web10__col">
+                            <h3 className="h3">{t.rollbackTitle}</h3>
+                            {d.rollback.length === 0 ? (
+                                <p className="small">{t.rollbackNone}</p>
+                            ) : (
+                                <>
+                                    <Paged items={d.rollback} id="web-mundur" size={5} lang={lang}>
+                                        {(hal) => (
+                                            <ul className="rows web10__old">
+                                                {hal.map((r) => (
+                                                    <li key={r.sha}>
+                                                        <span>
+                                                            <b>{r.versi ? `v${r.versi}` : r.sha}</b>{" "}
+                                                            <span className="small">
+                                                                {r.versi && `${r.sha.slice(0, 7)} · `}
+                                                                {r.action === "seed"
+                                                                    ? t.seed
+                                                                    : `${r.action === "rollback" ? t.viaRollback : t.viaDeploy} · ${when(r.at, lang)}`}
+                                                            </span>
+                                                        </span>
+                                                        <HoldButton
+                                                            label={t.rollback}
+                                                            ms={1500}
+                                                            disabled={sending || d.busy}
+                                                            onHeld={() => void ask("rollback", r.sha)}
+                                                        />
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                    </Paged>
+                                    <p className="small">{t.rollbackHint}</p>
+                                </>
+                            )}
+                        </div>
+                    </div>
+                    {d.log.length > 0 && (
+                        <details className="web10__log" open={pernah.current || undefined}>
+                            <summary>{t.logTitle}</summary>
+                            <pre className="out10 mono" tabIndex={0}>
+                                {d.log.join("\n")}
+                            </pre>
+                        </details>
+                    )}
                 </>
-              )}
-            </div>
-          </div>
-          {d.log.length > 0 && (
-            <details className="web10__log" open={pernah.current || undefined}>
-              <summary>{t.logTitle}</summary>
-              <pre className="out10 mono" tabIndex={0}>
-                {d.log.join("\n")}
-              </pre>
-            </details>
-          )}
-        </>
-      )}
-    </section>
-  );
+            )}
+        </section>
+    );
 }

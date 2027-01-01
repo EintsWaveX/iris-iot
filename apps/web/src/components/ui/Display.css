@@ -1,232 +1,87 @@
 /* StateView */
 .state-view[hidden] {
-  display: none;
+    display: none;
 }
 
 .state-view {
-  align-content: center;
-  background: var(--surface-1);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  display: grid;
-  gap: var(--space-4);
-  justify-items: center;
-  padding: var(--space-8) var(--space-5);
-  text-align: center;
-}
-
-.state-view__icon {
-  align-items: center;
-  background: var(--accent-soft);
-  border-radius: 50%;
-  color: var(--accent-bright);
-  display: flex;
-  height: 64px;
-  justify-content: center;
-  width: 64px;
-}
-
-.state-view--danger .state-view__icon {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-
-.state-view--warn .state-view__icon {
-  background: var(--warn-soft);
-  color: var(--warn);
-}
-
-.state-view--ok .state-view__icon {
-  background: var(--ok-soft);
-  color: var(--ok);
+    align-content: center;
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    display: grid;
+    gap: var(--space-4);
+    justify-items: center;
+    padding: var(--space-8) var(--space-5);
+    text-align: center;
 }
 
 .state-view__title {
-  font-size: 1.15rem;
-  font-weight: 650;
-  margin: 0;
-  text-wrap: balance;
+    font-size: 1.15rem;
+    font-weight: 650;
+    margin: 0;
+    text-wrap: balance;
 }
 
 .state-view__body {
-  color: var(--text-muted);
-  margin: 0;
-  max-width: 44ch;
+    color: var(--text-muted);
+    margin: 0;
+    max-width: 44ch;
 }
 
 .state-view__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  justify-content: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    justify-content: center;
 }
 
 /* Skeleton */
 .skeleton {
-  background: var(--surface-2);
-  border-radius: var(--radius-md);
-  display: block;
-  overflow: hidden;
-  position: relative;
+    background: var(--surface-2);
+    border-radius: var(--radius-md);
+    display: block;
+    overflow: hidden;
+    position: relative;
 }
 /* The shimmer is a highlight band moved by transform (it used to move a background-position, which the main
    thread repaints every frame). Standing still, it waits off to the left. */
 .skeleton::after {
-  background: linear-gradient(90deg, transparent, var(--surface-3) 50%, transparent);
-  content: "";
-  inset: 0;
-  position: absolute;
-  translate: -100% 0;
-}
-
-/* The hidden "loading" word: Indonesian unless the page is English or Chinese. */
-.skw--en,
-.skw--zh,
-:root:lang(en) .skw--id,
-:root:lang(zh) .skw--id {
-  display: none;
-}
-
-:root:lang(en) .skw--en,
-:root:lang(zh) .skw--zh {
-  display: inline;
+    background: linear-gradient(90deg, transparent, var(--surface-3) 50%, transparent);
+    content: "";
+    inset: 0;
+    position: absolute;
+    translate: -100% 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion-tier="0"]) .skeleton::after {
-    animation: skeleton-shimmer 1.4s linear infinite;
-  }
+    .skeleton::after {
+        animation: skeleton-shimmer 1.4s linear infinite;
+    }
 }
 
 @keyframes skeleton-shimmer {
-  to {
-    translate: 100% 0;
-  }
-}
-
-/* ProgressRing */
-.ring {
-  --ring-size: 44px;
-  align-items: center;
-  background: conic-gradient(var(--ring-c) calc(var(--ring-p) * 1%), var(--hairline) 0);
-  border-radius: 50%;
-  display: inline-flex;
-  flex: none;
-  height: var(--ring-size);
-  justify-content: center;
-  width: var(--ring-size);
-}
-
-.ring--lg {
-  --ring-size: 64px;
-}
-
-.ring__label {
-  align-items: center;
-  background: var(--surface-1);
-  border-radius: 50%;
-  display: flex;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  height: calc(var(--ring-size) - 10px);
-  justify-content: center;
-  width: calc(var(--ring-size) - 10px);
-}
-
-.ring--lg .ring__label {
-  font-size: 13px;
-  height: calc(var(--ring-size) - 12px);
-  width: calc(var(--ring-size) - 12px);
+    to {
+        translate: 100% 0;
+    }
 }
 
 /* RatingPicker */
 .rating {
-  display: grid;
-  gap: var(--space-2);
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-
-.rating__face {
-  align-items: center;
-  background: var(--surface-2);
-  border: 1.5px solid var(--hairline-strong);
-  border-radius: var(--radius-lg);
-  color: var(--text-muted);
-  cursor: pointer;
-  display: grid;
-  font: inherit;
-  font-size: var(--fs-small);
-  gap: var(--space-1);
-  justify-items: center;
-  min-height: 76px;
-  padding: var(--space-3) var(--space-1);
-}
-
-.rating__face[aria-checked="true"] {
-  background: var(--gold-soft);
-  border-color: var(--gold);
-  color: var(--gold);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion-tier="0"]) .rating__face {
-    transition: transform var(--dur-fast, 160ms) ease-out;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    :root:not([data-motion-tier="0"]) .rating__face:hover {
-      transform: translateY(-3px);
-    }
-  }
-  :root:not([data-motion-tier="0"]) .rating__face[aria-checked="true"] {
-    transform: scale(1.04);
-  }
-}
-
-/* Poll health */
-.updated-ago {
-  color: var(--text-faint);
-  font-size: var(--fs-small);
-  font-variant-numeric: tabular-nums;
+    display: grid;
+    gap: var(--space-2);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .offline-banner {
-  align-items: center;
-  background: var(--warn-soft);
-  border-bottom: 1px solid var(--hairline);
-  color: var(--warn);
-  display: flex;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-4);
+    align-items: center;
+    background: var(--warn-soft);
+    border-bottom: 1px solid var(--hairline);
+    color: var(--warn);
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
 }
 
 .offline-banner .btn {
-  margin-left: auto;
-}
-
-/* ShortcutSheet */
-.shortcut-table {
-  border-collapse: collapse;
-  width: 100%;
-}
-
-.shortcut-table td {
-  border-bottom: 1px solid var(--hairline-faint);
-  padding: var(--space-3) var(--space-2);
-  vertical-align: middle;
-}
-
-.shortcut-table td:first-child {
-  white-space: nowrap;
-  width: 40%;
-}
-
-.shortcut-table kbd {
-  background: var(--surface-2);
-  border: 1px solid var(--hairline-strong);
-  border-radius: 4px;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  padding: 2px 8px;
+    margin-left: auto;
 }

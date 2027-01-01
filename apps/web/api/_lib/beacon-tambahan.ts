@@ -10,9 +10,8 @@ import { bacaBeaconHunt } from "../../src/lib/beacon-hunt.js";
 import { kunciPapanSemua } from "./perburuan-api.js";
 import type { TambahanBeacon } from "./beacon-bersama.js";
 
-export type HasilTambahan =
-  | { ok: true; tambahan: TambahanBeacon[] }
-  | { ok: false; kode: "beacon_kunci_belum_ada" | "beacon_slot_bentrok" };
+type HasilTambahan =
+    { ok: true; tambahan: TambahanBeacon[] } | { ok: false; kode: "beacon_kunci_belum_ada" | "beacon_slot_bentrok" };
 
 /**
  * No extras without a running Module 4 session (practice, or nothing open), and none when the layout
@@ -20,29 +19,27 @@ export type HasilTambahan =
  * shared connection would drop every group on that Beacon) or two served groups share a TDMA slot.
  */
 export async function tambahanBeacon(grup: number): Promise<HasilTambahan> {
-  // The Module 4 session, whichever other sessions run too (src/lib/sesi-paralel.ts).
-  const running = await sesiModul4();
-  if (!running) return { ok: true, tambahan: [] };
-  // The layout works on the session's own numbers from 1 (its groups may be stored after another
-  // session's, src/lib/sesi-paralel.ts); the served groups go back to their stored numbers.
-  const dari = running.kelompokDari;
-  const lain = kelompokTambahan(grup - dari, running.jumlahKelompok, await bacaBeaconHunt()).map(
-    (g) => g + dari,
-  );
-  if (lain.length === 0) return { ok: true, tambahan: [] };
-  if (slotBentrok([grup, ...lain])) return { ok: false, kode: "beacon_slot_bentrok" };
-  const kunci = await kunciPapanSemua(running.id);
-  const tambahan: TambahanBeacon[] = [];
-  for (const g of lain) {
-    const k = kunci[String(g)];
-    let sync: string;
-    try {
-      sync = syncWordFor(4, g);
-    } catch {
-      return { ok: false, kode: "beacon_kunci_belum_ada" };
+    // The Module 4 session, whichever other sessions run too (src/lib/sesi-paralel.ts).
+    const running = await sesiModul4();
+    if (!running) return { ok: true, tambahan: [] };
+    // The layout works on the session's own numbers from 1 (its groups may be stored after another
+    // session's, src/lib/sesi-paralel.ts); the served groups go back to their stored numbers.
+    const dari = running.kelompokDari;
+    const lain = kelompokTambahan(grup - dari, running.jumlahKelompok, await bacaBeaconHunt()).map((g) => g + dari);
+    if (lain.length === 0) return { ok: true, tambahan: [] };
+    if (slotBentrok([grup, ...lain])) return { ok: false, kode: "beacon_slot_bentrok" };
+    const kunci = await kunciPapanSemua(running.id);
+    const tambahan: TambahanBeacon[] = [];
+    for (const g of lain) {
+        const k = kunci[String(g)];
+        let sync: string;
+        try {
+            sync = syncWordFor(4, g);
+        } catch {
+            return { ok: false, kode: "beacon_kunci_belum_ada" };
+        }
+        if (!k) return { ok: false, kode: "beacon_kunci_belum_ada" };
+        tambahan.push({ grup: g, sync, kunci: k });
     }
-    if (!k) return { ok: false, kode: "beacon_kunci_belum_ada" };
-    tambahan.push({ grup: g, sync, kunci: k });
-  }
-  return { ok: true, tambahan };
+    return { ok: true, tambahan };
 }

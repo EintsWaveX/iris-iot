@@ -19,43 +19,43 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA_PATH = join(HERE, "..", "src", "data", "asisten.json");
 
 interface AsistenRow {
-  nim: string;
-  nama: string;
-  kode: string;
-  divisiId: string;
-  divisiEn: string;
+    nim: string;
+    nama: string;
+    kode: string;
+    divisiId: string;
+    divisiEn: string;
 }
 
 async function main() {
-  const raw = readFileSync(DATA_PATH, "utf-8");
-  const rows: AsistenRow[] = JSON.parse(raw);
+    const raw = readFileSync(DATA_PATH, "utf-8");
+    const rows: AsistenRow[] = JSON.parse(raw);
 
-  if (rows.length === 0) {
-    throw new Error(`${DATA_PATH} parsed to zero rows -- refusing to seed with nothing`);
-  }
+    if (rows.length === 0) {
+        throw new Error(`${DATA_PATH} parsed to zero rows -- refusing to seed with nothing`);
+    }
 
-  const db = getDb();
+    const db = getDb();
 
-  for (const row of rows) {
-    await db
-      .insert(asisten)
-      .values(row)
-      .onConflictDoUpdate({
-        target: asisten.nim,
-        set: {
-          nama: row.nama,
-          kode: row.kode,
-          divisiId: row.divisiId,
-          divisiEn: row.divisiEn,
-        },
-      });
-  }
+    for (const row of rows) {
+        await db
+            .insert(asisten)
+            .values(row)
+            .onConflictDoUpdate({
+                target: asisten.nim,
+                set: {
+                    nama: row.nama,
+                    kode: row.kode,
+                    divisiId: row.divisiId,
+                    divisiEn: row.divisiEn,
+                },
+            });
+    }
 
-  console.log(`Seeded ${rows.length} assistants.`);
-  process.exit(0);
+    console.log(`Seeded ${rows.length} assistants.`);
+    process.exit(0);
 }
 
 main().catch((err) => {
-  console.error(err);
-  process.exit(1);
+    console.error(err);
+    process.exit(1);
 });

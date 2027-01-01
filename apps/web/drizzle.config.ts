@@ -6,10 +6,10 @@ import { defineConfig } from "drizzle-kit";
  * is why CI's migration step runs after `vercel env pull`.
  */
 export default defineConfig({
-  schema: "./src/lib/schema.ts",
-  out: "./drizzle",
-  dialect: "postgresql",
-  dbCredentials: {
-    url: process.env.DATABASE_URL ?? "",
-  },
+    schema: "./src/lib/schema.ts",
+    out: "./drizzle",
+    dialect: "postgresql",
+    dbCredentials: {
+        url: process.env.DATABASE_URL ?? "",
+    },
 });

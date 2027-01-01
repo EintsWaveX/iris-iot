@@ -11,48 +11,43 @@ import type { Lang } from "../../lib/kelas";
 import { usePresence } from "../ui/usePresence";
 
 const T = dict({
-  id: {
-    h: "Kamu sedang offline",
-    p: "Laptopmu menyimpan isian kode dan mengirimnya begitu tersambung lagi.",
-    back: "Tersambung lagi.",
-  },
-  en: {
-    h: "You're offline",
-    p: "Your laptop keeps your code answers and sends them once you're back online.",
-    back: "Back online.",
-  },
-  zh: {
-    h: "你离线了",
-    p: "你的笔记本会先存着代码答案，联网后再发出去。",
-    back: "已重新联网。",
-  },
+    id: {
+        h: "Kamu sedang offline",
+        p: "Laptopmu menyimpan isian kode dan mengirimnya begitu tersambung lagi.",
+        back: "Tersambung lagi.",
+    },
+    en: {
+        h: "You're offline",
+        p: "Your laptop keeps your code answers and sends them once you're back online.",
+        back: "Back online.",
+    },
 });
 
 export default function OfflineNotice({ lang }: { lang: Lang }) {
-  const t = T[lang];
-  const [off, setOff] = useState(false);
-  useEffect(() => {
-    setOff(!navigator.onLine);
-    const down = () => setOff(true);
-    const up = () => {
-      setOff(false);
-      window.Toast?.show(t.back, "ok");
-    };
-    window.addEventListener("offline", down);
-    window.addEventListener("online", up);
-    return () => {
-      window.removeEventListener("offline", down);
-      window.removeEventListener("online", up);
-    };
-  }, [t.back]);
-  const pres = usePresence(off);
-  if (!pres.shown) return null;
-  return (
-    <RailRow
-      className={pres.className}
-      icon={<WifiSlashIcon size={20} aria-hidden="true" />}
-      title={t.h}
-      text={t.p}
-    />
-  );
+    const t = T[lang];
+    const [off, setOff] = useState(false);
+    useEffect(() => {
+        setOff(!navigator.onLine);
+        const down = () => setOff(true);
+        const up = () => {
+            setOff(false);
+            window.Toast?.show(t.back, "ok");
+        };
+        window.addEventListener("offline", down);
+        window.addEventListener("online", up);
+        return () => {
+            window.removeEventListener("offline", down);
+            window.removeEventListener("online", up);
+        };
+    }, [t.back]);
+    const pres = usePresence(off);
+    if (!pres.shown) return null;
+    return (
+        <RailRow
+            className={pres.className}
+            icon={<WifiSlashIcon size={20} aria-hidden="true" />}
+            title={t.h}
+            text={t.p}
+        />
+    );
 }

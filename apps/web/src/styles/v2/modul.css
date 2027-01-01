@@ -1,397 +1,379 @@
 /* One module (page 08b, mockup 08-modul-3): head, step cards, and the steps Modul, Ringkasan, Persiapan Alat, Kode, Tangkapan dan Nilai. */
 .v2 {
-  .modv {
-    @apply pb-16;
-  }
-  .modv__back {
-    @apply inline-flex items-center gap-1.5 mt-8 text-muted no-underline;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .modv__back:hover {
-      @apply text-text;
+    .modv {
+        @apply pb-16;
     }
-  }
-  .modv__back svg,
-  .modv .ph .btn svg,
-  .modnext svg {
-    @apply size-4 flex-none fill-current;
-  }
-  .modv > .ph {
-    @apply mt-4;
-  }
-  .modv .gbanner {
-    @apply mb-5;
-  }
-  .modv .gbanner > .btn {
-    @apply ml-auto;
-  }
-  .modv .sv {
-    @apply border-t rounded-card;
-  }
-  .modtunggu {
-    @apply grid gap-8;
-  }
-  .modtunggu > span {
-    @apply h-17 rounded-card bg-surface-1 motion-safe:animate-pulse;
-  }
-  .modtunggu > span + span {
-    @apply h-[60dvh];
-  }
-
-  /* The step cards: seven share one row from tablet landscape up, a strip that scrolls below it */
-  .stp {
-    @apply scroll-mt-20 grid grid-flow-col auto-cols-fr gap-1 p-1 rounded-card border border-hairline bg-surface-1 max-desktop:flex max-desktop:overflow-x-auto max-desktop:[scrollbar-width:none];
-  }
-  .stp > button {
-    font: inherit;
-    @apply grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-2.5 py-2.5 px-3 rounded-ctl border border-transparent bg-transparent text-text text-left cursor-pointer max-desktop:flex-none max-desktop:min-w-44;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .stp > button:hover {
-      @apply bg-surface-2;
+    .modv__back {
+        @apply inline-flex items-center gap-1.5 mt-8 text-muted no-underline;
     }
-  }
-  .stp > [aria-selected="true"] {
-    @apply border-hairline-strong bg-elevated;
-  }
-  .stp > [aria-disabled="true"] {
-    @apply cursor-not-allowed;
-  }
-  .stp__n {
-    @apply grid place-items-center size-8 rounded-full border border-hairline-strong text-[0.85rem];
-  }
-  .stp__t {
-    @apply grid min-w-0;
-  }
-  .stp__t b {
-    @apply text-[0.92rem] leading-tight desktop:text-balance max-desktop:truncate;
-  }
-  .stp__t .small {
-    @apply truncate text-muted;
-  }
-  .stp > [data-st="ok"] .stp__n {
-    @apply border-ok bg-ok text-page;
-  }
-  .stp > [data-st="now"] .stp__n {
-    @apply border-accent text-accent-bright shadow-[0_0_0_3px_var(--accent-soft)];
-  }
-  .stp > [data-st="now"] .stp__t .small {
-    @apply text-accent-bright;
-  }
-  .stp > :is([data-st="lock"], [data-st="wait"]) {
-    @apply text-muted;
-  }
-  .stp > :is([data-st="lock"], [data-st="wait"]) .stp__n {
-    @apply border-dashed;
-  }
-  .stp__msg {
-    @apply min-h-6 m-0 my-2 text-warn;
-  }
+    @media (hover: hover) and (pointer: fine) {
+        .modv__back:hover {
+            @apply text-text;
+        }
+    }
+    .modv__back svg,
+    .modv .ph .btn svg,
+    .modnext svg {
+        @apply size-4 flex-none fill-current;
+    }
+    .modv > .ph {
+        @apply mt-4;
+    }
+    .modv .gbanner {
+        @apply mb-5;
+    }
+    .modv .gbanner > .btn {
+        @apply ml-auto;
+    }
+    .modv .sv {
+        @apply border-t rounded-card;
+    }
+    .modtunggu {
+        @apply grid gap-8;
+    }
+    .modtunggu > span {
+        @apply h-17 rounded-card bg-surface-1 motion-safe:animate-pulse;
+    }
+    .modtunggu > span + span {
+        @apply h-[60dvh];
+    }
 
-  .modnext {
-    @apply flex flex-wrap items-center justify-between gap-x-6 gap-y-3 mt-6 pt-5 border-t border-hairline-faint;
-  }
-  .modnext .linkbtn {
-    @apply inline-flex items-center gap-1.5;
-  }
-  .modnext__go {
-    @apply flex flex-wrap items-center justify-end gap-x-4 gap-y-2 ml-auto;
-  }
-  .modnext__go .small {
-    @apply text-muted;
-  }
+    /* The step cards: seven share one row from tablet landscape up, a strip that scrolls below it */
+    .stp {
+        @apply scroll-mt-20 grid grid-flow-col auto-cols-fr gap-1 p-1 rounded-card border border-hairline bg-surface-1 max-desktop:flex max-desktop:overflow-x-auto max-desktop:[scrollbar-width:none];
+    }
+    .stp > button {
+        font: inherit;
+        @apply grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-2.5 py-2.5 px-3 rounded-ctl border border-transparent bg-transparent text-text text-left cursor-pointer max-desktop:flex-none max-desktop:min-w-44;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .stp > button:hover {
+            @apply bg-surface-2;
+        }
+    }
+    .stp > [aria-selected="true"] {
+        @apply border-hairline-strong bg-elevated;
+    }
+    .stp > [aria-disabled="true"] {
+        @apply cursor-not-allowed;
+    }
+    .stp__n {
+        @apply grid place-items-center size-8 rounded-full border border-hairline-strong text-[0.85rem];
+    }
+    .stp__t {
+        @apply grid min-w-0;
+    }
+    .stp__t b {
+        @apply text-[0.92rem] leading-tight desktop:text-balance max-desktop:truncate;
+    }
+    .stp__t .small {
+        @apply truncate text-muted;
+    }
+    .stp > [data-st="ok"] .stp__n {
+        @apply border-ok bg-ok text-page;
+    }
+    .stp > [data-st="now"] .stp__n {
+        @apply border-accent text-accent-bright shadow-[0_0_0_3px_var(--accent-soft)];
+    }
+    .stp > [data-st="now"] .stp__t .small {
+        @apply text-accent-bright;
+    }
+    .stp > :is([data-st="lock"], [data-st="wait"]) {
+        @apply text-muted;
+    }
+    .stp > :is([data-st="lock"], [data-st="wait"]) .stp__n {
+        @apply border-dashed;
+    }
+    .stp__msg {
+        @apply min-h-6 m-0 my-2 text-warn;
+    }
 
-  /* Ringkasan, and a module they did */
-  .modtunggu--satu > span {
-    @apply h-80;
-  }
-  .modbrief .card > p {
-    @apply m-0 leading-relaxed text-muted max-w-[80ch];
-  }
-  .modbrief .card > .modlede {
-    @apply font-display text-[1.25rem]/[1.45] text-text max-w-[60ch];
-  }
-  .modbrief .endrow {
-    @apply pt-4 border-t border-hairline-faint;
-  }
-  .modbrief .btn svg {
-    @apply size-[18px] fill-current;
-  }
-  .modbrief__game {
-    @apply col-span-full;
-  }
-  .modtodo {
-    @apply m-0 p-0 list-none grid gap-2.5 [counter-reset:langkah];
-  }
-  .modtodo li {
-    @apply grid grid-cols-[2rem_minmax(0,1fr)] items-baseline [counter-increment:langkah];
-  }
-  .modtodo li::before {
-    content: counter(langkah);
-    @apply font-mono text-accent-bright;
-  }
-  .modfakta {
-    @apply grid gap-2;
-  }
-  .modfakta p {
-    @apply m-0 flex flex-wrap gap-2;
-  }
-  .modfakta h2 {
-    @apply m-0;
-  }
+    .modnext {
+        @apply flex flex-wrap items-center justify-between gap-x-6 gap-y-3 mt-6 pt-5 border-t border-hairline-faint;
+    }
+    .modnext .linkbtn {
+        @apply inline-flex items-center gap-1.5;
+    }
+    .modnext__go {
+        @apply flex flex-wrap items-center justify-end gap-x-4 gap-y-2 ml-auto;
+    }
+    .modnext__go .small {
+        @apply text-muted;
+    }
 
-  /* Persiapan Alat: needs beside the pins, the wiring under them at full width, then the checklist */
-  .modalat {
-    @apply grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-5 items-start max-desktop:grid-cols-1;
-  }
-  .modalat > :is(.pinkit, .modcek) {
-    @apply col-span-full;
-  }
-  .modalat--satu {
-    @apply grid-cols-1;
-  }
-  .modbutuh {
-    @apply m-0 p-0 list-none grid;
-  }
-  .modbutuh li {
-    @apply flex items-baseline justify-between gap-4 py-2.5 border-b border-hairline-faint;
-  }
-  .modbutuh li .small {
-    @apply text-muted text-right;
-  }
-  .modlunak p {
-    @apply m-0;
-  }
-  .modlunak .small {
-    @apply text-muted;
-  }
-  .pinsk .card__head p {
-    @apply m-0 text-muted;
-  }
-  .pinsk__tbl {
-    @apply overflow-x-auto;
-  }
-  .pinsk__cat {
-    @apply m-0 pl-5 list-disc grid gap-1.5 text-muted;
-  }
-  .pinkit__judul {
-    @apply flex flex-wrap items-center gap-3;
-  }
-  .pinkit .card__head .acts {
-    @apply flex-wrap;
-  }
-  .pinkit .btn svg {
-    @apply size-4 fill-current;
-  }
-  .pinkit__papan {
-    @apply grid gap-6 grid-cols-[repeat(auto-fit,minmax(min(100%,40rem),1fr))];
-  }
-  .pinkit__papan > * {
-    @apply w-full max-w-[56rem] mx-auto;
-  }
-  .pinkit p.small {
-    @apply m-0 text-muted max-w-[80ch];
-  }
-  .cek {
-    @apply m-0 p-0 list-none grid grid-cols-2 gap-x-8 max-desktop:grid-cols-1;
-  }
-  .cek label {
-    @apply flex items-center gap-3 min-h-12 py-2 border-b border-hairline-faint cursor-pointer h-full;
-  }
-  .cek input {
-    @apply size-5 flex-none accent-accent cursor-pointer;
-  }
-  .cek input:checked + span {
-    @apply text-muted;
-  }
-  .modcek__beres {
-    @apply pt-2;
-  }
+    /* Ringkasan, and a module they did */
+    .modtunggu--satu > span {
+        @apply h-80;
+    }
+    .modbrief .card > p {
+        @apply m-0 leading-relaxed text-muted max-w-[80ch];
+    }
+    .modbrief .card > .modlede {
+        @apply font-display text-[1.25rem]/[1.45] text-text max-w-[60ch];
+    }
+    .modbrief .endrow {
+        @apply pt-4 border-t border-hairline-faint;
+    }
+    .modbrief .btn svg {
+        @apply size-[18px] fill-current;
+    }
+    .modtodo {
+        @apply m-0 p-0 list-none grid gap-2.5 [counter-reset:langkah];
+    }
+    .modtodo li {
+        @apply grid grid-cols-[2rem_minmax(0,1fr)] items-baseline [counter-increment:langkah];
+    }
+    .modtodo li::before {
+        content: counter(langkah);
+        @apply font-mono text-accent-bright;
+    }
+    .modfakta {
+        @apply grid gap-2;
+    }
+    .modfakta p {
+        @apply m-0 flex flex-wrap gap-2;
+    }
+    .modfakta h2 {
+        @apply m-0;
+    }
 
-  /* Kode: files, blanks and detail at the left, the code at the right; below 1280 or widened they stack around it. The code box is kode.css's */
-  .kode7__hunt {
-    @apply grid gap-1.5 mb-4 text-muted;
-  }
-  .kode7__hunt p {
-    @apply m-0 max-w-[90ch];
-  }
-  .kode7 .gbanner p {
-    @apply m-0;
-  }
-  .kkunci > .lbl {
-    @apply m-0 ml-auto flex-none min-w-0 max-tablet:ml-0;
-  }
-  .kkunci .seg {
-    @apply ml-0 max-w-full overflow-x-auto;
-  }
-  .kode7__grid {
-    @apply grid gap-4 scroll-mt-20;
-  }
-  .kode7__grid > aside {
-    @apply contents;
-  }
-  .kode7__grid > * > *,
-  .kode7__grid > .kmain {
-    @apply min-w-0;
-  }
-  .kode7__grid[data-samping] {
-    @apply grid-cols-[24rem_minmax(0,1fr)] gap-5 items-start;
-  }
-  .kode7__grid[data-samping] > aside {
-    @apply grid content-start gap-4 sticky top-20 max-h-[calc(100dvh-6.5rem)] overflow-y-auto;
-  }
-  .kode7__grid:not([data-samping]) .kpick {
-    @apply -order-2;
-  }
-  .kode7__grid:not([data-samping]) .gaps {
-    @apply -order-1 flex overflow-x-auto pb-1;
-  }
-  .kode7__grid:not([data-samping]) .gaps li {
-    @apply flex-none;
-  }
-  .kode7__grid:not([data-samping]) .gaps button {
-    @apply grid-cols-[auto_auto_auto] border border-hairline bg-surface-1;
-  }
-  .kode7__grid:not([data-samping]) .kmain {
-    @apply order-none;
-  }
-  .kode7__grid:not([data-samping]) :is(.bdet, .kkaki) {
-    @apply order-1;
-  }
-  .kpick {
-    @apply grid gap-3;
-  }
-  .kpick .seg {
-    @apply w-full max-w-lg;
-  }
-  .kpick .seg button {
-    @apply flex-1;
-  }
-  .kprog {
-    @apply grid gap-2 max-w-lg;
-  }
-  .kprog > span {
-    @apply h-2 rounded-pill bg-surface-2 overflow-hidden;
-  }
-  .kprog i {
-    @apply block h-full rounded-pill bg-accent transition-[width] duration-200;
-  }
-  .kode7 .gaps button {
-    @apply border border-transparent;
-  }
-  .kode7 .gaps button[aria-current] {
-    @apply border-accent bg-accent-soft;
-  }
-  .kst {
-    @apply inline-flex items-center gap-1.5 text-[0.85rem] font-semibold text-muted whitespace-nowrap;
-  }
-  .kst:is([data-st="ok"], [data-st="peer"]) {
-    @apply text-ok;
-  }
-  .kst[data-st="bad"] {
-    @apply text-danger;
-  }
-  .kst[data-st="key"] {
-    @apply text-accent-bright;
-  }
-  .kst svg {
-    @apply size-4 fill-current text-warn;
-  }
-  .bdet {
-    @apply grid gap-2 p-4 rounded-ctl border border-hairline bg-page;
-  }
-  .bdet p {
-    @apply m-0;
-  }
-  .bdet .small {
-    @apply text-muted;
-  }
-  .bdet h3 {
-    @apply m-0 text-[1rem];
-  }
-  .bdet__head {
-    @apply flex items-center justify-between gap-3;
-  }
-  .bdet code {
-    @apply font-mono text-text break-all;
-  }
-  .knote {
-    @apply m-0 max-w-[80ch] leading-relaxed;
-  }
-  .knote > b:first-child {
-    @apply text-warn;
-  }
-  .knote[data-tone="ok"] > b:first-child {
-    @apply text-ok;
-  }
-  .kkaki {
-    @apply grid gap-2.5;
-  }
-  .kkaki .small {
-    @apply text-muted;
-  }
-  .kkaki .acts {
-    @apply flex flex-wrap gap-2;
-  }
-  .kkaki svg {
-    @apply size-4 fill-current;
-  }
-  .kmain__bar {
-    @apply flex flex-wrap items-center gap-x-4 gap-y-1 mb-2 min-h-11;
-  }
-  .kmain__bar > b {
-    @apply mr-auto break-all;
-  }
-  .kmain__bar .small {
-    @apply text-muted;
-  }
-  .kmain__bar svg {
-    @apply size-5 fill-current;
-  }
-  .kmain__kaki {
-    @apply m-0 mt-2 text-muted;
-  }
-  .kmain__kaki b {
-    color: var(--g, var(--text));
-  }
-  .kode7 .codev[aria-busy="true"] {
-    @apply opacity-60;
-  }
-  .kcat {
-    @apply sticky left-0 w-(--code-vw) grid gap-1.5 py-1.5 pl-[3.5rem] pr-4 font-body whitespace-normal;
-  }
-  .gapin {
-    @apply relative inline-flex items-center align-baseline;
-  }
-  .gapin input {
-    font: inherit;
-    @apply h-[1.75em] px-2 rounded-[6px] border-[1.5px] border-dashed border-accent bg-accent-soft text-accent-bright leading-none pointer-coarse:h-9 placeholder:text-accent-bright focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus;
-  }
-  .gapin input[readonly] {
-    @apply cursor-default;
-  }
-  .gapin[data-st="empty"] input[readonly] {
-    @apply border-hairline-strong bg-surface-2 text-muted;
-  }
-  .gapin[data-st="ok"] input {
-    @apply border-solid border-ok bg-ok-soft text-ok pr-6.5;
-  }
-  .gapin[data-st="bad"] input {
-    @apply border-solid border-danger bg-danger-soft text-danger;
-  }
-  .gapin[data-st="peer"] input {
-    background: color-mix(in srgb, var(--g, var(--group-4)) 14%, transparent);
-    border-color: var(--g, var(--group-4));
-    color: var(--g, var(--group-4));
-    @apply border-solid;
-  }
-  .gapin[data-checking] input {
-    @apply opacity-60;
-  }
-  .gapin[data-flash] input {
-    @apply motion-safe:animate-pulse;
-  }
-  .gapin svg {
-    @apply absolute right-1.5 size-3.5 fill-current text-ok pointer-events-none;
-  }
+    /* Persiapan Alat: needs beside the pins, the wiring under them at full width, then the checklist */
+    .modalat {
+        @apply grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-5 items-start max-desktop:grid-cols-1;
+    }
+    .modalat > :is(.pinkit, .modcek) {
+        @apply col-span-full;
+    }
+    .modbutuh {
+        @apply m-0 p-0 list-none grid;
+    }
+    .modbutuh li {
+        @apply flex items-baseline justify-between gap-4 py-2.5 border-b border-hairline-faint;
+    }
+    .modbutuh li .small {
+        @apply text-muted text-right;
+    }
+    .modlunak p {
+        @apply m-0;
+    }
+    .modlunak .small {
+        @apply text-muted;
+    }
+    .pinsk .card__head p {
+        @apply m-0 text-muted;
+    }
+    .pinkit .card__head .acts {
+        @apply flex-wrap;
+    }
+    .pinkit .btn svg {
+        @apply size-4 fill-current;
+    }
+    .pinkit__papan {
+        @apply grid gap-6 grid-cols-[repeat(auto-fit,minmax(min(100%,40rem),1fr))];
+    }
+    .pinkit__papan > * {
+        @apply w-full max-w-[56rem] mx-auto;
+    }
+    .pinkit p.small {
+        @apply m-0 text-muted max-w-[80ch];
+    }
+    .cek {
+        @apply m-0 p-0 list-none grid grid-cols-2 gap-x-8 max-desktop:grid-cols-1;
+    }
+    .cek label {
+        @apply flex items-center gap-3 min-h-12 py-2 border-b border-hairline-faint cursor-pointer h-full;
+    }
+    .cek input {
+        @apply size-5 flex-none accent-accent cursor-pointer;
+    }
+    .cek input:checked + span {
+        @apply text-muted;
+    }
+    .modcek__beres {
+        @apply pt-2;
+    }
+
+    /* Kode: files, blanks and detail at the left, the code at the right; below 1280 or widened they stack around it. The code box is kode.css's */
+    .kode7__hunt {
+        @apply grid gap-1.5 mb-4 text-muted;
+    }
+    .kode7__hunt p {
+        @apply m-0 max-w-[90ch];
+    }
+    .kode7 .gbanner p {
+        @apply m-0;
+    }
+    .kkunci > .lbl {
+        @apply m-0 ml-auto flex-none min-w-0 max-tablet:ml-0;
+    }
+    .kkunci .seg {
+        @apply ml-0 max-w-full overflow-x-auto;
+    }
+    .kode7__grid {
+        @apply grid gap-4 scroll-mt-20;
+    }
+    .kode7__grid > aside {
+        @apply contents;
+    }
+    .kode7__grid > * > *,
+    .kode7__grid > .kmain {
+        @apply min-w-0;
+    }
+    .kode7__grid[data-samping] {
+        @apply grid-cols-[24rem_minmax(0,1fr)] gap-5 items-start;
+    }
+    .kode7__grid[data-samping] > aside {
+        @apply grid content-start gap-4 sticky top-20 max-h-[calc(100dvh-6.5rem)] overflow-y-auto;
+    }
+    .kode7__grid:not([data-samping]) .kpick {
+        @apply -order-2;
+    }
+    .kode7__grid:not([data-samping]) .gaps {
+        @apply -order-1 flex overflow-x-auto pb-1;
+    }
+    .kode7__grid:not([data-samping]) .gaps li {
+        @apply flex-none;
+    }
+    .kode7__grid:not([data-samping]) .gaps button {
+        @apply grid-cols-[auto_auto_auto] border border-hairline bg-surface-1;
+    }
+    .kode7__grid:not([data-samping]) .kmain {
+        @apply order-none;
+    }
+    .kode7__grid:not([data-samping]) :is(.bdet, .kkaki) {
+        @apply order-1;
+    }
+    .kpick {
+        @apply grid gap-3;
+    }
+    .kpick .seg {
+        @apply w-full max-w-lg;
+    }
+    .kpick .seg button {
+        @apply flex-1;
+    }
+    .kprog {
+        @apply grid gap-2 max-w-lg;
+    }
+    .kprog > span {
+        @apply h-2 rounded-pill bg-surface-2 overflow-hidden;
+    }
+    .kprog i {
+        @apply block h-full rounded-pill bg-accent transition-[width] duration-200;
+    }
+    .kode7 .gaps button {
+        @apply border border-transparent;
+    }
+    .kode7 .gaps button[aria-current] {
+        @apply border-accent bg-accent-soft;
+    }
+    .kst {
+        @apply inline-flex items-center gap-1.5 text-[0.85rem] font-semibold text-muted whitespace-nowrap;
+    }
+    .kst:is([data-st="ok"], [data-st="peer"]) {
+        @apply text-ok;
+    }
+    .kst[data-st="bad"] {
+        @apply text-danger;
+    }
+    .kst[data-st="key"] {
+        @apply text-accent-bright;
+    }
+    .kst svg {
+        @apply size-4 fill-current text-warn;
+    }
+    .bdet {
+        @apply grid gap-2 p-4 rounded-ctl border border-hairline bg-page;
+    }
+    .bdet p {
+        @apply m-0;
+    }
+    .bdet .small {
+        @apply text-muted;
+    }
+    .bdet h3 {
+        @apply m-0 text-[1rem];
+    }
+    .bdet code {
+        @apply font-mono text-text break-all;
+    }
+    .knote {
+        @apply m-0 max-w-[80ch] leading-relaxed;
+    }
+    .knote > b:first-child {
+        @apply text-warn;
+    }
+    .knote[data-tone="ok"] > b:first-child {
+        @apply text-ok;
+    }
+    .kkaki {
+        @apply grid gap-2.5;
+    }
+    .kkaki .small {
+        @apply text-muted;
+    }
+    .kkaki .acts {
+        @apply flex flex-wrap gap-2;
+    }
+    .kkaki svg {
+        @apply size-4 fill-current;
+    }
+    .kmain__bar {
+        @apply flex flex-wrap items-center gap-x-4 gap-y-1 mb-2 min-h-11;
+    }
+    .kmain__bar > b {
+        @apply mr-auto break-all;
+    }
+    .kmain__bar .small {
+        @apply text-muted;
+    }
+    .kmain__bar svg {
+        @apply size-5 fill-current;
+    }
+    .kmain__kaki {
+        @apply m-0 mt-2 text-muted;
+    }
+    .kmain__kaki b {
+        color: var(--g, var(--text));
+    }
+    .kode7 .codev[aria-busy="true"] {
+        @apply opacity-60;
+    }
+    .kcat {
+        @apply sticky left-0 w-(--code-vw) grid gap-1.5 py-1.5 pl-[3.5rem] pr-4 font-body whitespace-normal;
+    }
+    .gapin {
+        @apply relative inline-flex items-center align-baseline;
+    }
+    .gapin input {
+        font: inherit;
+        @apply h-[1.75em] px-2 rounded-[6px] border-[1.5px] border-dashed border-accent bg-accent-soft text-accent-bright leading-none pointer-coarse:h-9 placeholder:text-accent-bright focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus;
+    }
+    .gapin input[readonly] {
+        @apply cursor-default;
+    }
+    .gapin[data-st="empty"] input[readonly] {
+        @apply border-hairline-strong bg-surface-2 text-muted;
+    }
+    .gapin[data-st="ok"] input {
+        @apply border-solid border-ok bg-ok-soft text-ok pr-6.5;
+    }
+    .gapin[data-st="bad"] input {
+        @apply border-solid border-danger bg-danger-soft text-danger;
+    }
+    .gapin[data-st="peer"] input {
+        background: color-mix(in srgb, var(--g, var(--group-4)) 14%, transparent);
+        border-color: var(--g, var(--group-4));
+        color: var(--g, var(--group-4));
+        @apply border-solid;
+    }
+    .gapin[data-checking] input {
+        @apply opacity-60;
+    }
+    .gapin[data-flash] input {
+        @apply motion-safe:animate-pulse;
+    }
+    .gapin svg {
+        @apply absolute right-1.5 size-3.5 fill-current text-ok pointer-events-none;
+    }
 }

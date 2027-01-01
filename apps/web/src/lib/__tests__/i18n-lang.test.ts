@@ -1,58 +1,37 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { bahasaKonten, isLang, langOfPath, langTag, pathForLang } from "../kelas";
-import { dict, href, localeOf } from "../app";
+import { isLang, langOfPath, pathForLang } from "../kelas";
+import { href, localeOf } from "../app";
 
-describe("Mandarin as the third interface language", () => {
-  it("accepts zh as a language and nothing else new", () => {
-    expect(isLang("zh")).toBe(true);
-    expect(isLang("zh-Hans")).toBe(false);
-    expect(isLang("cn")).toBe(false);
-  });
+describe("the site's two languages", () => {
+    it("accepts Indonesian and English only", () => {
+        expect(["id", "en", "zh", "cn", null].map(isLang)).toEqual([true, true, false, false, false]);
+    });
 
-  it("maps a path between all three languages, keeping query and hash", () => {
-    expect(pathForLang("/modules/2/live?x=1#a", "zh")).toBe("/zh/modules/2/live?x=1#a");
-    expect(pathForLang("/en/modules/2/live?x=1#a", "zh")).toBe("/zh/modules/2/live?x=1#a");
-    expect(pathForLang("/zh/modules/2/live", "en")).toBe("/en/modules/2/live");
-    expect(pathForLang("/zh/modules/2/live", "id")).toBe("/modules/2/live");
-    expect(pathForLang("/zh", "id")).toBe("/");
-    expect(pathForLang("/zh/", "en")).toBe("/en/");
-    expect(pathForLang("/", "zh")).toBe("/zh/");
-  });
+    it("maps a path to the other language, keeping query and hash", () => {
+        expect(pathForLang("/modules/2/live?x=1#a", "en")).toBe("/en/modules/2/live?x=1#a");
+        expect(pathForLang("/en/modules/2/live?x=1#a", "id")).toBe("/modules/2/live?x=1#a");
+        expect(pathForLang("/en", "id")).toBe("/");
+        expect(pathForLang("/", "en")).toBe("/en/");
+    });
 
-  it("does not mistake a path that only starts with the letters for a prefix", () => {
-    expect(pathForLang("/zhang", "en")).toBe("/en/zhang");
-    expect(langOfPath("/zhang")).toBe("id");
-    expect(langOfPath("/english")).toBe("id");
-  });
+    it("does not mistake a path that only starts with the letters for a prefix", () => {
+        expect(pathForLang("/english", "en")).toBe("/en/english");
+        expect(langOfPath("/english")).toBe("id");
+    });
 
-  it("reads the language from a path", () => {
-    expect(langOfPath("/zh/servers")).toBe("zh");
-    expect(langOfPath("/zh")).toBe("zh");
-    expect(langOfPath("/en/")).toBe("en");
-    expect(langOfPath("/servers")).toBe("id");
-  });
+    it("reads the language from a path, and writes links and dates in it", () => {
+        expect([langOfPath("/en/"), langOfPath("/servers")]).toEqual(["en", "id"]);
+        expect([href("en", "/servers"), href("id", "/servers")]).toEqual(["/en/servers", "/servers"]);
+        expect([localeOf("en"), localeOf("id")]).toEqual(["en-GB", "id-ID"]);
+    });
+});
 
-  it("prefixes links for the page language", () => {
-    expect(href("zh", "/servers")).toBe("/zh/servers");
-    expect(href("zh", "/")).toBe("/zh/");
-    expect(href("id", "/servers")).toBe("/servers");
-  });
-
-  it("serves the English handbook and journals to Mandarin readers", () => {
-    expect(bahasaKonten("zh")).toBe("en");
-    expect(bahasaKonten("en")).toBe("en");
-    expect(bahasaKonten("id")).toBe("id");
-  });
-
-  it("tags the page and formats dates for Mandarin", () => {
-    expect(langTag("zh")).toBe("zh-Hans");
-    expect(localeOf("zh")).toBe("zh-CN");
-    expect(localeOf("en")).toBe("en-GB");
-    expect(localeOf("id")).toBe("id-ID");
-  });
-
-  it("gives each language its own half", () => {
-    const U = dict({ id: { a: "Simpan" }, en: { a: "Save" }, zh: { a: "保存" } });
-    expect([U.id.a, U.en.a, U.zh.a]).toEqual(["Simpan", "Save", "保存"]);
-  });
+it("no text table has an em or en dash (the copy rule)", () => {
+    const src = join(__dirname, "..", "..");
+    const tables = readdirSync(src, { recursive: true, encoding: "utf8" }).filter((f) => /trings\.ts$/.test(f));
+    expect(tables.length).toBeGreaterThan(80);
+    const text = (f: string) => readFileSync(join(src, f), "utf8").replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+    expect(tables.filter((f) => /[\u2013\u2014]/.test(text(f)))).toEqual([]);
 });

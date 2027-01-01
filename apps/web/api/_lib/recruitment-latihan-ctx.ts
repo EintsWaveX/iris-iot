@@ -11,11 +11,11 @@ import type { LatihanMode } from "../../src/lib/recruitment/latihan.js";
 import { setBebasHook } from "../../src/lib/recruitment/bebas.js";
 
 export interface KonteksLatihan {
-  mode: LatihanMode;
-  nim: string;
-  nama: string;
-  /** The practice edition every recruitment read and write in this request uses */
-  edisi: EditionInfo;
+    mode: LatihanMode;
+    nim: string;
+    nama: string;
+    /** The practice edition every recruitment read and write in this request uses */
+    edisi: EditionInfo;
 }
 
 const als = new AsyncLocalStorage<KonteksLatihan>();

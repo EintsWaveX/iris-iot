@@ -1,627 +1,573 @@
 /* Jadwal (page 07). Tabs, cards, badges, switches, pickers and the save bar are the shared ones. A group's colour marks only a group: the dot before a code. */
 .v2 {
-  .jad {
-    @apply grid gap-5 content-start;
-  }
-  .jad .ph {
-    @apply mb-0;
-  }
-  .jad .ph .acts {
-    @apply flex-wrap;
-  }
-  .jad .ph .slotbtn {
-    @apply max-tablet:basis-full;
-  }
-  .jbar {
-    @apply flex flex-wrap items-center gap-x-5 gap-y-2;
-  }
-  .jbar > .small {
-    @apply m-0 flex-1 min-w-[16rem] text-muted;
-  }
-
-  /* the week: a grid on a desktop, below it a card of slots per day */
-  .wkgrid {
-    @apply grid gap-5 items-start wide:grid-cols-[minmax(0,1fr)_360px];
-  }
-  .wk {
-    @apply grid gap-2 desktop:grid-cols-[7.5rem_repeat(4,minmax(0,1fr))];
-  }
-  .wk__head,
-  .wk__row {
-    @apply desktop:contents;
-  }
-  .wk__head {
-    @apply max-desktop:hidden;
-  }
-  .wk__head > span {
-    @apply grid gap-0.5 px-1 pb-1 t-label text-muted;
-  }
-  .wk__head b {
-    @apply text-[1.05rem] text-text normal-case tracking-normal;
-  }
-  .wk__row {
-    @apply max-desktop:grid max-desktop:gap-2 max-desktop:p-4 max-desktop:rounded-card max-desktop:border max-desktop:border-hairline max-desktop:bg-surface-1 tablet:max-desktop:grid-cols-2;
-  }
-  .wk__day {
-    @apply flex items-center gap-2 font-semibold desktop:flex-col desktop:items-start desktop:justify-center desktop:gap-1.5 max-desktop:col-span-full max-desktop:text-[1.1rem];
-  }
-  .wk__row[data-today] .wk__day b {
-    @apply text-accent-bright;
-  }
-  .wk__day .badge {
-    @apply bg-accent-soft text-accent-bright;
-  }
-  .wk__fold {
-    @apply flex flex-wrap items-center justify-between gap-3 py-3 px-4 rounded-card border border-dashed border-hairline-strong text-muted desktop:col-span-full;
-  }
-
-  .c7 {
-    font: inherit;
-    @apply w-full h-full min-h-28 grid content-start gap-2.5 p-3.5 rounded-ctl border border-hairline-strong bg-surface-1 text-text text-left cursor-pointer transition-colors duration-150;
-  }
-  .c7:focus-visible {
-    @apply outline-2 outline-offset-2 outline-focus;
-  }
-  .c7__t {
-    @apply t-label text-muted desktop:hidden;
-  }
-  .c7__tags {
-    @apply flex flex-wrap gap-1.5;
-  }
-  .c7__codes {
-    @apply flex flex-wrap gap-x-3 gap-y-2;
-  }
-  .c7__say {
-    @apply m-0 text-muted;
-  }
-  .c7--none {
-    @apply min-h-0 border-dashed bg-transparent text-muted desktop:min-h-28 desktop:content-center;
-  }
-  .c7--none {
-    @apply max-desktop:flex max-desktop:flex-wrap max-desktop:items-center max-desktop:gap-x-3 max-desktop:py-2.5;
-  }
-  .c7__none {
-    @apply inline-flex items-center gap-2 text-[0.9rem];
-  }
-  .c7__none i {
-    @apply size-2 rounded-full bg-warn;
-  }
-  .c7__none i[data-tone="merah"] {
-    @apply bg-danger;
-  }
-  .wk[data-sorot] .c7:not([data-mine]) {
-    @apply opacity-40;
-  }
-  .c7[data-fokus] {
-    @apply border-accent bg-accent-soft;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .c7:hover {
-      @apply border-accent bg-surface-2;
+    .jad {
+        @apply grid gap-5 content-start;
     }
-  }
-
-  /* an asisten's code behind their group's dot: me, on leave or handed over (struck through), who covers, nobody, a code nobody has */
-  .ac {
-    @apply inline-flex items-center gap-1.5 text-[0.88rem] whitespace-nowrap;
-  }
-  .ac b {
-    @apply font-mono font-semibold;
-  }
-  .ac i {
-    @apply size-2 rounded-full bg-(--g) flex-none;
-  }
-  .ac--me b {
-    @apply px-1.5 -mx-1.5 rounded-[6px] bg-accent-soft text-accent-bright;
-  }
-  .ac--izin,
-  .ac--lepas {
-    @apply text-muted line-through decoration-2;
-  }
-  .ac--sub,
-  .ac--vol {
-    @apply py-0.5 px-1.5 rounded-[6px] border border-dashed border-hairline-strong;
-  }
-  .ac--izin + .ac--sub,
-  .ac--izin + .ac--vol,
-  .ac--lepas + .ac--sub,
-  .ac--lepas + .ac--vol,
-  .ac--izin + .ac--none {
-    @apply -ml-1.5;
-  }
-  .ac--izin + .ac--sub i,
-  .ac--izin + .ac--vol i,
-  .ac--lepas + .ac--sub i,
-  .ac--lepas + .ac--vol i {
-    @apply hidden;
-  }
-  .ac--vol {
-    @apply border-solid;
-  }
-  .ac--none b {
-    @apply font-body font-normal text-muted;
-  }
-  .ac--asing b {
-    @apply text-danger;
-  }
-  .chip-a {
-    @apply font-mono text-[0.75rem] font-bold py-1 px-1.5 rounded-[6px] bg-surface-2 text-text text-center;
-  }
-  .chip-a--me {
-    @apply bg-accent-soft text-accent-bright;
-  }
-
-  /* the load per asisten */
-  .load .card__head h2 {
-    @apply text-[1.15rem];
-  }
-  .load > .small {
-    @apply m-0 text-muted;
-  }
-  .ldlist {
-    @apply m-0 p-0 list-none grid;
-  }
-  .ldlist li {
-    @apply border-b border-hairline-faint last:border-0;
-  }
-  .ld {
-    font: inherit;
-    @apply w-full grid grid-cols-[2.75rem_minmax(0,1fr)_auto_auto] items-center gap-3 min-h-11 py-2 border-0 bg-transparent text-text text-left cursor-pointer;
-  }
-  .ld:focus-visible {
-    @apply outline-2 -outline-offset-2 outline-focus;
-  }
-  .ld__who {
-    @apply truncate;
-  }
-  .ld__who--asing {
-    @apply text-danger;
-  }
-  .ld svg {
-    @apply size-4 fill-muted transition-transform duration-150;
-  }
-  .ld[aria-expanded="true"] svg {
-    @apply rotate-90;
-  }
-  .ld__slots {
-    @apply m-0 pb-3 flex flex-wrap gap-1.5;
-  }
-
-  /* the slot editor: a sheet beside the week; on a wide screen how it runs stands left of who teaches it */
-  .dlg--side:has(.ed) {
-    @apply wide:w-[1080px];
-  }
-  .ed {
-    @apply grid gap-x-10 gap-y-5 items-start wide:grid-cols-[minmax(0,5fr)_minmax(0,6fr)];
-  }
-  .ed .small {
-    @apply m-0 text-muted;
-  }
-  .ed__all {
-    @apply wide:col-span-2;
-  }
-  .ed__sel {
-    @apply grid gap-4 tablet:grid-cols-2;
-  }
-  .ed__sel > .small {
-    @apply m-0 col-span-full;
-  }
-  .ed__date {
-    @apply font-semibold;
-  }
-  .ed__col {
-    @apply grid gap-6 content-start min-w-0;
-  }
-  .ed__sec {
-    @apply grid gap-2.5 min-w-0;
-  }
-  .ed__sec > .btn {
-    @apply justify-self-start;
-  }
-  .ed .seg {
-    @apply w-full;
-  }
-  .ed .seg button {
-    @apply flex-1;
-  }
-  .ed .seg--wrap button {
-    @apply flex-auto;
-  }
-  .ed .seg button:disabled {
-    @apply cursor-default hover:text-muted aria-pressed:hover:text-text;
-  }
-  .ed__row {
-    @apply flex flex-wrap items-center justify-between gap-3;
-  }
-  .ed__clock {
-    @apply grid-cols-2;
-  }
-  .ed__clock dd {
-    @apply text-[1.05rem] leading-snug;
-  }
-  .ed__sw {
-    @apply size-2.5 rounded-full bg-warn;
-  }
-  .ed__sw[data-tone="merah"] {
-    @apply bg-danger;
-  }
-  .pickbtn {
-    font: inherit;
-    @apply w-full min-w-0 flex items-center gap-2.5 min-h-11 py-1.5 px-3 rounded-ctl border border-hairline-strong bg-page text-text text-left cursor-pointer transition-colors duration-150 disabled:cursor-default disabled:border-hairline;
-  }
-  .pickbtn:focus-visible {
-    @apply outline-2 outline-offset-2 outline-focus;
-  }
-  .pickbtn > span {
-    @apply flex-1 truncate;
-  }
-  .pickbtn > svg {
-    @apply size-4 fill-muted flex-none;
-  }
-  .pairs,
-  .subs,
-  .cari {
-    @apply m-0 p-0 list-none grid gap-2;
-  }
-  .pair {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-2.5 p-3 rounded-ctl border border-hairline-strong bg-surface-1;
-  }
-  .pair .grp {
-    @apply flex-wrap;
-  }
-  .pair .grp b {
-    @apply font-semibold;
-  }
-  .pair .seg button {
-    @apply px-1.5 text-[0.85rem];
-  }
-  .pair--satu {
-    @apply tablet:grid-cols-[8rem_minmax(0,1fr)] items-center;
-  }
-  .pair__cover {
-    @apply grid gap-2;
-  }
-  .pair .pair__warn {
-    @apply text-warn;
-  }
-  .subr {
-    @apply flex flex-wrap items-center gap-x-2.5 gap-y-2 py-2 px-3 rounded-ctl border border-hairline-strong;
-  }
-  .subr > span:not(.acts) {
-    @apply flex-1 min-w-32 truncate;
-  }
-  .subr .acts {
-    @apply gap-1.5;
-  }
-  .cari {
-    @apply max-h-[min(520px,55dvh)] overflow-y-auto overscroll-contain;
-  }
-  .cari li {
-    @apply grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-2 px-3 rounded-ctl border border-hairline-strong;
-  }
-  .apick__list--tall {
-    @apply max-h-[min(520px,60dvh)];
-  }
-  .arow--btn {
-    font: inherit;
-    @apply w-full grid-cols-[auto_1fr] bg-transparent text-text text-left aria-pressed:border-accent aria-pressed:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60;
-  }
-  .arow--btn:focus-visible {
-    @apply outline-2 outline-focus;
-  }
-  .arow--btn > span {
-    @apply grid;
-  }
-  .arow--btn .small {
-    @apply m-0 text-muted;
-  }
-  .arow__none {
-    @apply col-span-2;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .pickbtn:not(:disabled):hover,
-    .arow--btn:not(:disabled):hover {
-      @apply border-accent;
+    .jad .ph {
+        @apply mb-0;
     }
-  }
-
-  /* Per Modul: a row per slot, a column per module (--n of them); narrow, only what can still change */
-  .pmtop {
-    @apply grid gap-x-10 gap-y-5 desktop:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto] desktop:items-start;
-  }
-  .pmtop__sw,
-  .pmtop__n,
-  .pmweeks {
-    @apply grid gap-2 content-start justify-items-start;
-  }
-  .pmtop .small {
-    @apply m-0 text-muted;
-  }
-  .pmweeks ol {
-    @apply w-full m-0 p-0 list-none grid grid-cols-4 gap-x-4 gap-y-3 max-tablet:grid-cols-2;
-  }
-  .pmweeks li {
-    @apply grid gap-1 content-start justify-items-start;
-  }
-  .pmbar {
-    @apply flex flex-wrap items-center justify-between gap-3;
-  }
-  .pmbar > .small {
-    @apply m-0 flex-[1_1_24rem] text-muted;
-  }
-  .pmran {
-    @apply desktop:hidden;
-  }
-  .pmlist {
-    @apply grid gap-3;
-  }
-  .pmrow {
-    @apply grid gap-3 p-4 rounded-card border border-hairline-strong bg-surface-1 desktop:grid-cols-[13rem_repeat(var(--n),minmax(0,1fr))] tablet:max-desktop:grid-cols-4 max-tablet:grid-cols-2;
-  }
-  .pmrow[data-fokus] {
-    @apply border-accent bg-accent-soft;
-  }
-  .pmrow:focus {
-    @apply outline-none;
-  }
-  .pmrow header {
-    @apply grid content-start gap-2 max-desktop:col-span-full;
-  }
-  .pmrow header .small {
-    @apply m-0 text-muted;
-  }
-  .pmrow header .acts {
-    @apply flex-wrap gap-1.5;
-  }
-  .pmrow header .acts .btn {
-    @apply desktop:basis-full;
-  }
-  .pmc {
-    @apply grid content-start gap-2 p-3 rounded-ctl border border-hairline-strong bg-page;
-  }
-  .pmc[data-ran] {
-    @apply bg-transparent border-hairline;
-  }
-  .pmlist:not([data-ran-all]) .pmc[data-ran] {
-    @apply max-desktop:hidden;
-  }
-  .pmc__m {
-    @apply t-label text-muted;
-  }
-  .pmc .badge {
-    @apply justify-self-start;
-  }
-  .pmc ul {
-    @apply m-0 p-0 list-none grid gap-1;
-  }
-  .pmc li {
-    @apply flex flex-wrap items-center gap-x-2;
-  }
-  .pmc li .ac {
-    @apply w-8 text-muted;
-  }
-  .pmc li .small {
-    @apply m-0 text-muted;
-  }
-  .pmk {
-    font: inherit;
-    @apply font-mono font-semibold text-[0.9rem] min-h-7 py-0.5 px-2 rounded-[6px] border border-transparent bg-transparent text-text;
-  }
-  button.pmk {
-    @apply border-hairline cursor-pointer;
-  }
-  button.pmk:focus-visible {
-    @apply outline-2 outline-focus;
-  }
-  .pmk--me {
-    @apply bg-accent-soft text-accent-bright;
-  }
-  button.pmk--again {
-    @apply border-warn/60 bg-warn-soft;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    button.pmk:hover {
-      @apply border-accent;
+    .jad .ph .acts {
+        @apply flex-wrap;
     }
-  }
-
-  /* Kalender: a dot per event, never only a colour: the day's list and every label name them */
-  .kal {
-    @apply grid gap-5 items-start desktop:grid-cols-[minmax(0,1fr)_360px];
-  }
-  .kal__nav {
-    @apply flex items-center justify-between gap-3;
-  }
-  .kal__dua {
-    @apply grid gap-8 wide:grid-cols-2;
-  }
-  .kal__dua .kbl:nth-child(2) {
-    @apply max-tablet:hidden;
-  }
-  .kbl {
-    @apply grid gap-3 content-start;
-  }
-  .kbl h2 {
-    @apply m-0 font-display font-bold text-[1.2rem];
-  }
-  .kbl__grid {
-    @apply grid grid-cols-7 gap-1.5;
-  }
-  .kbl__wd {
-    @apply t-label text-muted text-center pb-1;
-  }
-  .kd {
-    font: inherit;
-    @apply grid content-between justify-items-start min-w-0 min-h-16 p-2 rounded-ctl border border-hairline-strong bg-transparent text-text cursor-pointer transition-colors duration-150 aria-pressed:border-accent aria-pressed:bg-accent-soft max-tablet:min-h-12 max-tablet:p-1.5;
-  }
-  .kd:focus-visible {
-    @apply outline-2 outline-offset-2 outline-focus;
-  }
-  .kd[aria-current="date"] > span:first-child {
-    @apply text-accent-bright font-bold;
-  }
-  .kd__ev {
-    @apply flex gap-1;
-  }
-  [data-ev] {
-    @apply size-2 rounded-full bg-accent inline-block flex-none;
-  }
-  [data-ev="tp"] {
-    @apply bg-warn;
-  }
-  [data-ev="praktikum"] {
-    @apply bg-ok;
-  }
-  [data-ev="tunda"] {
-    @apply rounded-none bg-muted;
-  }
-  .kal__leg {
-    @apply m-0 flex flex-wrap gap-x-5 gap-y-2 text-muted;
-  }
-  .kal__leg span {
-    @apply inline-flex items-center gap-2;
-  }
-  .kal__side {
-    @apply gap-6;
-  }
-  .kev {
-    @apply m-0 mt-2 p-0 list-none grid gap-1;
-  }
-  .kev li:not(:has(button)),
-  .kev button {
-    font: inherit;
-    @apply w-full flex items-baseline gap-2.5 py-1.5 border-0 bg-transparent text-text text-left;
-  }
-  .kev button {
-    @apply cursor-pointer rounded-ctl;
-  }
-  .kev button:focus-visible {
-    @apply outline-2 outline-focus;
-  }
-  .kev li > span,
-  .kev button > span {
-    @apply grid;
-  }
-  .kev .small,
-  .kal__side p {
-    @apply m-0 text-muted;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .kd:hover {
-      @apply border-accent;
+    .jad .ph .slotbtn {
+        @apply max-tablet:basis-full;
     }
-    .kev button:hover b {
-      @apply text-accent-bright;
+    .jbar {
+        @apply flex flex-wrap items-center gap-x-5 gap-y-2;
     }
-  }
-
-  /* Pengaturan Jadwal, Deteksi Modul */
-  .set__q {
-    @apply grid flex-1 min-w-48;
-  }
-  .set__q .small {
-    @apply m-0 text-muted;
-  }
-  .dtl {
-    @apply m-0 p-0 list-none grid;
-  }
-  .dtl li {
-    @apply flex items-center justify-between gap-4 py-3 border-b border-hairline last:border-0;
-  }
-
-  /* Impor: the preview, then the seats */
-  .imp__n {
-    @apply m-0 flex flex-wrap gap-x-4 gap-y-1 text-muted;
-  }
-  .imp__n b {
-    @apply text-text;
-  }
-  .imp__bad p {
-    @apply m-0 mt-1.5 flex flex-wrap items-center gap-1.5;
-  }
-  .imp__akibat {
-    @apply m-0 pl-5 list-disc grid gap-1.5;
-  }
-  .atur {
-    @apply grid gap-5 items-start desktop:grid-cols-[300px_minmax(0,1fr)];
-  }
-  .atur .savebar {
-    @apply desktop:col-span-2;
-  }
-  .atur__pool {
-    @apply desktop:sticky desktop:top-20 max-desktop:sticky max-desktop:top-16 max-desktop:z-10;
-  }
-  .atur__pool > .small {
-    @apply m-0 text-muted;
-  }
-  .atur__pool ul {
-    @apply m-0 p-0 list-none grid grid-cols-[minmax(0,1fr)] gap-1.5 desktop:max-h-[56dvh] desktop:overflow-y-auto max-desktop:flex max-desktop:overflow-x-auto;
-  }
-  .atur__o {
-    font: inherit;
-    @apply w-full flex items-center gap-2.5 min-h-10 py-1.5 px-2.5 rounded-ctl border border-hairline-strong bg-transparent text-text text-left cursor-grab aria-pressed:border-accent aria-pressed:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60 max-desktop:min-h-11;
-  }
-  .atur__o:focus-visible {
-    @apply outline-2 -outline-offset-2 outline-focus;
-  }
-  .atur__o > span:not(.small) {
-    @apply flex-1 truncate max-desktop:hidden;
-  }
-  .atur__o .small {
-    @apply m-0 text-muted whitespace-nowrap;
-  }
-  .atur__o .atur__banyak {
-    @apply text-warn;
-  }
-  .atur__slot {
-    @apply grid gap-3 tablet:grid-cols-2 wide:grid-cols-3;
-  }
-  .atur__s {
-    @apply grid gap-2 content-start p-3.5 rounded-card border border-hairline-strong bg-surface-1;
-  }
-  .atur__s ol {
-    @apply m-0 p-0 list-none grid gap-1.5;
-  }
-  .atur__s li {
-    @apply flex items-center gap-2;
-  }
-  .atur__s li .ac {
-    @apply w-7 text-muted;
-  }
-  .kursi {
-    font: inherit;
-    @apply flex-1 min-w-0 min-h-10 flex items-center justify-between gap-2 px-2.5 rounded-ctl border border-dashed border-hairline-strong bg-page text-text font-mono font-semibold text-left cursor-pointer aria-pressed:border-solid aria-pressed:border-accent max-desktop:min-h-11;
-  }
-  .kursi:focus-visible {
-    @apply outline-2 outline-offset-2 outline-focus;
-  }
-  .kursi[data-changed] {
-    @apply border-solid border-accent bg-accent-soft;
-  }
-  .kursi[data-over] {
-    @apply border-solid border-accent;
-  }
-  .kursi .small {
-    @apply m-0 font-normal text-muted;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .atur__o:not(:disabled):hover,
-    .kursi:hover {
-      @apply border-accent;
+    .jbar > .small {
+        @apply m-0 flex-1 min-w-[16rem] text-muted;
     }
-  }
 
-  /* Keterangan */
-  .leg7 {
-    @apply m-0 grid gap-3;
-  }
-  .leg7 div {
-    @apply grid grid-cols-[13rem_minmax(0,1fr)] items-center gap-3 max-tablet:grid-cols-1 max-tablet:gap-1;
-  }
-  .leg7 dt {
-    @apply flex flex-wrap items-center gap-2;
-  }
-  .leg7 dd {
-    @apply m-0 text-muted text-[0.92rem];
-  }
+    /* the week: a grid on a desktop, below it a card of slots per day */
+    .wk {
+        @apply grid gap-2 desktop:grid-cols-[7.5rem_repeat(4,minmax(0,1fr))];
+    }
+    .wk__head,
+    .wk__row {
+        @apply desktop:contents;
+    }
+    .wk__head {
+        @apply max-desktop:hidden;
+    }
+    .wk__head > span {
+        @apply grid gap-0.5 px-1 pb-1 t-label text-muted;
+    }
+    .wk__head b {
+        @apply text-[1.05rem] text-text normal-case tracking-normal;
+    }
+    .wk__row {
+        @apply max-desktop:grid max-desktop:gap-2 max-desktop:p-4 max-desktop:rounded-card max-desktop:border max-desktop:border-hairline max-desktop:bg-surface-1 tablet:max-desktop:grid-cols-2;
+    }
+    .wk__day {
+        @apply flex items-center gap-2 font-semibold desktop:flex-col desktop:items-start desktop:justify-center desktop:gap-1.5 max-desktop:col-span-full max-desktop:text-[1.1rem];
+    }
+    .wk__row[data-today] .wk__day b {
+        @apply text-accent-bright;
+    }
+    .wk__day .badge {
+        @apply bg-accent-soft text-accent-bright;
+    }
+    .wk__fold {
+        @apply flex flex-wrap items-center justify-between gap-3 py-3 px-4 rounded-card border border-dashed border-hairline-strong text-muted desktop:col-span-full;
+    }
+
+    .c7 {
+        font: inherit;
+        @apply w-full h-full min-h-28 grid content-start gap-2.5 p-3.5 rounded-ctl border border-hairline-strong bg-surface-1 text-text text-left cursor-pointer transition-colors duration-150;
+    }
+    .c7:focus-visible {
+        @apply outline-2 outline-offset-2 outline-focus;
+    }
+    .c7__t {
+        @apply t-label text-muted desktop:hidden;
+    }
+    .c7__say {
+        @apply m-0 text-muted;
+    }
+    .c7__none {
+        @apply inline-flex items-center gap-2 text-[0.9rem];
+    }
+    .c7__none i {
+        @apply size-2 rounded-full bg-warn;
+    }
+    .c7__none i[data-tone="merah"] {
+        @apply bg-danger;
+    }
+    .wk[data-sorot] .c7:not([data-mine]) {
+        @apply opacity-40;
+    }
+    .c7[data-fokus] {
+        @apply border-accent bg-accent-soft;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .c7:hover {
+            @apply border-accent bg-surface-2;
+        }
+    }
+
+    /* an asisten's code behind their group's dot: me, on leave or handed over (struck through), who covers, nobody, a code nobody has */
+    .ac {
+        @apply inline-flex items-center gap-1.5 text-[0.88rem] whitespace-nowrap;
+    }
+    .ac b {
+        @apply font-mono font-semibold;
+    }
+    .ac i {
+        @apply size-2 rounded-full bg-(--g) flex-none;
+    }
+    .ac--me b {
+        @apply px-1.5 -mx-1.5 rounded-[6px] bg-accent-soft text-accent-bright;
+    }
+    .ac--izin,
+    .ac--lepas {
+        @apply text-muted line-through decoration-2;
+    }
+    .ac--sub,
+    .ac--vol {
+        @apply py-0.5 px-1.5 rounded-[6px] border border-dashed border-hairline-strong;
+    }
+    .ac--izin + .ac--sub,
+    .ac--izin + .ac--vol,
+    .ac--lepas + .ac--sub,
+    .ac--lepas + .ac--vol,
+    .ac--izin + .ac--none {
+        @apply -ml-1.5;
+    }
+    .ac--izin + .ac--sub i,
+    .ac--izin + .ac--vol i,
+    .ac--lepas + .ac--sub i,
+    .ac--lepas + .ac--vol i {
+        @apply hidden;
+    }
+    .ac--vol {
+        @apply border-solid;
+    }
+    .ac--none b {
+        @apply font-body font-normal text-muted;
+    }
+    .ac--asing b {
+        @apply text-danger;
+    }
+    .chip-a {
+        @apply font-mono text-[0.75rem] font-bold py-1 px-1.5 rounded-[6px] bg-surface-2 text-text text-center;
+    }
+    .chip-a--me {
+        @apply bg-accent-soft text-accent-bright;
+    }
+
+    /* the load per asisten */
+    .load .card__head h2 {
+        @apply text-[1.15rem];
+    }
+    .load > .small {
+        @apply m-0 text-muted;
+    }
+    .ldlist {
+        @apply m-0 p-0 list-none grid;
+    }
+    .ldlist li {
+        @apply border-b border-hairline-faint last:border-0;
+    }
+    .ld {
+        font: inherit;
+        @apply w-full grid grid-cols-[2.75rem_minmax(0,1fr)_auto_auto] items-center gap-3 min-h-11 py-2 border-0 bg-transparent text-text text-left cursor-pointer;
+    }
+    .ld:focus-visible {
+        @apply outline-2 -outline-offset-2 outline-focus;
+    }
+    .ld svg {
+        @apply size-4 fill-muted transition-transform duration-150;
+    }
+    .ld[aria-expanded="true"] svg {
+        @apply rotate-90;
+    }
+    .ld__slots {
+        @apply m-0 pb-3 flex flex-wrap gap-1.5;
+    }
+
+    /* the slot editor: a sheet beside the week; on a wide screen how it runs stands left of who teaches it */
+    .dlg--side:has(.ed) {
+        @apply wide:w-[1080px];
+    }
+    .ed {
+        @apply grid gap-x-10 gap-y-5 items-start wide:grid-cols-[minmax(0,5fr)_minmax(0,6fr)];
+    }
+    .ed .small {
+        @apply m-0 text-muted;
+    }
+    .ed__all {
+        @apply wide:col-span-2;
+    }
+    .ed__sel {
+        @apply grid gap-4 tablet:grid-cols-2;
+    }
+    .ed__sel > .small {
+        @apply m-0 col-span-full;
+    }
+    .ed__date {
+        @apply font-semibold;
+    }
+    .ed__col {
+        @apply grid gap-6 content-start min-w-0;
+    }
+    .ed__sec {
+        @apply grid gap-2.5 min-w-0;
+    }
+    .ed__sec > .btn {
+        @apply justify-self-start;
+    }
+    .ed .seg {
+        @apply w-full;
+    }
+    .ed .seg button {
+        @apply flex-1;
+    }
+    .ed .seg--wrap button {
+        @apply flex-auto;
+    }
+    .ed .seg button:disabled {
+        @apply cursor-default hover:text-muted aria-pressed:hover:text-text;
+    }
+    .ed__row {
+        @apply flex flex-wrap items-center justify-between gap-3;
+    }
+    .ed__clock {
+        @apply grid-cols-2;
+    }
+    .ed__clock dd {
+        @apply text-[1.05rem] leading-snug;
+    }
+    .ed__sw {
+        @apply size-2.5 rounded-full bg-warn;
+    }
+    .ed__sw[data-tone="merah"] {
+        @apply bg-danger;
+    }
+    .pickbtn {
+        font: inherit;
+        @apply w-full min-w-0 flex items-center gap-2.5 min-h-11 py-1.5 px-3 rounded-ctl border border-hairline-strong bg-page text-text text-left cursor-pointer transition-colors duration-150 disabled:cursor-default disabled:border-hairline;
+    }
+    .pickbtn:focus-visible {
+        @apply outline-2 outline-offset-2 outline-focus;
+    }
+    .pickbtn > span {
+        @apply flex-1 truncate;
+    }
+    .pickbtn > svg {
+        @apply size-4 fill-muted flex-none;
+    }
+    .pairs,
+    .subs,
+    .cari {
+        @apply m-0 p-0 list-none grid gap-2;
+    }
+    .pair {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-2.5 p-3 rounded-ctl border border-hairline-strong bg-surface-1;
+    }
+    .pair .grp {
+        @apply flex-wrap;
+    }
+    .pair .grp b {
+        @apply font-semibold;
+    }
+    .pair .seg button {
+        @apply px-1.5 text-[0.85rem];
+    }
+    .pair__cover {
+        @apply grid gap-2;
+    }
+    .pair .pair__warn {
+        @apply text-warn;
+    }
+    .subr {
+        @apply flex flex-wrap items-center gap-x-2.5 gap-y-2 py-2 px-3 rounded-ctl border border-hairline-strong;
+    }
+    .subr > span:not(.acts) {
+        @apply flex-1 min-w-32 truncate;
+    }
+    .subr .acts {
+        @apply gap-1.5;
+    }
+    .cari {
+        @apply max-h-[min(520px,55dvh)] overflow-y-auto overscroll-contain;
+    }
+    .cari li {
+        @apply grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-2 px-3 rounded-ctl border border-hairline-strong;
+    }
+    .arow--btn {
+        font: inherit;
+        @apply w-full grid-cols-[auto_1fr] bg-transparent text-text text-left aria-pressed:border-accent aria-pressed:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60;
+    }
+    .arow--btn:focus-visible {
+        @apply outline-2 outline-focus;
+    }
+    .arow--btn > span {
+        @apply grid;
+    }
+    .arow--btn .small {
+        @apply m-0 text-muted;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .pickbtn:not(:disabled):hover,
+        .arow--btn:not(:disabled):hover {
+            @apply border-accent;
+        }
+    }
+
+    /* Per Modul: a row per slot, a column per module (--n of them); narrow, only what can still change */
+    .pmtop {
+        @apply grid gap-x-10 gap-y-5 desktop:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto] desktop:items-start;
+    }
+    .pmtop__sw,
+    .pmtop__n,
+    .pmweeks {
+        @apply grid gap-2 content-start justify-items-start;
+    }
+    .pmtop .small {
+        @apply m-0 text-muted;
+    }
+    .pmweeks ol {
+        @apply w-full m-0 p-0 list-none grid grid-cols-4 gap-x-4 gap-y-3 max-tablet:grid-cols-2;
+    }
+    .pmweeks li {
+        @apply grid gap-1 content-start justify-items-start;
+    }
+    .pmbar {
+        @apply flex flex-wrap items-center justify-between gap-3;
+    }
+    .pmbar > .small {
+        @apply m-0 flex-[1_1_24rem] text-muted;
+    }
+    .pmran {
+        @apply desktop:hidden;
+    }
+    .pmlist {
+        @apply grid gap-3;
+    }
+    .pmrow {
+        @apply grid gap-3 p-4 rounded-card border border-hairline-strong bg-surface-1 desktop:grid-cols-[13rem_repeat(var(--n),minmax(0,1fr))] tablet:max-desktop:grid-cols-4 max-tablet:grid-cols-2;
+    }
+    .pmrow[data-fokus] {
+        @apply border-accent bg-accent-soft;
+    }
+    .pmrow:focus {
+        @apply outline-none;
+    }
+    .pmrow header {
+        @apply grid content-start gap-2 max-desktop:col-span-full;
+    }
+    .pmrow header .small {
+        @apply m-0 text-muted;
+    }
+    .pmrow header .acts {
+        @apply flex-wrap gap-1.5;
+    }
+    .pmrow header .acts .btn {
+        @apply desktop:basis-full;
+    }
+    .pmc {
+        @apply grid content-start gap-2 p-3 rounded-ctl border border-hairline-strong bg-page;
+    }
+    .pmc[data-ran] {
+        @apply bg-transparent border-hairline;
+    }
+    .pmlist:not([data-ran-all]) .pmc[data-ran] {
+        @apply max-desktop:hidden;
+    }
+    .pmc .badge {
+        @apply justify-self-start;
+    }
+    .pmc ul {
+        @apply m-0 p-0 list-none grid gap-1;
+    }
+    .pmc li {
+        @apply flex flex-wrap items-center gap-x-2;
+    }
+    .pmc li .ac {
+        @apply w-8 text-muted;
+    }
+    .pmc li .small {
+        @apply m-0 text-muted;
+    }
+    .pmk {
+        font: inherit;
+        @apply font-mono font-semibold text-[0.9rem] min-h-7 py-0.5 px-2 rounded-[6px] border border-transparent bg-transparent text-text;
+    }
+    button.pmk {
+        @apply border-hairline cursor-pointer;
+    }
+    button.pmk:focus-visible {
+        @apply outline-2 outline-focus;
+    }
+    button.pmk--again {
+        @apply border-warn/60 bg-warn-soft;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        button.pmk:hover {
+            @apply border-accent;
+        }
+    }
+
+    /* Kalender: a dot per event, never only a colour: the day's list and every label name them */
+    .kal {
+        @apply grid gap-5 items-start desktop:grid-cols-[minmax(0,1fr)_360px];
+    }
+    .kal__nav {
+        @apply flex items-center justify-between gap-3;
+    }
+    .kal__dua {
+        @apply grid gap-8 wide:grid-cols-2;
+    }
+    .kal__dua .kbl:nth-child(2) {
+        @apply max-tablet:hidden;
+    }
+    .kbl {
+        @apply grid gap-3 content-start;
+    }
+    .kbl h2 {
+        @apply m-0 font-display font-bold text-[1.2rem];
+    }
+    .kd {
+        font: inherit;
+        @apply grid content-between justify-items-start min-w-0 min-h-16 p-2 rounded-ctl border border-hairline-strong bg-transparent text-text cursor-pointer transition-colors duration-150 aria-pressed:border-accent aria-pressed:bg-accent-soft max-tablet:min-h-12 max-tablet:p-1.5;
+    }
+    .kd:focus-visible {
+        @apply outline-2 outline-offset-2 outline-focus;
+    }
+    .kd[aria-current="date"] > span:first-child {
+        @apply text-accent-bright font-bold;
+    }
+    [data-ev] {
+        @apply size-2 rounded-full bg-accent inline-block flex-none;
+    }
+    [data-ev="tp"] {
+        @apply bg-warn;
+    }
+    [data-ev="praktikum"] {
+        @apply bg-ok;
+    }
+    [data-ev="tunda"] {
+        @apply rounded-none bg-muted;
+    }
+    .kal__leg {
+        @apply m-0 flex flex-wrap gap-x-5 gap-y-2 text-muted;
+    }
+    .kal__leg span {
+        @apply inline-flex items-center gap-2;
+    }
+    .kal__side {
+        @apply gap-6;
+    }
+    .kev {
+        @apply m-0 mt-2 p-0 list-none grid gap-1;
+    }
+    .kev li:not(:has(button)),
+    .kev button {
+        font: inherit;
+        @apply w-full flex items-baseline gap-2.5 py-1.5 border-0 bg-transparent text-text text-left;
+    }
+    .kev button {
+        @apply cursor-pointer rounded-ctl;
+    }
+    .kev button:focus-visible {
+        @apply outline-2 outline-focus;
+    }
+    .kev li > span,
+    .kev button > span {
+        @apply grid;
+    }
+    .kev .small,
+    .kal__side p {
+        @apply m-0 text-muted;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .kd:hover {
+            @apply border-accent;
+        }
+        .kev button:hover b {
+            @apply text-accent-bright;
+        }
+    }
+
+    /* Pengaturan Jadwal, Deteksi Modul */
+    .dtl {
+        @apply m-0 p-0 list-none grid;
+    }
+    .dtl li {
+        @apply flex items-center justify-between gap-4 py-3 border-b border-hairline last:border-0;
+    }
+
+    /* Impor: the preview, then the seats */
+    .imp__n {
+        @apply m-0 flex flex-wrap gap-x-4 gap-y-1 text-muted;
+    }
+    .imp__n b {
+        @apply text-text;
+    }
+    .imp__bad p {
+        @apply m-0 mt-1.5 flex flex-wrap items-center gap-1.5;
+    }
+    .imp__akibat {
+        @apply m-0 pl-5 list-disc grid gap-1.5;
+    }
+    .atur {
+        @apply grid gap-5 items-start desktop:grid-cols-[300px_minmax(0,1fr)];
+    }
+    .atur .savebar {
+        @apply desktop:col-span-2;
+    }
+    .atur__pool {
+        @apply desktop:sticky desktop:top-20 max-desktop:sticky max-desktop:top-16 max-desktop:z-10;
+    }
+    .atur__pool > .small {
+        @apply m-0 text-muted;
+    }
+    .atur__pool ul {
+        @apply m-0 p-0 list-none grid grid-cols-[minmax(0,1fr)] gap-1.5 desktop:max-h-[56dvh] desktop:overflow-y-auto max-desktop:flex max-desktop:overflow-x-auto;
+    }
+    .atur__o {
+        font: inherit;
+        @apply w-full flex items-center gap-2.5 min-h-10 py-1.5 px-2.5 rounded-ctl border border-hairline-strong bg-transparent text-text text-left cursor-grab aria-pressed:border-accent aria-pressed:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60 max-desktop:min-h-11;
+    }
+    .atur__o:focus-visible {
+        @apply outline-2 -outline-offset-2 outline-focus;
+    }
+    .atur__o > span:not(.small) {
+        @apply flex-1 truncate max-desktop:hidden;
+    }
+    .atur__o .small {
+        @apply m-0 text-muted whitespace-nowrap;
+    }
+    .atur__o .atur__banyak {
+        @apply text-warn;
+    }
+    .atur__s {
+        @apply grid gap-2 content-start p-3.5 rounded-card border border-hairline-strong bg-surface-1;
+    }
+    .atur__s ol {
+        @apply m-0 p-0 list-none grid gap-1.5;
+    }
+    .atur__s li {
+        @apply flex items-center gap-2;
+    }
+    .atur__s li .ac {
+        @apply w-7 text-muted;
+    }
+    .kursi {
+        font: inherit;
+        @apply flex-1 min-w-0 min-h-10 flex items-center justify-between gap-2 px-2.5 rounded-ctl border border-dashed border-hairline-strong bg-page text-text font-mono font-semibold text-left cursor-pointer aria-pressed:border-solid aria-pressed:border-accent max-desktop:min-h-11;
+    }
+    .kursi:focus-visible {
+        @apply outline-2 outline-offset-2 outline-focus;
+    }
+    .kursi[data-changed] {
+        @apply border-solid border-accent bg-accent-soft;
+    }
+    .kursi[data-over] {
+        @apply border-solid border-accent;
+    }
+    .kursi .small {
+        @apply m-0 font-normal text-muted;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .atur__o:not(:disabled):hover,
+        .kursi:hover {
+            @apply border-accent;
+        }
+    }
+
+    /* Keterangan */
+    .leg7 {
+        @apply m-0 grid gap-3;
+    }
+    .leg7 div {
+        @apply grid grid-cols-[13rem_minmax(0,1fr)] items-center gap-3 max-tablet:grid-cols-1 max-tablet:gap-1;
+    }
+    .leg7 dt {
+        @apply flex flex-wrap items-center gap-2;
+    }
+    .leg7 dd {
+        @apply m-0 text-muted text-[0.92rem];
+    }
 }

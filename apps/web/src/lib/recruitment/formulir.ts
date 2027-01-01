@@ -11,7 +11,7 @@
  * Daftar dialog come back as they were; Tambah CaAs stays for late cases.
  */
 export const FORMULIR: { url: string; grupLine: string } | null = {
-  url: "https://forms.gle/tF1ejKGivBd57B3y8",
-  /** The CaAs LINE group everyone joins after sending the form */
-  grupLine: "https://line.me/R/ti/g/Y5ykNjWVNz",
+    url: "https://forms.gle/tF1ejKGivBd57B3y8",
+    /** The CaAs LINE group everyone joins after sending the form */
+    grupLine: "https://line.me/R/ti/g/Y5ykNjWVNz",
 };

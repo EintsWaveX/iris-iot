@@ -13,35 +13,35 @@
 import { sql } from "drizzle-orm";
 import type { Db } from "../../src/lib/db.js";
 
-export interface RingkasTelemetri {
-  count: number;
-  delayMinMs: number | null;
-  delayMedianMs: number | null;
-  delayMaxMs: number | null;
-  delayRataMs: number | null;
-  hilangPct: number | null;
-  /** When the newest message was logged (ISO): the Konsol's desks tell a stopped board from one that never sent. */
-  terakhir: string | null;
-  /** When its first message was logged (ISO), for the class's log. */
-  pertama: string | null;
+interface RingkasTelemetri {
+    count: number;
+    delayMinMs: number | null;
+    delayMedianMs: number | null;
+    delayMaxMs: number | null;
+    delayRataMs: number | null;
+    hilangPct: number | null;
+    /** When the newest message was logged (ISO): the Konsol's desks tell a stopped board from one that never sent. */
+    terakhir: string | null;
+    /** When its first message was logged (ISO), for the class's log. */
+    pertama: string | null;
 }
 
 /** One row per group, as Postgres returns it. */
-export interface BarisAgregat {
-  nomor: number;
-  n: number;
-  unik: number;
-  lo: number;
-  hi: number;
-  nd: number;
-  dmin: number | null;
-  dmax: number | null;
-  drata: number | null;
-  dmed: number | null;
-  /** Epoch ms. */
-  akhir: number | null;
-  /** Epoch ms. */
-  awal: number | null;
+interface BarisAgregat {
+    nomor: number;
+    n: number;
+    unik: number;
+    lo: number;
+    hi: number;
+    nd: number;
+    dmin: number | null;
+    dmax: number | null;
+    drata: number | null;
+    dmed: number | null;
+    /** Epoch ms. */
+    akhir: number | null;
+    /** Epoch ms. */
+    awal: number | null;
 }
 
 /**
@@ -49,47 +49,47 @@ export interface BarisAgregat {
  * src/lib/telemetri-ringkas.ts, from the aggregates): needs two messages, a range of at most a million.
  */
 export function hilangDariAgregat(n: number, unik: number, lo: number, hi: number): number | null {
-  if (n < 2) return null;
-  const harap = hi - lo + 1;
-  if (harap <= 0 || harap > 1_000_000) return null;
-  return Math.round(((harap - unik) / harap) * 1000) / 10;
+    if (n < 2) return null;
+    const harap = hi - lo + 1;
+    if (harap <= 0 || harap > 1_000_000) return null;
+    return Math.round(((harap - unik) / harap) * 1000) / 10;
 }
 
 export function dariBaris(b: BarisAgregat): RingkasTelemetri {
-  const ada = b.nd > 0;
-  return {
-    count: b.n,
-    delayMinMs: ada ? b.dmin : null,
-    delayMedianMs: ada ? b.dmed : null,
-    delayMaxMs: ada ? b.dmax : null,
-    delayRataMs: ada ? b.drata : null,
-    hilangPct: hilangDariAgregat(b.n, b.unik, b.lo, b.hi),
-    terakhir: b.akhir == null ? null : new Date(b.akhir).toISOString(),
-    pertama: b.awal == null ? null : new Date(b.awal).toISOString(),
-  };
+    const ada = b.nd > 0;
+    return {
+        count: b.n,
+        delayMinMs: ada ? b.dmin : null,
+        delayMedianMs: ada ? b.dmed : null,
+        delayMaxMs: ada ? b.dmax : null,
+        delayRataMs: ada ? b.drata : null,
+        hilangPct: hilangDariAgregat(b.n, b.unik, b.lo, b.hi),
+        terakhir: b.akhir == null ? null : new Date(b.akhir).toISOString(),
+        pertama: b.awal == null ? null : new Date(b.awal).toISOString(),
+    };
 }
 
 /** What a group with no telemetry shows. */
 export const TELEMETRI_KOSONG: RingkasTelemetri = {
-  count: 0,
-  delayMinMs: null,
-  delayMedianMs: null,
-  delayMaxMs: null,
-  delayRataMs: null,
-  hilangPct: null,
-  terakhir: null,
-  pertama: null,
+    count: 0,
+    delayMinMs: null,
+    delayMedianMs: null,
+    delayMaxMs: null,
+    delayRataMs: null,
+    hilangPct: null,
+    terakhir: null,
+    pertama: null,
 };
 
 const POLA_JAM = "^[0-9]{2}:[0-9]{2}:[0-9]{2}:[0-9]{3}$";
 
 /** The agregat query text pieces, exported so a test against a real database can run exactly what the server runs. */
 export function kueriRingkas(sesiId: number) {
-  const jamMs = (k: string) =>
-    sql.raw(
-      `(((split_part(${k}, ':', 1)::int * 60 + split_part(${k}, ':', 2)::int) * 60 + split_part(${k}, ':', 3)::int) * 1000 + split_part(${k}, ':', 4)::int)`,
-    );
-  return sql`
+    const jamMs = (k: string) =>
+        sql.raw(
+            `(((split_part(${k}, ':', 1)::int * 60 + split_part(${k}, ':', 2)::int) * 60 + split_part(${k}, ':', 3)::int) * 1000 + split_part(${k}, ':', 4)::int)`,
+        );
+    return sql`
     select z.kelompok_nomor as nomor,
            count(*)::int as n,
            count(distinct z.seq)::int as unik,
@@ -120,12 +120,9 @@ export function kueriRingkas(sesiId: number) {
 }
 
 /** The summary of every group that has telemetry in this session, by group number. */
-export async function ringkasTelemetriSesi(
-  db: Db,
-  sesiId: number,
-): Promise<Map<number, RingkasTelemetri>> {
-  const hasil = await db.execute(kueriRingkas(sesiId));
-  const peta = new Map<number, RingkasTelemetri>();
-  for (const b of hasil.rows as unknown as BarisAgregat[]) peta.set(b.nomor, dariBaris(b));
-  return peta;
+export async function ringkasTelemetriSesi(db: Db, sesiId: number): Promise<Map<number, RingkasTelemetri>> {
+    const hasil = await db.execute(kueriRingkas(sesiId));
+    const peta = new Map<number, RingkasTelemetri>();
+    for (const b of hasil.rows as unknown as BarisAgregat[]) peta.set(b.nomor, dariBaris(b));
+    return peta;
 }

@@ -2,33 +2,33 @@
    take what the screen leaves under the dialog's head, but no more than a
    16:9 slide needs at the dialog's width, so they are never square-ish. */
 .slides {
-  --slides-chrome: 180px;
-  --slides-w: calc(min(1560px, 100vw - 32px) - 48px);
+    --slides-chrome: 180px;
+    --slides-w: calc(min(1560px, 100vw - 32px) - 48px);
 }
 
 .slides--two {
-  --slides-chrome: 236px;
+    --slides-chrome: 236px;
 }
 
 .slides-pdf.pdfv {
-  height: min(calc(100dvh - var(--slides-chrome)), calc(var(--slides-w) * 0.5625 + 92px));
-  min-height: 300px;
+    height: min(calc(100dvh - var(--slides-chrome)), calc(var(--slides-w) * 0.5625 + 92px));
+    min-height: 300px;
 }
 
 /* A Canva design in the same box as the PDF, so switching between the two
    never resizes the dialog; Canva's player letterboxes the slide itself. */
 .slides-frame {
-  background: var(--surface-2);
-  border-radius: var(--radius-md);
-  height: min(calc(100dvh - var(--slides-chrome)), calc(var(--slides-w) * 0.5625 + 92px));
-  min-height: 300px;
-  overflow: hidden;
-  width: 100%;
+    background: var(--surface-2);
+    border-radius: var(--radius-md);
+    height: min(calc(100dvh - var(--slides-chrome)), calc(var(--slides-w) * 0.5625 + 92px));
+    min-height: 300px;
+    overflow: hidden;
+    width: 100%;
 }
 
 .slides-frame iframe {
-  border: 0;
-  display: block;
-  height: 100%;
-  width: 100%;
+    border: 0;
+    display: block;
+    height: 100%;
+    width: 100%;
 }

@@ -9,19 +9,19 @@ export type SesiSekarang = { ok: boolean; sesi: SesiNow | null };
  * Praktikum). So a join asks up to three times, a short wait between; any other sign-in asks once.
  */
 export async function sesiSekarang(
-  harusAda: boolean,
-  ambil: () => Promise<SesiSekarang>,
-  tunggu: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+    harusAda: boolean,
+    ambil: () => Promise<SesiSekarang>,
+    tunggu: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
 ): Promise<SesiSekarang> {
-  let hasil: SesiSekarang = { ok: false, sesi: null };
-  for (let i = 0; i < (harusAda ? 3 : 1); i++) {
-    if (i > 0) await tunggu(700 * i);
-    try {
-      hasil = await ambil();
-    } catch {
-      continue;
+    let hasil: SesiSekarang = { ok: false, sesi: null };
+    for (let i = 0; i < (harusAda ? 3 : 1); i++) {
+        if (i > 0) await tunggu(700 * i);
+        try {
+            hasil = await ambil();
+        } catch {
+            continue;
+        }
+        if (!harusAda || (hasil.sesi && hasil.sesi.milikSaya !== false)) break;
     }
-    if (!harusAda || (hasil.sesi && hasil.sesi.milikSaya !== false)) break;
-  }
-  return hasil;
+    return hasil;
 }

@@ -10,13 +10,13 @@
  * router replaces on every navigation, so the next page starts clean.
  */
 export function sekaliPerHalaman(kunci: string, fn: () => void): void {
-  const jalankan = () => {
-    const body = document.body;
-    const flag = `sekali${kunci}`;
-    if (body.dataset[flag]) return;
-    body.dataset[flag] = "1";
-    fn();
-  };
-  jalankan();
-  document.addEventListener("astro:page-load", jalankan);
+    const jalankan = () => {
+        const body = document.body;
+        const flag = `sekali${kunci}`;
+        if (body.dataset[flag]) return;
+        body.dataset[flag] = "1";
+        fn();
+    };
+    jalankan();
+    document.addEventListener("astro:page-load", jalankan);
 }

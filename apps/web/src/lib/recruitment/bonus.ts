@@ -15,46 +15,42 @@
  */
 
 export interface BonusQuote {
-  /** Questions the seat was not dealt, so the most it can get */
-  rest: number;
-  /** Whole question-lengths of time left */
-  time: number;
-  /** Dealt questions answered fully right */
-  correct: number;
-  /** Dealt questions answered, but not fully right */
-  wrong: number;
-  /** Dealt questions left blank (never answered, or answered with nothing) */
-  blank: number;
-  /** What the seat gets */
-  quota: number;
+    /** Questions the seat was not dealt, so the most it can get */
+    rest: number;
+    /** Whole question-lengths of time left */
+    time: number;
+    /** Dealt questions answered fully right */
+    correct: number;
+    /** Dealt questions answered, but not fully right */
+    wrong: number;
+    /** Dealt questions left blank (never answered, or answered with nothing) */
+    blank: number;
+    /** What the seat gets */
+    quota: number;
 }
 
 /** A bonus problem's points: `persen` of its normal worth (exam settings), never below 1. */
-export const bonusWorth = (points: number, persen: number) =>
-  Math.max(1, Math.round((points * persen) / 100));
+export const bonusWorth = (points: number, persen: number) => Math.max(1, Math.round((points * persen) / 100));
 
 export function bonusQuota(i: {
-  leftMs: number;
-  /** The part's planned time over the questions a seat is shown, ms */
-  perQuestionMs: number;
-  correct: number;
-  wrong: number;
-  blank: number;
-  rest: number;
+    leftMs: number;
+    /** The part's planned time over the questions a seat is shown, ms */
+    perQuestionMs: number;
+    correct: number;
+    wrong: number;
+    blank: number;
+    rest: number;
 }): BonusQuote {
-  const time = i.perQuestionMs > 0 ? Math.floor(Math.max(0, i.leftMs) / i.perQuestionMs) : 0;
-  const quota = Math.min(
-    Math.max(0, time + i.correct - i.wrong - Math.max(0, i.blank)),
-    Math.max(0, i.rest),
-  );
-  return {
-    rest: i.rest,
-    time,
-    correct: i.correct,
-    wrong: i.wrong,
-    blank: Math.max(0, i.blank),
-    quota,
-  };
+    const time = i.perQuestionMs > 0 ? Math.floor(Math.max(0, i.leftMs) / i.perQuestionMs) : 0;
+    const quota = Math.min(Math.max(0, time + i.correct - i.wrong - Math.max(0, i.blank)), Math.max(0, i.rest));
+    return {
+        rest: i.rest,
+        time,
+        correct: i.correct,
+        wrong: i.wrong,
+        blank: Math.max(0, i.blank),
+        quota,
+    };
 }
 
 /** True while a seat that said No `declines` times may still be asked; a Yes ends it at once. */
@@ -68,7 +64,7 @@ export const declinesLeft = (declines: number, tanya: number) => declines < tany
  * never learn their Tes Tulis score, in any form.
  */
 export interface BonusOffer {
-  offered: true;
+    offered: true;
 }
 
 export const OFFER: BonusOffer = { offered: true };

@@ -1,261 +1,220 @@
 /* IRIS web v2: Drawer (a side panel over the page; full screen on the phone) and the grading panel parts inside it. Ported from docs/design/v2/drawer.css; every rule sits under .v2 (DECISIONS 42). */
 
 .v2 {
-  .scrim {
-    @apply fixed inset-0 z-25 bg-[rgb(0_0_0/0.45)];
-  }
-  .drawer {
-    @apply fixed z-30 top-0 right-[var(--zsh-kanan,0px)] h-dvh w-[min(720px,66vw)] flex flex-col bg-page border-l border-hairline shadow-panel
+    .scrim {
+        @apply fixed inset-0 z-25 bg-[rgb(0_0_0/0.45)];
+    }
+    .drawer {
+        @apply fixed z-30 top-0 right-[var(--zsh-kanan,0px)] h-dvh w-[min(720px,66vw)] flex flex-col bg-page border-l border-hairline shadow-panel
                    wide:w-[min(900px,48vw)] max-desktop:w-[min(720px,88vw)] max-tablet:w-full max-tablet:border-l-0;
-  }
+    }
 
-  /* Head: which group and whose; the two ways of filling are tabs across its bottom edge. */
-  .drawer__head {
-    @apply grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3.5 pt-4.5 px-6 pb-0 bg-elevated border-b border-hairline max-tablet:px-4;
-  }
-  .drawer__head:not(:has(.ptabs)) {
-    @apply pb-4;
-  } /* tabs sit on the bottom line; without them the text needs room */
-  .drawer__who h2 {
-    @apply flex items-center gap-2.5 font-display font-bold text-[1.45rem]/[1.2] tracking-[-0.01em] mt-0 mx-0 mb-1;
-  }
-  .drawer__who h2 .grp i {
-    @apply size-3;
-  }
-  .drawer__who p {
-    @apply m-0 text-muted text-[0.9rem];
-  }
-  .icon-btn {
-    @apply size-11 grid place-items-center rounded-ctl border border-hairline bg-transparent cursor-pointer transition-[background-color,border-color,transform] duration-150
+    /* Head: which group and whose; the two ways of filling are tabs across its bottom edge. */
+    .drawer__head {
+        @apply grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3.5 pt-4.5 px-6 pb-0 bg-elevated border-b border-hairline max-tablet:px-4;
+    }
+    .drawer__head:not(:has(.ptabs)) {
+        @apply pb-4;
+    } /* tabs sit on the bottom line; without them the text needs room */
+    .drawer__who h2 {
+        @apply flex items-center gap-2.5 font-display font-bold text-[1.45rem]/[1.2] tracking-[-0.01em] mt-0 mx-0 mb-1;
+    }
+    .drawer__who h2 .grp i {
+        @apply size-3;
+    }
+    .drawer__who p {
+        @apply m-0 text-muted text-[0.9rem];
+    }
+    .icon-btn {
+        @apply size-11 grid place-items-center rounded-ctl border border-hairline bg-transparent cursor-pointer transition-[background-color,border-color,transform] duration-150
                      hover:bg-surface-2 hover:border-hairline-strong active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100;
-  }
-  .icon-btn svg {
-    @apply size-5 fill-current;
-  }
-  .ptabs {
-    @apply col-span-full grid grid-cols-2 -mx-6 max-tablet:-mx-4;
-  }
-  .ptabs button {
-    @apply h-13 text-[1rem] gap-2.5;
-  } /* the shared tab look is in primitives.css (.tabs) */
+    }
+    .icon-btn svg {
+        @apply size-5 fill-current;
+    }
+    .ptabs {
+        @apply col-span-full grid grid-cols-2 -mx-6 max-tablet:-mx-4;
+    }
+    .ptabs button {
+        @apply h-13 text-[1rem] gap-2.5;
+    } /* the shared tab look is in primitives.css (.tabs) */
 
-  /* Body scrolls on its own; min-height 0 lets it shrink inside the column. Rows take their content's height (auto-rows-max):
+    /* Body scrolls on its own; min-height 0 lets it shrink inside the column. Rows take their content's height (auto-rows-max):
      a scroll container (the phone chip row) would otherwise collapse. */
-  .drawer__body {
-    @apply flex-1 min-h-0 overflow-y-auto overscroll-contain pt-5 px-6 pb-7 grid gap-4 content-start auto-rows-max
+    .drawer__body {
+        @apply flex-1 min-h-0 overflow-y-auto overscroll-contain pt-5 px-6 pb-7 grid gap-4 content-start auto-rows-max
                          max-tablet:pt-4 max-tablet:px-4 max-tablet:pb-6;
-  }
-  .drawer__in {
-    @apply contents;
-  } /* a body wrapper that keeps the body grid (ScorePanel) */
-  .drawer__foot {
-    @apply flex items-center justify-between gap-3 py-3.5 px-6 bg-elevated border-t border-hairline
+    } /* a body wrapper that keeps the body grid (ScorePanel) */
+    .drawer__foot {
+        @apply flex items-center justify-between gap-3 py-3.5 px-6 bg-elevated border-t border-hairline
                          max-tablet:px-4 max-tablet:flex-wrap max-tablet:pb-[calc(14px+env(safe-area-inset-bottom))];
-  }
-  .saved {
-    @apply inline-flex items-center gap-2 text-muted text-[0.88rem];
-  }
-  .saved svg {
-    @apply size-4.5 fill-ok;
-  }
-  .drawer__foot .saved {
-    @apply max-tablet:hidden;
-  }
-  .send {
-    @apply inline-flex items-center gap-3 max-tablet:w-full max-tablet:justify-between;
-  }
-  .send__why {
-    @apply text-warn font-semibold text-[0.9rem];
-  }
+    }
+    .saved {
+        @apply inline-flex items-center gap-2 text-muted text-[0.88rem];
+    }
+    .saved svg {
+        @apply size-4.5 fill-ok;
+    }
+    .drawer__foot .saved {
+        @apply max-tablet:hidden;
+    }
+    .send {
+        @apply inline-flex items-center gap-3 max-tablet:w-full max-tablet:justify-between;
+    }
 
-  /* Progress ring: share of the eight parts filled. */
-  .ring {
-    @apply size-6 flex-none -rotate-90;
-  }
-  .ring circle {
-    @apply fill-none stroke-3 stroke-hairline;
-  }
-  .ring circle + circle {
-    stroke-linecap: round;
-  } /* plain: Tailwind has no stroke-linecap utility */
-
-  /* Per praktikan: one chip per student, then the chosen student's bar right under them.
+    /* Per praktikan: one chip per student, then the chosen student's bar right under them.
      Phone: the chips are one row that scrolls sideways, so the scores stay in view. */
-  .chips {
-    @apply flex flex-wrap gap-2 max-tablet:flex-nowrap max-tablet:overflow-x-auto max-tablet:-mx-4 max-tablet:py-0.5 max-tablet:px-4 max-tablet:[scrollbar-width:none];
-  }
-  .chip {
-    @apply inline-flex items-center gap-2.5 h-12 pr-3.5 pl-2.5 rounded-ctl cursor-pointer border border-hairline bg-surface-1 text-text font-semibold
+    .chips {
+        @apply flex flex-wrap gap-2 max-tablet:flex-nowrap max-tablet:overflow-x-auto max-tablet:-mx-4 max-tablet:py-0.5 max-tablet:px-4 max-tablet:[scrollbar-width:none];
+    }
+    .chip {
+        @apply inline-flex items-center gap-2.5 h-12 pr-3.5 pl-2.5 rounded-ctl cursor-pointer border border-hairline bg-surface-1 text-text font-semibold
                  aria-selected:border-accent aria-selected:bg-accent-soft max-tablet:flex-none;
-  }
-  .chip__n {
-    @apply font-mono font-medium text-[0.85rem] leading-[normal] text-muted;
-  }
-  .bar {
-    @apply flex flex-wrap items-center gap-x-5 gap-y-2.5 py-3.5 px-4 rounded-card bg-surface-1 border border-hairline;
-  }
-  /* left: who and the Hadir hint; right (bar__end): Hadir, status and total, centred against both lines.
+    }
+    .bar {
+        @apply flex flex-wrap items-center gap-x-5 gap-y-2.5 py-3.5 px-4 rounded-card bg-surface-1 border border-hairline;
+    }
+    /* left: who and the Hadir hint; right (bar__end): Hadir, status and total, centred against both lines.
      They move as one group: beside the name when they fit, together on the next line when not. */
-  .bar__id {
-    @apply flex-[1_1_auto] min-w-0 grid gap-1 max-tablet:basis-full;
-  }
-  .bar__id p {
-    @apply m-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5;
-  }
-  .bar__id b {
-    @apply t-part;
-  }
-  .bar__id .mono {
-    @apply text-muted text-[0.88rem];
-  }
-  .bar__hint {
-    @apply text-muted text-[0.85rem];
-  }
-  .bar__end {
-    @apply flex items-center gap-5 ml-auto max-tablet:w-full max-tablet:justify-between max-tablet:gap-3;
-  }
-  .bar__total {
-    @apply inline-flex items-center gap-2;
-  }
-  .bar__total span {
-    @apply t-label text-muted;
-  }
-  .bar__total b {
-    @apply font-mono font-bold text-[1.6rem] leading-[normal];
-  }
-  /* Sama rata: who receives what is typed, in words; attendance is changed per student, not here. */
-  .bar--group {
-    @apply grid gap-2;
-  }
-  .bar--group p {
-    @apply m-0 flex flex-wrap items-center gap-2;
-  }
-  .bar--group .hint {
-    @apply text-muted text-[0.88rem] block;
-  }
-  .bar__lbl {
-    @apply t-label mr-1;
-  }
-  .who-pill {
-    @apply py-1 px-3 rounded-pill bg-surface-2 font-semibold;
-  }
+    .bar__id {
+        @apply flex-[1_1_auto] min-w-0 grid gap-1 max-tablet:basis-full;
+    }
+    .bar__id p {
+        @apply m-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5;
+    }
+    .bar__id b {
+        @apply t-part;
+    }
+    .bar__id .mono {
+        @apply text-muted text-[0.88rem];
+    }
+    .bar__total {
+        @apply inline-flex items-center gap-2;
+    }
+    .bar__total span {
+        @apply t-label text-muted;
+    }
+    .bar__total b {
+        @apply font-mono font-bold text-[1.6rem] leading-[normal];
+    }
+    /* Sama rata: who receives what is typed, in words; attendance is changed per student, not here. */
+    .bar--group {
+        @apply grid gap-2;
+    }
+    .bar--group p {
+        @apply m-0 flex flex-wrap items-center gap-2;
+    }
+    .bar--group .hint {
+        @apply text-muted text-[0.88rem] block;
+    }
 
-  /* Hadir switch: on means present. Present is the normal state, so "on" is a quiet tint; an absent row (grey, knob left) is what stands out. */
-  .switch {
-    @apply inline-flex items-center gap-2.5 cursor-pointer t-label;
-  }
-  .switch input {
-    @apply appearance-none w-12 h-7 rounded-full bg-surface-2 border border-hairline-strong relative cursor-pointer flex-none m-0
+    /* Hadir switch: on means present. Present is the normal state, so "on" is a quiet tint; an absent row (grey, knob left) is what stands out. */
+    .switch {
+        @apply inline-flex items-center gap-2.5 cursor-pointer t-label;
+    }
+    .switch input {
+        @apply appearance-none w-12 h-7 rounded-full bg-surface-2 border border-hairline-strong relative cursor-pointer flex-none m-0
                          checked:bg-accent-soft checked:border-accent
                          after:absolute after:top-[3px] after:left-[3px] after:size-5 after:rounded-full after:bg-muted
                          checked:after:left-[23px] checked:after:bg-accent;
-  }
-  .switch:has(input:disabled) {
-    @apply cursor-not-allowed text-muted;
-  }
-  .switch input:disabled {
-    @apply cursor-not-allowed opacity-50;
-  } /* a locked switch must not look live */
+    }
+    .switch:has(input:disabled) {
+        @apply cursor-not-allowed text-muted;
+    }
+    .switch input:disabled {
+        @apply cursor-not-allowed opacity-50;
+    } /* a locked switch must not look live */
 
-  /* One framed block per stage of the session: its name and count on top, its boxes below.
+    /* One framed block per stage of the session: its name and count on top, its boxes below.
      Phone: Tugas and Laporan share a row, the four Selama praktikum boxes take the next. */
-  .stages {
-    @apply grid grid-cols-[2fr_4fr_2fr] gap-3 max-tablet:grid-cols-2 max-tablet:[grid-template-areas:'a_c'_'b_b'];
-  }
-  .stage:nth-child(1) {
-    @apply max-tablet:[grid-area:a];
-  }
-  .stage:nth-child(2) {
-    @apply max-tablet:[grid-area:b];
-  }
-  .stage:nth-child(3) {
-    @apply max-tablet:[grid-area:c];
-  }
-  .stage {
-    @apply p-3 rounded-card bg-surface-1 border border-hairline;
-  }
-  .stage__head {
-    @apply flex items-baseline justify-between gap-2 mb-2.5;
-  }
-  .stage h3 {
-    @apply t-section m-0 whitespace-nowrap;
-  }
-  .count {
-    @apply font-mono font-medium text-[0.9rem] leading-[normal] text-muted;
-  }
-  .count b {
-    @apply text-warn;
-  }
-  .count--done b {
-    @apply text-ok;
-  }
-  .boxes {
-    @apply grid grid-cols-[repeat(var(--n),minmax(0,1fr))] gap-2;
-  }
-  .box {
-    @apply grid justify-items-center content-start gap-1;
-  }
-  .box__code {
-    @apply t-code no-underline cursor-help;
-  }
-  .box input {
-    @apply w-full h-14 rounded-ctl border border-hairline-strong bg-page text-text text-center font-mono font-bold text-[1.4rem] leading-[normal] p-0
+    .stages {
+        @apply grid grid-cols-[2fr_4fr_2fr] gap-3 max-tablet:grid-cols-2 max-tablet:[grid-template-areas:'a_c'_'b_b'];
+    }
+    .stage:nth-child(1) {
+        @apply max-tablet:[grid-area:a];
+    }
+    .stage:nth-child(2) {
+        @apply max-tablet:[grid-area:b];
+    }
+    .stage:nth-child(3) {
+        @apply max-tablet:[grid-area:c];
+    }
+    .stage {
+        @apply p-3 rounded-card bg-surface-1 border border-hairline;
+    }
+    .stage h3 {
+        @apply t-section m-0 whitespace-nowrap;
+    }
+    .count {
+        @apply font-mono font-medium text-[0.9rem] leading-[normal] text-muted;
+    }
+    .count b {
+        @apply text-warn;
+    }
+    .count--done b {
+        @apply text-ok;
+    }
+    .boxes {
+        @apply grid grid-cols-[repeat(var(--n),minmax(0,1fr))] gap-2;
+    }
+    .box {
+        @apply grid justify-items-center content-start gap-1;
+    }
+    .box input {
+        @apply w-full h-14 rounded-ctl border border-hairline-strong bg-page text-text text-center font-mono font-bold text-[1.4rem] leading-[normal] p-0
                       placeholder:text-faint placeholder:font-medium focus:outline-none focus:border-accent focus:ring-3 focus:ring-accent-soft
                       aria-invalid:border-danger aria-invalid:text-danger;
-  }
-  .box--todo input {
-    @apply border-warn;
-  }
-  .box--current input {
-    @apply border-accent ring-3 ring-accent-soft;
-  }
-  .box__sub {
-    @apply text-[0.75rem] text-muted;
-  }
-  .drawer .cell-note {
-    @apply border-0 p-0 -mt-1.5 mx-0 mb-0;
-  }
+    }
+    .box--todo input {
+        @apply border-warn;
+    }
+    .box--current input {
+        @apply border-accent ring-3 ring-accent-soft;
+    }
+    .drawer .cell-note {
+        @apply border-0 p-0 -mt-1.5 mx-0 mb-0;
+    }
 
-  /* Guide: what the box in focus means. Levels are listed with their rubric words; the current one is marked. */
-  .guide {
-    @apply py-3.5 px-4 rounded-card border border-hairline bg-surface-1 grid gap-2.5;
-  }
-  .guide p {
-    @apply m-0;
-  }
-  .guide__head .code {
-    @apply inline p-0 mr-2.5 bg-transparent t-code;
-  } /* v1 .code is the code card */
-  .guide__head .name {
-    @apply t-section;
-  }
-  .guide__now,
-  .guide__text {
-    @apply text-text;
-  }
-  .guide .hint {
-    @apply text-muted text-[0.85rem];
-  }
-  .levels {
-    @apply grid gap-1.5;
-  }
-  .lv {
-    @apply grid grid-cols-[48px_1fr] items-center gap-3 py-2 px-3 text-left cursor-pointer rounded-ctl border border-hairline bg-page text-text leading-[1.45]
+    /* Guide: what the box in focus means. Levels are listed with their rubric words; the current one is marked. */
+    .guide {
+        @apply py-3.5 px-4 rounded-card border border-hairline bg-surface-1 grid gap-2.5;
+    }
+    .guide p {
+        @apply m-0;
+    }
+    .guide__head .code {
+        @apply inline p-0 mr-2.5 bg-transparent t-code;
+    } /* v1 .code is the code card */
+    .guide__head .name {
+        @apply t-section;
+    }
+    .guide__now,
+    .guide__text {
+        @apply text-text;
+    }
+    .guide .hint {
+        @apply text-muted text-[0.85rem];
+    }
+    .levels {
+        @apply grid gap-1.5;
+    }
+    .lv {
+        @apply grid grid-cols-[48px_1fr] items-center gap-3 py-2 px-3 text-left cursor-pointer rounded-ctl border border-hairline bg-page text-text leading-[1.45]
                hover:border-hairline-strong aria-pressed:border-accent aria-pressed:bg-accent-soft max-tablet:grid-cols-[40px_1fr] max-tablet:gap-2;
-  }
-  .lv__n {
-    @apply font-mono font-bold text-[1.1rem] leading-[normal] text-center;
-  }
-  .lv[aria-pressed="true"] .lv__n {
-    @apply text-accent-bright;
-  }
+    }
+    .lv__n {
+        @apply font-mono font-bold text-[1.1rem] leading-[normal] text-center;
+    }
+    .lv[aria-pressed="true"] .lv__n {
+        @apply text-accent-bright;
+    }
 
-  /* The group being filled stays marked in the table behind the panel. */
-  body.has-drawer & tbody tr[data-panel] {
-    @apply bg-surface-2;
-  }
+    /* The group being filled stays marked in the table behind the panel. */
+    body.has-drawer & tbody tr[data-panel] {
+        @apply bg-surface-2;
+    }
 }
 
 body.has-drawer {
-  @apply overflow-hidden;
+    @apply overflow-hidden;
 }

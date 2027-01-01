@@ -16,16 +16,16 @@ import { requireRole } from "../_lib/session.js";
 import { cekHak } from "../_lib/hak.js";
 import { denganSiaran } from "../_lib/siaran.js";
 import {
-  handleAcaraHapus,
-  handleAcaraSimpan,
-  handleBaca,
-  handleBersamaHapus,
-  handleBersamaSimpan,
-  handleDivisiSimpan,
-  handleFotoAsisten,
-  handleNonaktif,
-  handleTampilAsisten,
-  type Post,
+    handleAcaraHapus,
+    handleAcaraSimpan,
+    handleBaca,
+    handleBersamaHapus,
+    handleBersamaSimpan,
+    handleDivisiSimpan,
+    handleFotoAsisten,
+    handleNonaktif,
+    handleTampilAsisten,
+    type Post,
 } from "../_lib/profil.js";
 import type { SessionPayload } from "../../src/lib/auth.js";
 import { FOTO_TIPE_MASUK } from "../../src/lib/profil.js";
@@ -35,48 +35,48 @@ const UNGGAH_MAKS = 6 * 1024 * 1024;
 
 /** One photo's bytes in the body (see api/_lib/berkas.ts). */
 async function handleUnggah(req: ApiRequest, res: ApiResponse, session: SessionPayload) {
-  try {
-    await terimaUnggah(req, res, session.nim, {
-      tipe: FOTO_TIPE_MASUK,
-      maks: UNGGAH_MAKS,
-      asal: "profil/unggah",
-    });
-  } catch (err) {
-    console.error("[api/profil/unggah] unexpected error:", err);
-    res.status(500).json({ ok: false, kode: "unggah_gagal" });
-  }
+    try {
+        await terimaUnggah(req, res, session.nim, {
+            tipe: FOTO_TIPE_MASUK,
+            maks: UNGGAH_MAKS,
+            asal: "profil/unggah",
+        });
+    } catch (err) {
+        console.error("[api/profil/unggah] unexpected error:", err);
+        res.status(500).json({ ok: false, kode: "unggah_gagal" });
+    }
 }
 
 const POST: Record<string, Post> = {
-  "divisi-simpan": handleDivisiSimpan,
-  "foto-asisten": handleFotoAsisten,
-  "nonaktif-daftar": handleNonaktif,
-  "tampil-asisten": handleTampilAsisten,
-  "bersama-simpan": handleBersamaSimpan,
-  "bersama-hapus": handleBersamaHapus,
-  "acara-simpan": handleAcaraSimpan,
-  "acara-hapus": handleAcaraHapus,
+    "divisi-simpan": handleDivisiSimpan,
+    "foto-asisten": handleFotoAsisten,
+    "nonaktif-daftar": handleNonaktif,
+    "tampil-asisten": handleTampilAsisten,
+    "bersama-simpan": handleBersamaSimpan,
+    "bersama-hapus": handleBersamaHapus,
+    "acara-simpan": handleAcaraSimpan,
+    "acara-hapus": handleAcaraHapus,
 };
 
 async function handler(req: ApiRequest, res: ApiResponse) {
-  const aksi = req.query.aksi;
+    const aksi = req.query.aksi;
 
-  if (aksi === "baca") {
-    if (!requireMethod(req, res, "GET")) return;
-    return handleBaca(req, res);
-  }
+    if (aksi === "baca") {
+        if (!requireMethod(req, res, "GET")) return;
+        return handleBaca(req, res);
+    }
 
-  noStore(res);
-  const session = requireRole(req, res, "asisten");
-  if (!session) return;
-  if (!requireMethod(req, res, "POST")) return;
-  if (!(await cekHak(res, session.nim, "profil"))) return;
+    noStore(res);
+    const session = requireRole(req, res, "asisten");
+    if (!session) return;
+    if (!requireMethod(req, res, "POST")) return;
+    if (!(await cekHak(res, session.nim, "profil"))) return;
 
-  if (aksi === "unggah") return handleUnggah(req, res, session);
-  const post = typeof aksi === "string" ? POST[aksi] : undefined;
-  if (post) return post(req, res, session);
+    if (aksi === "unggah") return handleUnggah(req, res, session);
+    const post = typeof aksi === "string" ? POST[aksi] : undefined;
+    if (post) return post(req, res, session);
 
-  res.status(404).json({ ok: false, kode: "tidak_ditemukan" });
+    res.status(404).json({ ok: false, kode: "tidak_ditemukan" });
 }
 
 // A successful write tells every open Home (_lib/siaran.ts).

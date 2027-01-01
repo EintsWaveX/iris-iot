@@ -5,12 +5,12 @@ import { describe, expect, it } from "vitest";
 import { cekCelah, kodeBawaan } from "../_lib/kode-aktif";
 
 describe("Kode Jurnal other spellings", () => {
-  it("accepts a spelling listed in juga, and only then", () => {
-    const k = kodeBawaan(2);
-    const slug = "modul2_websocket_server";
-    const c = k.berkas.get(slug)!.urut[0];
-    expect(cekCelah(k, slug, 1, "int(8765)", 1, "id")).toMatchObject({ benar: false });
-    c.juga = [...(c.juga ?? []), "int(8765)"];
-    expect(cekCelah(k, slug, 1, "int(8765)", 1, "id")).toMatchObject({ benar: true });
-  });
+    it("accepts a spelling listed in juga, and only then", () => {
+        const k = kodeBawaan(2);
+        const slug = "modul2_websocket_server";
+        const c = k.berkas.get(slug)!.urut[0];
+        expect(cekCelah(k, slug, 1, "int(8765)", 1, "id")).toMatchObject({ benar: false });
+        c.juga = [...(c.juga ?? []), "int(8765)"];
+        expect(cekCelah(k, slug, 1, "int(8765)", 1, "id")).toMatchObject({ benar: true });
+    });
 });

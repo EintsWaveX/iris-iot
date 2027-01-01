@@ -17,26 +17,24 @@ import { hariIniWib } from "./jadwal.js";
 import { semesterDariTanggal } from "./jadwal-parser.js";
 import { riwayatTerbuka } from "./riwayat.js";
 
-export { riwayatTerbuka };
-
 const KUNCI = "modul_terbuka";
 const DEFAULT_TERBUKA: number[] = [1];
 
 function normalize(list: unknown): number[] {
-  if (!Array.isArray(list)) return DEFAULT_TERBUKA;
-  const nums = list.map((v) => Number(v)).filter((n) => Number.isInteger(n) && n >= 1 && n <= 4);
-  return Array.from(new Set(nums)).sort((a, b) => a - b);
+    if (!Array.isArray(list)) return DEFAULT_TERBUKA;
+    const nums = list.map((v) => Number(v)).filter((n) => Number.isInteger(n) && n >= 1 && n <= 4);
+    return Array.from(new Set(nums)).sort((a, b) => a - b);
 }
 
 export async function getModulTerbuka(): Promise<number[]> {
-  const db = getDb();
-  const [row] = await db
-    .select({ nilai: pengaturan.nilai })
-    .from(pengaturan)
-    .where(eq(pengaturan.kunci, KUNCI))
-    .limit(1);
-  if (!row) return DEFAULT_TERBUKA;
-  return normalize(row.nilai);
+    const db = getDb();
+    const [row] = await db
+        .select({ nilai: pengaturan.nilai })
+        .from(pengaturan)
+        .where(eq(pengaturan.kunci, KUNCI))
+        .limit(1);
+    if (!row) return DEFAULT_TERBUKA;
+    return normalize(row.nilai);
 }
 
 /** Same as getModulTerbuka(), plus who last changed it and when -- for
@@ -48,42 +46,42 @@ export async function getModulTerbuka(): Promise<number[]> {
  *  this key, so this is "when was the array as a whole last changed", not
  *  a per-module timestamp -- the schema has nowhere to hang the latter. */
 export async function getModulTerbukaMeta(): Promise<{
-  terbuka: number[];
-  diubahOleh: string | null;
-  diubahPada: Date | null;
+    terbuka: number[];
+    diubahOleh: string | null;
+    diubahPada: Date | null;
 }> {
-  const db = getDb();
-  const [row] = await db
-    .select({
-      nilai: pengaturan.nilai,
-      diubahOleh: pengaturan.diubahOleh,
-      diubahPada: pengaturan.diubahPada,
-    })
-    .from(pengaturan)
-    .where(eq(pengaturan.kunci, KUNCI))
-    .limit(1);
-  if (!row) return { terbuka: DEFAULT_TERBUKA, diubahOleh: null, diubahPada: null };
-  return { terbuka: normalize(row.nilai), diubahOleh: row.diubahOleh, diubahPada: row.diubahPada };
+    const db = getDb();
+    const [row] = await db
+        .select({
+            nilai: pengaturan.nilai,
+            diubahOleh: pengaturan.diubahOleh,
+            diubahPada: pengaturan.diubahPada,
+        })
+        .from(pengaturan)
+        .where(eq(pengaturan.kunci, KUNCI))
+        .limit(1);
+    if (!row) return { terbuka: DEFAULT_TERBUKA, diubahOleh: null, diubahPada: null };
+    return { terbuka: normalize(row.nilai), diubahOleh: row.diubahOleh, diubahPada: row.diubahPada };
 }
 
 async function writeModulTerbuka(list: number[], aktorNim: string | null): Promise<number[]> {
-  const nilai = normalize(list);
-  const db = getDb();
-  await db
-    .insert(pengaturan)
-    .values({ kunci: KUNCI, nilai, diubahOleh: aktorNim, diubahPada: sql`now()` })
-    .onConflictDoUpdate({
-      target: pengaturan.kunci,
-      set: { nilai, diubahOleh: aktorNim, diubahPada: sql`now()` },
-    });
-  return nilai;
+    const nilai = normalize(list);
+    const db = getDb();
+    await db
+        .insert(pengaturan)
+        .values({ kunci: KUNCI, nilai, diubahOleh: aktorNim, diubahPada: sql`now()` })
+        .onConflictDoUpdate({
+            target: pengaturan.kunci,
+            set: { nilai, diubahOleh: aktorNim, diubahPada: sql`now()` },
+        });
+    return nilai;
 }
 
 /** An assistant's explicit choice from the (future) settings UI -- a direct
  *  overwrite, so closing a module the cumulative auto-open opened earlier
  *  is possible. */
 export async function setModulTerbuka(list: number[], aktorNim: string): Promise<number[]> {
-  return writeModulTerbuka(list, aktorNim);
+    return writeModulTerbuka(list, aktorNim);
 }
 
 /* ------------------------------------------------ the journal (Phase 8) */
@@ -92,71 +90,71 @@ export async function setModulTerbuka(list: number[], aktorNim: string): Promise
  *  session of that module they signed in to. The successful sign-in row
  *  (with its sesi_id, see percobaanMasuk) is the attendance record. */
 export async function modulDiikuti(nim: string): Promise<number[]> {
-  const rows = await getDb()
-    .selectDistinct({ modul: sesi.modul })
-    .from(percobaanMasuk)
-    .innerJoin(sesi, eq(sesi.id, percobaanMasuk.sesiId))
-    .where(
-      and(
-        eq(percobaanMasuk.nim, nim),
-        eq(percobaanMasuk.jenis, "praktikan"),
-        eq(percobaanMasuk.berhasil, true),
-        inArray(sesi.status, ["berjalan", "selesai"]),
-      ),
-    );
-  return rows.map((r) => r.modul).sort((a, b) => a - b);
+    const rows = await getDb()
+        .selectDistinct({ modul: sesi.modul })
+        .from(percobaanMasuk)
+        .innerJoin(sesi, eq(sesi.id, percobaanMasuk.sesiId))
+        .where(
+            and(
+                eq(percobaanMasuk.nim, nim),
+                eq(percobaanMasuk.jenis, "praktikan"),
+                eq(percobaanMasuk.berhasil, true),
+                inArray(sesi.status, ["berjalan", "selesai"]),
+            ),
+        );
+    return rows.map((r) => r.modul).sort((a, b) => a - b);
 }
 
 /* ------------------------------------------- practicum history (2026-10-06) */
 
 const KUNCI_FINAL = "praktikum_final";
 
-export interface PraktikumFinal {
-  semester: string;
-  pada: string;
-  oleh: string | null;
+interface PraktikumFinal {
+    semester: string;
+    pada: string;
+    oleh: string | null;
 }
 
 /** "Selesaikan Praktikum" for this semester, if a Kepala Divisi or Inti has
  *  pressed it: every module's history opens, Module 4 included. */
 export async function getPraktikumFinal(): Promise<PraktikumFinal | null> {
-  const [row] = await getDb()
-    .select({ nilai: pengaturan.nilai })
-    .from(pengaturan)
-    .where(eq(pengaturan.kunci, KUNCI_FINAL))
-    .limit(1);
-  const v = row?.nilai as Partial<PraktikumFinal> | null | undefined;
-  if (!v || typeof v.semester !== "string" || typeof v.pada !== "string") return null;
-  // A new semester starts closed again.
-  if (v.semester !== semesterDariTanggal(hariIniWib())) return null;
-  return { semester: v.semester, pada: v.pada, oleh: v.oleh ?? null };
+    const [row] = await getDb()
+        .select({ nilai: pengaturan.nilai })
+        .from(pengaturan)
+        .where(eq(pengaturan.kunci, KUNCI_FINAL))
+        .limit(1);
+    const v = row?.nilai as Partial<PraktikumFinal> | null | undefined;
+    if (!v || typeof v.semester !== "string" || typeof v.pada !== "string") return null;
+    // A new semester starts closed again.
+    if (v.semester !== semesterDariTanggal(hariIniWib())) return null;
+    return { semester: v.semester, pada: v.pada, oleh: v.oleh ?? null };
 }
 
 export async function setPraktikumFinal(on: boolean, aktorNim: string): Promise<void> {
-  const nilai = on
-    ? {
-        semester: semesterDariTanggal(hariIniWib()),
-        pada: new Date().toISOString(),
-        oleh: aktorNim,
-      }
-    : { batal: true }; // nilai is NOT NULL; an undo leaves this marker
-  await getDb()
-    .insert(pengaturan)
-    .values({ kunci: KUNCI_FINAL, nilai, diubahOleh: aktorNim, diubahPada: sql`now()` })
-    .onConflictDoUpdate({
-      target: pengaturan.kunci,
-      set: { nilai, diubahOleh: aktorNim, diubahPada: sql`now()` },
-    });
+    const nilai = on
+        ? {
+              semester: semesterDariTanggal(hariIniWib()),
+              pada: new Date().toISOString(),
+              oleh: aktorNim,
+          }
+        : { batal: true }; // nilai is NOT NULL; an undo leaves this marker
+    await getDb()
+        .insert(pengaturan)
+        .values({ kunci: KUNCI_FINAL, nilai, diubahOleh: aktorNim, diubahPada: sql`now()` })
+        .onConflictDoUpdate({
+            target: pengaturan.kunci,
+            set: { nilai, diubahOleh: aktorNim, diubahPada: sql`now()` },
+        });
 }
 
-export interface StatusRiwayat {
-  /** Modules this student may open the journal of now. */
-  jurnal: number[];
-  /** Modules they have done a practicum of. */
-  diikuti: number[];
-  /** Modules whose history is open to Praktikan. */
-  riwayat: number[];
-  final: boolean;
+interface StatusRiwayat {
+    /** Modules this student may open the journal of now. */
+    jurnal: number[];
+    /** Modules they have done a practicum of. */
+    diikuti: number[];
+    /** Modules whose history is open to Praktikan. */
+    riwayat: number[];
+    final: boolean;
 }
 
 /** Which modules' full journal (setup, code, live) this person may open.
@@ -167,29 +165,21 @@ export interface StatusRiwayat {
  *  worked journal before the last class had done it. Everyone else reads
  *  only the public handbook. */
 export async function statusRiwayat(who: {
-  role: "asisten" | "praktikan";
-  nim: string;
-  sesiId?: number | null;
+    role: "asisten" | "praktikan";
+    nim: string;
+    sesiId?: number | null;
 }): Promise<StatusRiwayat> {
-  const [terbuka, diikuti, final] = await Promise.all([
-    getModulTerbuka(),
-    who.role === "asisten" ? Promise.resolve([] as number[]) : modulDiikuti(who.nim),
-    getPraktikumFinal(),
-  ]);
-  const riwayat = riwayatTerbuka(terbuka, !!final);
-  if (who.role === "asisten") return { jurnal: [1, 2, 3, 4], diikuti, riwayat, final: !!final };
-  // Mode TOT: a dummy's journals are the TOT sessions they did, open or not.
-  if (isNimTot(who.nim)) return { jurnal: diikuti, diikuti, riwayat, final: !!final };
-  const running = await currentSesi();
-  const sekarang = running && who.sesiId === running.id ? running.modul : null;
-  const jurnal = diikuti.filter((m) => m === sekarang || riwayat.includes(m));
-  return { jurnal, diikuti, riwayat, final: !!final };
-}
-
-export async function jurnalBolehDibuka(who: {
-  role: "asisten" | "praktikan";
-  nim: string;
-  sesiId?: number | null;
-}): Promise<number[]> {
-  return (await statusRiwayat(who)).jurnal;
+    const [terbuka, diikuti, final] = await Promise.all([
+        getModulTerbuka(),
+        who.role === "asisten" ? Promise.resolve([] as number[]) : modulDiikuti(who.nim),
+        getPraktikumFinal(),
+    ]);
+    const riwayat = riwayatTerbuka(terbuka, !!final);
+    if (who.role === "asisten") return { jurnal: [1, 2, 3, 4], diikuti, riwayat, final: !!final };
+    // Mode TOT: a dummy's journals are the TOT sessions they did, open or not.
+    if (isNimTot(who.nim)) return { jurnal: diikuti, diikuti, riwayat, final: !!final };
+    const running = await currentSesi();
+    const sekarang = running && who.sesiId === running.id ? running.modul : null;
+    const jurnal = diikuti.filter((m) => m === sekarang || riwayat.includes(m));
+    return { jurnal, diikuti, riwayat, final: !!final };
 }

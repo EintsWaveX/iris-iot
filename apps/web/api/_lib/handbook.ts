@@ -12,8 +12,6 @@ const here = fileURLToPath(new URL(".", import.meta.url));
 let cache: HandbookAsisten[] | null = null;
 
 export function handbookRoster(): HandbookAsisten[] {
-  cache ??= parseHandbookRoster(
-    readFileSync(path.join(here, "../../scripts/data_asisten.typ"), "utf-8"),
-  );
-  return cache;
+    cache ??= parseHandbookRoster(readFileSync(path.join(here, "../../scripts/data_asisten.typ"), "utf-8"));
+    return cache;
 }

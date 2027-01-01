@@ -2,9 +2,9 @@
 import type { BarisLog } from "../../server/log.js";
 import type { ringkasDari } from "../../server/metrik.js";
 
-export interface JembatanServer {
-  log(): Promise<BarisLog[]>;
-  metrik(): Promise<ReturnType<typeof ringkasDari>>;
+interface JembatanServer {
+    log(): Promise<BarisLog[]>;
+    metrik(): Promise<ReturnType<typeof ringkasDari>>;
 }
 let jembatan: JembatanServer | null = null;
 export const pasangServer = (j: JembatanServer): void => void (jembatan = j);

@@ -3,29 +3,26 @@
 import Base from "../layouts/Base.astro";
 ---
 
-<Base noindex v2 title="ZSH · IRIS IoT" cosmosScene="teknis">
-  <main id="main" class="page-main">
-    <div class="wrap">
-      <header class="ph">
-        <div>
-          <h1>ZSH</h1>
-          <p>
-            Di browser ini tombol ZSH sekarang ada di kiri bawah setiap halaman, juga lewat
-            Ctrl+Shift+Z.
-          </p>
+<Base noindex v2 title="ZSH · IRIS IoT">
+    <main id="main" class="page-main">
+        <div class="wrap">
+            <header class="ph">
+                <div>
+                    <h1>ZSH</h1>
+                    <p>Di browser ini tombol ZSH sekarang ada di kiri bawah setiap halaman, juga lewat Ctrl+Shift+Z.</p>
+                </div>
+                <button type="button" class="btn" data-lupa>
+                    Lupakan di Browser Ini
+                </button>
+            </header>
         </div>
-        <button type="button" class="btn" data-lupa>
-          Lupakan di Browser Ini
-        </button>
-      </header>
-    </div>
-  </main>
+    </main>
 </Base>
 <script>
-  document.addEventListener("astro:page-load", () =>
-    document.querySelector("[data-lupa]")?.addEventListener("click", () => {
-      localStorage.removeItem("zsh");
-      location.assign("/");
-    }),
-  );
+    document.addEventListener("astro:page-load", () =>
+        document.querySelector("[data-lupa]")?.addEventListener("click", () => {
+            localStorage.removeItem("zsh");
+            location.assign("/");
+        }),
+    );
 </script>

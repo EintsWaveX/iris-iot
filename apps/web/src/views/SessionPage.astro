@@ -10,18 +10,13 @@ import Console from "../components/console/Console";
 import type { Lang } from "../lib/kelas";
 
 interface Props {
-  lang: Lang;
+    lang: Lang;
 }
 const { lang } = Astro.props;
 ---
 
-<Base
-  noindex
-  title={`${tri(lang, "Konsol", "Console", "控制台")} · IRIS IoT`}
-  lang={lang}
-  cosmosScene="kerja"
->
-  <main id="main" class="page-wide page-main">
-    <Console client:load lang={lang} />
-  </main>
+<Base noindex title={`${tri(lang, "Konsol", "Console")} · IRIS IoT`} lang={lang}>
+    <main id="main" class="page-wide page-main">
+        <Console client:load lang={lang} />
+    </main>
 </Base>

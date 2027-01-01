@@ -11,44 +11,38 @@ import { modulLabel } from "../../lib/labels";
 import KodeMasuk from "./KodeMasuk";
 
 const T = dict({
-  id: {
-    region: "Sesimu berjalan",
-    name: "Sesimu Berjalan",
-    open: "Buka Sesi",
-    left: (m: number) => `sisa ${m} menit`,
-  },
-  en: {
-    region: "Your session is running",
-    name: "Your Session Is Running",
-    open: "Open Session",
-    left: (m: number) => `${m} minutes left`,
-  },
-  zh: {
-    region: "你的课正在进行",
-    name: "你的课正在进行",
-    open: "打开这节课",
-    left: (m: number) => `剩余 ${m} 分钟`,
-  },
+    id: {
+        region: "Sesimu berjalan",
+        name: "Sesimu Berjalan",
+        open: "Buka Sesi",
+        left: (m: number) => `sisa ${m} menit`,
+    },
+    en: {
+        region: "Your session is running",
+        name: "Your Session Is Running",
+        open: "Open Session",
+        left: (m: number) => `${m} minutes left`,
+    },
 });
 
 export default function AsistenMiniBar({ lang, s }: { lang: Lang; s: SesiNow }) {
-  const t = T[lang];
-  const tick = useTick(30_000);
-  const left = Math.max(0, durasiSesi(s) - menitBerjalan(s.mulaiPada, tick));
-  return (
-    <div className="minibar" role="region" aria-label={t.region}>
-      <div className="wrap minibar__in">
-        <b>
-          {modulLabel(s.modul, lang)} · {t.name}
-        </b>
-        <span>{t.left(left)}</span>
-        <span className="minibar__acts">
-          {s.kodeMasuk && <KodeMasuk kode={s.kodeMasuk} lang={lang} />}
-          <a className="btn btn--small" href={href(lang, "/session")}>
-            {t.open}
-          </a>
-        </span>
-      </div>
-    </div>
-  );
+    const t = T[lang];
+    const tick = useTick(30_000);
+    const left = Math.max(0, durasiSesi(s) - menitBerjalan(s.mulaiPada, tick));
+    return (
+        <div className="minibar" role="region" aria-label={t.region}>
+            <div className="wrap minibar__in">
+                <b>
+                    {modulLabel(s.modul, lang)} · {t.name}
+                </b>
+                <span>{t.left(left)}</span>
+                <span className="minibar__acts">
+                    {s.kodeMasuk && <KodeMasuk kode={s.kodeMasuk} lang={lang} />}
+                    <a className="btn btn--small" href={href(lang, "/session")}>
+                        {t.open}
+                    </a>
+                </span>
+            </div>
+        </div>
+    );
 }

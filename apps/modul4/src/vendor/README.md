@@ -6,4 +6,4 @@
   (the same file the Phase 9 mockup loads). Exposes `window.htmPreact`.
 
 Fonts live in `../fonts/`: Inter, JetBrains Mono, Plus Jakarta Sans (OFL, via
-@fontsource) and a Noto Sans SC subset (OFL, see `NotoSansSC-OFL.txt`).
+@fontsource).

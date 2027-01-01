@@ -5,38 +5,31 @@ import { readdirSync } from "node:fs";
 const aman = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const TEKS = {
-  id: {
-    judul: "IRIS sedang dirawat",
-    isi: "Pekerjaanmu aman. Halaman ini terbuka lagi sendiri.",
-    cek: "Dicek lagi setiap menit",
-  },
-  en: {
-    judul: "IRIS is being maintained",
-    isi: "Your work is saved. This page opens again by itself.",
-    cek: "Checked again every minute",
-  },
-  zh: {
-    judul: "IRIS 正在维护",
-    isi: "你的内容已保存。此页面会自动重新打开。",
-    cek: "每分钟自动检查一次",
-  },
+    id: {
+        judul: "IRIS sedang dirawat",
+        isi: "Pekerjaanmu aman. Halaman ini terbuka lagi sendiri.",
+        cek: "Dicek lagi setiap menit",
+    },
+    en: {
+        judul: "IRIS is being maintained",
+        isi: "Your work is saved. This page opens again by itself.",
+        cek: "Checked again every minute",
+    },
 };
 
 /** The site's two typefaces, under the names this build gave them. */
 export function hurufPerawatan(dist: string): string {
-  let ada: string[] = [];
-  try {
-    ada = readdirSync(`${dist}/_astro`);
-  } catch {
-    // Without them the page uses the reader's own letters.
-  }
-  const muka = (nama: string, awal: string) => {
-    const f = ada.find((x) => x.startsWith(awal) && x.endsWith(".woff2"));
-    return f
-      ? `@font-face{font-family:${nama};src:url(/_astro/${f}) format("woff2");font-display:swap}`
-      : "";
-  };
-  return muka("Judul", "plus-jakarta-sans-latin-800-") + muka("Isi", "inter-latin-400-normal");
+    let ada: string[] = [];
+    try {
+        ada = readdirSync(`${dist}/_astro`);
+    } catch {
+        // Without them the page uses the reader's own letters.
+    }
+    const muka = (nama: string, awal: string) => {
+        const f = ada.find((x) => x.startsWith(awal) && x.endsWith(".woff2"));
+        return f ? `@font-face{font-family:${nama};src:url(/_astro/${f}) format("woff2");font-display:swap}` : "";
+    };
+    return muka("Judul", "plus-jakarta-sans-latin-800-") + muka("Isi", "inter-latin-400-normal");
 }
 
 const GAYA = `
@@ -66,21 +59,21 @@ img{position:absolute;inset:0;margin:auto;width:50%;height:auto}
 `;
 
 const GAMBAR =
-  `<svg viewBox="0 0 600 600"><path d="M300 0v600M0 300h600"/><circle cx="300" cy="300" r="176"/>` +
-  `<g><circle cx="300" cy="300" r="286" stroke-width="12" stroke-dasharray="1.5 13.475"/><circle cx="300" cy="300" r="268"/></g>` +
-  `<g><circle class="a" cx="300" cy="300" r="236" stroke-width="2" stroke-dasharray="150 97.1 40 207.3"/></g>` +
-  `<g><circle cx="300" cy="300" r="206" stroke-dasharray="4 8"/><circle class="t" cx="300" cy="94" r="6"/></g></svg>`;
+    `<svg viewBox="0 0 600 600"><path d="M300 0v600M0 300h600"/><circle cx="300" cy="300" r="176"/>` +
+    `<g><circle cx="300" cy="300" r="286" stroke-width="12" stroke-dasharray="1.5 13.475"/><circle cx="300" cy="300" r="268"/></g>` +
+    `<g><circle class="a" cx="300" cy="300" r="236" stroke-width="2" stroke-dasharray="150 97.1 40 207.3"/></g>` +
+    `<g><circle cx="300" cy="300" r="206" stroke-dasharray="4 8"/><circle class="t" cx="300" cy="94" r="6"/></g></svg>`;
 
 export function halamanPerawatan(pesan: string, jalur: string, huruf = ""): string {
-  const bahasa = (/^\/(en|zh)(\/|$)/.exec(jalur)?.[1] ?? "id") as keyof typeof TEKS;
-  const t = TEKS[bahasa];
-  return (
-    `<!doctype html><html lang="${bahasa}"><head><meta charset="utf-8">` +
-    `<meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="60">` +
-    `<title>${t.judul}</title><script src="/theme-init.js"></script><style>${huruf}${GAYA}</style></head><body><main>` +
-    `<div><h1>${t.judul}</h1>${pesan ? `<p>${aman(pesan)}</p>` : ""}<p class="redup">${t.isi}</p>` +
-    `<div class="cek redup"><i></i>${t.cek}</div></div>` +
-    `<div class="gambar" aria-hidden="true">${GAMBAR}<img src="/brand/iris-logo-640.webp" alt="" width="640" height="302"></div>` +
-    `</main></body></html>`
-  );
+    const bahasa = (/^\/(en)(\/|$)/.exec(jalur)?.[1] ?? "id") as keyof typeof TEKS;
+    const t = TEKS[bahasa];
+    return (
+        `<!doctype html><html lang="${bahasa}"><head><meta charset="utf-8">` +
+        `<meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="60">` +
+        `<title>${t.judul}</title><script src="/theme-init.js"></script><style>${huruf}${GAYA}</style></head><body><main>` +
+        `<div><h1>${t.judul}</h1>${pesan ? `<p>${aman(pesan)}</p>` : ""}<p class="redup">${t.isi}</p>` +
+        `<div class="cek redup"><i></i>${t.cek}</div></div>` +
+        `<div class="gambar" aria-hidden="true">${GAMBAR}<img src="/brand/iris-logo-640.webp" alt="" width="640" height="302"></div>` +
+        `</main></body></html>`
+    );
 }

@@ -13,11 +13,7 @@ import { tri } from "../lib/labels";
  * a real package (with its own package.json, in the root workspaces list)
  * would mean one consolidated lockfile for the whole repo, which changes
  * how CI's `npm ci` has to run for every workspace member, not just this
- * import -- more than a CSS import needs. The JS side (motion.core.js)
- * turned out not to need a workspace either: Vite bundles a relative-path
- * JS import exactly like a CSS one, so src/scripts/cosmos-web.js
- * (imported by this layout's script) is a normal ES module import,
- * not a `<script src>` tag.
+ * import -- more than a CSS import needs.
  */
 import "../styles/fonts.css";
 // Nov 2026 (colour 3a): the literals the component stylesheets used to write inline, defined once, before anything uses them.
@@ -38,21 +34,12 @@ import "../styles/press.css";
 // Global for the same reason controls.css is (P7.1) -- ReportsView.tsx,
 // ServerCenter.tsx and SessionConsole.tsx apply these classes by hand once
 // each is rebuilt onto PageHeader in P7.4.
-import "../styles/page-header.css";
 // Global, promoted from Field.astro's own scoped style (P7.3) -- the login
 // dialog is a React island and needs the same `.field*` classes.
 import "../styles/field.css";
-// Phase 8: web-only sky layers, the rainbow sweep and themed scrollbars,
-// added on top of the kosmik baseline rather than replacing any of it.
-import "../styles/sky.css";
-// Nov 2026: the painted cosmos layers (scripts/scene.ts) and the glass kit.
-import "../styles/scene.css";
 import "../styles/app.css";
-import "../styles/glass.css";
 // Nov 2026: the shared column, radius scale and section rhythm (docs/design/home-anatomy.md).
 import "../styles/layout.css";
-// Nov 2026: below High Detail the glass tokens are plates and nothing blurs the backdrop.
-import "../styles/plates.css";
 // Phase 8: the pill is used as a plain class all over the islands.
 import "../components/ui/Pill.css";
 import "../styles/v2/index.css";
@@ -63,7 +50,7 @@ import Toast from "../components/ui/Toast";
 import SegFit from "../components/shell/SegFit";
 import TipLayer from "../components/shell/TipLayer";
 import SiteFooter from "../components/SiteFooter.astro";
-import { langTag, ZH_ENABLED, type Lang } from "../lib/kelas";
+import { langTag, type Lang } from "../lib/kelas";
 import { SITE_URL } from "../lib/lab";
 // The two faces the first screen paints (body text and the display title),
 // fetched with the HTML instead of after the CSS that names them: on a slow
@@ -73,261 +60,218 @@ import fontBody from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import fontDisplay from "@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-800-normal.woff2?url";
 
 interface Props {
-  title: string;
-  description?: string;
-  lang?: Lang;
-  /**
-   * The kosmik scene this page would ask for (data-cosmos-scene below).
-   * Phase 9: the web app's sky (sky.ts) has no scenes, so this is only
-   * read when apps/games' cosmos.core.js is present (see
-   * cosmos-router.js); kept so page metadata stays in one place.
-   */
-  cosmosScene?: "beranda" | "masuk" | "kerja" | "teknis" | "sesi";
-  /** The v2 site header (components/v2/shell) is mounted here for every page; a full-screen page opts out. */
-  nav?: boolean;
-  /** Open Recruitment's pages: their own header, none of the practicum's (ruled 2026-10-23, RecruitmentHeader.tsx). */
-  shell?: "rekrutmen";
-  /** A page whose body is rebuilt in v2 (Phases 2 to 4): v2 styles reach the whole body (DECISIONS 42). */
-  v2?: boolean;
-  /** The 404 page: Vercel serves one built file for every missing path, so
-   *  the nav reads the language from the address after hydration. */
-  langFromUrl?: boolean;
-  /** Signed in pages keep out of search results */
-  noindex?: boolean;
-  /** Link preview card in public/og: "home" or "modul-N" */
-  card?: string;
-  /** The site footer (lab, privacy, terms); full screen views turn it off */
-  footer?: boolean;
-  /**
-   * The painted sky behind the page. A page that needs every frame it can get (an exam room, the QR wall) turns
-   * it off: nothing of the sky is drawn, animated or even built there (scripts/scene.ts honours
-   * html[data-sky="off"]), and the theme's flat ground shows.
-   */
-  sky?: boolean;
+    title: string;
+    description?: string;
+    lang?: Lang;
+    /** The v2 site header (components/v2/shell) is mounted here for every page; a full-screen page opts out. */
+    nav?: boolean;
+    /** Open Recruitment's pages: their own header, none of the practicum's (ruled 2026-10-23, RecruitmentHeader.tsx). */
+    shell?: "rekrutmen";
+    /** A page whose body is rebuilt in v2 (Phases 2 to 4): v2 styles reach the whole body (DECISIONS 42). */
+    v2?: boolean;
+    /** The 404 page: Vercel serves one built file for every missing path, so
+     *  the nav reads the language from the address after hydration. */
+    langFromUrl?: boolean;
+    /** Signed in pages keep out of search results */
+    noindex?: boolean;
+    /** Link preview card in public/og: "home" or "modul-N" */
+    card?: string;
+    /** The site footer (lab, privacy, terms); full screen views turn it off */
+    footer?: boolean;
 }
 
 const {
-  title,
-  description = "",
-  lang = "id",
-  cosmosScene = "beranda",
-  nav = true,
-  shell,
-  langFromUrl = false,
-  noindex = false,
-  card = "home",
-  footer = true,
-  sky = true,
-  v2 = false,
+    title,
+    description = "",
+    lang = "id",
+    nav = true,
+    shell,
+    langFromUrl = false,
+    noindex = false,
+    card = "home",
+    footer = true,
+    v2 = false,
 } = Astro.props;
 
 // ---------- Search and Link Previews ----------
 const path = Astro.url.pathname;
-const bare = path.replace(/^\/(en|zh)(?=\/|$)/, "") || "/";
+const bare = path.replace(/^\/en(?=\/|$)/, "") || "/";
 const alt = {
-  id: bare,
-  en: bare === "/" ? "/en/" : `/en${bare}`,
-  zh: bare === "/" ? "/zh/" : `/zh${bare}`,
+    id: bare,
+    en: bare === "/" ? "/en/" : `/en${bare}`,
 };
 const summary =
-  description ||
-  tri(
-    lang,
-    "Praktikum IoT Laboratorium IRIS, Telkom University. Empat modul: Bluetooth, WebSocket, MQTT dan LoRa.",
-    "The IRIS Laboratory IoT practicum at Telkom University. Four modules: Bluetooth, WebSocket, MQTT and LoRa.",
-    "Telkom University IRIS 实验室物联网实验。四个模块：蓝牙、WebSocket、MQTT 与 LoRa。",
-  );
+    description ||
+    tri(
+        lang,
+        "Praktikum IoT Laboratorium IRIS, Telkom University. Empat modul: Bluetooth, WebSocket, MQTT dan LoRa.",
+        "The IRIS Laboratory IoT practicum at Telkom University. Four modules: Bluetooth, WebSocket, MQTT and LoRa.",
+    );
 const cardUrl = `${SITE_URL}/og/${lang === "id" ? "id" : "en"}-${card}.png`;
 /**
  * The start script's address changes with its content. Cloudflare lets a browser keep /theme-init.js for four hours, so after
  * an update returning visitors ran the old one against the new pages (29 Dec 2026: v2 without its background).
  */
 const themeInit = `/theme-init.js?v=${createHash("sha256").update(readFileSync("public/theme-init.js")).digest("hex").slice(0, 10)}`;
-const locale = { id: "id_ID", en: "en_US", zh: "zh_CN" }[lang];
+const locale = { id: "id_ID", en: "en_US" }[lang];
 ---
 
 <!doctype html>
-<html
-  lang={langTag(lang)}
-  data-cosmos-scene={cosmosScene}
-  data-sky={sky ? undefined : "off"}
-  data-footer={footer ? undefined : "off"}
->
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <!-- theme-init.js sets this to the nav colour of the chosen theme. -->
-    <meta name="theme-color" content="#0a0c14" />
-    <meta name="color-scheme" content="dark light" />
-    <!-- Theme, detail level and Mandarin heading weight before first paint. -->
-    <script is:inline src={themeInit}></script>
-    <link rel="preload" href={fontBody} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={fontDisplay} as="font" type="font/woff2" crossorigin />
-    <link rel="icon" href="/favicon.ico" sizes="48x48" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="generator" content={Astro.generator} />
-    <title>{title}</title>
-    <meta name="description" content={summary} />
-    {noindex && <meta name="robots" content="noindex, nofollow" />}
-    {!noindex && !langFromUrl && (
-      <>
-        <link rel="canonical" href={SITE_URL + path} />
-        <link rel="alternate" hreflang="id" href={SITE_URL + alt.id} />
-        <link rel="alternate" hreflang="en" href={SITE_URL + alt.en} />
-        {ZH_ENABLED && <link rel="alternate" hreflang="zh-Hans" href={SITE_URL + alt.zh} />}
-        <link rel="alternate" hreflang="x-default" href={SITE_URL + alt.id} />
-      </>
-    )}
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="IRIS IoT" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={summary} />
-    <meta property="og:url" content={SITE_URL + path} />
-    <meta property="og:image" content={cardUrl} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:locale" content={locale} />
-    <meta name="twitter:card" content="summary_large_image" />
-    <ClientRouter />
-  </head>
-  <body class={v2 ? "v2" : undefined}>
-    <a
-      class="skip-link"
-      href="#main"
-      data-skip-en="Skip to content"
-      data-skip-zh="跳到正文"
-      data-from-url={langFromUrl ? "yes" : undefined}
-    >
-      {tri(lang, "Lewati ke isi", "Skip to content", "跳到正文")}
-    </a>
-    {/* The header persists across ClientRouter navigations (its polls and open state carry on); it reads the new path itself. */}
-    {nav && (
-      <div class="v2">
-        {shell === "rekrutmen" ? (
-          <RecruitmentHeader
-            client:load
-            transition:persist="header-recruitment"
-            lang={lang}
-            path={Astro.url.pathname}
-          />
-        ) : (
-          <PracticumHeader
-            client:load
-            transition:persist="header-practicum"
-            lang={lang}
-            path={Astro.url.pathname}
-            langFromUrl={langFromUrl}
-          />
+<html lang={langTag(lang)} data-footer={footer ? undefined : "off"}>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <!-- theme-init.js sets this to the nav colour of the chosen theme. -->
+        <meta name="theme-color" content="#0a0c14" />
+        <meta name="color-scheme" content="dark light" />
+        <!-- The theme before first paint. -->
+        <script is:inline src={themeInit}></script>
+        <link rel="preload" href={fontBody} as="font" type="font/woff2" crossorigin />
+        <link rel="preload" href={fontDisplay} as="font" type="font/woff2" crossorigin />
+        <link rel="icon" href="/favicon.ico" sizes="48x48" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta name="generator" content={Astro.generator} />
+        <title>{title}</title>
+        <meta name="description" content={summary} />
+        {noindex && <meta name="robots" content="noindex, nofollow" />}
+        {!noindex && !langFromUrl && (
+            <>
+                <link rel="canonical" href={SITE_URL + path} />
+                <link rel="alternate" hreflang="id" href={SITE_URL + alt.id} />
+                <link rel="alternate" hreflang="en" href={SITE_URL + alt.en} />
+                <link rel="alternate" hreflang="x-default" href={SITE_URL + alt.id} />
+            </>
         )}
-      </div>
-    )}
-    {/*
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="IRIS IoT" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={summary} />
+        <meta property="og:url" content={SITE_URL + path} />
+        <meta property="og:image" content={cardUrl} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:locale" content={locale} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <ClientRouter />
+    </head>
+    <body class={v2 ? "v2" : undefined}>
+        <a
+            class="skip-link"
+            href="#main"
+            data-skip-en="Skip to content"
+            data-from-url={langFromUrl ? "yes" : undefined}
+        >
+            {tri(lang, "Lewati ke isi", "Skip to content")}
+        </a>
+        {/* The header persists across ClientRouter navigations (its polls and open state carry on); it reads the new path itself. */}
+        {nav && (
+            <div class="v2">
+                {shell === "rekrutmen" ? (
+                    <RecruitmentHeader
+                        client:load
+                        transition:persist="header-recruitment"
+                        lang={lang}
+                        path={Astro.url.pathname}
+                    />
+                ) : (
+                    <PracticumHeader
+                        client:load
+                        transition:persist="header-practicum"
+                        lang={lang}
+                        path={Astro.url.pathname}
+                        langFromUrl={langFromUrl}
+                    />
+                )}
+            </div>
+        )}
+        {/*
       Idle, not load (15 Nov 2026): none of the three draws anything at first paint, so the nav and the
       page's own island hydrate first. A toast raised before Toast is up waits in window.__toastAntre
       (public/theme-init.js) and is shown when it is.
     */}
-    <Toast client:idle />
-    <SegFit client:idle />
-    <TipLayer client:idle />
-    <slot />
-    {footer && <SiteFooter lang={lang} />}
-    <script>
-      // The motion core (GSAP, window.Motion, the motion tier the v2 backdrop reads), the background detail setting and
-      // the automatic detail level; the painted sky they once came with (Cosmos.astro) is replaced by the v2 backdrop.
-      import "../scripts/cosmos-web.js";
-      import "../scripts/cosmos-router.js";
-      import "../scripts/auto-detail.ts";
-      // The v2 foreground smoke (scripts/smoke.ts), mounted again after every ClientRouter page change.
-      import { mountSmoke } from "../scripts/smoke";
-      let stopSmoke = () => {};
-      document.addEventListener("astro:page-load", () => {
-        stopSmoke();
-        stopSmoke = mountSmoke();
-      });
-      // The ClientRouter ignores an entry a page pushed itself (state null, a tab in the address): coming Back to one
-      // from another page changed the address and left that other page on screen.
-      // Known before the swap: a link with a hash fires popstate (state null) between the swap and page-load.
-      let tampil = location.pathname;
-      document.addEventListener("astro:before-swap", (e) => {
-        tampil = e.to.pathname;
-      });
-      window.addEventListener("popstate", (e) => {
-        if (e.state === null && location.pathname !== tampil) location.reload();
-      });
-    </script>
-    <script>
-      // The ZSH panel (mockup 19): only a browser that has opened /zsh fetches any of it.
-      const zsh = () => {
-        if (/^\/zsh\/?$/.test(location.pathname) || localStorage.getItem("zsh"))
-          void import("../components/zsh/pasang").then((m) => m.pasangZsh());
-      };
-      zsh();
-      document.addEventListener("astro:page-load", zsh);
-    </script>
-    <script>
-      // ?perf=1 on any page opens the on-device speed test (scripts/perf-bench.ts, Phase 0 of the performance
-      // work). It is a separate chunk, fetched only then, so nobody else downloads or runs any of it.
-      if (/[?&]perf=/.test(location.search)) {
-        const auto = /[?&]perf=auto\b/.test(location.search);
-        void import("../scripts/perf-bench").then((m) => m.mountPerfBench({ autorun: auto }));
-      }
-    </script>
-  </body>
+        <Toast client:idle />
+        <SegFit client:idle />
+        <TipLayer client:idle />
+        <slot />
+        {footer && <SiteFooter lang={lang} />}
+        <script>
+            // The ClientRouter ignores an entry a page pushed itself (state null, a tab in the address): coming Back to one
+            // from another page changed the address and left that other page on screen.
+            // Known before the swap: a link with a hash fires popstate (state null) between the swap and page-load.
+            let tampil = location.pathname;
+            document.addEventListener("astro:before-swap", (e) => {
+                tampil = e.to.pathname;
+            });
+            window.addEventListener("popstate", (e) => {
+                if (e.state === null && location.pathname !== tampil) location.reload();
+            });
+        </script>
+        <script>
+            // The ZSH panel (mockup 19): only a browser that has opened /zsh fetches any of it.
+            const zsh = () => {
+                if (/^\/zsh\/?$/.test(location.pathname) || localStorage.getItem("zsh"))
+                    void import("../components/zsh/pasang").then((m) => m.pasangZsh());
+            };
+            zsh();
+            document.addEventListener("astro:page-load", zsh);
+        </script>
+        <script>
+            // ?perf=1 on any page opens the on-device speed test (scripts/perf-bench.ts, Phase 0 of the performance
+            // work). It is a separate chunk, fetched only then, so nobody else downloads or runs any of it.
+            if (/[?&]perf=/.test(location.search)) {
+                const auto = /[?&]perf=auto\b/.test(location.search);
+                void import("../scripts/perf-bench").then((m) => m.mountPerfBench({ autorun: auto }));
+            }
+        </script>
+    </body>
 </html>
 
 <style is:global>
-  /*
-   * The page-to-page transition: a content-only crossfade, replacing the
-   * hyperspace warp cosmos-router.js used to fire on every navigation.
-   * The v2 backdrop is painted on body::before and ::after (styles/v2/backdrop.css)
-   * and the header is transition:persist'd, so this touches Astro's implicit
-   * "root" group: the page's own content marks the moment a page changed
-   * with something quick and cheap.
-   *
-   * ::view-transition-old/new(root) are NOT normal DOM elements -- Astro's
-   * <ClientRouter/> and the underlying browser View Transitions API
-   * create them only during a transition -- so Astro's scoped-style
-   * attribute selectors can never reach them; this has to be global CSS,
-   * hence is:global rather than a second Base.astro <style> block.
-   */
-  /* Opacity only: the panels carry the movement themselves (kit-reveal in app.css), so a page change is a
-     Crossfade of the frame plus a Reveal of its cards, not two slides on top of each other. The old page
-     leaves quicker than the new one arrives. */
-  ::view-transition-old(root) {
-    animation: iris-crossfade-out 120ms var(--ease-out-expo) both;
-  }
-
-  ::view-transition-new(root) {
-    animation: iris-crossfade-in 200ms var(--ease-out-expo) both;
-  }
-
-  @keyframes iris-crossfade-out {
-    to {
-      opacity: 0;
+    /*
+     * The page-to-page transition: a content-only crossfade.
+     * The header is transition:persist'd, so this touches Astro's implicit
+     * "root" group: the page's own content marks the moment a page changed
+     * with something quick and cheap.
+     *
+     * ::view-transition-old/new(root) are NOT normal DOM elements -- Astro's
+     * <ClientRouter/> and the underlying browser View Transitions API
+     * create them only during a transition -- so Astro's scoped-style
+     * attribute selectors can never reach them; this has to be global CSS,
+     * hence is:global rather than a second Base.astro <style> block.
+     */
+    /* Opacity only: the panels carry the movement themselves (kit-reveal in app.css), so a page change is a
+       Crossfade of the frame plus a Reveal of its cards, not two slides on top of each other. The old page
+       leaves quicker than the new one arrives. */
+    ::view-transition-old(root) {
+        animation: iris-crossfade-out 120ms var(--ease-out-expo) both;
     }
-  }
 
-  @keyframes iris-crossfade-in {
-    from {
-      opacity: 0;
-    }
-  }
-
-  /* motion.css's own global reduced-motion rule targets *, *::before and
-     *::after, which does not reach these two pseudo-element TYPES -- they
-     need their own opt-out so a real "no motion" preference actually
-     means no motion here too, not just everywhere else. */
-  @media (prefers-reduced-motion: reduce) {
-    ::view-transition-old(root),
     ::view-transition-new(root) {
-      animation: none;
+        animation: iris-crossfade-in 200ms var(--ease-out-expo) both;
     }
-  }
-  /* Low Detail (motion tier 0): the page just changes. */
-  :root[data-motion-tier="0"]::view-transition-old(root),
-  :root[data-motion-tier="0"]::view-transition-new(root) {
-    animation: none;
-  }
+
+    @keyframes iris-crossfade-out {
+        to {
+            opacity: 0;
+        }
+    }
+
+    @keyframes iris-crossfade-in {
+        from {
+            opacity: 0;
+        }
+    }
+
+    /* motion.css's own global reduced-motion rule targets *, *::before and
+       *::after, which does not reach these two pseudo-element TYPES -- they
+       need their own opt-out so a real "no motion" preference actually
+       means no motion here too, not just everywhere else. */
+    @media (prefers-reduced-motion: reduce) {
+        ::view-transition-old(root),
+        ::view-transition-new(root) {
+            animation: none;
+        }
+    }
 </style>

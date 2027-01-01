@@ -15,30 +15,26 @@ import { praktikanSahTot } from "../../src/lib/mode-tot.js";
 import { konteksLatihan } from "./recruitment-latihan-ctx.js";
 
 export function currentSession(req: ApiRequest): SessionPayload | null {
-  // Mode Latihan, As CaAs: the Asisten's own session is hidden so the request reads as a candidate's.
-  if (konteksLatihan()?.mode === "caas") return null;
-  const cookies = parseCookies(req);
-  return readSessionCookie(cookies[KUE_SESI]);
+    // Mode Latihan, As CaAs: the Asisten's own session is hidden so the request reads as a candidate's.
+    if (konteksLatihan()?.mode === "caas") return null;
+    const cookies = parseCookies(req);
+    return readSessionCookie(cookies[KUE_SESI]);
 }
 
 /** Returns the session if it exists and matches `role`, otherwise writes
  *  a 401/403 response itself and returns null — callers just do
  *  `const session = requireRole(req, res, "asisten"); if (!session) return;` */
-export function requireRole(
-  req: ApiRequest,
-  res: ApiResponse,
-  role: "asisten" | "praktikan",
-): SessionPayload | null {
-  const session = currentSession(req);
-  if (!session) {
-    res.status(401).json({ ok: false, kode: "belum_masuk" });
-    return null;
-  }
-  if (session.role !== role) {
-    res.status(403).json({ ok: false, kode: "peran_salah" });
-    return null;
-  }
-  return session;
+export function requireRole(req: ApiRequest, res: ApiResponse, role: "asisten" | "praktikan"): SessionPayload | null {
+    const session = currentSession(req);
+    if (!session) {
+        res.status(401).json({ ok: false, kode: "belum_masuk" });
+        return null;
+    }
+    if (session.role !== role) {
+        res.status(403).json({ ok: false, kode: "peran_salah" });
+        return null;
+    }
+    return session;
 }
 
 /**
@@ -57,37 +53,34 @@ export function requireRole(
  * new session started in the first place; gating those the same way would
  * make the rollover undetectable instead of just prompting a re-login.
  */
-export async function requireCurrentPraktikanSesi(
-  req: ApiRequest,
-  res: ApiResponse,
-): Promise<SessionPayload | null> {
-  const session = requireRole(req, res, "praktikan");
-  if (!session) return null;
+export async function requireCurrentPraktikanSesi(req: ApiRequest, res: ApiResponse): Promise<SessionPayload | null> {
+    const session = requireRole(req, res, "praktikan");
+    if (!session) return null;
 
-  // Any running session of theirs counts (parallel sessions): another one starting is no rollover.
-  const semua = await sesiBerjalanSemua();
-  const running = semua.find((s) => s.id === session.sesiId) ?? semua[0] ?? null;
-  if (running && session.sesiId !== running.id) {
-    res.status(401).json({ ok: false, kode: "sesi_berganti" });
-    return null;
-  }
-  // Phase 9: an Asisten moved this student to another group during the
-  // session (api/_lib/sesi-hadir.ts). The cookie still names the old one,
-  // so they sign in again and land in the new group.
-  if (running && session.kelompokId) {
-    const [r] = await getDb()
-      .select({ kelompokId: anggota.kelompokId, nomor: kelompok.nomor })
-      .from(anggota)
-      .leftJoin(kelompok, eq(kelompok.id, anggota.kelompokId))
-      .where(eq(anggota.nim, session.nim))
-      .limit(1);
-    if (r && r.kelompokId !== session.kelompokId) {
-      // `alasan` lets the page say "moved to Kelompok N", not "a new session".
-      res.status(401).json({ ok: false, kode: "sesi_berganti", alasan: "pindah", ke: r.nomor });
-      return null;
+    // Any running session of theirs counts (parallel sessions): another one starting is no rollover.
+    const semua = await sesiBerjalanSemua();
+    const running = semua.find((s) => s.id === session.sesiId) ?? semua[0] ?? null;
+    if (running && session.sesiId !== running.id) {
+        res.status(401).json({ ok: false, kode: "sesi_berganti" });
+        return null;
     }
-  }
-  return session;
+    // Phase 9: an Asisten moved this student to another group during the
+    // session (api/_lib/sesi-hadir.ts). The cookie still names the old one,
+    // so they sign in again and land in the new group.
+    if (running && session.kelompokId) {
+        const [r] = await getDb()
+            .select({ kelompokId: anggota.kelompokId, nomor: kelompok.nomor })
+            .from(anggota)
+            .leftJoin(kelompok, eq(kelompok.id, anggota.kelompokId))
+            .where(eq(anggota.nim, session.nim))
+            .limit(1);
+        if (r && r.kelompokId !== session.kelompokId) {
+            // `alasan` lets the page say "moved to Kelompok N", not "a new session".
+            res.status(401).json({ ok: false, kode: "sesi_berganti", alasan: "pindah", ke: r.nomor });
+            return null;
+        }
+    }
+    return session;
 }
 
 /**
@@ -98,23 +91,23 @@ export async function requireCurrentPraktikanSesi(
  * to sign in for it first; inside the session it is the full check above.
  */
 export async function requirePraktikanBaca(
-  req: ApiRequest,
-  res: ApiResponse,
-  modul: number,
+    req: ApiRequest,
+    res: ApiResponse,
+    modul: number,
 ): Promise<SessionPayload | null> {
-  const session = requireRole(req, res, "praktikan");
-  if (!session) return null;
-  const semua = await sesiBerjalanSemua();
-  if (semua.some((s) => s.id === session.sesiId)) return requireCurrentPraktikanSesi(req, res);
-  if (!semua.length) return session;
-  // Their own running session (several may run), not just the newest.
-  const milik = await resolvePraktikan(session.nim);
-  const running = milik ? semua.find((s) => s.id === milik.sesiId) : undefined;
-  if (running?.modul === modul) {
-    res.status(401).json({ ok: false, kode: "sesi_berganti" });
-    return null;
-  }
-  return session;
+    const session = requireRole(req, res, "praktikan");
+    if (!session) return null;
+    const semua = await sesiBerjalanSemua();
+    if (semua.some((s) => s.id === session.sesiId)) return requireCurrentPraktikanSesi(req, res);
+    if (!semua.length) return session;
+    // Their own running session (several may run), not just the newest.
+    const milik = await resolvePraktikan(session.nim);
+    const running = milik ? semua.find((s) => s.id === milik.sesiId) : undefined;
+    if (running?.modul === modul) {
+        res.status(401).json({ ok: false, kode: "sesi_berganti" });
+        return null;
+    }
+    return session;
 }
 
 /**
@@ -125,11 +118,11 @@ export async function requirePraktikanBaca(
  * answered. Asisten and visitors pass through untouched.
  */
 export async function tolakPraktikanTot(req: ApiRequest, res: ApiResponse): Promise<boolean> {
-  const session = currentSession(req);
-  if (!session || session.role !== "praktikan") return false;
-  if (await praktikanSahTot(session.nim, session.exp)) return false;
-  res.status(401).json({ ok: false, kode: "sesi_berganti", alasan: "mode_tot" });
-  return true;
+    const session = currentSession(req);
+    if (!session || session.role !== "praktikan") return false;
+    if (await praktikanSahTot(session.nim, session.exp)) return false;
+    res.status(401).json({ ok: false, kode: "sesi_berganti", alasan: "mode_tot" });
+    return true;
 }
 
 /** Same contract as requireRole, but accepts any role in the given list --
@@ -137,18 +130,18 @@ export async function tolakPraktikanTot(req: ApiRequest, res: ApiResponse): Prom
  *  banner endpoint), where requireRole's exact match would wrongly reject
  *  one of the two legitimate callers. */
 export function requireAnyRole(
-  req: ApiRequest,
-  res: ApiResponse,
-  roles: ReadonlyArray<"asisten" | "praktikan">,
+    req: ApiRequest,
+    res: ApiResponse,
+    roles: ReadonlyArray<"asisten" | "praktikan">,
 ): SessionPayload | null {
-  const session = currentSession(req);
-  if (!session) {
-    res.status(401).json({ ok: false, kode: "belum_masuk" });
-    return null;
-  }
-  if (!roles.includes(session.role)) {
-    res.status(403).json({ ok: false, kode: "peran_salah" });
-    return null;
-  }
-  return session;
+    const session = currentSession(req);
+    if (!session) {
+        res.status(401).json({ ok: false, kode: "belum_masuk" });
+        return null;
+    }
+    if (!roles.includes(session.role)) {
+        res.status(403).json({ ok: false, kode: "peran_salah" });
+        return null;
+    }
+    return session;
 }

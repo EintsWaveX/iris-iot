@@ -1,11 +1,13 @@
 {
   "plugins": ["prettier-plugin-astro"],
+  "printWidth": 120,
+  "tabWidth": 4,
+  "proseWrap": "preserve",
   "overrides": [
+    { "files": "*.astro", "options": { "parser": "astro" } },
     {
-      "files": "*.astro",
-      "options": { "parser": "astro" }
+      "files": ["*.json", "*.jsonc", "*.webmanifest", "*.md", "*.yml"],
+      "options": { "tabWidth": 2, "printWidth": 100 }
     }
-  ],
-  "printWidth": 100,
-  "proseWrap": "preserve"
+  ]
 }

@@ -1,192 +1,174 @@
 /* IRIS web v2: the public pages (page 09): Masuk, Privasi, Ketentuan, the missing page. */
 
 .v2 {
-  /* A row of one-character boxes: the session code, an asisten's code */
-  .kd4 {
-    @apply grid justify-center gap-3 grid-cols-[repeat(4,minmax(0,4.5rem))];
-  }
-  .kd4--3 {
-    @apply grid-cols-[repeat(3,minmax(0,4.75rem))];
-  }
-  .kd4 input.cell {
-    font: inherit;
-    @apply h-16 w-full min-w-0 p-0 rounded-ctl border border-hairline-strong bg-page text-text text-center text-[1.8rem] font-mono font-bold focus-visible:outline-2 focus-visible:outline-focus focus-visible:border-accent aria-invalid:border-danger disabled:opacity-50 disabled:cursor-not-allowed;
-  }
-  .kd4__ket {
-    @apply m-0 text-center;
-  }
-  .slotrow--2 {
-    @apply grid gap-0.5 items-start justify-items-start py-3;
-  }
-  .slotrow--2 > .small {
-    @apply ml-0 text-muted;
-  }
-
-  /* ---------- Masuk ---------- */
-  .masuk9 {
-    @apply grid place-items-center min-h-[calc(100dvh-14rem)] py-10;
-  }
-  .login9 {
-    @apply w-full max-w-[30rem] p-6 tablet:p-8 grid grid-cols-[minmax(0,1fr)] gap-5;
-  }
-  .login9 > .badge {
-    @apply justify-self-start;
-  }
-  .login9 h1 {
-    @apply font-display font-bold text-[1.7rem] m-0 [overflow-wrap:anywhere];
-  }
-  .login9__f {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-5;
-  }
-  .login9__f > .btn {
-    @apply w-full justify-center;
-  }
-  .login9__role {
-    @apply h-12 w-full grid grid-cols-2;
-  }
-  .login9__role button {
-    @apply h-auto;
-  }
-  .fld input.login9__nim {
-    @apply h-13 text-[1.25rem] tracking-[0.08em] text-center;
-  }
-  .login9__f .switch {
-    @apply items-start;
-  }
-  .login9__f .switch > span {
-    @apply grid gap-0.5;
-  }
-  .login9__f .switch .small {
-    @apply font-normal text-muted;
-  }
-  .login9__note {
-    @apply m-0 text-center text-muted;
-  }
-  .login9__note a {
-    @apply text-text;
-  }
-  .login9__lede {
-    @apply m-0 text-muted;
-  }
-  .login9__two {
-    @apply grid grid-cols-2 gap-3;
-  }
-  .login9__two .btn {
-    @apply justify-center px-3;
-  }
-  .login9__kotak {
-    @apply grid gap-0.5 content-start p-4 rounded-ctl border border-hairline bg-surface-2;
-  }
-  .login9__kotak .small {
-    @apply text-muted;
-  }
-
-  /* ---------- Privasi and Ketentuan: the contents, the headings, the text ---------- */
-  .legal9 .ph {
-    @apply mb-10;
-  }
-  .legal9 .ph > div {
-    @apply max-w-[72ch];
-  }
-  .legal9 .ph h1 {
-    @apply text-[2.2rem]/[1.15] mb-3;
-  }
-  .legal9 .ph .small {
-    @apply mt-3;
-  }
-  .legal9__grid {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-10 desktop:grid-cols-[16rem_minmax(0,1fr)] wide:gap-16;
-  }
-  .toc9__btn {
-    @apply w-full justify-between desktop:hidden;
-  }
-  .toc9__btn svg {
-    @apply rotate-90 transition-transform duration-150 motion-reduce:transition-none;
-  }
-  .toc9__btn[aria-expanded="true"] svg {
-    @apply -rotate-90;
-  }
-  .toc9__in {
-    @apply desktop:sticky desktop:top-24 grid gap-3 max-desktop:hidden max-desktop:mt-2 max-desktop:p-4 max-desktop:rounded-card max-desktop:border max-desktop:border-hairline max-desktop:bg-elevated;
-  }
-  .toc9__btn[aria-expanded="true"] + .toc9__in {
-    @apply max-desktop:grid;
-  }
-  .toc9 .lbl {
-    @apply m-0 max-desktop:hidden;
-  }
-  .toc9 ol {
-    @apply m-0 p-0 list-none grid border-l border-hairline;
-  }
-  .toc9 ol a {
-    @apply flex items-center min-h-10 py-1.5 pl-4 -ml-px border-l-2 border-transparent text-muted no-underline;
-  }
-  .toc9 ol a[aria-current] {
-    @apply border-accent text-text;
-  }
-  .toc9__other {
-    @apply inline-flex items-center gap-1.5 min-h-10 text-muted no-underline;
-  }
-  .toc9__other svg {
-    @apply size-4 fill-current;
-  }
-  .toc9 a:focus-visible {
-    @apply outline-2 -outline-offset-2 outline-focus rounded-ctl;
-  }
-  .prose9 {
-    @apply grid grid-cols-[minmax(0,1fr)] text-[1.02rem]/[1.75];
-  }
-  .prose9 section {
-    @apply scroll-mt-24 grid grid-cols-[minmax(0,72ch)] gap-y-3 py-8 border-t border-hairline-faint first:border-0 first:pt-0 wide:grid-cols-[20rem_minmax(0,72ch)] wide:gap-x-12;
-  }
-  .prose9 h2 {
-    @apply flex items-baseline gap-3 font-display font-bold text-[1.3rem]/[1.35] m-0;
-  }
-  .prose9 h2 .mono {
-    @apply text-[0.85rem] text-muted font-normal;
-  }
-  .prose9 p {
-    @apply m-0 text-muted [overflow-wrap:anywhere];
-  }
-  .prose9 :is(p, ul) + :is(p, ul) {
-    @apply mt-3;
-  }
-  .prose9 ul {
-    @apply m-0 pl-5 grid gap-2 text-muted list-disc;
-  }
-  .prose9 li::marker {
-    color: var(--hairline-strong);
-  }
-
-  /* ---------- The missing page ---------- */
-  .nf9 {
-    @apply grid place-items-center min-h-[calc(100dvh-14rem)] py-10;
-  }
-  .nf9__in {
-    @apply w-full max-w-[44rem];
-  }
-  .nf9__code {
-    @apply m-0 text-[5rem]/[1] tablet:text-[8rem]/[1] font-bold text-faint tracking-[-0.04em];
-  }
-  .nf9 h1 {
-    @apply font-display font-bold text-[1.9rem] m-0 mt-2 mb-8;
-  }
-  .nf9__dl {
-    @apply m-0 mb-8 grid gap-5 tablet:grid-cols-2;
-  }
-  .nf9__dl dt {
-    @apply t-label text-text;
-  }
-  .nf9__dl dd {
-    @apply m-0 mt-1.5 text-muted;
-  }
-  .nf9__acts {
-    @apply flex-wrap;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .toc9 a:hover {
-      @apply text-text;
+    /* A row of one-character boxes: the session code, an asisten's code */
+    .kd4 {
+        @apply grid justify-center gap-3 grid-cols-[repeat(4,minmax(0,4.5rem))];
     }
-  }
+    .kd4--3 {
+        @apply grid-cols-[repeat(3,minmax(0,4.75rem))];
+    }
+    .kd4 input.cell {
+        font: inherit;
+        @apply h-16 w-full min-w-0 p-0 rounded-ctl border border-hairline-strong bg-page text-text text-center text-[1.8rem] font-mono font-bold focus-visible:outline-2 focus-visible:outline-focus focus-visible:border-accent aria-invalid:border-danger disabled:opacity-50 disabled:cursor-not-allowed;
+    }
+    .slotrow--2 {
+        @apply grid gap-0.5 items-start justify-items-start py-3;
+    }
+    .slotrow--2 > .small {
+        @apply ml-0 text-muted;
+    }
+
+    /* ---------- Masuk ---------- */
+    .login9 {
+        @apply w-full max-w-[30rem] p-6 tablet:p-8 grid grid-cols-[minmax(0,1fr)] gap-5;
+    }
+    .login9 > .badge {
+        @apply justify-self-start;
+    }
+    .login9 h1 {
+        @apply font-display font-bold text-[1.7rem] m-0 [overflow-wrap:anywhere];
+    }
+    .login9__f {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-5;
+    }
+    .login9__f > .btn {
+        @apply w-full justify-center;
+    }
+    .login9__role {
+        @apply h-12 w-full grid grid-cols-2;
+    }
+    .login9__role button {
+        @apply h-auto;
+    }
+    .fld input.login9__nim {
+        @apply h-13 text-[1.25rem] tracking-[0.08em] text-center;
+    }
+    .login9__f .switch {
+        @apply items-start;
+    }
+    .login9__f .switch > span {
+        @apply grid gap-0.5;
+    }
+    .login9__f .switch .small {
+        @apply font-normal text-muted;
+    }
+    .login9__note {
+        @apply m-0 text-center text-muted;
+    }
+    .login9__note a {
+        @apply text-text;
+    }
+    .login9__two {
+        @apply grid grid-cols-2 gap-3;
+    }
+    .login9__two .btn {
+        @apply justify-center px-3;
+    }
+    .login9__kotak {
+        @apply grid gap-0.5 content-start p-4 rounded-ctl border border-hairline bg-surface-2;
+    }
+    .login9__kotak .small {
+        @apply text-muted;
+    }
+
+    /* ---------- Privasi and Ketentuan: the contents, the headings, the text ---------- */
+    .legal9 .ph {
+        @apply mb-10;
+    }
+    .legal9 .ph > div {
+        @apply max-w-[72ch];
+    }
+    .legal9 .ph h1 {
+        @apply text-[2.2rem]/[1.15] mb-3;
+    }
+    .legal9 .ph .small {
+        @apply mt-3;
+    }
+    .legal9__grid {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-10 desktop:grid-cols-[16rem_minmax(0,1fr)] wide:gap-16;
+    }
+    .toc9__btn {
+        @apply w-full justify-between desktop:hidden;
+    }
+    .toc9__btn svg {
+        @apply rotate-90 transition-transform duration-150 motion-reduce:transition-none;
+    }
+    .toc9__btn[aria-expanded="true"] svg {
+        @apply -rotate-90;
+    }
+    .toc9__in {
+        @apply desktop:sticky desktop:top-24 grid gap-3 max-desktop:hidden max-desktop:mt-2 max-desktop:p-4 max-desktop:rounded-card max-desktop:border max-desktop:border-hairline max-desktop:bg-elevated;
+    }
+    .toc9__btn[aria-expanded="true"] + .toc9__in {
+        @apply max-desktop:grid;
+    }
+    .toc9 .lbl {
+        @apply m-0 max-desktop:hidden;
+    }
+    .toc9 ol {
+        @apply m-0 p-0 list-none grid border-l border-hairline;
+    }
+    .toc9 ol a {
+        @apply flex items-center min-h-10 py-1.5 pl-4 -ml-px border-l-2 border-transparent text-muted no-underline;
+    }
+    .toc9 ol a[aria-current] {
+        @apply border-accent text-text;
+    }
+    .toc9__other {
+        @apply inline-flex items-center gap-1.5 min-h-10 text-muted no-underline;
+    }
+    .toc9__other svg {
+        @apply size-4 fill-current;
+    }
+    .toc9 a:focus-visible {
+        @apply outline-2 -outline-offset-2 outline-focus rounded-ctl;
+    }
+    .prose9 {
+        @apply grid grid-cols-[minmax(0,1fr)] text-[1.02rem]/[1.75];
+    }
+    .prose9 section {
+        @apply scroll-mt-24 grid grid-cols-[minmax(0,72ch)] gap-y-3 py-8 border-t border-hairline-faint first:border-0 first:pt-0 wide:grid-cols-[20rem_minmax(0,72ch)] wide:gap-x-12;
+    }
+    .prose9 h2 {
+        @apply flex items-baseline gap-3 font-display font-bold text-[1.3rem]/[1.35] m-0;
+    }
+    .prose9 h2 .mono {
+        @apply text-[0.85rem] text-muted font-normal;
+    }
+    .prose9 p {
+        @apply m-0 text-muted [overflow-wrap:anywhere];
+    }
+    .prose9 :is(p, ul) + :is(p, ul) {
+        @apply mt-3;
+    }
+    .prose9 ul {
+        @apply m-0 pl-5 grid gap-2 text-muted list-disc;
+    }
+    .prose9 li::marker {
+        color: var(--hairline-strong);
+    }
+
+    /* ---------- The missing page ---------- */
+    .nf9 {
+        @apply grid place-items-center min-h-[calc(100dvh-14rem)] py-10;
+    }
+    .nf9 h1 {
+        @apply font-display font-bold text-[1.9rem] m-0 mt-2 mb-8;
+    }
+    .nf9__dl {
+        @apply m-0 mb-8 grid gap-5 tablet:grid-cols-2;
+    }
+    .nf9__dl dt {
+        @apply t-label text-text;
+    }
+    .nf9__dl dd {
+        @apply m-0 mt-1.5 text-muted;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .toc9 a:hover {
+            @apply text-text;
+        }
+    }
 }

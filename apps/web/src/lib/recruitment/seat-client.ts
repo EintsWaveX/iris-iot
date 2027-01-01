@@ -9,210 +9,72 @@
  * does the caller ask the API on a timer (useCadanganRuang in room-client).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { LiveSocket, LiveStatus } from "../live-socket";
 import type { PartKey } from "./exam-types";
 import type { KursiPesan } from "./room-api";
+import { examSocket } from "./room-client";
 import type { PesanUjian, RoomPublic } from "./room-relay";
 
-export type SeatLink = "live" | "putus" | "mati";
-
-const PING_MS = 25_000;
-const PONG_MS = 8_000;
-const ULANG = [1000, 2000, 5000, 10_000, 15_000];
 /** At most one progress frame in this long (EXAM-ENGINE 6.3) */
 const PROGRESS_MS = 2000;
 
-export interface Progress {
-  part: PartKey;
-  answered: number;
-  total: number;
+interface Progress {
+    part: PartKey;
+    answered: number;
+    total: number;
 }
 
 export function useSeatLive(
-  seatId: number | null,
-  enabled: boolean,
-  onKursi: (d: KursiPesan) => void,
-  onBack: () => void,
-  /** Live Coding's messages (a compile finished, the queue moved): only the seat's own compile and the room's queue reach it */
-  onOther?: (m: PesanUjian) => void,
-): { status: SeatLink; room: RoomPublic | null; progress: (p: Progress) => void } {
-  const [status, setStatus] = useState<SeatLink>("putus");
-  const [room, setRoom] = useState<RoomPublic | null>(null);
-  const kursi = useRef(onKursi);
-  kursi.current = onKursi;
-  const back = useRef(onBack);
-  back.current = onBack;
-  const other = useRef(onOther);
-  other.current = onOther;
-  const sock = useRef<WebSocket | null>(null);
-  const last = useRef<Progress | null>(null);
-  const sentAt = useRef(0);
-  const sendT = useRef<ReturnType<typeof setTimeout> | null>(null);
+    seatId: number | null,
+    enabled: boolean,
+    onKursi: (d: KursiPesan) => void,
+    onBack: () => void,
+    /** Live Coding's messages (a compile finished, the queue moved): only the seat's own compile and the room's queue reach it */
+    onOther?: (m: PesanUjian) => void,
+): { status: LiveStatus; room: RoomPublic | null; progress: (p: Progress) => void } {
+    const [status, setStatus] = useState<LiveStatus>("putus");
+    const [room, setRoom] = useState<RoomPublic | null>(null);
+    const handlers = useRef({ onKursi, onBack, onOther });
+    handlers.current = { onKursi, onBack, onOther };
+    const socket = useRef<LiveSocket | null>(null);
+    const last = useRef<Progress | null>(null);
+    const sentAt = useRef(0);
+    const sendTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    if (!enabled || seatId === null || typeof WebSocket === "undefined") return;
-    let tutup = false;
-    let ws: WebSocket | null = null;
-    let coba = 0;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let detak: ReturnType<typeof setInterval> | null = null;
-    let tungguPong: ReturnType<typeof setTimeout> | null = null;
-    let pernah = false;
+    useEffect(() => {
+        if (!enabled || seatId === null) return;
+        const s = examSocket({
+            ticket: "/api/recruitment/test-ticket",
+            // No relay set: the page runs on the API alone.
+            refused: (kode) => (kode === "relay_belum_diatur" ? "mati" : "putus"),
+            onStatus: setStatus,
+            onBack: () => handlers.current.onBack(),
+            onMessage: (m) => {
+                if (m.j === "ruang") setRoom(m.d as RoomPublic);
+                else if (m.j === "kursi") handlers.current.onKursi(m.d as KursiPesan);
+                else if (m.j === "kompilasi" || m.j === "antrean") handlers.current.onOther?.(m);
+            },
+        });
+        socket.current = s;
+        s.start();
+        return () => {
+            s.stop();
+            socket.current = null;
+            if (sendTimer.current) clearTimeout(sendTimer.current);
+            sendTimer.current = null;
+        };
+    }, [seatId, enabled]);
 
-    const hentiDetak = () => {
-      if (detak) clearInterval(detak);
-      if (tungguPong) clearTimeout(tungguPong);
-      detak = tungguPong = null;
-    };
-    const jadwalUlang = () => {
-      if (tutup || timer) return;
-      timer = setTimeout(
-        () => {
-          timer = null;
-          void sambung();
-        },
-        ULANG[Math.min(coba++, ULANG.length - 1)],
-      );
-    };
-    const buang = (s: WebSocket) => {
-      if (ws !== s) return;
-      ws = null;
-      sock.current = null;
-      hentiDetak();
-      try {
-        s.close();
-      } catch {
-        /* gone already */
-      }
-      setStatus("putus");
-      jadwalUlang();
-    };
-    async function sambung() {
-      if (tutup || ws || document.hidden) return;
-      let t: { ok: boolean; kode?: string; url?: string; tiket?: string };
-      try {
-        t = await (
-          await fetch(`/api/recruitment/test-ticket${coba >= 3 ? "?lama=1" : ""}`, {
-            cache: "no-store",
-          })
-        ).json();
-      } catch {
-        setStatus("putus");
-        return jadwalUlang();
-      }
-      if (tutup || ws) return;
-      if (!t.ok || !t.url || !t.tiket) {
-        // No relay set, or the seat is not in: the page runs on the API alone.
-        setStatus(t.kode === "relay_belum_diatur" ? "mati" : "putus");
-        return;
-      }
-      let s: WebSocket;
-      try {
-        s = new WebSocket(`${t.url}?tiket=${encodeURIComponent(t.tiket)}`);
-      } catch {
-        setStatus("putus");
-        return jadwalUlang();
-      }
-      ws = s;
-      s.onopen = () => {
-        if (ws !== s) return;
-        sock.current = s;
-        coba = 0;
-        setStatus("live");
-        // What came while the socket was away: ask the API once.
-        if (pernah) back.current();
-        pernah = true;
-        detak = setInterval(() => {
-          if (s.readyState !== WebSocket.OPEN || tungguPong) return;
-          try {
-            s.send("ping");
-          } catch {
-            return buang(s);
-          }
-          tungguPong = setTimeout(() => {
-            tungguPong = null;
-            buang(s);
-          }, PONG_MS);
-        }, PING_MS);
-      };
-      s.onmessage = (e) => {
-        if (ws !== s) return;
-        if (tungguPong) clearTimeout(tungguPong);
-        tungguPong = null;
-        if (typeof e.data !== "string" || e.data === "pong") return;
-        let x: { m?: PesanUjian[] };
-        try {
-          x = JSON.parse(e.data);
-        } catch {
-          return;
-        }
-        for (const m of x.m ?? []) {
-          if (m.j === "ruang") setRoom(m.d as RoomPublic);
-          else if (m.j === "kursi") {
-            try {
-              kursi.current(m.d as KursiPesan);
-            } catch {
-              /* one view failing does not stop the next message */
-            }
-          } else if (m.j === "kompilasi" || m.j === "antrean") {
-            try {
-              other.current?.(m);
-            } catch {
-              /* as above */
-            }
-          }
-        }
-      };
-      s.onclose = (e) => {
-        if (ws !== s) return;
-        ws = null;
-        sock.current = null;
-        hentiDetak();
-        // 4000: the room is finished, the page stays closed.
-        if (e.code === 4000) return setStatus("mati");
-        setStatus("putus");
-        jadwalUlang();
-      };
-    }
-    const bangun = () => {
-      if (document.hidden || tutup) return;
-      if (ws && ws.readyState === WebSocket.OPEN) return;
-      if (timer) clearTimeout(timer);
-      timer = null;
-      coba = 0;
-      void sambung();
-    };
-    document.addEventListener("visibilitychange", bangun);
-    window.addEventListener("online", bangun);
-    void sambung();
-    return () => {
-      tutup = true;
-      document.removeEventListener("visibilitychange", bangun);
-      window.removeEventListener("online", bangun);
-      if (timer) clearTimeout(timer);
-      if (sendT.current) clearTimeout(sendT.current);
-      hentiDetak();
-      sock.current = null;
-      ws?.close();
-    };
-  }, [seatId, enabled]);
+    /** Display only, at most once in PROGRESS_MS: the console's real counts come from GET room */
+    const progress = useCallback((p: Progress) => {
+        last.current = p;
+        if (sendTimer.current) return;
+        const wait = Math.max(0, PROGRESS_MS - (Date.now() - sentAt.current));
+        sendTimer.current = setTimeout(() => {
+            sendTimer.current = null;
+            if (socket.current?.send({ j: "kemajuan", d: last.current })) sentAt.current = Date.now();
+        }, wait);
+    }, []);
 
-  /** Display only, at most once in PROGRESS_MS: the console's real counts come from GET room */
-  const progress = useCallback((p: Progress) => {
-    last.current = p;
-    if (sendT.current) return;
-    const wait = Math.max(0, PROGRESS_MS - (Date.now() - sentAt.current));
-    sendT.current = setTimeout(() => {
-      sendT.current = null;
-      const s = sock.current;
-      if (!s || s.readyState !== WebSocket.OPEN || !last.current) return;
-      sentAt.current = Date.now();
-      try {
-        s.send(JSON.stringify({ j: "kemajuan", d: last.current }));
-      } catch {
-        /* the next change sends it */
-      }
-    }, wait);
-  }, []);
-
-  return { status, room, progress };
+    return { status, room, progress };
 }

@@ -22,15 +22,14 @@ export type Jaringan = (typeof JARINGAN)[number];
 export const JARINGAN_BAWAAN: Jaringan = "iris_iot";
 
 export function jaringanValid(value: unknown): value is Jaringan {
-  return typeof value === "string" && (JARINGAN as readonly string[]).includes(value);
+    return typeof value === "string" && (JARINGAN as readonly string[]).includes(value);
 }
 
 /** The stored `pengaturan` value ({ jaringan }), or the default for anything
  *  else (no row yet, an older shape). */
 export function bacaJaringan(raw: unknown): Jaringan {
-  const v =
-    typeof raw === "object" && raw !== null ? (raw as { jaringan?: unknown }).jaringan : raw;
-  return jaringanValid(v) ? v : JARINGAN_BAWAAN;
+    const v = typeof raw === "object" && raw !== null ? (raw as { jaringan?: unknown }).jaringan : raw;
+    return jaringanValid(v) ? v : JARINGAN_BAWAAN;
 }
 
 /** The IRIS_IOT network: the PC's own address on its hotspot, the scoreboard

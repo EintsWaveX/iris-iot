@@ -14,26 +14,26 @@
 export const sandiBawaanSeelabs = (nim: string, sufiks: string) => nim + sufiks;
 
 function dariBase64(b64: string): Uint8Array<ArrayBuffer> {
-  const biner = atob(b64);
-  const out = new Uint8Array(new ArrayBuffer(biner.length));
-  for (let i = 0; i < biner.length; i++) out[i] = biner.charCodeAt(i);
-  return out;
+    const biner = atob(b64);
+    const out = new Uint8Array(new ArrayBuffer(biner.length));
+    for (let i = 0; i < biner.length; i++) out[i] = biner.charCodeAt(i);
+    return out;
 }
 
 function keBase64(data: ArrayBuffer): string {
-  const bytes = new Uint8Array(data);
-  let biner = "";
-  for (let i = 0; i < bytes.length; i++) biner += String.fromCharCode(bytes[i]);
-  return btoa(biner);
+    const bytes = new Uint8Array(data);
+    let biner = "";
+    for (let i = 0; i < bytes.length; i++) biner += String.fromCharCode(bytes[i]);
+    return btoa(biner);
 }
 
 /** The first 16 bytes of SHA-256 over the key, as eight groups: what the PC prints too. */
 export async function sidikKunci(spkiBase64: string): Promise<string> {
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", dariBase64(spkiBase64)));
-  const hex = Array.from(hash.slice(0, 16), (b) => b.toString(16).padStart(2, "0"))
-    .join("")
-    .toUpperCase();
-  return hex.match(/.{4}/g)!.join(":");
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", dariBase64(spkiBase64)));
+    const hex = Array.from(hash.slice(0, 16), (b) => b.toString(16).padStart(2, "0"))
+        .join("")
+        .toUpperCase();
+    return hex.match(/.{4}/g)!.join(":");
 }
 
 /**
@@ -41,21 +41,21 @@ export async function sidikKunci(spkiBase64: string): Promise<string> {
  * approved one (its fingerprint differs from `sidikDisetujui`).
  */
 export async function segelSandi(
-  spkiBase64: string,
-  sidikDisetujui: string,
-  nim: string,
-  sandi: string,
+    spkiBase64: string,
+    sidikDisetujui: string,
+    nim: string,
+    sandi: string,
 ): Promise<{ segel: string; sidik: string }> {
-  const sidik = await sidikKunci(spkiBase64);
-  if (sidik !== sidikDisetujui) throw new Error("kunci_berubah");
-  const kunci = await crypto.subtle.importKey(
-    "spki",
-    dariBase64(spkiBase64),
-    { name: "RSA-OAEP", hash: "SHA-256" },
-    false,
-    ["encrypt"],
-  );
-  const isi = new TextEncoder().encode(JSON.stringify({ nim, sandi }));
-  const segel = await crypto.subtle.encrypt({ name: "RSA-OAEP" }, kunci, isi);
-  return { segel: keBase64(segel), sidik };
+    const sidik = await sidikKunci(spkiBase64);
+    if (sidik !== sidikDisetujui) throw new Error("kunci_berubah");
+    const kunci = await crypto.subtle.importKey(
+        "spki",
+        dariBase64(spkiBase64),
+        { name: "RSA-OAEP", hash: "SHA-256" },
+        false,
+        ["encrypt"],
+    );
+    const isi = new TextEncoder().encode(JSON.stringify({ nim, sandi }));
+    const segel = await crypto.subtle.encrypt({ name: "RSA-OAEP" }, kunci, isi);
+    return { segel: keBase64(segel), sidik };
 }

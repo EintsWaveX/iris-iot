@@ -16,55 +16,50 @@ import { usePresence } from "../ui/usePresence";
 export const TOT_BERUBAH = "iris:tot";
 
 const T = dict({
-  id: {
-    h: "Mode TOT aktif",
-    p: "Praktikan asli tidak bisa ikut sesi sampai Mode TOT dimatikan.",
-    go: "Buka Mode TOT",
-  },
-  en: {
-    h: "TOT Mode is on",
-    p: "Real Praktikan can't join a session until TOT Mode is switched off.",
-    go: "Open TOT Mode",
-  },
-  zh: {
-    h: "TOT 模式已开启",
-    p: "在关闭 TOT 模式之前，正式学生不能参加实验课。",
-    go: "打开 TOT 模式",
-  },
+    id: {
+        h: "Mode TOT aktif",
+        p: "Praktikan asli tidak bisa ikut sesi sampai Mode TOT dimatikan.",
+        go: "Buka Mode TOT",
+    },
+    en: {
+        h: "TOT Mode is on",
+        p: "Real Praktikan can't join a session until TOT Mode is switched off.",
+        go: "Open TOT Mode",
+    },
 });
 
 /** Whether Mode TOT is on; null until known */
 export function useTotAktif(enabled: boolean): boolean | null {
-  const [on, setOn] = useState<boolean | null>(null);
-  const load = useCallback(() => {
-    if (!enabled) return;
-    getJson<{ ok: boolean; aktif?: boolean }>("/api/session/tot")
-      .then((d) => d.ok && setOn(!!d.aktif))
-      .catch(() => {});
-  }, [enabled]);
-  useEffect(() => {
-    load();
-    window.addEventListener(TOT_BERUBAH, load);
-    return () => window.removeEventListener(TOT_BERUBAH, load);
-  }, [load]);
-  useSiaran(["tot"], load, enabled);
-  return on;
+    const [on, setOn] = useState<boolean | null>(null);
+    const load = useCallback(() => {
+        if (!enabled) return;
+        getJson<{ ok: boolean; aktif?: boolean }>("/api/session/tot")
+            .then((d) => d.ok && setOn(!!d.aktif))
+            .catch(() => {});
+    }, [enabled]);
+    useEffect(() => {
+        load();
+        window.addEventListener(TOT_BERUBAH, load);
+        return () => window.removeEventListener(TOT_BERUBAH, load);
+    }, [load]);
+    useSiaran(["tot"], load, enabled);
+    return on;
 }
 
 export default function TotNotice({ lang, on }: { lang: Lang; on: boolean }) {
-  const t = T[lang];
-  const pres = usePresence(on);
-  if (!pres.shown) return null;
-  return (
-    <RailRow
-      className={pres.className}
-      icon={<ChalkboardTeacherIcon size={20} aria-hidden="true" />}
-      title={t.h}
-      text={t.p}
-    >
-      <a className="btn btn--small" href={href(lang, "/tot")}>
-        {t.go}
-      </a>
-    </RailRow>
-  );
+    const t = T[lang];
+    const pres = usePresence(on);
+    if (!pres.shown) return null;
+    return (
+        <RailRow
+            className={pres.className}
+            icon={<ChalkboardTeacherIcon size={20} aria-hidden="true" />}
+            title={t.h}
+            text={t.p}
+        >
+            <a className="btn btn--small" href={href(lang, "/tot")}>
+                {t.go}
+            </a>
+        </RailRow>
+    );
 }

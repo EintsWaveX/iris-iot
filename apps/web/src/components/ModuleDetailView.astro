@@ -1,6 +1,6 @@
 ---
 /**
- * /modules/[n] (and /en/, /zh/): one module (page 08, mockup 08-modul-3).
+ * /modules/[n] (and /en/): one module (page 08, mockup 08-modul-3).
  * The head is static: back to all modules, title and topic, and links to
  * the modules on either side. Everything below it depends on who is looking, so it is one
  * island (module/ModuleSteps.tsx), mounted client:only so the first render
@@ -10,7 +10,8 @@ import { getEntry } from "astro:content";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/dist/ssr";
 import Base from "../layouts/Base.astro";
 import ModuleSteps from "../components/module/ModuleSteps";
-import { stringsFor } from "../i18n/zh";
+import { en } from "../i18n/en";
+import { id } from "../i18n/id";
 import { getSketchSource } from "../lib/sketches";
 import { parseBlanks } from "../lib/blanks";
 import "../components/module/module.css";
@@ -19,84 +20,80 @@ import { modulLabel } from "../lib/labels";
 import { href, MODUL_NAMA } from "../lib/app";
 
 interface Props {
-  lang: Lang;
-  modul: number;
+    lang: Lang;
+    modul: number;
 }
 
 const { lang, modul } = Astro.props;
-const t = stringsFor(lang);
+const t = lang === "en" ? en : id;
 const entry = await getEntry("modules", `${lang}/${modul}`);
 if (!entry) {
-  throw new Error(`no module content for ${lang}/${modul}`);
+    throw new Error(`no module content for ${lang}/${modul}`);
 }
 const m = entry.data;
 const basePath = href(lang, "/modules");
-const back = lang === "zh" ? "全部模块" : t.backToIndex;
 
 const berkasSource = m.berkas.map((b) => ({
-  ...b,
-  slug: b.path.replace(/\.(ino|py)$/, ""),
-  // Mandarin shows the English code with Mandarin comments and hints
-  // (content/sketches/zh, 2026-10-09); downloads stay English.
-  segments: parseBlanks(getSketchSource(lang === "zh" ? "zh" : bahasaKonten(lang), b.path)),
+    ...b,
+    slug: b.path.replace(/\.(ino|py)$/, ""),
+    segments: parseBlanks(getSketchSource(bahasaKonten(lang), b.path)),
 }));
 const mcu = m.fakta[0] ?? "ESP32";
 ---
 
 <Base
-  title={`${modulLabel(m.modul, lang)} · ${MODUL_NAMA[m.modul]} · IRIS IoT`}
-  description={m.ringkasan[0]}
-  card={`modul-${m.modul}`}
-  cosmosScene="kerja"
-  lang={lang}
+    title={`${modulLabel(m.modul, lang)} · ${MODUL_NAMA[m.modul]} · IRIS IoT`}
+    description={m.ringkasan[0]}
+    card={`modul-${m.modul}`}
+    lang={lang}
 >
-  <main id="main" class="page-main">
-    <div class="v2">
-      <div class="wrap modv" style={`--mod-hue: var(--mod-${m.modul})`}>
-        <a class="modv__back small" href={basePath}>
-          <CaretLeftIcon aria-hidden="true" />
-          {back}
-        </a>
-        <header class="ph">
-          <div>
-            <h1>{MODUL_NAMA[m.modul]}</h1>
-            <p class="eyebrow">{modulLabel(m.modul, lang)}</p>
-            <p>{m.topik}</p>
-          </div>
-          <nav class="acts" aria-label={t.backToIndex}>
-            {m.modul > 1 && (
-              <a class="btn btn--small" href={`${basePath}/${m.modul - 1}`}>
-                <CaretLeftIcon aria-hidden="true" />
-                {modulLabel(m.modul - 1, lang)}
-              </a>
-            )}
-            {m.modul < 4 && (
-              <a class="btn btn--small" href={`${basePath}/${m.modul + 1}`}>
-                {modulLabel(m.modul + 1, lang)}
-                <CaretRightIcon aria-hidden="true" />
-              </a>
-            )}
-          </nav>
-        </header>
+    <main id="main" class="page-main">
+        <div class="v2">
+            <div class="wrap modv" style={`--mod-hue: var(--mod-${m.modul})`}>
+                <a class="modv__back small" href={basePath}>
+                    <CaretLeftIcon aria-hidden="true" />
+                    {t.backToIndex}
+                </a>
+                <header class="ph">
+                    <div>
+                        <h1>{MODUL_NAMA[m.modul]}</h1>
+                        <p class="eyebrow">{modulLabel(m.modul, lang)}</p>
+                        <p>{m.topik}</p>
+                    </div>
+                    <nav class="acts" aria-label={t.backToIndex}>
+                        {m.modul > 1 && (
+                            <a class="btn btn--small" href={`${basePath}/${m.modul - 1}`}>
+                                <CaretLeftIcon aria-hidden="true" />
+                                {modulLabel(m.modul - 1, lang)}
+                            </a>
+                        )}
+                        {m.modul < 4 && (
+                            <a class="btn btn--small" href={`${basePath}/${m.modul + 1}`}>
+                                {modulLabel(m.modul + 1, lang)}
+                                <CaretRightIcon aria-hidden="true" />
+                            </a>
+                        )}
+                    </nav>
+                </header>
 
-        <ModuleSteps
-          client:only="react"
-          lang={lang}
-          modul={m.modul}
-          pdfUrl={`/handbook/${bahasaKonten(lang)}/modul-${m.modul}.pdf`}
-          pdfName={t.modulDoc(m.modul)}
-          ringkasan={m.ringkasan}
-          permainan={m.permainan}
-          fakta={m.fakta}
-          toolchain={m.toolchain}
-          perangkat={m.perangkat}
-          persiapan={m.persiapan}
-          pin={m.pin}
-          mcu={mcu}
-          layers={m.lapisan}
-          code={{ modul: m.modul, bahasa: bahasaKonten(lang), berkas: berkasSource }}
-        />
-      </div>
-    </div>
-  </main>
+                <ModuleSteps
+                    client:only="react"
+                    lang={lang}
+                    modul={m.modul}
+                    pdfUrl={`/handbook/${bahasaKonten(lang)}/modul-${m.modul}.pdf`}
+                    pdfName={t.modulDoc(m.modul)}
+                    ringkasan={m.ringkasan}
+                    permainan={m.permainan}
+                    fakta={m.fakta}
+                    toolchain={m.toolchain}
+                    perangkat={m.perangkat}
+                    persiapan={m.persiapan}
+                    pin={m.pin}
+                    mcu={mcu}
+                    layers={m.lapisan}
+                    code={{ modul: m.modul, bahasa: bahasaKonten(lang), berkas: berkasSource }}
+                />
+            </div>
+        </div>
+    </main>
 </Base>

@@ -25,9 +25,9 @@ import { topikUntuk, type Topik } from "../../src/lib/siaran-topik.js";
  *  not set up or doesn't answer within 1.5 s (pages also refetch when they
  *  come back into view, so a lost message only delays an update). */
 export async function siarkan(topik: readonly Topik[]): Promise<void> {
-  // Whatever changed, what the server remembers about it is out of date.
-  batalkanSemuaCache();
-  if (topik.length) await kirimRelay(topik);
+    // Whatever changed, what the server remembers about it is out of date.
+    batalkanSemuaCache();
+    if (topik.length) await kirimRelay(topik);
 }
 
 /**
@@ -42,35 +42,35 @@ export async function siarkan(topik: readonly Topik[]): Promise<void> {
  * same bug on 2026-10-13 and the same fix.
  */
 export function denganSiaran(rute: string, handler: ApiHandler): ApiHandler {
-  // Errors it logs or throws are reported too (_lib/galat.ts).
-  return denganGalat(rute, async (req: ApiRequest, res: ApiResponse) => {
-    if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") {
-      return handler(req, res);
-    }
-    const aksi = req.query?.aksi;
-    const topik = topikUntuk(rute, aksi) ?? [];
-    // An answer that isn't JSON counts by its status alone.
-    let berhasil: boolean | null = null;
-    const json = res.json.bind(res);
-    res.json = (body: unknown) => {
-      // Before the answer leaves, so the refetch it triggers cannot meet a copy from before the write.
-      batalkanSemuaCache();
-      const gagal = !!body && typeof body === "object" && (body as { ok?: unknown }).ok === false;
-      berhasil = !gagal && res.statusCode < 300;
-      if (berhasil && topik.length && !res.headersSent) res.setHeader("x-siaran", topik.join(","));
-      json(body);
-    };
-    await handler(req, res);
-    batalkanSemuaCache();
-    // Room messages the write queued (Phase 12) go in the same request.
-    const antre = ambilAntre(res);
-    if (!(berhasil ?? res.statusCode < 300)) return;
-    if (topikUntuk(rute, aksi) === null) {
-      // A write missing from siaran-topik.ts: reported, so it gets listed.
-      console.error(`[siaran] ${rute}:${String(aksi ?? "")} has no topics`);
-      waitUntil(kirimRelay([], antre));
-      return;
-    }
-    waitUntil(kirimRelay(topik, antre));
-  });
+    // Errors it logs or throws are reported too (_lib/galat.ts).
+    return denganGalat(rute, async (req: ApiRequest, res: ApiResponse) => {
+        if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") {
+            return handler(req, res);
+        }
+        const aksi = req.query?.aksi;
+        const topik = topikUntuk(rute, aksi) ?? [];
+        // An answer that isn't JSON counts by its status alone.
+        let berhasil: boolean | null = null;
+        const json = res.json.bind(res);
+        res.json = (body: unknown) => {
+            // Before the answer leaves, so the refetch it triggers cannot meet a copy from before the write.
+            batalkanSemuaCache();
+            const gagal = !!body && typeof body === "object" && (body as { ok?: unknown }).ok === false;
+            berhasil = !gagal && res.statusCode < 300;
+            if (berhasil && topik.length && !res.headersSent) res.setHeader("x-siaran", topik.join(","));
+            json(body);
+        };
+        await handler(req, res);
+        batalkanSemuaCache();
+        // Room messages the write queued (Phase 12) go in the same request.
+        const antre = ambilAntre(res);
+        if (!(berhasil ?? res.statusCode < 300)) return;
+        if (topikUntuk(rute, aksi) === null) {
+            // A write missing from siaran-topik.ts: reported, so it gets listed.
+            console.error(`[siaran] ${rute}:${String(aksi ?? "")} has no topics`);
+            waitUntil(kirimRelay([], antre));
+            return;
+        }
+        waitUntil(kirimRelay(topik, antre));
+    });
 }

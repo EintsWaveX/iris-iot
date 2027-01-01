@@ -19,8 +19,8 @@ import { fileURLToPath } from "node:url";
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const astro = join(dist, "_astro");
 if (!existsSync(astro)) {
-  console.error("dist/_astro not found: run `npm run build` first.");
-  process.exit(2);
+    console.error("dist/_astro not found: run `npm run build` first.");
+    process.exit(2);
 }
 const ada = new Set(readdirSync(astro));
 // name.<8-char hash>.css|js, with Rolldown's ~ and _ group separators.
@@ -29,24 +29,24 @@ const hilang = new Map();
 let dibaca = 0;
 
 function periksa(path) {
-  dibaca++;
-  for (const [nama] of readFileSync(path, "utf8").matchAll(NAMA)) {
-    if (!ada.has(nama)) hilang.set(nama, [...(hilang.get(nama) ?? []), path.slice(dist.length)]);
-  }
+    dibaca++;
+    for (const [nama] of readFileSync(path, "utf8").matchAll(NAMA)) {
+        if (!ada.has(nama)) hilang.set(nama, [...(hilang.get(nama) ?? []), path.slice(dist.length)]);
+    }
 }
 
 function jelajah(dir) {
-  for (const f of readdirSync(dir)) {
-    const p = join(dir, f);
-    if (statSync(p).isDirectory()) jelajah(p);
-    else if (/\.(js|mjs|html|css)$/.test(f)) periksa(p);
-  }
+    for (const f of readdirSync(dir)) {
+        const p = join(dir, f);
+        if (statSync(p).isDirectory()) jelajah(p);
+        else if (/\.(js|mjs|html|css)$/.test(f)) periksa(p);
+    }
 }
 
 jelajah(dist);
 for (const [nama, dari] of hilang) console.error(`missing ${nama} (named in ${dari.join(", ")})`);
 if (hilang.size) {
-  console.error(`${hilang.size} referenced asset(s) missing from dist/_astro.`);
-  process.exit(1);
+    console.error(`${hilang.size} referenced asset(s) missing from dist/_astro.`);
+    process.exit(1);
 }
 console.log(`ok: ${dibaca} files scanned, every referenced asset of ${ada.size} exists.`);

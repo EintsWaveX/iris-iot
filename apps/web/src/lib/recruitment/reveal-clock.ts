@@ -16,32 +16,32 @@ import { useEffect, useRef } from "react";
 import { msUntilReveal, retryDelay, wakeDelay } from "./reveal";
 
 export function useRevealClock(
-  serverNow: string | null | undefined,
-  /** The reveal times still to come, ISO */
-  revealAts: readonly string[],
-  refresh: () => void,
+    serverNow: string | null | undefined,
+    /** The reveal times still to come, ISO */
+    revealAts: readonly string[],
+    refresh: () => void,
 ): void {
-  const attempt = useRef(0);
-  const refreshRef = useRef(refresh);
-  refreshRef.current = refresh;
-  const key = revealAts.join("|");
+    const attempt = useRef(0);
+    const refreshRef = useRef(refresh);
+    refreshRef.current = refresh;
+    const key = revealAts.join("|");
 
-  useEffect(() => {
-    if (!revealAts.length || !serverNow) {
-      attempt.current = 0;
-      return;
-    }
-    // The effect runs as the answer lands, so no device time has elapsed since the server spoke.
-    const next = Math.min(...revealAts.map((x) => Date.parse(x)));
-    const rem = msUntilReveal(next, Date.parse(serverNow), 0);
-    let timer: number;
-    if (rem > 0) {
-      attempt.current = 0;
-      timer = window.setTimeout(() => refreshRef.current(), wakeDelay(rem));
-    } else {
-      // Past by the server's own clock but still listed as pending: ask again soon.
-      timer = window.setTimeout(() => refreshRef.current(), retryDelay(attempt.current++));
-    }
-    return () => window.clearTimeout(timer);
-  }, [key, serverNow]);
+    useEffect(() => {
+        if (!revealAts.length || !serverNow) {
+            attempt.current = 0;
+            return;
+        }
+        // The effect runs as the answer lands, so no device time has elapsed since the server spoke.
+        const next = Math.min(...revealAts.map((x) => Date.parse(x)));
+        const rem = msUntilReveal(next, Date.parse(serverNow), 0);
+        let timer: number;
+        if (rem > 0) {
+            attempt.current = 0;
+            timer = window.setTimeout(() => refreshRef.current(), wakeDelay(rem));
+        } else {
+            // Past by the server's own clock but still listed as pending: ask again soon.
+            timer = window.setTimeout(() => refreshRef.current(), retryDelay(attempt.current++));
+        }
+        return () => window.clearTimeout(timer);
+    }, [key, serverNow]);
 }

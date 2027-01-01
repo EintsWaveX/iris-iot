@@ -1,6 +1,6 @@
 ---
 /**
- * /recruitment, /en/recruitment and /zh/recruitment (2026-10-23): the guest's and the CaAs's page (v2, mockup 13).
+ * /recruitment and /en/recruitment (2026-10-23): the guest's and the CaAs's page (v2, mockup 13).
  */
 import Base from "../layouts/Base.astro";
 import CaasPage from "../components/recruitment/caas/CaasPage";
@@ -8,25 +8,23 @@ import { tri } from "../lib/labels";
 import type { Lang } from "../lib/kelas";
 
 interface Props {
-  lang: Lang;
+    lang: Lang;
 }
 const { lang } = Astro.props;
 ---
 
 <Base
-  noindex
-  title={`${tri(lang, "Open Recruitment Asisten", "Asisten Open Recruitment", "助教招募")} · IRIS IoT`}
-  description={tri(
-    lang,
-    "Open Recruitment Asisten Laboratorium IRIS, Telkom University. Lihat jadwal, berkas, dan hasil seleksimu di sini.",
-    "Assistant Open Recruitment of the IRIS Laboratory, Telkom University. See your schedule, documents and results here.",
-    "Telkom University IRIS 实验室助教招募。在这里查看你的日程、材料和结果。",
-  )}
-  lang={lang}
-  cosmosScene="kerja"
-  shell="rekrutmen"
+    noindex
+    title={`${tri(lang, "Open Recruitment Asisten", "Asisten Open Recruitment")} · IRIS IoT`}
+    description={tri(
+        lang,
+        "Open Recruitment Asisten Laboratorium IRIS, Telkom University. Lihat jadwal, berkas, dan hasil seleksimu di sini.",
+        "Assistant Open Recruitment of the IRIS Laboratory, Telkom University. See your schedule, documents and results here.",
+    )}
+    lang={lang}
+    shell="rekrutmen"
 >
-  <main id="main" class="page-main">
-    <CaasPage client:load lang={lang} />
-  </main>
+    <main id="main" class="page-main">
+        <CaasPage client:load lang={lang} />
+    </main>
 </Base>

@@ -14,11 +14,10 @@ export const MAX_WAIT_MS = 6 * 3_600_000;
 
 /** Milliseconds until the reveal, by the server's clock. Negative once it has passed. */
 export const msUntilReveal = (revealAtMs: number, serverNowMs: number, elapsedMs: number): number =>
-  revealAtMs - (serverNowMs + elapsedMs);
+    revealAtMs - (serverNowMs + elapsedMs);
 
 /** How long to set the next timer for: the exact remaining time, in pieces for a far reveal. */
-export const wakeDelay = (remainingMs: number): number =>
-  Math.min(Math.max(0, remainingMs), MAX_WAIT_MS);
+export const wakeDelay = (remainingMs: number): number => Math.min(Math.max(0, remainingMs), MAX_WAIT_MS);
 
 /** After the timer fired but the server said not yet (clocks differ by a hair): ask again. */
 export const retryDelay = (attempt: number): number => Math.min(5000, 500 * 2 ** attempt);

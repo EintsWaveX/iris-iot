@@ -28,8 +28,8 @@ export const VERSI_RE = /^\d+(\.\d+){0,2}(-[a-z0-9.]{1,20})?$/;
 
 /** `export const VERSION = "2.1.0"` to the version, or null */
 export function bacaVersi(teks) {
-  const v = /VERSION = "([^"]+)"/.exec(String(teks ?? ""))?.[1];
-  return v && VERSI_RE.test(v) ? v : null;
+    const v = /VERSION = "([^"]+)"/.exec(String(teks ?? ""))?.[1];
+    return v && VERSI_RE.test(v) ? v : null;
 }
 
 /** How many past builds the page offers for a rollback, and how many the history keeps */
@@ -44,51 +44,50 @@ export const LOG_LINES = 60;
  * on anything it cannot read back exactly.
  */
 export function cekPermintaan(v) {
-  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
-  const { id, action, ref, by, at } = v;
-  if (typeof id !== "string" || !/^[A-Za-z0-9_-]{4,40}$/.test(id)) return null;
-  if (!ACTIONS.includes(action)) return null;
-  if (typeof by !== "string" || by.length < 1 || by.length > 40) return null;
-  if (typeof at !== "number" || !Number.isFinite(at)) return null;
-  if (action === "rollback") {
-    if (typeof ref !== "string" || !SHA_RE.test(ref)) return null;
-    return { id, action, ref, by, at };
-  }
-  if (ref !== undefined && ref !== null) return null;
-  return { id, action, by, at };
+    if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+    const { id, action, ref, by, at } = v;
+    if (typeof id !== "string" || !/^[A-Za-z0-9_-]{4,40}$/.test(id)) return null;
+    if (!ACTIONS.includes(action)) return null;
+    if (typeof by !== "string" || by.length < 1 || by.length > 40) return null;
+    if (typeof at !== "number" || !Number.isFinite(at)) return null;
+    if (action === "rollback") {
+        if (typeof ref !== "string" || !SHA_RE.test(ref)) return null;
+        return { id, action, ref, by, at };
+    }
+    if (ref !== undefined && ref !== null) return null;
+    return { id, action, by, at };
 }
 
 /** Two commits are the same build when one is a prefix of the other (12 characters against 40) */
-export const samaSha = (a, b) =>
-  !!a && !!b && SHA_RE.test(a) && SHA_RE.test(b) && (a.startsWith(b) || b.startsWith(a));
+export const samaSha = (a, b) => !!a && !!b && SHA_RE.test(a) && SHA_RE.test(b) && (a.startsWith(b) || b.startsWith(a));
 
 /** Reads the history file forgivingly: junk gives an empty history, bad rows are dropped */
 export function bacaRilis(v) {
-  if (!Array.isArray(v)) return [];
-  const out = [];
-  for (const r of v) {
-    if (!r || typeof r !== "object") continue;
-    if (typeof r.sha !== "string" || !SHA_RE.test(r.sha)) continue;
-    out.push({
-      sha: r.sha,
-      at: typeof r.at === "number" ? r.at : 0,
-      by: typeof r.by === "string" ? r.by.slice(0, 40) : "",
-      action: ["seed", "deploy", "rollback"].includes(r.action) ? r.action : "deploy",
-      ...(typeof r.versi === "string" && VERSI_RE.test(r.versi) ? { versi: r.versi } : {}),
-    });
-  }
-  return out;
+    if (!Array.isArray(v)) return [];
+    const out = [];
+    for (const r of v) {
+        if (!r || typeof r !== "object") continue;
+        if (typeof r.sha !== "string" || !SHA_RE.test(r.sha)) continue;
+        out.push({
+            sha: r.sha,
+            at: typeof r.at === "number" ? r.at : 0,
+            by: typeof r.by === "string" ? r.by.slice(0, 40) : "",
+            action: ["seed", "deploy", "rollback"].includes(r.action) ? r.action : "deploy",
+            ...(typeof r.versi === "string" && VERSI_RE.test(r.versi) ? { versi: r.versi } : {}),
+        });
+    }
+    return out;
 }
 
 /** Puts a build at the front of the history, once (an older row of the same build goes) */
 export function tambahRilis(rilis, baru) {
-  const sisa = rilis.filter((r) => !samaSha(r.sha, baru.sha));
-  return [baru, ...sisa].slice(0, HISTORY_MAX);
+    const sisa = rilis.filter((r) => !samaSha(r.sha, baru.sha));
+    return [baru, ...sisa].slice(0, HISTORY_MAX);
 }
 
 /** The builds a rollback may go to: past builds, newest first, not the one running now */
 export function pilihRollback(rilis, sekarang) {
-  return rilis.filter((r) => !samaSha(r.sha, sekarang)).slice(0, ROLLBACK_MAX);
+    return rilis.filter((r) => !samaSha(r.sha, sekarang)).slice(0, ROLLBACK_MAX);
 }
 
 /**
@@ -96,20 +95,20 @@ export function pilihRollback(rilis, sekarang) {
  * has the button (`punyaMarker`, read from git by the caller).
  */
 export function bolehRollback(rilis, sekarang, target, punyaMarker) {
-  if (!punyaMarker) return false;
-  if (!SHA_RE.test(target)) return false;
-  return pilihRollback(rilis, sekarang).some((r) => samaSha(r.sha, target));
+    if (!punyaMarker) return false;
+    if (!SHA_RE.test(target)) return false;
+    return pilihRollback(rilis, sekarang).some((r) => samaSha(r.sha, target));
 }
 
 /** The last `n` lines of a text, for the page */
 export function ekor(teks, n = LOG_LINES) {
-  const baris = String(teks ?? "").split("\n");
-  if (baris.length && baris[baris.length - 1] === "") baris.pop();
-  return baris.slice(-n);
+    const baris = String(teks ?? "").split("\n");
+    if (baris.length && baris[baris.length - 1] === "") baris.pop();
+    return baris.slice(-n);
 }
 
 /** `IRIS_BUILD_SHA=abc123` (the file deploy.sh writes) to the commit, or null */
 export function bacaBuildSha(teks) {
-  const m = /^IRIS_BUILD_SHA=([0-9a-f]{7,40})\s*$/m.exec(String(teks ?? ""));
-  return m ? m[1] : null;
+    const m = /^IRIS_BUILD_SHA=([0-9a-f]{7,40})\s*$/m.exec(String(teks ?? ""));
+    return m ? m[1] : null;
 }

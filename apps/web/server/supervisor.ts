@@ -22,38 +22,36 @@ const akar = fileURLToPath(new URL("..", import.meta.url));
 const jumlah = jumlahPekerja(process.env, availableParallelism());
 
 if (jumlah === 0) {
-  // One plain process, as before workers existed.
-  const sha = bacaSha(akar, process.env);
-  if (sha) process.env.IRIS_BUILD_SHA = sha;
-  await import("./main.js");
+    // One plain process, as before workers existed.
+    const sha = bacaSha(akar, process.env);
+    if (sha) process.env.IRIS_BUILD_SHA = sha;
+    await import("./main.js");
 } else {
-  const s = jalankanSupervisor({
-    akar,
-    berkasUtama: fileURLToPath(new URL("./main.ts", import.meta.url)),
-    jumlah,
-    dirRun: process.env.IRIS_RUN_DIR ?? "/run/iris-web",
-  });
-  const log = (t: string) => console.warn(`[supervisor] ${t}`);
-
-  let berhenti = false;
-  const henti = async (sinyal: string) => {
-    if (berhenti) return;
-    berhenti = true;
-    log(`${sinyal}: draining ${jumlah} worker(s)`);
-    await s.berhenti();
-    process.exit(0);
-  };
-  process.on("SIGTERM", () => void henti("SIGTERM"));
-  process.on("SIGINT", () => void henti("SIGINT"));
-  process.on("SIGHUP", () => {
-    if (berhenti) return;
-    log("SIGHUP: rolling restart");
-    void s.pengawas.gulir().then((ok) => {
-      s.tulisStatus();
-      if (!ok) log("rolling restart did not finish");
+    const s = jalankanSupervisor({
+        akar,
+        berkasUtama: fileURLToPath(new URL("./main.ts", import.meta.url)),
+        jumlah,
+        dirRun: process.env.IRIS_RUN_DIR ?? "/run/iris-web",
     });
-  });
-  process.on("unhandledRejection", (err) =>
-    console.error("[supervisor] unhandled rejection:", err),
-  );
+    const log = (t: string) => console.warn(`[supervisor] ${t}`);
+
+    let berhenti = false;
+    const henti = async (sinyal: string) => {
+        if (berhenti) return;
+        berhenti = true;
+        log(`${sinyal}: draining ${jumlah} worker(s)`);
+        await s.berhenti();
+        process.exit(0);
+    };
+    process.on("SIGTERM", () => void henti("SIGTERM"));
+    process.on("SIGINT", () => void henti("SIGINT"));
+    process.on("SIGHUP", () => {
+        if (berhenti) return;
+        log("SIGHUP: rolling restart");
+        void s.pengawas.gulir().then((ok) => {
+            s.tulisStatus();
+            if (!ok) log("rolling restart did not finish");
+        });
+    });
+    process.on("unhandledRejection", (err) => console.error("[supervisor] unhandled rejection:", err));
 }

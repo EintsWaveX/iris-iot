@@ -30,41 +30,41 @@ export const LABEL_SEGEL = "seelabs-segel";
  * different secret, or altered), or the new wrap does not open back to the same text.
  */
 export function putarSatu(segel: string, nim: string, label: string): string | null {
-  if (!dataKunciSiap() || !masihLama(segel)) return null;
-  const teks = buka(segel, nim, label);
-  if (teks === null) return null;
-  const baru = bungkus(teks, nim, label);
-  return buka(baru, nim, label) === teks ? baru : null;
+    if (!dataKunciSiap() || !masihLama(segel)) return null;
+    const teks = buka(segel, nim, label);
+    if (teks === null) return null;
+    const baru = bungkus(teks, nim, label);
+    return buka(baru, nim, label) === teks ? baru : null;
 }
 
-export interface HasilPutar {
-  /** Seals now under DATA_KUNCI. */
-  putar: number;
-  /** Seals that could not be opened with the old key; left untouched. */
-  gagal: number;
+interface HasilPutar {
+    /** Seals now under DATA_KUNCI. */
+    putar: number;
+    /** Seals that could not be opened with the old key; left untouched. */
+    gagal: number;
 }
 
 /** Re-keys every g1 seal in `seelabs_akses`. A no-op without DATA_KUNCI. */
 export async function putarSegel(db: Db): Promise<HasilPutar> {
-  const hasil: HasilPutar = { putar: 0, gagal: 0 };
-  if (!dataKunciSiap()) return hasil;
-  const rows = await db
-    .select({ nim: seelabsAkses.nim, segel: seelabsAkses.segel })
-    .from(seelabsAkses)
-    .where(like(seelabsAkses.segel, "g1.%"));
-  for (const r of rows) {
-    const baru = putarSatu(r.segel, r.nim, LABEL_SEGEL);
-    if (baru === null) {
-      hasil.gagal++;
-      continue;
+    const hasil: HasilPutar = { putar: 0, gagal: 0 };
+    if (!dataKunciSiap()) return hasil;
+    const rows = await db
+        .select({ nim: seelabsAkses.nim, segel: seelabsAkses.segel })
+        .from(seelabsAkses)
+        .where(like(seelabsAkses.segel, "g1.%"));
+    for (const r of rows) {
+        const baru = putarSatu(r.segel, r.nim, LABEL_SEGEL);
+        if (baru === null) {
+            hasil.gagal++;
+            continue;
+        }
+        // Only if the row still holds what was read: a seal replaced meanwhile wins.
+        const ubah = await db
+            .update(seelabsAkses)
+            .set({ segel: baru })
+            .where(and(eq(seelabsAkses.nim, r.nim), eq(seelabsAkses.segel, r.segel)))
+            .returning({ nim: seelabsAkses.nim });
+        if (ubah.length > 0) hasil.putar++;
     }
-    // Only if the row still holds what was read: a seal replaced meanwhile wins.
-    const ubah = await db
-      .update(seelabsAkses)
-      .set({ segel: baru })
-      .where(and(eq(seelabsAkses.nim, r.nim), eq(seelabsAkses.segel, r.segel)))
-      .returning({ nim: seelabsAkses.nim });
-    if (ubah.length > 0) hasil.putar++;
-  }
-  return hasil;
+    return hasil;
 }

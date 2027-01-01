@@ -1,4 +1,4 @@
-/* Perburuan LoRa IRIS: the shared kit: the store, the three languages, and
+/* Perburuan LoRa IRIS: the shared kit: the store, the two languages, and
    the v2 controls of the IRIS site in Preact. Classic script: everything
    hangs off window.H so the screen files stay classic scripts too, and
    build.py can concatenate them into one offline page. */
@@ -36,10 +36,10 @@
   })();
   const firstLang = () => {
     const q = new URLSearchParams(window.location.search).get("lang");
-    if (q === "id" || q === "en" || q === "zh") return q;
-    if (saved.lang === "id" || saved.lang === "en" || saved.lang === "zh") return saved.lang;
+    if (q === "id" || q === "en") return q;
+    if (saved.lang === "id" || saved.lang === "en") return saved.lang;
     const nav = (navigator.language || "id").toLowerCase();
-    return nav.startsWith("zh") ? "zh" : nav.startsWith("en") ? "en" : "id";
+    return nav.startsWith("en") ? "en" : "id";
   };
   const state = Object.assign(
     { theme: "dark", sun: false, sound: false, vib: true },
@@ -64,45 +64,8 @@
     return state;
   };
 
-  /* Copy: L("Indonesia", "English"). In Mandarin the English text is the
-     key into window.HUNT_ZH (src/i18n/zh.json). Strings built from template
-     literals match a pattern key where each ${...} became {0}, {1} and so
-     on. A missing key falls back to English. */
-  const ZHP = [];
-  const zhCache = new Map();
-  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const Z = window.HUNT_ZH || {};
-  Object.keys(Z).forEach((k) => {
-    if (!/\{\d\}/.test(k)) return;
-    const parts = k.split(/\{(\d)\}/);
-    let re = "^";
-    const order = [];
-    parts.forEach((p, i) => (i % 2 ? ((re += "([\\s\\S]*?)"), order.push(+p)) : (re += esc(p))));
-    ZHP.push({ re: new RegExp(re + "$"), order, zh: Z[k], fixed: k.replace(/\{\d\}/g, "").length });
-  });
-  ZHP.sort((a, b) => b.fixed - a.fixed);
-  H.zh = (en) => {
-    if (typeof en !== "string" || !en) return en;
-    if (zhCache.has(en)) return zhCache.get(en);
-    let out = Z[en];
-    if (out === undefined) {
-      for (const p of ZHP) {
-        const m = en.match(p.re);
-        if (m) {
-          const caps = p.order.reduce((o, n, i) => ((o[n] = m[i + 1]), o), {});
-          out = p.zh.replace(/\{(\d)\}/g, (_, n) => {
-            const c = caps[n] != null ? caps[n] : "";
-            return Z[c] !== undefined ? Z[c] : c;
-          });
-          break;
-        }
-      }
-    }
-    if (out === undefined) out = en;
-    zhCache.set(en, out);
-    return out;
-  };
-  H.L = (id, en) => (state.lang === "en" ? en : state.lang === "zh" ? H.zh(en) : id);
+  /* Copy: L("Indonesia", "English") */
+  H.L = (id, en) => (state.lang === "en" ? en : id);
   const L = H.L;
   /* Title case for headers, tabs, buttons and menu items. Short joiners
      stay lower case unless they open the title. Codes and numbers are left
@@ -110,7 +73,7 @@
   const JOIN = new Set(["dan", "di", "ke", "dari", "per", "untuk", "atau", "yang", "dengan", "pada", "oleh", "bagi",
     "a", "an", "the", "and", "or", "but", "of", "to", "for", "in", "on", "at", "by", "with", "from", "vs"]);
   H.title = (str) => {
-    if (typeof str !== "string" || state.lang === "zh") return str;
+    if (typeof str !== "string") return str;
     let first = true;
     let num = false;
     return str.replace(/[^\s]+/g, (w) => {
@@ -132,7 +95,7 @@
   const tc = (c) => (typeof c === "string" ? H.title(c) : Array.isArray(c) ? c.map(tc) : c);
 
   /* ---------------------------------------------------------- formatting */
-  H.locale = () => (state.lang === "en" ? "en-GB" : state.lang === "zh" ? "zh-CN" : "id-ID");
+  H.locale = () => (state.lang === "en" ? "en-GB" : "id-ID");
   H.fmt = (v, dp = 0) =>
     v == null || Number.isNaN(v) ? "·" : Number(v).toLocaleString(H.locale(), { minimumFractionDigits: dp, maximumFractionDigits: dp });
   H.hms = (sec) => {
@@ -154,7 +117,6 @@
     const m = d.getMonth();
     const day = d.getDate();
     const wd = d.getDay();
-    if (state.lang === "zh") return `${y}年${m + 1}月${day}日 ${["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"][wd]}`;
     const ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
     const EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     const IM = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
@@ -397,7 +359,7 @@
     return t ? html`<div class="hn-tip" popover="manual" role="tooltip" ref=${box}>${t.text}</div>` : null;
   };
 
-  H.LANGS = [{ v: "id", l: "ID" }, { v: "en", l: "EN" }, { v: "zh", l: "中文", lang: "zh-Hans" }];
+  H.LANGS = [{ v: "id", l: "ID" }, { v: "en", l: "EN" }];
 
   /* ------------------------------------------------------------- charts
      Inline SVG, one axis, 2px line, a light area wash, hairline grid and a

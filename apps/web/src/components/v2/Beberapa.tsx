@@ -4,21 +4,21 @@ import type { Lang } from "../../lib/kelas";
 import { Paged } from "../ui/Pager";
 
 export default function Beberapa({
-  id,
-  className,
-  awal = 5,
-  lang,
-  children,
+    id,
+    className,
+    awal = 5,
+    lang,
+    children,
 }: {
-  id: string;
-  className?: string;
-  awal?: number;
-  lang: Lang;
-  children: ReactNode[];
+    id: string;
+    className?: string;
+    awal?: number;
+    lang: Lang;
+    children: ReactNode[];
 }) {
-  return (
-    <Paged items={children} id={id} size={awal} lang={lang}>
-      {(hal) => <ul className={className}>{hal}</ul>}
-    </Paged>
-  );
+    return (
+        <Paged items={children} id={id} size={awal} lang={lang}>
+            {(hal) => <ul className={className}>{hal}</ul>}
+        </Paged>
+    );
 }
