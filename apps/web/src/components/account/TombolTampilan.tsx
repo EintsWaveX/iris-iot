@@ -5,14 +5,10 @@ import { OPEN_DISPLAY } from "../v2/shell/DisplayRows";
 import { A } from "./akunStrings";
 
 export default function TombolTampilan({ lang }: { lang: Lang }) {
-  return (
-    <button
-      type="button"
-      className="btn"
-      onClick={() => window.dispatchEvent(new Event(OPEN_DISPLAY))}
-    >
-      <FadersHorizontalIcon aria-hidden="true" />
-      {A[lang].tampilan}
-    </button>
-  );
+    return (
+        <button type="button" className="btn" onClick={() => window.dispatchEvent(new Event(OPEN_DISPLAY))}>
+            <FadersHorizontalIcon aria-hidden="true" />
+            {A[lang].tampilan}
+        </button>
+    );
 }

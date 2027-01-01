@@ -1,517 +1,450 @@
 /* IRIS web v2: the shell (header, account menu, rails, footer, phone bar). Ported from docs/design/v2/shell.css; every rule sits under .v2 (DECISIONS 42). */
 
 .v2 {
-  &,
-  & * {
-    box-sizing: border-box;
-  }
-  /* a shell wrapper adds no box of its own; on a rebuilt page .v2 is <body> */
-  &:not(body) {
-    display: contents;
-  }
-  & {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font: 400 1rem/1.55 var(--font-body);
-  }
-  & a {
-    color: inherit;
-  }
-  & button {
-    font: inherit;
-    color: inherit;
-  }
-  [hidden] {
-    display: none !important;
-  }
-  /* Label ladder: text that names a part is bigger and stronger than the content it names.
+    &,
+    & * {
+        box-sizing: border-box;
+    }
+    /* a shell wrapper adds no box of its own; on a rebuilt page .v2 is <body> */
+    &:not(body) {
+        display: contents;
+    }
+    & {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 400 1rem/1.55 var(--font-body);
+    }
+    & a {
+        color: inherit;
+    }
+    & button {
+        font: inherit;
+        color: inherit;
+    }
+    [hidden] {
+        display: none !important;
+    }
+    /* Label ladder: text that names a part is bigger and stronger than the content it names.
      page title (h1, 1.7rem) > section (Hadir, Tugas, Selama praktikum) > part (TP Tugas Pendahuluan) > label (column heads, menu rows) > hint. */
-  & {
-    --t-section: 700 1.2rem/1.3 var(--font-display);
-    --t-part: 600 1rem/1.4 var(--font-body);
-    --t-code: 700 1.05rem/1.4 var(--font-mono);
-    --t-label: 600 0.9rem/1.3 var(--font-body);
-  }
-  /* Keyboard focus: one visible ring everywhere (mouse clicks do not show it). */
-  :focus-visible {
-    @apply outline-2 outline-focus outline-offset-2 rounded-[6px];
-  }
+    & {
+        --t-section: 700 1.2rem/1.3 var(--font-display);
+        --t-part: 600 1rem/1.4 var(--font-body);
+        --t-code: 700 1.05rem/1.4 var(--font-mono);
+        --t-label: 600 0.9rem/1.3 var(--font-body);
+    }
+    /* Keyboard focus: one visible ring everywhere (mouse clicks do not show it). */
+    :focus-visible {
+        @apply outline-2 outline-focus outline-offset-2 rounded-[6px];
+    }
 
-  .mono {
-    @apply font-mono tabular-nums;
-  }
-  /* The shell spans a whole 1920 screen (owner, 2026-12-22; it stopped at 1640); page content picks its own width. */
-  .wrap {
-    @apply max-w-[1920px] mx-auto px-[clamp(16px,3.4vw,56px)];
-  }
-  /* Skip link: hidden until focused, then the first thing on screen. */
-  .skip {
-    @apply absolute left-3 -top-12 z-20 py-2.5 px-3.5 rounded-ctl bg-accent text-accent-ink font-semibold no-underline focus:top-2;
-  }
-  .hide-narrow {
-    @apply max-desktop:hidden;
-  }
-  .hide-phone {
-    @apply max-tablet:hidden;
-  }
+    .mono {
+        @apply font-mono tabular-nums;
+    }
+    /* The shell spans a whole 1920 screen (owner, 2026-12-22; it stopped at 1640); page content picks its own width. */
+    .wrap {
+        @apply max-w-[1920px] mx-auto px-[clamp(16px,3.4vw,56px)];
+    }
+    /* Skip link: hidden until focused, then the first thing on screen. */
+    .skip {
+        @apply absolute left-3 -top-12 z-20 py-2.5 px-3.5 rounded-ctl bg-accent text-accent-ink font-semibold no-underline focus:top-2;
+    }
+    .hide-narrow {
+        @apply max-desktop:hidden;
+    }
+    .hide-phone {
+        @apply max-tablet:hidden;
+    }
 
-  /* ---------- SiteHeader: the only sticky element ---------- */
-  .hdr {
-    @apply sticky top-0 z-10 bg-surface-1 border-b border-hairline;
-  }
-  .hdr__in {
-    @apply h-16 flex items-center gap-[clamp(16px,2vw,40px)] max-desktop:gap-3;
-  }
-  .brand {
-    @apply flex items-center gap-2.5 no-underline flex-none font-display font-bold text-[1.05rem]/none;
-  }
-  /* The mark is 2.2 times as wide as it is tall: set one side only. Below 1440 the mark alone leaves room for the links and their cues;
+    /* ---------- SiteHeader: the only sticky element ---------- */
+    .hdr {
+        @apply sticky top-0 z-10 bg-surface-1 border-b border-hairline;
+    }
+    .brand {
+        @apply flex items-center gap-2.5 no-underline flex-none font-display font-bold text-[1.05rem]/none;
+    }
+    /* The mark is 2.2 times as wide as it is tall: set one side only. Below 1440 the mark alone leaves room for the links and their cues;
      on the phone the name returns (the links moved to the bottom bar); under 400 the mark alone carries it. */
-  .brand img {
-    @apply h-7 w-auto max-desktop:h-6;
-  }
-  .brand span {
-    @apply max-wide:hidden max-tablet:inline max-[400px]:hidden;
-  }
-  .nav {
-    @apply flex gap-1 max-tablet:hidden;
-  }
-  .nav a,
-  .nav__more {
-    @apply relative inline-flex items-center no-underline py-2 px-3 text-muted font-semibold text-[0.94rem] max-desktop:px-1.5 max-desktop:text-[0.9rem];
-  }
-  .nav a[aria-current],
-  .nav__more[aria-current] {
-    @apply text-text;
-    box-shadow: inset 0 -2px 0 var(--accent);
-  }
-  .nav__more {
-    @apply gap-1 border-0 bg-transparent cursor-pointer aria-expanded:text-text;
-  }
-  .caret {
-    @apply size-3.5 fill-current;
-  }
-  .nav__more .caret {
-    @apply max-desktop:hidden;
-  }
-  /* Live cues on the links (AppNav): a session runs (Konsol), TP waiting to be graded (Penilaian), a PC Server waiting (Lab). */
-  .nav__dot {
-    @apply inline-block size-2 ml-1.5 rounded-full bg-ok;
-  }
-  .nav__dot--warn {
-    @apply bg-warn;
-  }
-  .nav .nav__dot {
-    @apply absolute top-1 right-0 ml-0;
-  } /* a corner mark: it takes no width from the links */
-  .nav__n {
-    @apply inline-grid place-items-center ml-1.5 min-w-5 h-5 px-1.5 rounded-pill bg-accent text-accent-ink font-mono font-bold text-[0.75rem] leading-none;
-  }
-  /* A guest's way in, centred in the bar (live: Praktikum and a door). */
-  .hdr__center {
-    @apply flex-1 flex justify-center;
-  }
-  .hdr__center .btn {
-    @apply max-tablet:px-3;
-  }
-  .hdr__center .btn svg {
-    @apply size-4.5 fill-current;
-  }
-  /* Shown only when something is off: TOT on (real Praktikan locked out), the live link reconnecting. Nothing when all is normal.
+    .brand img {
+        @apply h-7 w-auto max-desktop:h-6;
+    }
+    .brand span {
+        @apply max-wide:hidden max-tablet:inline max-[400px]:hidden;
+    }
+    .nav {
+        @apply flex gap-1 max-tablet:hidden;
+    }
+    .nav a,
+    .nav__more {
+        @apply relative inline-flex items-center no-underline py-2 px-3 text-muted font-semibold text-[0.94rem] max-desktop:px-1.5 max-desktop:text-[0.9rem];
+    }
+    .nav a[aria-current],
+    .nav__more[aria-current] {
+        @apply text-text;
+        box-shadow: inset 0 -2px 0 var(--accent);
+    }
+    .nav__more {
+        @apply gap-1 border-0 bg-transparent cursor-pointer aria-expanded:text-text;
+    }
+    .caret {
+        @apply size-3.5 fill-current;
+    }
+    .nav__more .caret {
+        @apply max-desktop:hidden;
+    }
+    /* Live cues on the links (AppNav): a session runs (Konsol), TP waiting to be graded (Penilaian), a PC Server waiting (Lab). */
+    .nav__dot {
+        @apply inline-block size-2 ml-1.5 rounded-full bg-ok;
+    }
+    .nav .nav__dot {
+        @apply absolute top-1 right-0 ml-0;
+    } /* a corner mark: it takes no width from the links */
+    .nav__n {
+        @apply inline-grid place-items-center ml-1.5 min-w-5 h-5 px-1.5 rounded-pill bg-accent text-accent-ink font-mono font-bold text-[0.75rem] leading-none;
+    }
+    /* A guest's way in, centred in the bar (live: Praktikum and a door). */
+    .hdr__center {
+        @apply flex-1 flex justify-center;
+    }
+    .hdr__center .btn {
+        @apply max-tablet:px-3;
+    }
+    .hdr__center .btn svg {
+        @apply size-4.5 fill-current;
+    }
+    /* Shown only when something is off: TOT on (real Praktikan locked out), the live link reconnecting. Nothing when all is normal.
      Words from 1920; below 1100 the TOT chip goes (the alert rail and the Lab menu say it). */
-  .tot {
-    @apply max-desktop:hidden inline-flex items-center gap-2 h-9 px-3 rounded-pill border border-warn text-warn font-semibold text-[0.88rem] no-underline whitespace-nowrap;
-  }
-  .tot i {
-    @apply size-2 rounded-full bg-warn;
-  }
-  /* The live link lives in the clock pill: when it drops, the pill shows it (no extra item in the bar). */
-  .conn {
-    @apply inline-flex items-center gap-1 mr-2 align-[-3px] text-warn font-body font-semibold;
-  }
-  .conn svg {
-    @apply size-4 fill-current;
-  }
-  .conn span,
-  .tot span {
-    @apply max-[1920px]:sr-only;
-  }
-  .util {
-    @apply ml-auto flex items-center gap-2.5 max-desktop:gap-1.5;
-  }
-  /* The lab PC's connection (recruitment, committee only); its pulse stands in app.css. A phone keeps the dot. */
-  .rec-labpc {
-    @apply inline-flex items-center gap-2 whitespace-nowrap text-muted font-semibold text-[0.84rem];
-  }
-  .rec-labpc__dot {
-    --lp: var(--ok);
-    @apply flex-none size-2 rounded-full bg-(--lp);
-  }
-  .rec-labpc[data-tone="off"] .rec-labpc__dot {
-    --lp: var(--danger);
-  }
-  .rec-labpc[data-tone="retry"] .rec-labpc__dot {
-    --lp: var(--warn);
-  }
-  .rec-labpc__t {
-    @apply max-[899px]:hidden;
-  }
-  .timer {
-    @apply whitespace-nowrap font-mono font-medium text-[0.88rem] leading-[normal] py-1.75 px-3 rounded-pill bg-ok-soft;
-  }
-  & a.timer {
-    @apply text-text no-underline hover:shadow-[inset_0_0_0_1px_var(--ok)];
-  }
-  .timer__date {
-    @apply text-muted font-body;
-  }
-  .timer__date {
-    @apply max-wide:hidden;
-  }
-  .timer__lbl {
-    @apply max-desktop:hidden;
-  }
-  .acct {
-    @apply relative;
-  }
-  .avatar {
-    @apply size-10 rounded-full border border-hairline-strong bg-surface-2 font-body font-bold text-[0.8rem] leading-[normal] cursor-pointer;
-  }
+    .tot {
+        @apply max-desktop:hidden inline-flex items-center gap-2 h-9 px-3 rounded-pill border border-warn text-warn font-semibold text-[0.88rem] no-underline whitespace-nowrap;
+    }
+    .tot i {
+        @apply size-2 rounded-full bg-warn;
+    }
+    /* The live link lives in the clock pill: when it drops, the pill shows it (no extra item in the bar). */
+    .conn {
+        @apply inline-flex items-center gap-1 mr-2 align-[-3px] text-warn font-body font-semibold;
+    }
+    .conn svg {
+        @apply size-4 fill-current;
+    }
+    .conn span,
+    .tot span {
+        @apply max-[1920px]:sr-only;
+    }
+    .util {
+        @apply ml-auto flex items-center gap-2.5 max-desktop:gap-1.5;
+    }
+    /* The lab PC's connection (recruitment, committee only); its pulse stands in app.css. A phone keeps the dot. */
+    .rec-labpc {
+        @apply inline-flex items-center gap-2 whitespace-nowrap text-muted font-semibold text-[0.84rem];
+    }
+    .rec-labpc__dot {
+        --lp: var(--ok);
+        @apply flex-none size-2 rounded-full bg-(--lp);
+    }
+    .rec-labpc[data-tone="off"] .rec-labpc__dot {
+        --lp: var(--danger);
+    }
+    .rec-labpc[data-tone="retry"] .rec-labpc__dot {
+        --lp: var(--warn);
+    }
+    .rec-labpc__t {
+        @apply max-[899px]:hidden;
+    }
+    .timer {
+        @apply whitespace-nowrap font-mono font-medium text-[0.88rem] leading-[normal] py-1.75 px-3 rounded-pill bg-ok-soft;
+    }
+    & a.timer {
+        @apply text-text no-underline hover:shadow-[inset_0_0_0_1px_var(--ok)];
+    }
+    .avatar {
+        @apply size-10 rounded-full border border-hairline-strong bg-surface-2 font-body font-bold text-[0.8rem] leading-[normal] cursor-pointer;
+    }
 
-  /* One account menu holds everything personal: who you are, language, theme, sign out. */
-  /* It hangs off the sticky header, so the page cannot scroll it into view: it scrolls inside the window instead */
-  /* A phone: pinned 12px from both window edges (hanging off the avatar it ran 2px off the left) and ending above the tab bar */
-  .menu {
-    @apply hidden absolute right-0 top-[50px] w-[36rem] max-h-[calc(100dvh-66px)] overflow-y-auto overscroll-contain p-2 rounded-card bg-elevated border border-hairline shadow-panel
+    /* One account menu holds everything personal: who you are, language, theme, sign out. */
+    /* It hangs off the sticky header, so the page cannot scroll it into view: it scrolls inside the window instead */
+    /* A phone: pinned 12px from both window edges (hanging off the avatar it ran 2px off the left) and ending above the tab bar */
+    .menu {
+        @apply hidden absolute right-0 top-[50px] w-[36rem] max-h-[calc(100dvh-66px)] overflow-y-auto overscroll-contain p-2 rounded-card bg-elevated border border-hairline shadow-panel
                  max-tablet:fixed max-tablet:inset-x-3 max-tablet:top-[60px] max-tablet:w-auto max-tablet:max-h-[calc(100dvh-60px-72px-env(safe-area-inset-bottom))];
-  }
-  /* one line a setting, its choices on the right; the links under them two a row */
-  .menu.open {
-    @apply grid grid-cols-2 max-tablet:grid-cols-1;
-  }
-  .menu.open > :not(.menu__link) {
-    @apply col-span-full;
-  }
-  .menu__who {
-    @apply pt-2.5 px-3 pb-3.5 border-b border-hairline-faint;
-  }
-  .menu__who b {
-    @apply block t-section;
-  }
-  .menu__who span {
-    @apply text-muted text-[0.86rem];
-  }
-  .menu__row {
-    @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2 px-3;
-  }
-  .menu__row > span:first-child {
-    @apply t-label text-text;
-  }
-  .menu__link {
-    @apply block p-3 no-underline rounded-ctl hover:bg-surface-2;
-  }
-  & button.menu__link {
-    @apply w-full text-left border-0 bg-transparent cursor-pointer;
-  } /* Tes kecepatan opens a dialog, so it is a button that looks like its link neighbours */
-  .menu .seg button {
-    @apply px-2.5;
-  } /* six choices fit beside their label */
-  .menu__sub {
-    @apply block text-muted text-[0.82rem];
-  }
-  .menu hr {
-    @apply border-0 border-t border-hairline-faint my-1 mx-0;
-  }
-  /* Lab: the pages an Asisten needs less often, each saying what it is for. Under the Lab button; on the phone a sheet above the tab bar. */
-  .menu--lab {
-    @apply fixed top-[60px] right-auto w-[340px] z-20
+    }
+    /* one line a setting, its choices on the right; the links under them two a row */
+    .menu.open {
+        @apply grid grid-cols-2 max-tablet:grid-cols-1;
+    }
+    .menu.open > :not(.menu__link) {
+        @apply col-span-full;
+    }
+    .menu__who {
+        @apply pt-2.5 px-3 pb-3.5 border-b border-hairline-faint;
+    }
+    .menu__who b {
+        @apply block t-section;
+    }
+    .menu__who span {
+        @apply text-muted text-[0.86rem];
+    }
+    .menu__row {
+        @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2 px-3;
+    }
+    .menu__row > span:first-child {
+        @apply t-label text-text;
+    }
+    .menu__link {
+        @apply block p-3 no-underline rounded-ctl hover:bg-surface-2;
+    }
+    & button.menu__link {
+        @apply w-full text-left border-0 bg-transparent cursor-pointer;
+    } /* Tes kecepatan opens a dialog, so it is a button that looks like its link neighbours */
+    .menu .seg button {
+        @apply px-2.5;
+    } /* six choices fit beside their label */
+    .menu hr {
+        @apply border-0 border-t border-hairline-faint my-1 mx-0;
+    }
+    /* Lab: the pages an Asisten needs less often, each saying what it is for. Under the Lab button; on the phone a sheet above the tab bar. */
+    .menu--lab {
+        @apply fixed top-[60px] right-auto w-[340px] z-20
                      max-tablet:left-2! max-tablet:right-2 max-tablet:top-auto max-tablet:w-auto max-tablet:bottom-[calc(72px+env(safe-area-inset-bottom))];
-  }
-  .labrow {
-    @apply grid gap-0.5 p-3 rounded-ctl no-underline hover:bg-surface-2;
-  }
-  .labrow b {
-    @apply inline-flex items-center font-semibold text-text;
-  }
-  .labrow span {
-    @apply text-muted text-[0.85rem];
-  }
-  .labrow--on span {
-    @apply text-warn;
-  }
+    }
+    .labrow {
+        @apply grid gap-0.5 p-3 rounded-ctl no-underline hover:bg-surface-2;
+    }
+    .labrow b {
+        @apply inline-flex items-center font-semibold text-text;
+    }
+    .labrow span {
+        @apply text-muted text-[0.85rem];
+    }
+    .labrow--on span {
+        @apply text-warn;
+    }
 
-  /* ---------- Portal banner (owner, 2026-12-19): the door between the practicum side and the recruitment side (/recruitment).
+    /* ---------- Portal banner (owner, 2026-12-19): the door between the practicum side and the recruitment side (/recruitment).
      A slim strip under the header; the accent marks the way in, the plain one the way back out. ---------- */
-  .portal {
-    @apply bg-surface-1 border-b border-hairline;
-  }
-  .portal__in {
-    @apply flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5;
-  }
-  .portal__in > svg {
-    @apply size-5 fill-accent flex-none;
-  }
-  .portal__in p {
-    @apply m-0 flex-1 min-w-[200px];
-  }
-  .portal--out .portal__in > svg {
-    @apply fill-muted;
-  }
+    .portal {
+        @apply bg-surface-1 border-b border-hairline;
+    }
+    .portal__in {
+        @apply flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5;
+    }
+    .portal__in > svg {
+        @apply size-5 fill-accent flex-none;
+    }
+    .portal__in p {
+        @apply m-0 flex-1 min-w-[200px];
+    }
+    .portal--out .portal__in > svg {
+        @apply fill-muted;
+    }
 
-  /* ---------- Alert rail under the header: the first alert in full, the rest behind one button (live AlertRail) ---------- */
-  .rail {
-    @apply bg-surface-1 border-b border-hairline;
-  }
-  .rail__in {
-    @apply flex flex-wrap items-center gap-x-4 gap-y-2 py-3;
-  }
-  .rail__in > svg {
-    @apply size-5 fill-warn flex-none;
-  }
-  .rail__in p {
-    @apply m-0 flex-1 min-w-[240px];
-  }
-  .rail__more {
-    @apply inline-flex items-center gap-1 border-0 bg-transparent cursor-pointer text-muted font-semibold text-[0.88rem] aria-expanded:text-text;
-  }
-  .rail__rest {
-    @apply border-t border-hairline-faint;
-  }
-  /* AlertRail (React): the first alert, then the toggle, then the rest, each on its own row; the rest only while open */
-  .rail {
-    @apply flex flex-col;
-  }
-  .rail[hidden] {
-    @apply hidden;
-  }
-  .rail > .rail__in {
-    @apply order-2 w-full border-t border-hairline-faint;
-  }
-  .rail > .rail__in:first-child {
-    @apply order-0 border-t-0;
-  }
-  .rail > .rail__toggle {
-    @apply order-1 border-t-0 pt-0 justify-end;
-  }
-  .rail[data-open="no"] > .rail__in:not(:first-child, .rail__toggle) {
-    @apply hidden;
-  }
-  .rail__in[data-tone="ok"] > svg {
-    @apply fill-ok;
-  }
-  .rail__in[data-tone="danger"] > svg {
-    @apply fill-danger;
-  }
-  .rail__in[data-tone="info"] > svg {
-    @apply fill-accent-bright;
-  }
-  .rail__in p span {
-    @apply text-muted;
-  }
-  /* Lihat sebagai Peran: the preset picker (a dialog) and the rail while a preview runs */
-  .role-preview .rail__in > svg {
-    @apply fill-accent-bright;
-  }
-  .role-preview__list {
-    @apply grid grid-cols-2 gap-2 my-4 max-tablet:grid-cols-1;
-  }
-  .role-preview__opt {
-    @apply grid gap-0.5 text-left p-3 rounded-ctl border border-hairline bg-surface-2 cursor-pointer aria-pressed:border-accent;
-  }
-  .rail__in[data-tone="violet"] > svg {
-    @apply fill-violet;
-  }
-  .rail__in[data-tone="accent"] > svg {
-    @apply fill-accent-bright;
-  }
-  /* Kehadiranmu and the score reminder (HadirNotice, NilaiBanner): the session, a big line, its facts, then the buttons */
-  .attendance__text {
-    @apply grid gap-1 flex-[1_1_420px] min-w-0;
-  }
-  .attendance__eyebrow {
-    @apply t-label text-muted;
-  }
-  .attendance__big {
-    @apply font-display font-semibold text-[1.12rem]/tight max-tablet:text-base;
-  }
-  .attendance__big b {
-    @apply font-mono font-bold;
-  }
-  .attendance__facts {
-    @apply flex flex-wrap items-center gap-x-3 gap-y-2;
-  }
-  .attendance__acts {
-    @apply flex flex-wrap items-center justify-end gap-2 max-tablet:w-full max-tablet:*:flex-1;
-  }
-  .attendance__count {
-    @apply font-mono font-bold text-[1.6rem]/none tabular-nums min-w-[5.2ch] text-accent-bright;
-  }
-  .attendance__meter {
-    @apply inline-grid grid-cols-[repeat(10,10px)] gap-[3px];
-  }
-  .attendance__meter i {
-    @apply h-3.5 rounded-[3px] bg-hairline;
-  }
-  .attendance__meter i[data-on] {
-    @apply bg-warn;
-  }
-  .attendance[data-tone="danger"] .attendance__meter i[data-on] {
-    @apply bg-danger;
-  }
-  .attendance__pay {
-    @apply text-muted text-[0.9rem];
-  }
-  .attendance__pay[data-tone="warn"] {
-    @apply text-warn;
-  }
-  .attendance__pay[data-tone="danger"] {
-    @apply text-danger;
-  }
-  .attendance__pay[data-tone="ok"] {
-    @apply text-ok;
-  }
-  /* A Praktikan during a session: module and group, and the announcement bell (live SessionMiniBar). Time stays in the header clock. */
-  .minibar {
-    @apply bg-surface-1 border-b border-hairline;
-  }
-  .minibar__in {
-    @apply flex items-center gap-x-4 gap-y-1 flex-wrap py-2;
-  }
-  .minibar__in b {
-    @apply t-part;
-  }
-  .minibar__in > span:not(.minibar__acts) {
-    @apply text-muted text-[0.9rem];
-  }
-  .minibar__bell {
-    @apply relative ml-auto;
-  }
-  .minibar__bell .nav__dot {
-    @apply absolute top-2 right-2 ml-0;
-  }
-  .minibar__in a {
-    @apply text-inherit no-underline;
-  }
-  .minibar__acts {
-    @apply ml-auto flex items-center gap-2;
-  }
-  .minibar__acts .minibar__bell {
-    @apply ml-0;
-  }
-  .minibar__warn {
-    @apply text-warn;
-  }
-  .minibar[data-urgent] .minibar__in > span:not(.minibar__acts) {
-    @apply text-danger;
-  }
-  .minibar__pop {
-    @apply w-[340px] max-w-[calc(100vw-24px)] p-3 rounded-card bg-elevated border border-hairline shadow-panel z-30;
-  }
-  .minibar__list {
-    @apply grid gap-2 m-0 mt-2 p-0 list-none max-h-[50dvh] overflow-auto;
-  }
-  .minibar__list li {
-    @apply grid grid-cols-[auto_1fr] gap-3;
-  }
-  .minibar__list li[data-new] {
-    @apply text-accent-bright;
-  }
-  /* The Akun pages' summary of the Tampilan choices (DisplaySummary); four across on a wide card */
-  .dispsum {
-    @apply grid m-0;
-  }
-  .dispsum__row {
-    @apply flex items-baseline justify-between gap-3 py-2 border-b border-hairline-faint last:border-b-0;
-  }
-  .dispsum dt {
-    @apply text-muted text-[0.9rem];
-  }
-  .dispsum dd {
-    @apply m-0 font-semibold text-right;
-  }
-  .dispsum--wide {
-    @apply tablet:grid-cols-4 tablet:gap-3;
-  }
-  .dispsum--wide .dispsum__row {
-    @apply tablet:flex-col tablet:items-start tablet:gap-1 tablet:py-2.5 tablet:px-3 tablet:rounded-ctl tablet:bg-surface-2 tablet:border tablet:border-hairline;
-  }
-  .dispsum--wide dd {
-    @apply tablet:text-left;
-  }
+    /* ---------- Alert rail under the header: the first alert in full, the rest behind one button (live AlertRail) ---------- */
+    .rail {
+        @apply bg-surface-1 border-b border-hairline;
+    }
+    .rail__in {
+        @apply flex flex-wrap items-center gap-x-4 gap-y-2 py-3;
+    }
+    .rail__in > svg {
+        @apply size-5 fill-warn flex-none;
+    }
+    .rail__in p {
+        @apply m-0 flex-1 min-w-[240px];
+    }
+    .rail__more {
+        @apply inline-flex items-center gap-1 border-0 bg-transparent cursor-pointer text-muted font-semibold text-[0.88rem] aria-expanded:text-text;
+    }
+    /* AlertRail (React): the first alert, then the toggle, then the rest, each on its own row; the rest only while open */
+    .rail {
+        @apply flex flex-col;
+    }
+    .rail[hidden] {
+        @apply hidden;
+    }
+    .rail > .rail__in {
+        @apply order-2 w-full border-t border-hairline-faint;
+    }
+    .rail > .rail__in:first-child {
+        @apply order-0 border-t-0;
+    }
+    .rail > .rail__toggle {
+        @apply order-1 border-t-0 pt-0 justify-end;
+    }
+    .rail[data-open="no"] > .rail__in:not(:first-child, .rail__toggle) {
+        @apply hidden;
+    }
+    .rail__in[data-tone="ok"] > svg {
+        @apply fill-ok;
+    }
+    .rail__in[data-tone="danger"] > svg {
+        @apply fill-danger;
+    }
+    .rail__in[data-tone="info"] > svg {
+        @apply fill-accent-bright;
+    }
+    .rail__in p span {
+        @apply text-muted;
+    }
+    /* Lihat sebagai Peran: the preset picker (a dialog) and the rail while a preview runs */
+    .role-preview .rail__in > svg {
+        @apply fill-accent-bright;
+    }
+    .role-preview__opt {
+        @apply grid gap-0.5 text-left p-3 rounded-ctl border border-hairline bg-surface-2 cursor-pointer aria-pressed:border-accent;
+    }
+    .rail__in[data-tone="violet"] > svg {
+        @apply fill-violet;
+    }
+    .rail__in[data-tone="accent"] > svg {
+        @apply fill-accent-bright;
+    }
+    /* Kehadiranmu and the score reminder (HadirNotice, NilaiBanner): the session, a big line, its facts, then the buttons */
+    .attendance__big {
+        @apply font-display font-semibold text-[1.12rem]/tight max-tablet:text-base;
+    }
+    .attendance__big b {
+        @apply font-mono font-bold;
+    }
+    .attendance__meter {
+        @apply inline-grid grid-cols-[repeat(10,10px)] gap-[3px];
+    }
+    .attendance__meter i {
+        @apply h-3.5 rounded-[3px] bg-hairline;
+    }
+    .attendance__meter i[data-on] {
+        @apply bg-warn;
+    }
+    .attendance[data-tone="danger"] .attendance__meter i[data-on] {
+        @apply bg-danger;
+    }
+    .attendance__pay {
+        @apply text-muted text-[0.9rem];
+    }
+    .attendance__pay[data-tone="warn"] {
+        @apply text-warn;
+    }
+    .attendance__pay[data-tone="danger"] {
+        @apply text-danger;
+    }
+    .attendance__pay[data-tone="ok"] {
+        @apply text-ok;
+    }
+    /* A Praktikan during a session: module and group, and the announcement bell (live SessionMiniBar). Time stays in the header clock. */
+    .minibar {
+        @apply bg-surface-1 border-b border-hairline;
+    }
+    .minibar__in {
+        @apply flex items-center gap-x-4 gap-y-1 flex-wrap py-2;
+    }
+    .minibar__in b {
+        @apply t-part;
+    }
+    .minibar__in > span:not(.minibar__acts) {
+        @apply text-muted text-[0.9rem];
+    }
+    .minibar__bell {
+        @apply relative ml-auto;
+    }
+    .minibar__bell .nav__dot {
+        @apply absolute top-2 right-2 ml-0;
+    }
+    .minibar__in a {
+        @apply text-inherit no-underline;
+    }
+    .minibar__acts {
+        @apply ml-auto flex items-center gap-2;
+    }
+    .minibar__acts .minibar__bell {
+        @apply ml-0;
+    }
+    .minibar[data-urgent] .minibar__in > span:not(.minibar__acts) {
+        @apply text-danger;
+    }
+    .minibar__pop {
+        @apply w-[340px] max-w-[calc(100vw-24px)] p-3 rounded-card bg-elevated border border-hairline shadow-panel z-30;
+    }
+    .minibar__list {
+        @apply grid gap-2 m-0 mt-2 p-0 list-none max-h-[50dvh] overflow-auto;
+    }
+    .minibar__list li {
+        @apply grid grid-cols-[auto_1fr] gap-3;
+    }
+    .minibar__list li[data-new] {
+        @apply text-accent-bright;
+    }
 
-  /* ---------- SiteFooter: one band across the width, then a fine row ---------- */
-  .ftr {
-    @apply relative z-6 border-t border-hairline bg-surface-1 text-muted text-[0.9rem];
-  }
-  .ftr__band {
-    @apply flex items-center gap-x-12 gap-y-6 py-7 flex-wrap max-tablet:gap-x-5 max-tablet:gap-y-4 max-tablet:py-5;
-  }
-  /* The Telkom logo has a dark wordmark: it sits on a light plate in both themes, never recoloured. */
-  .telu {
-    @apply flex-none bg-[#fff] rounded-[10px] py-2 px-3 max-tablet:py-1.5 max-tablet:px-2;
-  }
-  .telu img {
-    @apply block h-14 w-auto max-tablet:h-10;
-  }
-  .lab {
-    @apply flex items-center gap-3;
-  }
-  .lab img {
-    @apply h-9 w-auto max-tablet:h-7.5;
-  }
-  .lab b {
-    @apply block text-text font-display font-bold text-[1rem]/[1.4];
-  }
-  .links {
-    @apply flex flex-wrap gap-x-7 gap-y-2 ml-auto max-tablet:ml-0 max-tablet:w-full max-tablet:justify-between max-tablet:gap-2 max-tablet:text-[0.85rem];
-  }
-  .links a {
-    @apply no-underline hover:text-text hover:underline;
-  }
-  .ftr__fineline {
-    @apply border-t border-hairline-faint;
-  }
-  .ftr__fine {
-    @apply py-4 flex justify-between gap-3 text-[0.8rem];
-  }
-  .ver {
-    @apply font-mono;
-  }
-  & button.ver {
-    @apply border-0 p-0 bg-transparent cursor-pointer hover:underline;
-  } /* opens Yang baru, reads as the plain line it was */
+    /* ---------- SiteFooter: one band across the width, then a fine row ---------- */
+    .ftr {
+        @apply relative z-6 border-t border-hairline bg-surface-1 text-muted text-[0.9rem];
+    }
+    .ftr__band {
+        @apply flex items-center gap-x-12 gap-y-6 py-7 flex-wrap max-tablet:gap-x-5 max-tablet:gap-y-4 max-tablet:py-5;
+    }
+    /* The Telkom logo has a dark wordmark: it sits on a light plate in both themes, never recoloured. */
+    .telu {
+        @apply flex-none bg-[#fff] rounded-[10px] py-2 px-3 max-tablet:py-1.5 max-tablet:px-2;
+    }
+    .telu img {
+        @apply block h-14 w-auto max-tablet:h-10;
+    }
+    .lab {
+        @apply flex items-center gap-3;
+    }
+    .lab img {
+        @apply h-9 w-auto max-tablet:h-7.5;
+    }
+    .lab b {
+        @apply block text-text font-display font-bold text-[1rem]/[1.4];
+    }
+    .links {
+        @apply flex flex-wrap gap-x-7 gap-y-2 ml-auto max-tablet:ml-0 max-tablet:w-full max-tablet:justify-between max-tablet:gap-2 max-tablet:text-[0.85rem];
+    }
+    .links a {
+        @apply no-underline hover:text-text hover:underline;
+    }
+    .ftr__fineline {
+        @apply border-t border-hairline-faint;
+    }
+    .ftr__fine {
+        @apply py-4 flex justify-between gap-3 text-[0.8rem];
+    }
+    .ver {
+        @apply font-mono;
+    }
+    & button.ver {
+        @apply border-0 p-0 bg-transparent cursor-pointer hover:underline;
+    } /* opens Yang baru, reads as the plain line it was */
 
-  /* ---------- Phone bottom bar: below 700 the six links move here ---------- */
-  .tabbar {
-    @apply hidden fixed inset-x-0 bottom-0 h-16 grid-flow-col auto-cols-fr bg-surface-1 border-t border-hairline z-10
+    /* ---------- Phone bottom bar: below 700 the six links move here ---------- */
+    .tabbar {
+        @apply hidden fixed inset-x-0 bottom-0 h-16 grid-flow-col auto-cols-fr bg-surface-1 border-t border-hairline z-10
                    max-tablet:grid max-tablet:h-[calc(64px+env(safe-area-inset-bottom))] max-tablet:pb-[env(safe-area-inset-bottom)];
-  }
-  .tabbar a,
-  .tabbar button {
-    @apply relative grid place-items-center content-center gap-[3px] no-underline text-[0.72rem] text-muted border-0 bg-transparent cursor-pointer p-0;
-  }
-  .tabbar a[aria-current],
-  .tabbar button[aria-expanded="true"] {
-    @apply text-text font-semibold;
-  }
-  .tabbar .nav__dot,
-  .tabbar .nav__n {
-    @apply absolute top-1.5 left-[calc(50%+8px)] ml-0;
-  }
-  .tabbar svg {
-    @apply size-6 fill-current;
-  }
-  .tabbar a[aria-current] svg {
-    @apply text-accent;
-  }
+    }
+    .tabbar a,
+    .tabbar button {
+        @apply relative grid place-items-center content-center gap-[3px] no-underline text-[0.72rem] text-muted border-0 bg-transparent cursor-pointer p-0;
+    }
+    .tabbar a[aria-current],
+    .tabbar button[aria-expanded="true"] {
+        @apply text-text font-semibold;
+    }
+    .tabbar .nav__dot,
+    .tabbar .nav__n {
+        @apply absolute top-1.5 left-[calc(50%+8px)] ml-0;
+    }
+    .tabbar svg {
+        @apply size-6 fill-current;
+    }
+    .tabbar a[aria-current] svg {
+        @apply text-accent;
+    }
 }
 
 /* Phones: the page ends above the fixed tab bar, which grows by the safe area, and whatever is scrolled or focused into view
    stops above it (WCAG 2.2 focus not obscured). */
 html:has(.tabbar) body {
-  @apply max-tablet:pb-[calc(64px+env(safe-area-inset-bottom))];
+    @apply max-tablet:pb-[calc(64px+env(safe-area-inset-bottom))];
 }
 html:has(.tabbar) {
-  @apply max-tablet:scroll-pb-[calc(72px+env(safe-area-inset-bottom))];
+    @apply max-tablet:scroll-pb-[calc(72px+env(safe-area-inset-bottom))];
 }

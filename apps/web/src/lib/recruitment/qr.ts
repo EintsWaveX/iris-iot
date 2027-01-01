@@ -25,6 +25,6 @@ export const periodEnd = (period: number): number => (period + 1) * PERIOD_MS;
 
 /** Periods a scan is accepted in at this moment: now, and the one before during the grace. */
 export const acceptedPeriods = (ms: number): number[] => {
-  const p = periodAt(ms);
-  return ms - p * PERIOD_MS < GRACE_MS ? [p, p - 1] : [p];
+    const p = periodAt(ms);
+    return ms - p * PERIOD_MS < GRACE_MS ? [p, p - 1] : [p];
 };

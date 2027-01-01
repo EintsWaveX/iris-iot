@@ -11,23 +11,23 @@ import type { ScoresResponse, StatsResponse } from "./score-api";
 
 /** Every row of the table, with the freeze it comes from; the room filter is the page's. */
 export function useScores(enabled: boolean) {
-  return usePoll(
-    () => leaf(recGet<ScoresResponse>("scores"), true),
-    300_000,
-    enabled,
-    ["recscore", "recroom", "reclive", "recjudge"],
-    // During an evening the judge answers all the time.
-    3000,
-  );
+    return usePoll(
+        () => leaf(recGet<ScoresResponse>("scores"), true),
+        300_000,
+        enabled,
+        ["recscore", "recroom", "reclive", "recjudge"],
+        // During an evening the judge answers all the time.
+        3000,
+    );
 }
 
 /** Per question N, M, p, w and the most picked wrong answer (the bank right). */
 export function useScoreStats(enabled: boolean) {
-  return usePoll(
-    () => leaf(recGet<StatsResponse>("score-stats"), true),
-    300_000,
-    enabled,
-    ["recscore", "recroom"],
-    500,
-  );
+    return usePoll(
+        () => leaf(recGet<StatsResponse>("score-stats"), true),
+        300_000,
+        enabled,
+        ["recscore", "recroom"],
+        500,
+    );
 }

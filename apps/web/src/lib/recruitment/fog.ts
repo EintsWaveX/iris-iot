@@ -13,18 +13,16 @@ import { STAGES, type CandidateStatus, type RecEvent, type StageKey } from "./ty
  * where registration lives. A cut CaAs sees up to the stage they reached.
  */
 export function fogLimit(c: { status: CandidateStatus; stage: StageKey } | null): number {
-  if (!c || c.status === "withdrawn") return 0;
-  const i = STAGES.indexOf(c.stage);
-  return i;
+    if (!c || c.status === "withdrawn") return 0;
+    const i = STAGES.indexOf(c.stage);
+    return i;
 }
 
 /** Events past the limit are dropped, except the ones this CaAs was plotted into. */
 export function fogEvents<T extends Pick<RecEvent, "id" | "stage">>(
-  events: readonly T[],
-  limit: number,
-  ownEventIds: readonly number[] = [],
+    events: readonly T[],
+    limit: number,
+    ownEventIds: readonly number[] = [],
 ): T[] {
-  return events.filter(
-    (e) => !e.stage || STAGES.indexOf(e.stage) <= limit || ownEventIds.includes(e.id),
-  );
+    return events.filter((e) => !e.stage || STAGES.indexOf(e.stage) <= limit || ownEventIds.includes(e.id));
 }

@@ -1,7 +1,7 @@
 ---
 /**
  * The site footer (mockup 01-shell .ftr): Telkom University's mark, the lab and where it is, the site links, then a fine
- * line with the version and its "Yang baru" notes. The smoke (scripts/smoke.ts) parts around it.
+ * line with the version and its "Yang baru" notes.
  */
 import { instagramUrl } from "../lib/lab";
 import { href } from "../lib/app";
@@ -10,7 +10,7 @@ import type { Lang } from "../lib/kelas";
 import WhatsNew from "./v2/shell/WhatsNew";
 
 interface Props {
-  lang: Lang;
+    lang: Lang;
 }
 
 const { lang } = Astro.props;
@@ -19,44 +19,43 @@ const year = new Date().getFullYear();
 ---
 
 <div class="v2">
-  <footer class="ftr" aria-label={tri(lang, "Tentang situs ini", "About this site", "关于本站")}>
-    <div class="wrap ftr__band">
-      <span class="telu">
-        <img src="/brand/telkom-university.png" alt="Telkom University" width="157" height="192" />
-      </span>
-      <div class="lab">
-        <img src="/brand/iris-logo-mark.webp" alt="" width="198" height="90" />
-        <span>
-          <b>IRIS Laboratory</b>
-          <span class="hide-narrow">
-            {tri(
-              lang,
-              "Fakultas Teknik Elektro · Gedung P (Deli), P313",
-              "School of Electrical Engineering · Building P (Deli), P313",
-              "电气工程学院 · P 楼（Deli）P313",
-            )}
-          </span>
-        </span>
-      </div>
-      <nav class="links" aria-label={tri(lang, "Tautan situs", "Site links", "站点链接")}>
-        <a href={href(lang, "/modules")}>{tri(lang, "Modul", "Modules", "模块")}</a>
-        <a href={href(lang, "/recruitment")}>{tri(lang, "Rekrutmen", "Recruitment", "招募")}</a>
-        {insta && (
-          <a href={insta} rel="noopener" target="_blank">
-            Instagram
-          </a>
-        )}
-        <a href={href(lang, "/privacy")}>{tri(lang, "Privasi", "Privacy", "隐私")}</a>
-        <a href={href(lang, "/terms")}>{tri(lang, "Ketentuan", "Terms", "条款")}</a>
-      </nav>
-    </div>
-    <div class="ftr__fineline">
-      <div class="wrap ftr__fine">
-        <span>
-          © {year} IRIS Laboratory<span class="hide-phone">, Telkom University</span>
-        </span>
-        <WhatsNew client:idle lang={lang} />
-      </div>
-    </div>
-  </footer>
+    <footer class="ftr" aria-label={tri(lang, "Tentang situs ini", "About this site")}>
+        <div class="wrap ftr__band">
+            <span class="telu">
+                <img src="/brand/telkom-university.png" alt="Telkom University" width="157" height="192" />
+            </span>
+            <div class="lab">
+                <img src="/brand/iris-logo-mark.webp" alt="" width="198" height="90" />
+                <span>
+                    <b>IRIS Laboratory</b>
+                    <span class="hide-narrow">
+                        {tri(
+                            lang,
+                            "Fakultas Teknik Elektro · Gedung P (Deli), P313",
+                            "School of Electrical Engineering · Building P (Deli), P313",
+                        )}
+                    </span>
+                </span>
+            </div>
+            <nav class="links" aria-label={tri(lang, "Tautan situs", "Site links")}>
+                <a href={href(lang, "/modules")}>{tri(lang, "Modul", "Modules")}</a>
+                <a href={href(lang, "/recruitment")}>{tri(lang, "Rekrutmen", "Recruitment")}</a>
+                {insta && (
+                    <a href={insta} rel="noopener" target="_blank">
+                        Instagram
+                    </a>
+                )}
+                <a href={href(lang, "/privacy")}>{tri(lang, "Privasi", "Privacy")}</a>
+                <a href={href(lang, "/terms")}>{tri(lang, "Ketentuan", "Terms")}</a>
+            </nav>
+        </div>
+        <div class="ftr__fineline">
+            <div class="wrap ftr__fine">
+                <span>
+                    © {year} IRIS Laboratory<span class="hide-phone">, Telkom University</span>
+                </span>
+                <WhatsNew client:idle lang={lang} />
+            </div>
+        </div>
+    </footer>
 </div>

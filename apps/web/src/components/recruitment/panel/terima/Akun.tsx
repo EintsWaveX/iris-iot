@@ -1,18 +1,27 @@
 /** The assistant accounts: made once everybody may know, celebrated, and what is left to do for them. */
 import { useState } from "react";
 import {
-  ArrowCounterClockwiseIcon,
-  CheckIcon,
-  ConfettiIcon,
-  LockSimpleIcon,
-  UserCheckIcon,
-  WarningIcon,
+    ArrowCounterClockwiseIcon,
+    CheckIcon,
+    ConfettiIcon,
+    LockSimpleIcon,
+    UserCheckIcon,
 } from "@phosphor-icons/react";
 import { href } from "../../../../lib/app";
-import type { PnActivateResponse, PnAkun, PnRiwayat } from "../../../../lib/recruitment/terima-api";
+import type { Lang } from "../../../../lib/kelas";
+import { kategoriLabel } from "../../../../lib/labels";
+import { SESI_HABIS } from "../../../../lib/signin";
+import type {
+    PnActivateResponse,
+    PnAkun,
+    PnListResponse,
+    PnRiwayat,
+    PnRow,
+} from "../../../../lib/recruitment/terima-api";
 import Badge from "../../../v2/Badge";
-import Confirm from "../../../v2/Confirm";
+import Dialog from "../../../v2/Dialog";
 import StateView from "../../../v2/StateView";
+import Switch from "../../../v2/Switch";
 import RollbackDialog, { ringkasPn } from "../rollback/RollbackDialog";
 import { RB } from "../rollback/rollbackStrings";
 import { diterima, jamWib, useKirim, type HalPn } from "./bantu";
@@ -22,203 +31,289 @@ import { TK } from "./terimaKata";
 import { Paged } from "../../../ui/Pager";
 
 const IKON: Record<PnRiwayat["apa"], typeof CheckIcon> = {
-  kunci: LockSimpleIcon,
-  akun: UserCheckIcon,
-  batal: ArrowCounterClockwiseIcon,
+    kunci: LockSimpleIcon,
+    akun: UserCheckIcon,
+    batal: ArrowCounterClockwiseIcon,
 };
 
-export default function Akun({ lang, d, boleh, refresh, buka }: HalPn) {
-  const t = TK[lang].akun,
-    k = TK[lang].konf,
-    U = RB[lang].pnUndo,
-    { sibuk, kirim } = useKirim(lang, refresh);
-  const [tanya, setTanya] = useState(false),
-    [batal, setBatal] = useState(false),
-    [baru, setBaru] = useState<PnAkun[] | null>(null);
-  const rows = diterima(d).filter((r) => r.hasil === "lolos"),
-    belum = rows.filter((r) => !r.promotedNim),
-    sudah = rows.filter((r) => r.promotedNim),
-    usulan = belum.filter((r) => r.usul).length;
-  async function aktifkan() {
-    const r = await kirim<PnActivateResponse>("pn-activate", { dilihat: belum.map((x) => x.id) });
-    setTanya(false);
-    if (r) setBaru([...r.created, ...r.again]);
-  }
-  const riwayat = d.riwayat.length > 0 && (
-    <section className="card" aria-labelledby="pn-riwayat">
-      <div className="card__head">
-        <h3 id="pn-riwayat">{t.riwayat}</h3>
-      </div>
-      <Paged items={d.riwayat} id="terima-akun" size={10} lang={lang}>
-        {(hal) => (
-          <ol className="pan-riwayat">
-            {hal.map((x) => {
-              const Ikon = IKON[x.apa];
-              return (
-                <li key={`${x.at}${x.apa}`} data-buruk={x.apa === "batal" || undefined}>
-                  <i aria-hidden="true">
-                    <Ikon />
-                  </i>
-                  <div>
-                    <b>{t.baris[x.apa](x.n)}</b>
-                    <span className="small">
-                      {x.by} · {jamWib(x.at, lang)}
-                    </span>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </Paged>
-    </section>
-  );
-  if (!d.diumumkan)
+/** The last question before the accounts are made: who becomes alumni in the same step, and who is kept. */
+function ActivateDialog(props: {
+    lang: Lang;
+    d: PnListResponse;
+    rows: PnRow[];
+    busy: boolean;
+    onNo(): void;
+    onYes(leave: string[], stay: string[]): void;
+}) {
+    const { lang, d, rows, busy } = props,
+        t = TK[lang].akun,
+        a = t.alumni;
+    const [stay, setStay] = useState(() => d.graduates.filter((g) => g.stay).map((g) => g.nim));
+    const leaving = d.graduates.filter((g) => !stay.includes(g.nim)),
+        emptied = leaving.flatMap((g) => (g.role ? [kategoriLabel(g.role, lang)] : [])),
+        admins = [...d.admins, ...d.graduates.filter((g) => g.admin && stay.includes(g.nim)).map((g) => g.kode)];
+    const undecided = d.chooseUntil ? rows.filter((r) => !r.chosen && !r.punya).length : 0,
+        noAdmin = leaving.length > 0 && !admins.length;
     return (
-      <>
-        <div className="pan-kosong">
-          {d.terkunci ? (
-            <StateView
-              kind="empty"
-              title={t.nanti}
-              body={t.nantiIsi(jamWib(d.terkunci.revealAt, lang))}
-            />
-          ) : (
-            <StateView
-              kind="empty"
-              title={t.dulu}
-              body={t.duluIsi}
-              action={
-                <button type="button" className="btn" onClick={() => buka("konfirmasi")}>
-                  {t.ke}
-                </button>
-              }
-            />
-          )}
-        </div>
-        {riwayat}
-      </>
+        <Dialog
+            open
+            size={d.graduates.length ? "wide" : "default"}
+            lang={lang}
+            title={t.judul(rows.length)}
+            sub={[t.isi, undecided > 0 && t.usulan(undecided)].filter(Boolean).join(" ")}
+            onClose={props.onNo}
+            actions={
+                <>
+                    <button type="button" className="btn dlg__left" onClick={props.onNo}>
+                        {TK[lang].batal}
+                    </button>
+                    <button
+                        type="button"
+                        className="btn btn--primary"
+                        disabled={busy || noAdmin}
+                        aria-busy={busy || undefined}
+                        onClick={() =>
+                            props.onYes(
+                                leaving.map((g) => g.nim),
+                                stay,
+                            )
+                        }
+                    >
+                        {t.aktifkan(rows.length)}
+                    </button>
+                </>
+            }
+        >
+            {d.graduates.length > 0 && (
+                <section className="grid gap-3" aria-labelledby="pn-alumni">
+                    <h3 id="pn-alumni">{a.judul(leaving.length)}</h3>
+                    <p className="small">{a.isi}</p>
+                    {leaving.some((g) => g.me) && <p className="pan-catat">{a.kamu}</p>}
+                    {leaving.length > 0 && (
+                        <p role="status">
+                            {emptied.length > 0 && `${a.jabatan(emptied.join(", "))} `}
+                            {noAdmin ? <b className="text-danger">{a.tanpaAdmin}</b> : a.admin(admins.join(", "))}
+                        </p>
+                    )}
+                    <ul className="pan-baris">
+                        {d.graduates.map((g) => {
+                            const heir = rows.find((r) => r.code === g.kode);
+                            return (
+                                <li key={g.nim} data-alumni={g.nim}>
+                                    <span>
+                                        <b className="mono">{g.kode}</b> {g.nama}
+                                        {(g.role || heir) && (
+                                            <small>
+                                                {[g.role && kategoriLabel(g.role, lang), heir && a.kode(heir.nama)]
+                                                    .filter(Boolean)
+                                                    .join(" · ")}
+                                            </small>
+                                        )}
+                                    </span>
+                                    <Switch
+                                        aria-label={a.tetapUntuk(g.nama)}
+                                        disabled={!!heir}
+                                        checked={stay.includes(g.nim)}
+                                        onChange={(on) =>
+                                            setStay((x) => (on ? [...x, g.nim] : x.filter((nim) => nim !== g.nim)))
+                                        }
+                                    >
+                                        {a.tetap}
+                                    </Switch>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </section>
+            )}
+        </Dialog>
     );
-  return (
-    <>
-      {belum.length > 0 && usulan > 0 && (
-        <div className="gbanner gbanner--warn">
-          <WarningIcon aria-hidden="true" />
-          <p>{t.usulan(usulan)}</p>
-          <button type="button" className="btn" onClick={() => buka("kode")}>
-            {t.jawab}
-          </button>
-        </div>
-      )}
-      {!rows.length && (
-        <div className="pan-kosong">
-          <StateView kind="empty" title={TK[lang].konf.nol} />
-        </div>
-      )}
-      {d.latihan && !belum.length && <p className="small">{t.latihan}</p>}
-      {belum.length > 0 && (
-        <section className="card" aria-labelledby="pn-belum">
-          <div className="card__head">
-            <h3 id="pn-belum">{t.belum}</h3>
-            {/* Also after closing: nobody who was accepted is locked out of their account. */}
-            {d.boleh && (
-              <button
-                type="button"
-                className="btn btn--primary"
-                disabled={sibuk}
-                onClick={() => setTanya(true)}
-              >
-                {t.aktifkan(belum.length)}
-              </button>
-            )}
-          </div>
-          <DaftarKode lang={lang} rows={belum} />
-        </section>
-      )}
-      {boleh && !sudah.length && (
-        <div className="acts">
-          <button type="button" className="btn btn--text-danger" onClick={() => setBatal(true)}>
-            {k.buka}
-          </button>
-        </div>
-      )}
-      <div className="pan-pndua">
-        {sudah.length > 0 && (
-          <div className="pan-pnkol">
-            <section className="card" aria-labelledby="pn-sudah">
-              <div className="card__head">
-                <h3 id="pn-sudah">{t.sudah}</h3>
-                <Badge tone="ok">{sudah.length}</Badge>
-              </div>
-              <DaftarKode lang={lang} rows={sudah} />
-              <div className="acts">
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() =>
-                    setBaru(sudah.map((r) => ({ nim: r.nim, nama: r.nama, kode: r.code! })))
-                  }
-                >
-                  <ConfettiIcon aria-hidden="true" />
-                  {t.rayakan}
-                </button>
-                {boleh && (
-                  <button
-                    type="button"
-                    className="btn btn--text-danger"
-                    onClick={() => setBatal(true)}
-                  >
-                    {U.button}
-                  </button>
+}
+
+export default function Akun({ lang, d, boleh, refresh, buka }: HalPn) {
+    const t = TK[lang].akun,
+        k = TK[lang].konf,
+        U = RB[lang].pnUndo,
+        { sibuk, kirim } = useKirim(lang, refresh);
+    const [tanya, setTanya] = useState(false),
+        [batal, setBatal] = useState(false),
+        [baru, setBaru] = useState<PnAkun[] | null>(null);
+    const rows = diterima(d).filter((r) => r.hasil === "lolos"),
+        belum = rows.filter((r) => !r.promotedNim),
+        sudah = rows.filter((r) => r.promotedNim);
+    async function aktifkan(leave: string[], stay: string[]) {
+        const dilihat = belum.map((x) => x.id);
+        // Alumni by their own press are signed out with the answer: told it worked, then the page says they are out.
+        const out = d.graduates.some((g) => g.me && leave.includes(g.nim));
+        const r = await kirim<PnActivateResponse>(
+            "pn-activate",
+            { dilihat, leave, stay },
+            out ? t.baris.akun(dilihat.length) : undefined,
+        );
+        setTanya(false);
+        if (r && !out) setBaru([...r.created, ...r.again]);
+        if (r && out) window.dispatchEvent(new Event(SESI_HABIS));
+    }
+    const riwayat = d.riwayat.length > 0 && (
+        <section className="card" aria-labelledby="pn-riwayat">
+            <div className="card__head">
+                <h3 id="pn-riwayat">{t.riwayat}</h3>
+            </div>
+            <Paged items={d.riwayat} id="terima-akun" size={10} lang={lang}>
+                {(hal) => (
+                    <ol className="pan-riwayat">
+                        {hal.map((x) => {
+                            const Ikon = IKON[x.apa];
+                            return (
+                                <li key={`${x.at}${x.apa}`} data-buruk={x.apa === "batal" || undefined}>
+                                    <i aria-hidden="true">
+                                        <Ikon />
+                                    </i>
+                                    <div>
+                                        <b>{t.baris[x.apa](x.n)}</b>
+                                        <span className="small">
+                                            {x.by} · {jamWib(x.at, lang)}
+                                        </span>
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ol>
                 )}
-              </div>
-            </section>
-            {!belum.length && (
-              <section className="card" aria-labelledby="pn-berikut">
-                <div className="card__head">
-                  <h3 id="pn-berikut">{t.berikut}</h3>
-                  <a className="btn btn--small" href={href(lang, "/team")}>
-                    {t.tim}
-                  </a>
+            </Paged>
+        </section>
+    );
+    if (!d.diumumkan)
+        return (
+            <>
+                <div className="pan-kosong">
+                    {d.terkunci ? (
+                        <StateView kind="empty" title={t.nanti} body={t.nantiIsi(jamWib(d.terkunci.revealAt, lang))} />
+                    ) : (
+                        <StateView
+                            kind="empty"
+                            title={t.dulu}
+                            body={t.duluIsi}
+                            action={
+                                <button type="button" className="btn" onClick={() => buka("konfirmasi")}>
+                                    {t.ke}
+                                </button>
+                            }
+                        />
+                    )}
                 </div>
-                <ul className="pan-pnlist">
-                  <li>{t.divisi}</li>
-                  <li>{t.masuk}</li>
-                </ul>
-              </section>
+                {riwayat}
+            </>
+        );
+    return (
+        <>
+            {!rows.length && (
+                <div className="pan-kosong">
+                    <StateView kind="empty" title={TK[lang].konf.nol} />
+                </div>
             )}
-          </div>
-        )}
-        {riwayat}
-      </div>
-      {tanya && (
-        <Confirm
-          lang={lang}
-          title={t.judul(belum.length)}
-          body={[t.isi, usulan > 0 && t.usulan(usulan)].filter(Boolean).join(" ")}
-          no={TK[lang].batal}
-          yes={t.aktifkan(belum.length)}
-          busy={sibuk}
-          onNo={() => setTanya(false)}
-          onYes={() => void aktifkan()}
-        />
-      )}
-      <RollbackDialog
-        open={batal}
-        onOpenChange={setBatal}
-        lang={lang}
-        aksi="pn-undo"
-        body={{}}
-        title={sudah.length ? U.title : k.bukaJudul}
-        intro={sudah.length ? U.intro : k.bukaUmum}
-        kata={U.kata}
-        jalankan={sudah.length ? U.run : k.buka}
-        selesai={sudah.length ? U.done : k.dibuka}
-        ringkas={ringkasPn}
-        bolehPaksa
-        onDone={refresh}
-      />
-      {baru && <Rayakan lang={lang} baru={baru} onClose={() => setBaru(null)} />}
-    </>
-  );
+            {d.latihan && !belum.length && <p className="small">{t.latihan}</p>}
+            {belum.length > 0 && (
+                <section className="card" aria-labelledby="pn-belum">
+                    <div className="card__head">
+                        <h3 id="pn-belum">{t.belum}</h3>
+                        {/* Also after closing: nobody who was accepted is locked out of their account. */}
+                        {d.boleh && (
+                            <button
+                                type="button"
+                                className="btn btn--primary"
+                                disabled={sibuk}
+                                onClick={() => setTanya(true)}
+                            >
+                                {t.aktifkan(belum.length)}
+                            </button>
+                        )}
+                    </div>
+                    <DaftarKode lang={lang} rows={belum} />
+                </section>
+            )}
+            {boleh && !sudah.length && (
+                <div className="acts">
+                    <button type="button" className="btn btn--text-danger" onClick={() => setBatal(true)}>
+                        {k.buka}
+                    </button>
+                </div>
+            )}
+            <div className="grid gap-5 items-start grid-cols-[minmax(0,1fr)] desktop:grid-cols-[repeat(auto-fit,minmax(28rem,1fr))]">
+                {sudah.length > 0 && (
+                    <div className="grid gap-5">
+                        <section className="card" aria-labelledby="pn-sudah">
+                            <div className="card__head">
+                                <h3 id="pn-sudah">{t.sudah}</h3>
+                                <Badge tone="ok">{sudah.length}</Badge>
+                            </div>
+                            <DaftarKode lang={lang} rows={sudah} />
+                            <div className="acts">
+                                <button
+                                    type="button"
+                                    className="btn"
+                                    onClick={() =>
+                                        setBaru(sudah.map((r) => ({ nim: r.nim, nama: r.nama, kode: r.code! })))
+                                    }
+                                >
+                                    <ConfettiIcon aria-hidden="true" />
+                                    {t.rayakan}
+                                </button>
+                                {boleh && (
+                                    <button
+                                        type="button"
+                                        className="btn btn--text-danger"
+                                        onClick={() => setBatal(true)}
+                                    >
+                                        {U.button}
+                                    </button>
+                                )}
+                            </div>
+                        </section>
+                        {!belum.length && (
+                            <section className="card" aria-labelledby="pn-berikut">
+                                <div className="card__head">
+                                    <h3 id="pn-berikut">{t.berikut}</h3>
+                                    <a className="btn btn--small" href={href(lang, "/team")}>
+                                        {t.tim}
+                                    </a>
+                                </div>
+                                <ul className="grid gap-2 m-0 pl-5 list-disc max-w-[80ch]">
+                                    <li>{t.divisi}</li>
+                                    <li>{t.masuk}</li>
+                                </ul>
+                            </section>
+                        )}
+                    </div>
+                )}
+                {riwayat}
+            </div>
+            {tanya && (
+                <ActivateDialog
+                    lang={lang}
+                    d={d}
+                    rows={belum}
+                    busy={sibuk}
+                    onNo={() => setTanya(false)}
+                    onYes={(leave, stay) => void aktifkan(leave, stay)}
+                />
+            )}
+            <RollbackDialog
+                open={batal}
+                onOpenChange={setBatal}
+                lang={lang}
+                aksi="pn-undo"
+                body={{}}
+                title={sudah.length ? U.title : k.bukaJudul}
+                intro={sudah.length ? U.intro : k.bukaUmum}
+                kata={U.kata}
+                jalankan={sudah.length ? U.run : k.buka}
+                selesai={sudah.length ? U.done : k.dibuka}
+                ringkas={ringkasPn}
+                bolehPaksa
+                onDone={refresh}
+            />
+            {baru && <Rayakan lang={lang} baru={baru} onClose={() => setBaru(null)} />}
+        </>
+    );
 }

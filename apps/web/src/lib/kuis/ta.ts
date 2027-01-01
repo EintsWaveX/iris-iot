@@ -10,13 +10,13 @@ const UNIT_PER_NILAI = 50;
 
 /** The TA units of one right answer: `cepat` 1 is at once, 0 the last moment; `porsi` is how many of the 100 depend on speed. */
 export function unitTA(cepat: number, porsi: number): number {
-  const c = Math.min(1, Math.max(0, cepat));
-  return (100 - porsi) * UNIT_PER_NILAI + Math.round(c * porsi * UNIT_PER_NILAI);
+    const c = Math.min(1, Math.max(0, cepat));
+    return (100 - porsi) * UNIT_PER_NILAI + Math.round(c * porsi * UNIT_PER_NILAI);
 }
 
 /** TA score, 0 to 100, from a player's summed units and the number of questions played. */
 export function nilaiTA(unit: number, jumlahSoal: number): number {
-  if (!(jumlahSoal > 0) || !(unit > 0)) return 0;
-  const nilai = Math.ceil(Math.round(unit) / (jumlahSoal * UNIT_PER_NILAI));
-  return Math.min(100, Math.max(0, nilai));
+    if (!(jumlahSoal > 0) || !(unit > 0)) return 0;
+    const nilai = Math.ceil(Math.round(unit) / (jumlahSoal * UNIT_PER_NILAI));
+    return Math.min(100, Math.max(0, nilai));
 }

@@ -1,445 +1,427 @@
 /* The recruitment side for a visitor and a CaAs (mockup 13): the guest page, the journey and its tabs, Catat Kehadiran. */
 .v2 {
-  .rk {
-    @apply grid gap-5 content-start;
-  }
-
-  /* ---------- the guest: what this is, and the way in ---------- */
-  .rk-hero {
-    @apply grid gap-8 items-center pt-4 pb-6 desktop:grid-cols-[minmax(0,1fr)_minmax(0,35rem)];
-  }
-  .rk-hero h1 {
-    @apply m-0 text-[clamp(2.2rem,5vw,3.6rem)] leading-[1.05];
-  }
-  .rk-hero .eyebrow {
-    @apply mt-3;
-  }
-  .rk-hero__isi {
-    @apply mt-3 mb-0 max-w-[46ch] text-[1.1rem] text-muted;
-  }
-  .rk-hero__isi + .btn {
-    @apply mt-5;
-  }
-  .rk-daftar {
-    @apply grid gap-3;
-  }
-  .rk-daftar h2,
-  .rk-daftar p {
-    @apply m-0;
-  }
-  .rk-daftar .small {
-    @apply text-muted;
-  }
-  .rk-daftar__w {
-    @apply flex flex-wrap items-center gap-2;
-  }
-  .rk-perlu {
-    @apply grid grid-cols-2 gap-x-4 gap-y-1.5 m-0 p-0 list-none text-[0.92rem];
-  }
-  .rk-perlu li {
-    @apply flex items-center gap-2;
-  }
-  .rk-perlu svg {
-    @apply size-4 shrink-0 fill-muted;
-  }
-
-  /* ---------- Tahapan: a calm list, done to next ---------- */
-  .rk .card__head .small {
-    @apply text-muted;
-  }
-  .rk-tahap {
-    @apply grid gap-x-4 m-0 p-0 list-none tablet:grid-cols-2 desktop:grid-cols-4;
-  }
-  .rk-tahap li {
-    @apply grid grid-cols-[2rem_minmax(0,1fr)] gap-3 items-start py-3 border-t border-hairline-faint;
-  }
-  .rk-tahap li > span:last-child {
-    @apply grid gap-0.5;
-  }
-  .rk-tahap .small {
-    @apply text-muted;
-  }
-  .rk-tahap__m {
-    @apply grid place-items-center size-8 rounded-full border border-dashed border-hairline-strong font-mono text-[0.85rem] text-muted;
-  }
-  .rk-tahap__m svg {
-    @apply size-4 fill-current;
-  }
-  .rk-tahap [data-st="lewat"] .rk-tahap__m {
-    @apply border-solid border-transparent bg-ok-soft text-ok;
-  }
-  .rk-tahap [data-st="kini"] .rk-tahap__m {
-    @apply border-solid border-transparent bg-accent text-accent-ink;
-  }
-  .rk-tahap [data-st="kini"] b {
-    @apply text-accent-bright;
-  }
-  .rk-tahap [data-st="berhenti"] .rk-tahap__m {
-    @apply border-solid border-transparent bg-surface-2;
-  }
-  .rk-tahap [data-st="nanti"] b,
-  .rk-tahap [data-st="tertutup"] b {
-    @apply text-muted;
-  }
-
-  /* ---------- Kalender: the agenda first, the month when asked ---------- */
-  .rk-agenda {
-    @apply m-0 p-0 list-none wide:columns-2 wide:gap-x-10;
-  }
-  .rk-agenda li {
-    @apply grid grid-cols-[3.5rem_minmax(0,1fr)] gap-4 items-start py-3 border-t border-hairline-faint break-inside-avoid;
-  }
-  .rk-agenda li > span:last-child {
-    @apply grid gap-0.5;
-  }
-  .rk-agenda .small {
-    @apply text-muted;
-  }
-  .rk-agenda__d {
-    @apply grid justify-items-center py-1.5 rounded-ctl border border-hairline-strong;
-  }
-  .rk-agenda__d b {
-    @apply text-[1.2rem] leading-none;
-  }
-  .rk-agenda__d span {
-    @apply t-label text-muted;
-  }
-  .rk-agenda [data-jenis="umum"] .rk-agenda__d {
-    @apply border-accent;
-  }
-  .rk-agenda [data-jenis="internal"] .rk-agenda__d {
-    @apply border-dashed;
-  }
-  .rk-agenda [data-lewat] b {
-    @apply text-muted;
-  }
-  .rk-bulan {
-    @apply grid grid-cols-7 gap-1;
-  }
-  .rk-bulan__h {
-    @apply t-label py-1 text-center text-muted;
-  }
-  .rk-bulan__d {
-    @apply grid content-start gap-1 min-h-20 p-1.5 rounded-ctl border border-hairline-faint text-[0.85rem] max-tablet:min-h-11;
-  }
-  .rk-bulan__d span {
-    @apply text-[0.78rem] leading-tight text-muted max-tablet:sr-only;
-  }
-  .rk-bulan__d[data-ada] {
-    @apply bg-surface-2;
-  }
-  .rk-bulan__d[data-ada] b {
-    @apply max-tablet:text-accent-bright;
-  }
-  .rk-bulan__d[aria-current] {
-    @apply border-accent;
-  }
-
-  /* ---------- the one thing to do now, and what comes next ---------- */
-  .rk-atas {
-    @apply grid gap-5 desktop:grid-cols-[minmax(0,1fr)_22rem];
-  }
-  .rk-atas > :only-child {
-    @apply desktop:col-span-2;
-  }
-  .rk-kini {
-    @apply grid gap-5 items-center content-center tablet:grid-cols-[auto_minmax(0,1fr)_auto];
-  }
-  .rk-kini h2 {
-    @apply m-0 text-[1.45rem];
-  }
-  .rk-kini p {
-    @apply m-0 mt-1.5 max-w-[56ch] text-muted;
-  }
-  .rk-kini .eyebrow {
-    @apply mt-0 mb-1;
-  }
-  .rk-kini > .btn {
-    @apply max-tablet:w-full;
-  }
-  .rk-terima__kode {
-    @apply grid gap-1 m-0 px-6 py-4 rounded-card bg-surface-1 text-center max-tablet:w-full;
-  }
-  .rk-terima__kode dt {
-    @apply text-[0.9rem] text-muted;
-  }
-  .rk-terima__kode dd {
-    @apply m-0 font-mono font-bold text-[2.6rem] leading-none tracking-[0.08em];
-  }
-  .rk-terima__kaki {
-    @apply flex flex-wrap items-center gap-3 pt-5 border-t border-hairline-faint tablet:col-span-full;
-  }
-  .rk-kini .rk-terima__kaki p {
-    @apply m-0 flex-1 basis-[18rem] max-w-none;
-  }
-  .rk-terima__kaki .btn {
-    @apply max-tablet:w-full;
-  }
-  .rk-terima__form input {
-    @apply font-mono text-[1.3rem] tracking-[0.2em] uppercase;
-  }
-  .rk-kini__ik {
-    @apply grid place-items-center size-14 rounded-full bg-accent-soft;
-  }
-  .rk-kini__ik svg {
-    @apply size-7 fill-accent;
-  }
-  .rk-kini[data-nada="warn"] .rk-kini__ik {
-    @apply bg-warn-soft;
-  }
-  .rk-kini[data-nada="warn"] .rk-kini__ik svg {
-    @apply fill-warn;
-  }
-  .rk-kini[data-nada="tenang"] .rk-kini__ik {
-    @apply bg-surface-2;
-  }
-  .rk-kini[data-nada="tenang"] .rk-kini__ik svg {
-    @apply fill-muted;
-  }
-  .rk-lanjut {
-    @apply grid content-start gap-1;
-  }
-  .rk-lanjut h2 {
-    @apply m-0 text-[1.15rem];
-  }
-  .rk-lanjut .small {
-    @apply text-muted;
-  }
-  .rk-lanjut__t {
-    @apply mt-3 mb-1 text-[1.35rem] font-bold tabular-nums;
-  }
-  .rk-lanjut .linkbtn {
-    @apply justify-self-start;
-  }
-  .rk-mundur {
-    @apply m-0 text-right;
-  }
-  .rk-isi {
-    @apply grid gap-5;
-  }
-
-  /* ---------- Jadwalku, Amplop and Berkasku: one row shape ---------- */
-  .rk-baris {
-    @apply grid m-0 p-0 list-none;
-  }
-  .rk-baris li {
-    @apply grid grid-cols-[3rem_minmax(0,1fr)] gap-x-4 gap-y-2 items-center py-3.5 border-t border-hairline-faint first:border-t-0 tablet:grid-cols-[3rem_minmax(0,1fr)_auto];
-  }
-  .rk-baris__t {
-    @apply grid gap-0.5 min-w-0;
-  }
-  .rk-baris .small {
-    @apply text-muted;
-  }
-  .rk-baris__a {
-    @apply flex flex-wrap items-center gap-2 max-tablet:col-start-2 tablet:justify-end;
-  }
-  .rk-baris__k {
-    @apply grid place-items-center size-10 rounded-full bg-surface-2 font-mono font-bold text-[0.85rem];
-  }
-  .rk-baris__k svg {
-    @apply size-5 fill-muted;
-  }
-  .rk-baris [data-segel] .rk-baris__k {
-    @apply bg-accent-soft;
-  }
-  .rk-baris [data-segel] .rk-baris__k svg {
-    @apply fill-accent;
-  }
-  .rk-baris .fld__error {
-    @apply m-0;
-  }
-  .rk-catat {
-    @apply grid gap-1 mt-1.5 p-2.5 rounded-ctl bg-surface-2 text-[0.9rem];
-  }
-  .rk-catat[data-nada="warn"] {
-    @apply bg-warn-soft;
-  }
-  .rk-catat[data-nada="ok"] {
-    @apply bg-ok-soft;
-  }
-  .rk-catat .acts {
-    @apply mt-1;
-  }
-
-  /* ---------- picking a session ---------- */
-  .rk-kursi {
-    @apply grid gap-4;
-  }
-  .rk-kursi .lbl {
-    @apply mb-2;
-  }
-  .rk-kursi__g {
-    @apply grid gap-2 grid-cols-[repeat(auto-fill,minmax(9rem,1fr))];
-  }
-  .rk-kursi__s {
-    font: inherit;
-    @apply grid gap-0.5 p-3 rounded-ctl border border-hairline-strong bg-page text-text text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2;
-  }
-  .rk-kursi__s .small {
-    @apply text-muted;
-  }
-  .rk-kursi__s[aria-pressed="true"] {
-    @apply border-accent bg-accent-soft;
-  }
-  .rk-kursi__s:disabled {
-    @apply border-dashed text-muted cursor-not-allowed;
-  }
-
-  /* ---------- the envelope ---------- */
-  .rk-amplop {
-    @apply grid justify-items-center gap-3 py-4 text-center;
-  }
-  .rk-amplop h3 {
-    @apply m-0 text-[1.8rem];
-  }
-  .rk-amplop p {
-    @apply m-0 max-w-[40ch];
-  }
-  .rk-amplop .small {
-    @apply text-muted;
-  }
-  .rk-amplop .figs {
-    @apply grid-cols-1 w-full text-left;
-  }
-  .rk-amplop .figs dd {
-    @apply text-[1.05rem] leading-snug;
-  }
-  .rk-amplop ul {
-    @apply m-0 p-0 list-none text-left;
-  }
-  .rk-amplop li {
-    @apply flex items-center gap-2 py-1;
-  }
-  .rk-amplop li svg {
-    @apply size-4 fill-ok;
-  }
-  .rk-amplop h3:focus {
-    @apply outline-none;
-  }
-  .rk-amplop__fx {
-    @apply fixed inset-0 size-full pointer-events-none;
-  }
-  .rk-amplop__ik {
-    @apply grid place-items-center size-24 rounded-full bg-accent-soft;
-  }
-  .rk-amplop__ik svg {
-    @apply size-11 fill-accent;
-  }
-  .rk-amplop__ik[data-nada="ok"] {
-    @apply bg-ok-soft;
-  }
-  .rk-amplop__ik[data-nada="ok"] svg {
-    @apply fill-ok;
-  }
-  .rk-amplop__ik[data-nada="tenang"] {
-    @apply bg-surface-2;
-  }
-  .rk-amplop__ik[data-nada="tenang"] svg {
-    @apply fill-muted;
-  }
-
-  .rk-amplop__ik[data-nada="warn"] {
-    @apply bg-warn-soft;
-  }
-  .rk-amplop__ik[data-nada="warn"] svg {
-    @apply fill-warn;
-  }
-
-  /* ---------- Tubes: the topic wide, the group and the turn beside it ---------- */
-  .rk-tubes {
-    @apply grid gap-5 items-start tablet:grid-cols-2 desktop:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)];
-  }
-  .rk-tubes > :only-child {
-    @apply col-span-full;
-  }
-  .rk-tubes > :first-child {
-    @apply tablet:col-span-2 desktop:col-span-1;
-  }
-  .rk-tubes h3 {
-    @apply m-0 text-[1.25rem];
-  }
-  .rk-tubes__isi {
-    @apply m-0 mt-2 max-w-[70ch] text-muted whitespace-pre-line;
-  }
-  .rk-tubes .small {
-    @apply text-muted;
-  }
-  .rk-desk {
-    @apply grid gap-x-8 gap-y-4 grid-cols-[minmax(0,1fr)] tablet:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))];
-  }
-  .rk-desk h3 {
-    @apply m-0 mb-1.5 text-[1.05rem];
-  }
-  .rk-desk ul {
-    @apply grid gap-1.5 m-0 pl-5 list-disc [overflow-wrap:anywhere];
-  }
-  .rk-desk__isi {
-    @apply m-0 max-w-[80ch] whitespace-pre-line [overflow-wrap:anywhere];
-  }
-  .rk-orang {
-    @apply grid gap-3 m-0 p-0 list-none;
-  }
-  .rk-orang li {
-    @apply grid gap-0.5;
-  }
-  .rk-giliran {
-    @apply grid gap-1 m-0;
-  }
-  .rk-giliran b {
-    @apply text-[1.6rem] leading-tight;
-  }
-  .rk-aturan {
-    @apply grid gap-6 tablet:grid-cols-2;
-  }
-  .rk-aturan h3 {
-    @apply m-0 mb-2 text-[1.05rem];
-  }
-  .rk-aturan ul {
-    @apply grid gap-2 m-0 pl-5 list-disc;
-  }
-  .rk-run {
-    @apply grid m-0 p-0 list-none;
-  }
-  .rk-run li {
-    @apply grid grid-cols-[6.5rem_minmax(0,1fr)] gap-4 py-3 border-t border-hairline-faint first:border-t-0;
-  }
-  .rk-run li > span {
-    @apply font-mono text-[0.9rem] text-muted;
-  }
-  .rk-run li > div {
-    @apply grid gap-0.5;
-  }
-  .rk-run .small {
-    @apply text-muted;
-  }
-
-  /* ---------- Catat Kehadiran: one card, made for a phone ---------- */
-  .rk-hadir {
-    @apply grid gap-4 w-full max-w-[30rem] mx-auto mt-8 desktop:mt-14;
-  }
-  .rk-hadir h1 {
-    @apply m-0 text-[1.6rem];
-  }
-  .rk-hadir h2 {
-    @apply m-0 text-[1.35rem];
-  }
-  .rk-hadir > p {
-    @apply m-0 text-muted;
-  }
-  .rk-hadir form {
-    @apply grid gap-4;
-  }
-  .rk-hadir .btn {
-    @apply w-full;
-  }
-  .fld .rk-hadir__in {
-    @apply h-14 font-mono text-[1.5rem] tracking-[0.2em] text-center uppercase;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .rk-kursi__s:hover:not(:disabled) {
-      @apply border-accent;
+    .rk {
+        @apply grid gap-5 content-start;
     }
-  }
+
+    /* ---------- the guest: what this is, and the way in ---------- */
+    .rk-hero {
+        @apply grid gap-8 items-center pt-4 pb-6 desktop:grid-cols-[minmax(0,1fr)_minmax(0,35rem)];
+    }
+    .rk-hero h1 {
+        @apply m-0 text-[clamp(2.2rem,5vw,3.6rem)] leading-[1.05];
+    }
+    .rk-hero .eyebrow {
+        @apply mt-3;
+    }
+    .rk-hero__isi {
+        @apply mt-3 mb-0 max-w-[46ch] text-[1.1rem] text-muted;
+    }
+    .rk-hero__isi + .btn {
+        @apply mt-5;
+    }
+    .rk-daftar {
+        @apply grid gap-3;
+    }
+    .rk-daftar h2,
+    .rk-daftar p {
+        @apply m-0;
+    }
+    .rk-daftar .small {
+        @apply text-muted;
+    }
+    .rk-daftar__w {
+        @apply flex flex-wrap items-center gap-2;
+    }
+    .rk-perlu {
+        @apply grid grid-cols-2 gap-x-4 gap-y-1.5 m-0 p-0 list-none text-[0.92rem];
+    }
+    .rk-perlu li {
+        @apply flex items-center gap-2;
+    }
+    .rk-perlu svg {
+        @apply size-4 shrink-0 fill-muted;
+    }
+
+    /* ---------- Tahapan: a calm list, done to next ---------- */
+    .rk .card__head .small {
+        @apply text-muted;
+    }
+    .rk-tahap {
+        @apply grid gap-x-4 m-0 p-0 list-none tablet:grid-cols-2 desktop:grid-cols-4;
+    }
+    .rk-tahap li {
+        @apply grid grid-cols-[2rem_minmax(0,1fr)] gap-3 items-start py-3 border-t border-hairline-faint;
+    }
+    .rk-tahap li > span:last-child {
+        @apply grid gap-0.5;
+    }
+    .rk-tahap .small {
+        @apply text-muted;
+    }
+    .rk-tahap__m {
+        @apply grid place-items-center size-8 rounded-full border border-dashed border-hairline-strong font-mono text-[0.85rem] text-muted;
+    }
+    .rk-tahap__m svg {
+        @apply size-4 fill-current;
+    }
+    .rk-tahap [data-st="lewat"] .rk-tahap__m {
+        @apply border-solid border-transparent bg-ok-soft text-ok;
+    }
+    .rk-tahap [data-st="kini"] .rk-tahap__m {
+        @apply border-solid border-transparent bg-accent text-accent-ink;
+    }
+    .rk-tahap [data-st="kini"] b {
+        @apply text-accent-bright;
+    }
+    .rk-tahap [data-st="berhenti"] .rk-tahap__m {
+        @apply border-solid border-transparent bg-surface-2;
+    }
+    .rk-tahap [data-st="nanti"] b,
+    .rk-tahap [data-st="tertutup"] b {
+        @apply text-muted;
+    }
+
+    /* ---------- Kalender: the agenda first, the month when asked ---------- */
+    .rk-agenda {
+        @apply m-0 p-0 list-none wide:columns-2 wide:gap-x-10;
+    }
+    .rk-agenda li {
+        @apply grid grid-cols-[3.5rem_minmax(0,1fr)] gap-4 items-start py-3 border-t border-hairline-faint break-inside-avoid;
+    }
+    .rk-agenda li > span:last-child {
+        @apply grid gap-0.5;
+    }
+    .rk-agenda .small {
+        @apply text-muted;
+    }
+    .rk-agenda__d {
+        @apply grid justify-items-center py-1.5 rounded-ctl border border-hairline-strong;
+    }
+    .rk-agenda__d b {
+        @apply text-[1.2rem] leading-none;
+    }
+    .rk-agenda__d span {
+        @apply t-label text-muted;
+    }
+    .rk-agenda [data-jenis="umum"] .rk-agenda__d {
+        @apply border-accent;
+    }
+    .rk-agenda [data-jenis="internal"] .rk-agenda__d {
+        @apply border-dashed;
+    }
+    .rk-agenda [data-lewat] b {
+        @apply text-muted;
+    }
+    .rk-bulan {
+        @apply grid grid-cols-7 gap-1;
+    }
+    .rk-bulan__d {
+        @apply grid content-start gap-1 min-h-20 p-1.5 rounded-ctl border border-hairline-faint text-[0.85rem] max-tablet:min-h-11;
+    }
+    .rk-bulan__d span {
+        @apply text-[0.78rem] leading-tight text-muted max-tablet:sr-only;
+    }
+    .rk-bulan__d[data-ada] {
+        @apply bg-surface-2;
+    }
+    .rk-bulan__d[data-ada] b {
+        @apply max-tablet:text-accent-bright;
+    }
+    .rk-bulan__d[aria-current] {
+        @apply border-accent;
+    }
+
+    /* ---------- the one thing to do now, and what comes next ---------- */
+    .rk-atas {
+        @apply grid gap-5 desktop:grid-cols-[minmax(0,1fr)_22rem];
+    }
+    .rk-atas > :only-child {
+        @apply desktop:col-span-2;
+    }
+    .rk-kini {
+        @apply grid gap-5 items-center content-center tablet:grid-cols-[auto_minmax(0,1fr)_auto];
+    }
+    .rk-kini h2 {
+        @apply m-0 text-[1.45rem];
+    }
+    .rk-kini p {
+        @apply m-0 mt-1.5 max-w-[56ch] text-muted;
+    }
+    .rk-kini .eyebrow {
+        @apply mt-0 mb-1;
+    }
+    .rk-kini > .btn {
+        @apply max-tablet:w-full;
+    }
+    .rk-terima__kode {
+        @apply grid gap-1 m-0 px-6 py-4 rounded-card bg-surface-1 text-center max-tablet:w-full;
+    }
+    .rk-terima__kode dt {
+        @apply text-[0.9rem] text-muted;
+    }
+    .rk-terima__kode dd {
+        @apply m-0 font-mono font-bold text-[2.6rem] leading-none tracking-[0.08em];
+    }
+    .rk-terima__kaki {
+        @apply flex flex-wrap items-center gap-3 pt-5 border-t border-hairline-faint tablet:col-span-full;
+    }
+    .rk-kini .rk-terima__kaki p {
+        @apply m-0 flex-1 basis-[18rem] max-w-none;
+    }
+    .rk-terima__kaki .btn {
+        @apply max-tablet:w-full;
+    }
+    .rk-terima__form input {
+        @apply font-mono text-[1.3rem] tracking-[0.2em] uppercase;
+    }
+    .rk-kini__ik {
+        @apply grid place-items-center size-14 rounded-full bg-accent-soft;
+    }
+    .rk-kini__ik svg {
+        @apply size-7 fill-accent;
+    }
+    .rk-kini[data-nada="warn"] .rk-kini__ik {
+        @apply bg-warn-soft;
+    }
+    .rk-kini[data-nada="warn"] .rk-kini__ik svg {
+        @apply fill-warn;
+    }
+    .rk-kini[data-nada="tenang"] .rk-kini__ik {
+        @apply bg-surface-2;
+    }
+    .rk-kini[data-nada="tenang"] .rk-kini__ik svg {
+        @apply fill-muted;
+    }
+    .rk-lanjut {
+        @apply grid content-start gap-1;
+    }
+    .rk-lanjut h2 {
+        @apply m-0 text-[1.15rem];
+    }
+    .rk-lanjut .small {
+        @apply text-muted;
+    }
+    .rk-lanjut__t {
+        @apply mt-3 mb-1 text-[1.35rem] font-bold tabular-nums;
+    }
+    .rk-lanjut .linkbtn {
+        @apply justify-self-start;
+    }
+    .rk-mundur {
+        @apply m-0 text-right;
+    }
+    .rk-isi {
+        @apply grid gap-5;
+    }
+
+    /* ---------- Jadwalku, Amplop and Berkasku: one row shape ---------- */
+    .rk-baris {
+        @apply grid m-0 p-0 list-none;
+    }
+    .rk-baris li {
+        @apply grid grid-cols-[3rem_minmax(0,1fr)] gap-x-4 gap-y-2 items-center py-3.5 border-t border-hairline-faint first:border-t-0 tablet:grid-cols-[3rem_minmax(0,1fr)_auto];
+    }
+    .rk-baris .small {
+        @apply text-muted;
+    }
+    .rk-baris__a {
+        @apply flex flex-wrap items-center gap-2 max-tablet:col-start-2 tablet:justify-end;
+    }
+    .rk-baris__k {
+        @apply grid place-items-center size-10 rounded-full bg-surface-2 font-mono font-bold text-[0.85rem];
+    }
+    .rk-baris__k svg {
+        @apply size-5 fill-muted;
+    }
+    .rk-baris [data-segel] .rk-baris__k {
+        @apply bg-accent-soft;
+    }
+    .rk-baris [data-segel] .rk-baris__k svg {
+        @apply fill-accent;
+    }
+    .rk-baris .fld__error {
+        @apply m-0;
+    }
+    .rk-catat {
+        @apply grid gap-1 mt-1.5 p-2.5 rounded-ctl bg-surface-2 text-[0.9rem];
+    }
+    .rk-catat[data-nada="warn"] {
+        @apply bg-warn-soft;
+    }
+    .rk-catat[data-nada="ok"] {
+        @apply bg-ok-soft;
+    }
+    .rk-catat .acts {
+        @apply mt-1;
+    }
+
+    /* ---------- picking a session ---------- */
+    .rk-kursi {
+        @apply grid gap-4;
+    }
+    .rk-kursi .lbl {
+        @apply mb-2;
+    }
+    .rk-kursi__s {
+        font: inherit;
+        @apply grid gap-0.5 p-3 rounded-ctl border border-hairline-strong bg-page text-text text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2;
+    }
+    .rk-kursi__s .small {
+        @apply text-muted;
+    }
+    .rk-kursi__s[aria-pressed="true"] {
+        @apply border-accent bg-accent-soft;
+    }
+    .rk-kursi__s:disabled {
+        @apply border-dashed text-muted cursor-not-allowed;
+    }
+
+    /* ---------- the envelope ---------- */
+    .rk-amplop {
+        @apply grid justify-items-center gap-3 py-4 text-center;
+    }
+    .rk-amplop h3 {
+        @apply m-0 text-[1.8rem];
+    }
+    .rk-amplop p {
+        @apply m-0 max-w-[40ch];
+    }
+    .rk-amplop .small {
+        @apply text-muted;
+    }
+    .rk-amplop .figs {
+        @apply grid-cols-1 w-full text-left;
+    }
+    .rk-amplop .figs dd {
+        @apply text-[1.05rem] leading-snug;
+    }
+    .rk-amplop ul {
+        @apply m-0 p-0 list-none text-left;
+    }
+    .rk-amplop li {
+        @apply flex items-center gap-2 py-1;
+    }
+    .rk-amplop li svg {
+        @apply size-4 fill-ok;
+    }
+    .rk-amplop h3:focus {
+        @apply outline-none;
+    }
+    .rk-amplop__ik {
+        @apply grid place-items-center size-24 rounded-full bg-accent-soft;
+    }
+    .rk-amplop__ik svg {
+        @apply size-11 fill-accent;
+    }
+    .rk-amplop__ik[data-nada="ok"] {
+        @apply bg-ok-soft;
+    }
+    .rk-amplop__ik[data-nada="ok"] svg {
+        @apply fill-ok;
+    }
+    .rk-amplop__ik[data-nada="tenang"] {
+        @apply bg-surface-2;
+    }
+    .rk-amplop__ik[data-nada="tenang"] svg {
+        @apply fill-muted;
+    }
+
+    .rk-amplop__ik[data-nada="warn"] {
+        @apply bg-warn-soft;
+    }
+    .rk-amplop__ik[data-nada="warn"] svg {
+        @apply fill-warn;
+    }
+
+    /* ---------- Tubes: the topic wide, the group and the turn beside it ---------- */
+    .rk-tubes {
+        @apply grid gap-5 items-start tablet:grid-cols-2 desktop:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)];
+    }
+    .rk-tubes > :only-child {
+        @apply col-span-full;
+    }
+    .rk-tubes > :first-child {
+        @apply tablet:col-span-2 desktop:col-span-1;
+    }
+    .rk-tubes h3 {
+        @apply m-0 text-[1.25rem];
+    }
+    .rk-tubes .small {
+        @apply text-muted;
+    }
+    .rk-desk {
+        @apply grid gap-x-8 gap-y-4 grid-cols-[minmax(0,1fr)] tablet:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))];
+    }
+    .rk-desk h3 {
+        @apply m-0 mb-1.5 text-[1.05rem];
+    }
+    .rk-desk ul {
+        @apply grid gap-1.5 m-0 pl-5 list-disc [overflow-wrap:anywhere];
+    }
+    .rk-orang {
+        @apply grid gap-3 m-0 p-0 list-none;
+    }
+    .rk-orang li {
+        @apply grid gap-0.5;
+    }
+    .rk-giliran {
+        @apply grid gap-1 m-0;
+    }
+    .rk-giliran b {
+        @apply text-[1.6rem] leading-tight;
+    }
+    .rk-aturan {
+        @apply grid gap-6 tablet:grid-cols-2;
+    }
+    .rk-aturan h3 {
+        @apply m-0 mb-2 text-[1.05rem];
+    }
+    .rk-aturan ul {
+        @apply grid gap-2 m-0 pl-5 list-disc;
+    }
+    .rk-run {
+        @apply grid m-0 p-0 list-none;
+    }
+    .rk-run li {
+        @apply grid grid-cols-[6.5rem_minmax(0,1fr)] gap-4 py-3 border-t border-hairline-faint first:border-t-0;
+    }
+    .rk-run li > span {
+        @apply font-mono text-[0.9rem] text-muted;
+    }
+    .rk-run li > div {
+        @apply grid gap-0.5;
+    }
+    .rk-run .small {
+        @apply text-muted;
+    }
+
+    /* ---------- Catat Kehadiran: one card, made for a phone ---------- */
+    .rk-hadir {
+        @apply grid gap-4 w-full max-w-[30rem] mx-auto mt-8 desktop:mt-14;
+    }
+    .rk-hadir h1 {
+        @apply m-0 text-[1.6rem];
+    }
+    .rk-hadir h2 {
+        @apply m-0 text-[1.35rem];
+    }
+    .rk-hadir > p {
+        @apply m-0 text-muted;
+    }
+    .rk-hadir form {
+        @apply grid gap-4;
+    }
+    .rk-hadir .btn {
+        @apply w-full;
+    }
+    .fld .rk-hadir__in {
+        @apply h-14 font-mono text-[1.5rem] tracking-[0.2em] text-center uppercase;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .rk-kursi__s:hover:not(:disabled) {
+            @apply border-accent;
+        }
+    }
 }

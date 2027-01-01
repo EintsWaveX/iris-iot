@@ -7,10 +7,10 @@ import { lupakanBersama, pakaiSekali } from "./bersama.js";
 
 /** True the first time a nonce is presented, false after. */
 export function pakaiTiket(nonce: string, expDetik: number, nowMs = Date.now()): Promise<boolean> {
-  return pakaiSekali(`kuis:${nonce}`, Math.max(0, expDetik * 1000 - nowMs) + 60_000, nowMs);
+    return pakaiSekali(`kuis:${nonce}`, Math.max(0, expDetik * 1000 - nowMs) + 60_000, nowMs);
 }
 
 /** For tests. */
 export function lupakanTiket(): void {
-  lupakanBersama();
+    lupakanBersama();
 }

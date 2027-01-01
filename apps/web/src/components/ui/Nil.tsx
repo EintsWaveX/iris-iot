@@ -11,12 +11,12 @@ import { nil } from "../../lib/labels";
 import type { Lang } from "../../lib/kelas";
 
 export default function Nil({ lang, dot = false }: { lang?: Lang; dot?: boolean }) {
-  if (!lang) return <span className={dot ? "nil nil--dot nil--auto" : "nil nil--auto"} />;
-  if (!dot) return <span className="nil">{nil(lang)}</span>;
-  return (
-    <span className="nil nil--dot" title={nil(lang)}>
-      <span aria-hidden="true">·</span>
-      <span className="visually-hidden">{nil(lang)}</span>
-    </span>
-  );
+    if (!lang) return <span className={dot ? "nil nil--dot nil--auto" : "nil nil--auto"} />;
+    if (!dot) return <span className="nil">{nil(lang)}</span>;
+    return (
+        <span className="nil nil--dot" title={nil(lang)}>
+            <span aria-hidden="true">·</span>
+            <span className="visually-hidden">{nil(lang)}</span>
+        </span>
+    );
 }

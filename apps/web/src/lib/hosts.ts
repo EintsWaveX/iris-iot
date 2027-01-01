@@ -16,7 +16,7 @@ export const HOST_QUIZ = "games.irisiotlab.com";
 export const HOST_HUNT = "hunt.irisiotlab.com";
 export const HOST_RELAY = "konsol.irisiotlab.com";
 /** The relay Worker's own address, the fallback when the custom domain is down. */
-export const HOST_RELAY_FALLBACK = "iris-konsol.iris-iot-relay.workers.dev";
+const HOST_RELAY_FALLBACK = "iris-konsol.iris-iot-relay.workers.dev";
 
 /** SeeLabs itself. The name resolves on the campus network only. */
 export const HOST_SEELABS = "seelabs.telkomuniversity.ac.id";
@@ -27,16 +27,16 @@ export const HOST_ATHENA = "athena.ptrkr.moe";
 
 /** True for one of the site's hosts or a name under it (www., pc.). A port is ignored. */
 export function isSiteHost(host: string): boolean {
-  const h = host.toLowerCase().replace(/:\d+$/, "");
-  return SITE_HOSTS.some((s) => h === s || h.endsWith(`.${s}`));
+    const h = host.toLowerCase().replace(/:\d+$/, "");
+    return SITE_HOSTS.some((s) => h === s || h.endsWith(`.${s}`));
 }
 
 /** The CSP `connect-src` list. 'self' is spelled out per host for browsers
  *  that do not let 'self' cover wss://. */
 export function cspConnectSrc(): string {
-  return [
-    "'self'",
-    ...[...SITE_HOSTS, HOST_QUIZ, HOST_RELAY, HOST_RELAY_FALLBACK].map((h) => `wss://${h}`),
-    ...[HOST_RELAY, HOST_RELAY_FALLBACK].map((h) => `https://${h}`),
-  ].join(" ");
+    return [
+        "'self'",
+        ...[...SITE_HOSTS, HOST_QUIZ, HOST_RELAY, HOST_RELAY_FALLBACK].map((h) => `wss://${h}`),
+        ...[HOST_RELAY, HOST_RELAY_FALLBACK].map((h) => `https://${h}`),
+    ].join(" ");
 }

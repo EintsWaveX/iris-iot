@@ -1,222 +1,213 @@
 /* IRIS web v2: one question of the written test (exam/render): the card, the seven formats, its text and code. Prefix soal-.
    The CaAs's room and the bank's preview both show it. */
 .v2 {
-  .soal {
-    @apply gap-6 p-8 outline-none focus-visible:outline-2 focus-visible:outline-focus max-desktop:p-5 max-tablet:p-4;
-  }
-  .soal :is(h2, p) {
-    @apply m-0;
-  }
-  .soal__kepala {
-    @apply flex items-start justify-between gap-4;
-  }
-  .soal__kepala h2 {
-    @apply text-[1.05rem];
-  }
-  .soal__tandai {
-    @apply flex-none;
-  }
-  .soal__tandai[aria-pressed="true"] {
-    @apply border-warn text-warn;
-  }
-  .soal-isi {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-3;
-  }
-  .soal-petunjuk {
-    @apply flex flex-wrap items-center justify-between gap-x-5 gap-y-1;
-  }
+    .soal {
+        @apply gap-6 p-8 outline-none focus-visible:outline-2 focus-visible:outline-focus max-desktop:p-5 max-tablet:p-4;
+    }
+    .soal :is(h2, p) {
+        @apply m-0;
+    }
+    .soal__kepala {
+        @apply flex items-start justify-between gap-4;
+    }
+    .soal__kepala h2 {
+        @apply text-[1.05rem];
+    }
+    .soal__tandai {
+        @apply flex-none;
+    }
+    .soal__tandai[aria-pressed="true"] {
+        @apply border-warn text-warn;
+    }
+    .soal-petunjuk {
+        @apply flex flex-wrap items-center justify-between gap-x-5 gap-y-1;
+    }
 
-  /* ---------- the text ---------- */
-  .soal-md {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-4 text-[1.15rem] leading-relaxed wide:text-[1.3rem];
-  }
-  .soal-md p {
-    @apply max-w-[78ch] [overflow-wrap:anywhere];
-  }
-  .soal-md :is(ul, ol) {
-    @apply m-0 pl-6;
-  }
-  .soal-md ul {
-    @apply list-disc;
-  }
-  .soal-md ol {
-    @apply list-decimal;
-  }
-  .soal-md img {
-    @apply max-w-full h-auto rounded-ctl border border-hairline;
-  }
-  .soal-md :not(pre) > code,
-  .soal-opsi code,
-  .soal-pasang code {
-    @apply px-1.5 py-0.5 rounded-[6px] bg-surface-2 font-mono text-[0.92em];
-  }
-  .soal-md__tabel {
-    @apply overflow-x-auto;
-  }
-  .soal-md__tabel table {
-    @apply border-collapse text-[0.92em];
-  }
-  .soal-md__tabel :is(th, td) {
-    @apply px-4 py-2 border border-hairline text-left;
-  }
-  .soal-md__tabel th {
-    @apply bg-surface-2;
-  }
+    /* ---------- the text ---------- */
+    .soal-md {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-4 text-[1.15rem] leading-relaxed wide:text-[1.3rem];
+    }
+    .soal-md p {
+        @apply max-w-[78ch] [overflow-wrap:anywhere];
+    }
+    .soal-md :is(ul, ol) {
+        @apply m-0 pl-6;
+    }
+    .soal-md ul {
+        @apply list-disc;
+    }
+    .soal-md ol {
+        @apply list-decimal;
+    }
+    .soal-md img {
+        @apply max-w-full h-auto rounded-ctl border border-hairline;
+    }
+    .soal-md :not(pre) > code,
+    .soal-opsi code,
+    .soal-pasang code {
+        @apply px-1.5 py-0.5 rounded-[6px] bg-surface-2 font-mono text-[0.92em];
+    }
+    .soal-md__tabel {
+        @apply overflow-x-auto;
+    }
+    .soal-md__tabel table {
+        @apply border-collapse text-[0.92em];
+    }
+    .soal-md__tabel :is(th, td) {
+        @apply px-4 py-2 border border-hairline text-left;
+    }
+    .soal-md__tabel th {
+        @apply bg-surface-2;
+    }
 
-  /* ---------- code: no ligatures, "<=" as one glyph is wrong in an exam ---------- */
-  .soal-kode {
-    @apply block m-0 py-3 rounded-ctl border border-hairline bg-page font-mono text-[0.95rem] leading-[1.8] overflow-x-auto wide:text-[1.05rem];
-  }
-  .soal-kode__b {
-    @apply flex items-center w-max min-w-full min-h-[1.8em] pr-4 whitespace-pre;
-  }
-  .soal-kode .ln {
-    @apply flex-none w-[3.4ch] ml-2.5 mr-4 text-right text-faint select-none text-[0.86em];
-  }
-  .soal-hl {
-    @apply font-mono whitespace-pre [font-variant-ligatures:none];
-  }
+    /* ---------- code: no ligatures, "<=" as one glyph is wrong in an exam ---------- */
+    .soal-kode {
+        @apply block m-0 py-3 rounded-ctl border border-hairline bg-page font-mono text-[0.95rem] leading-[1.8] overflow-x-auto wide:text-[1.05rem];
+    }
+    .soal-kode__b {
+        @apply flex items-center w-max min-w-full min-h-[1.8em] pr-4 whitespace-pre;
+    }
+    .soal-kode .ln {
+        @apply flex-none w-[3.4ch] ml-2.5 mr-4 text-right text-faint select-none text-[0.86em];
+    }
+    .soal-hl {
+        @apply font-mono whitespace-pre [font-variant-ligatures:none];
+    }
 
-  /* ---------- single and checkbox ---------- */
-  .soal-opsi {
-    @apply grid gap-3 tablet:grid-cols-2;
-  }
-  .soal-opsi button {
-    font: inherit;
-    @apply flex items-center gap-4 min-h-16 px-5 py-3 rounded-ctl border border-hairline-strong bg-surface-2 text-text text-left text-[1.05rem] cursor-pointer transition-[border-color,background-color] duration-150 wide:text-[1.2rem]
+    /* ---------- single and checkbox ---------- */
+    .soal-opsi {
+        @apply grid gap-3 tablet:grid-cols-2;
+    }
+    .soal-opsi button {
+        font: inherit;
+        @apply flex items-center gap-4 min-h-16 px-5 py-3 rounded-ctl border border-hairline-strong bg-surface-2 text-text text-left text-[1.05rem] cursor-pointer transition-[border-color,background-color] duration-150 wide:text-[1.2rem]
                                             focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-default;
-  }
-  .soal-opsi button > span:last-child {
-    @apply min-w-0 [overflow-wrap:anywhere];
-  }
-  .soal-huruf {
-    @apply grid place-items-center size-9 flex-none rounded-full border-2 border-hairline-strong font-semibold text-muted;
-  }
-  .soal-huruf[data-multi] {
-    @apply rounded-ctl;
-  }
-  .soal-huruf svg {
-    @apply size-5 fill-transparent;
-  }
-  .soal-opsi [aria-checked="true"] {
-    @apply border-accent bg-accent-soft;
-  }
-  .soal-opsi [aria-checked="true"] .soal-huruf {
-    @apply border-accent bg-accent text-accent-ink;
-  }
-  .soal-opsi [aria-checked="true"] .soal-huruf svg {
-    @apply fill-accent-ink;
-  }
-
-  /* ---------- click the lines ---------- */
-  .soal-baris {
-    font: inherit;
-    @apply border-0 border-l-4 border-transparent bg-transparent text-text text-left cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus disabled:cursor-default;
-  }
-  .soal-baris svg {
-    @apply size-4 ml-auto fill-transparent;
-  }
-  .soal-baris[aria-pressed="true"] {
-    @apply border-danger bg-danger-soft;
-  }
-  .soal-baris[aria-pressed="true"] svg {
-    @apply fill-danger;
-  }
-
-  /* ---------- pick the fix: a marked line is a list ---------- */
-  .soal-celah {
-    @apply w-full py-1 bg-accent-soft shadow-[inset_4px_0_0_var(--accent)];
-  }
-  .soal-celah[data-isi] {
-    @apply shadow-[inset_4px_0_0_var(--ok)];
-  }
-  .soal-celah__pilih {
-    @apply flex-1 min-w-0;
-  }
-  .soal-celah .dropdown__trigger {
-    font: inherit;
-    @apply min-h-11 bg-surface-1;
-  }
-  .soal-celah .dropdown__value {
-    @apply overflow-x-auto whitespace-pre [scrollbar-width:none];
-  }
-  .soal-pilihan {
-    @apply text-[0.95rem];
-  }
-  .soal-pilihan[data-asli] {
-    @apply opacity-70;
-  }
-
-  /* ---------- order the lines ---------- */
-  .soal-urut {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-2 m-0 p-0 list-none;
-  }
-  .soal-urut li {
-    @apply flex items-center gap-3 min-h-12 py-2.5 px-3 rounded-ctl border border-hairline-strong bg-page cursor-grab touch-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
-  }
-  .soal-urut li[data-angkat] {
-    @apply relative z-[2] border-accent bg-elevated shadow-panel cursor-grabbing;
-  }
-  .soal-urut svg {
-    @apply size-5 flex-none fill-muted;
-  }
-  .soal-urut .mono {
-    @apply w-5 flex-none text-right text-muted;
-  }
-  .soal-urut code {
-    overflow-wrap: anywhere;
-    @apply min-w-0 text-[0.95rem] wide:text-[1.05rem];
-  }
-  .soal-urut :is(code, .soal-hl) {
-    @apply whitespace-pre-wrap;
-  }
-
-  /* ---------- match pairs ---------- */
-  .soal-pasang {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-3;
-  }
-  .soal-pasang__baris {
-    @apply grid items-center gap-x-6 gap-y-2 p-4 rounded-ctl border border-hairline bg-surface-2 tablet:grid-cols-2;
-  }
-  .soal-pasang__baris[data-pindah] {
-    @apply border-warn;
-  }
-  .soal-pasang__kiri {
-    @apply flex items-baseline gap-3 min-w-0 text-[1.05rem];
-  }
-  .soal-pasang__kiri .mono {
-    @apply text-muted;
-  }
-  .soal-pasang__pindah {
-    @apply tablet:col-start-2;
-  }
-
-  /* ---------- fill the blanks ---------- */
-  .soal[data-fmt="fitb"] .soal-md p {
-    @apply leading-[2.2];
-  }
-  .soal-isian {
-    @apply inline-flex items-baseline gap-0.5 mx-1;
-  }
-  .soal-isian input {
-    @apply h-[1.7em] max-w-full px-1 rounded-t-[4px] border-0 border-b-2 border-dashed border-accent bg-accent-soft text-accent-bright font-mono outline-none focus-visible:outline-2 focus-visible:outline-focus;
-  }
-  .soal-isian[data-isi] input {
-    @apply border-solid;
-  }
-  .soal-isian sup {
-    @apply text-[0.7em] text-muted;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .soal-opsi button:not(:disabled, [aria-checked="true"]):hover {
-      @apply border-text/50;
     }
-    .soal-baris:not(:disabled, [aria-pressed="true"]):hover {
-      @apply bg-surface-2;
+    .soal-opsi button > span:last-child {
+        @apply min-w-0 [overflow-wrap:anywhere];
     }
-    .soal-urut li:not([data-angkat]):hover {
-      @apply border-text/50;
+    .soal-huruf {
+        @apply grid place-items-center size-9 flex-none rounded-full border-2 border-hairline-strong font-semibold text-muted;
     }
-  }
+    .soal-huruf[data-multi] {
+        @apply rounded-ctl;
+    }
+    .soal-huruf svg {
+        @apply size-5 fill-transparent;
+    }
+    .soal-opsi [aria-checked="true"] {
+        @apply border-accent bg-accent-soft;
+    }
+    .soal-opsi [aria-checked="true"] .soal-huruf {
+        @apply border-accent bg-accent text-accent-ink;
+    }
+    .soal-opsi [aria-checked="true"] .soal-huruf svg {
+        @apply fill-accent-ink;
+    }
+
+    /* ---------- click the lines ---------- */
+    .soal-baris {
+        font: inherit;
+        @apply border-0 border-l-4 border-transparent bg-transparent text-text text-left cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus disabled:cursor-default;
+    }
+    .soal-baris svg {
+        @apply size-4 ml-auto fill-transparent;
+    }
+    .soal-baris[aria-pressed="true"] {
+        @apply border-danger bg-danger-soft;
+    }
+    .soal-baris[aria-pressed="true"] svg {
+        @apply fill-danger;
+    }
+
+    /* ---------- pick the fix: a marked line is a list ---------- */
+    .soal-celah {
+        @apply w-full py-1 bg-accent-soft shadow-[inset_4px_0_0_var(--accent)];
+    }
+    .soal-celah[data-isi] {
+        @apply shadow-[inset_4px_0_0_var(--ok)];
+    }
+    .soal-celah .dropdown__trigger {
+        font: inherit;
+        @apply min-h-11 bg-surface-1;
+    }
+    .soal-celah .dropdown__value {
+        @apply overflow-x-auto whitespace-pre [scrollbar-width:none];
+    }
+    .soal-pilihan {
+        @apply text-[0.95rem];
+    }
+    .soal-pilihan[data-asli] {
+        @apply opacity-70;
+    }
+
+    /* ---------- order the lines ---------- */
+    .soal-urut {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-2 m-0 p-0 list-none;
+    }
+    .soal-urut li {
+        @apply flex items-center gap-3 min-h-12 py-2.5 px-3 rounded-ctl border border-hairline-strong bg-page cursor-grab touch-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
+    }
+    .soal-urut li[data-angkat] {
+        @apply relative z-[2] border-accent bg-elevated shadow-panel cursor-grabbing;
+    }
+    .soal-urut svg {
+        @apply size-5 flex-none fill-muted;
+    }
+    .soal-urut .mono {
+        @apply w-5 flex-none text-right text-muted;
+    }
+    .soal-urut code {
+        overflow-wrap: anywhere;
+        @apply min-w-0 text-[0.95rem] wide:text-[1.05rem];
+    }
+    .soal-urut :is(code, .soal-hl) {
+        @apply whitespace-pre-wrap;
+    }
+
+    /* ---------- match pairs ---------- */
+    .soal-pasang {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-3;
+    }
+    .soal-pasang__baris {
+        @apply grid items-center gap-x-6 gap-y-2 p-4 rounded-ctl border border-hairline bg-surface-2 tablet:grid-cols-2;
+    }
+    .soal-pasang__baris[data-pindah] {
+        @apply border-warn;
+    }
+    .soal-pasang__kiri {
+        @apply flex items-baseline gap-3 min-w-0 text-[1.05rem];
+    }
+    .soal-pasang__kiri .mono {
+        @apply text-muted;
+    }
+
+    /* ---------- fill the blanks ---------- */
+    .soal[data-fmt="fitb"] .soal-md p {
+        @apply leading-[2.2];
+    }
+    .soal-isian {
+        @apply inline-flex items-baseline gap-0.5 mx-1;
+    }
+    .soal-isian input {
+        @apply h-[1.7em] max-w-full px-1 rounded-t-[4px] border-0 border-b-2 border-dashed border-accent bg-accent-soft text-accent-bright font-mono outline-none focus-visible:outline-2 focus-visible:outline-focus;
+    }
+    .soal-isian[data-isi] input {
+        @apply border-solid;
+    }
+    .soal-isian sup {
+        @apply text-[0.7em] text-muted;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .soal-opsi button:not(:disabled, [aria-checked="true"]):hover {
+            @apply border-text/50;
+        }
+        .soal-baris:not(:disabled, [aria-pressed="true"]):hover {
+            @apply bg-surface-2;
+        }
+        .soal-urut li:not([data-angkat]):hover {
+            @apply border-text/50;
+        }
+    }
 }

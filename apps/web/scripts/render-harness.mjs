@@ -45,32 +45,30 @@ import { formatReport } from "../src/lib/perf-stats.ts";
 const args = process.argv.slice(2);
 const flag = (f) => args.includes(f);
 const opt = (f, d) => {
-  const i = args.indexOf(f);
-  return i >= 0 && args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : d;
+    const i = args.indexOf(f);
+    return i >= 0 && args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : d;
 };
 
 const BASE = (args.find((a) => /^https?:\/\//.test(a)) ?? "").replace(/\/$/, "");
 if (!BASE) {
-  console.error("Give a base URL, e.g. http://127.0.0.1:4173 (a preview of the production build).");
-  process.exit(2);
+    console.error("Give a base URL, e.g. http://127.0.0.1:4173 (a preview of the production build).");
+    process.exit(2);
 }
 if (/:(4321|4399)\b/.test(BASE) || /astro dev/i.test(process.env.npm_lifecycle_script ?? "")) {
-  console.error(
-    "That looks like the dev server. Dev numbers are meaningless; build and preview instead.",
-  );
-  process.exit(2);
+    console.error("That looks like the dev server. Dev numbers are meaningless; build and preview instead.");
+    process.exit(2);
 }
 
 const PAGES = opt("--pages", "home,login,modules/1,recruitment")
-  .split(",")
-  .map((p) => (p === "home" ? "/" : p.startsWith("/") ? p : `/${p}`));
+    .split(",")
+    .map((p) => (p === "home" ? "/" : p.startsWith("/") ? p : `/${p}`));
 // Git Bash (MSYS) rewrites an argument like "/" into "C:/Program Files/Git/" before node sees it
 const mangled = PAGES.find((p) => /^\/[A-Za-z]:/.test(p) || /Program Files/i.test(p));
 if (mangled) {
-  console.error(
-    `"${mangled}" is a Windows path, not a page: Git Bash rewrote the argument. Write the pages as "home,dashboard" (no leading slash) or run with MSYS_NO_PATHCONV=1.`,
-  );
-  process.exit(2);
+    console.error(
+        `"${mangled}" is a Windows path, not a page: Git Bash rewrote the argument. Write the pages as "home,dashboard" (no leading slash) or run with MSYS_NO_PATHCONV=1.`,
+    );
+    process.exit(2);
 }
 const AS = opt("--as", "visitor");
 const DETAIL = opt("--detail", "ldm");
@@ -84,216 +82,212 @@ const LABEL = opt("--label", `${AS}-${DETAIL}-${DEVICE}-cpu${CPU}`);
 const OUT = opt("--out", `perf/render-${LABEL}.json`);
 
 for (const [name, ok] of [
-  ["--as", ["visitor", "praktikan", "asisten"].includes(AS)],
-  ["--detail", ["ldm", "normal", "hd"].includes(DETAIL)],
-  ["--theme", ["dark", "light"].includes(THEME)],
-  ["--device", ["phone", "laptop"].includes(DEVICE)],
-  ["--cpu", Number.isFinite(CPU) && CPU >= 1 && CPU <= 20],
+    ["--as", ["visitor", "praktikan", "asisten"].includes(AS)],
+    ["--detail", ["ldm", "normal", "hd"].includes(DETAIL)],
+    ["--theme", ["dark", "light"].includes(THEME)],
+    ["--device", ["phone", "laptop"].includes(DEVICE)],
+    ["--cpu", Number.isFinite(CPU) && CPU >= 1 && CPU <= 20],
 ]) {
-  if (!ok) {
-    console.error(`Bad value for ${name}.`);
-    process.exit(2);
-  }
+    if (!ok) {
+        console.error(`Bad value for ${name}.`);
+        process.exit(2);
+    }
 }
 
 let chromium;
 try {
-  ({ chromium } = await import("playwright-core"));
+    ({ chromium } = await import("playwright-core"));
 } catch {
-  console.error("playwright-core is missing. Run: npm i --no-save playwright-core");
-  process.exit(2);
+    console.error("playwright-core is missing. Run: npm i --no-save playwright-core");
+    process.exit(2);
 }
 
 const DEVICES = {
-  phone: {
-    viewport: { width: 390, height: 844 },
-    deviceScaleFactor: 2.625,
-    isMobile: true,
-    hasTouch: true,
-  },
-  laptop: {
-    viewport: { width: 1280, height: 720 },
-    deviceScaleFactor: 1,
-    isMobile: false,
-    hasTouch: false,
-  },
+    phone: {
+        viewport: { width: 390, height: 844 },
+        deviceScaleFactor: 2.625,
+        isMobile: true,
+        hasTouch: true,
+    },
+    laptop: {
+        viewport: { width: 1280, height: 720 },
+        deviceScaleFactor: 1,
+        isMobile: false,
+        hasTouch: false,
+    },
 };
 
 // ---------- Mocked API ----------
 
 const ME = {
-  praktikan: {
-    ok: true,
-    role: "praktikan",
-    nim: "101022300000",
-    nama: "Uji Praktikan",
-    kelompok: 1,
-    kode: "UJI",
-  },
-  asisten: {
-    ok: true,
-    role: "asisten",
-    nim: "101022300001",
-    nama: "Uji Asisten",
-    kode: "UJA",
-    tier: "asisten",
-    badges: [],
-    kodeDivisi: "ASO",
-    hak: { own: true, pair: "own" },
-  },
+    praktikan: {
+        ok: true,
+        role: "praktikan",
+        nim: "101022300000",
+        nama: "Uji Praktikan",
+        kelompok: 1,
+        kode: "UJI",
+    },
+    asisten: {
+        ok: true,
+        role: "asisten",
+        nim: "101022300001",
+        nama: "Uji Asisten",
+        kode: "UJA",
+        tier: "asisten",
+        badges: [],
+        kodeDivisi: "ASO",
+        hak: { own: true, pair: "own" },
+    },
 };
 // The empty list answers pages read before they draw (HomePage, Dashboard, ModuleCards)
 const EMPTY = {
-  ok: true,
-  praktikum: [],
-  modul: [],
-  list: [],
-  bantu: [],
-  permintaan: [],
-  tawaran: [],
-  perluNilai: [],
-  belumKirim: [],
+    ok: true,
+    praktikum: [],
+    modul: [],
+    list: [],
+    bantu: [],
+    permintaan: [],
+    tawaran: [],
+    perluNilai: [],
+    belumKirim: [],
 };
 
 function answer(url) {
-  const p = new URL(url).pathname;
-  if (p === "/api/auth/me") {
-    return AS === "visitor" ? { status: 401, body: { ok: false } } : { status: 200, body: ME[AS] };
-  }
-  if (p === "/api/recruitment/banner") return { status: 200, body: { ok: true, kind: "none" } };
-  if (p.startsWith("/api/recruitment/") || p.startsWith("/api/profil/")) {
-    return { status: 404, body: { ok: false } };
-  }
-  return { status: 200, body: EMPTY };
+    const p = new URL(url).pathname;
+    if (p === "/api/auth/me") {
+        return AS === "visitor" ? { status: 401, body: { ok: false } } : { status: 200, body: ME[AS] };
+    }
+    if (p === "/api/recruitment/banner") return { status: 200, body: { ok: true, kind: "none" } };
+    if (p.startsWith("/api/recruitment/") || p.startsWith("/api/profil/")) {
+        return { status: 404, body: { ok: false } };
+    }
+    return { status: 200, body: EMPTY };
 }
 
 // ---------- Run ----------
 
 const browser = await chromium.launch({
-  headless: flag("--headless"),
-  ...(opt("--chrome", "") ? { executablePath: opt("--chrome", "") } : { channel: "chrome" }),
-  args: [
-    // A covered or minimised window is otherwise throttled to ~1 frame a second and the numbers are void
-    "--disable-renderer-backgrounding",
-    "--disable-backgrounding-occluded-windows",
-    "--disable-background-timer-throttling",
-  ],
+    headless: flag("--headless"),
+    ...(opt("--chrome", "") ? { executablePath: opt("--chrome", "") } : { channel: "chrome" }),
+    args: [
+        // A covered or minimised window is otherwise throttled to ~1 frame a second and the numbers are void
+        "--disable-renderer-backgrounding",
+        "--disable-backgrounding-occluded-windows",
+        "--disable-background-timer-throttling",
+    ],
 });
 
 // --size 1920x935 overrides the device's viewport, to match a real window
 const SIZE = /^(\d{3,5})x(\d{3,5})$/.exec(opt("--size", ""));
 const context = await browser.newContext({
-  ...DEVICES[DEVICE],
-  ...(SIZE ? { viewport: { width: Number(SIZE[1]), height: Number(SIZE[2]) } } : {}),
-  colorScheme: THEME,
-  serviceWorkers: "block",
+    ...DEVICES[DEVICE],
+    ...(SIZE ? { viewport: { width: Number(SIZE[1]), height: Number(SIZE[2]) } } : {}),
+    colorScheme: THEME,
+    serviceWorkers: "block",
 });
 
 // A CSS experiment without touching the app: this stylesheet is added before the page's own, on every page
 const INJECT_CSS = opt("--inject-css", "");
 
 await context.addInitScript(
-  ([detail, theme, signedIn, noWorker]) => {
-    try {
-      localStorage.setItem("iris-detail", detail);
-      localStorage.setItem("iris-theme", theme);
-      if (signedIn) localStorage.setItem("iris-pernah-masuk", "1");
-    } catch {
-      /* storage blocked: the page falls back to its defaults */
-    }
-    // The page falls back to drawing its sky on the main thread when there is no Worker: the old behaviour
-    if (noWorker) delete window.Worker;
-  },
-  [DETAIL, THEME, AS !== "visitor", flag("--no-worker")],
+    ([detail, theme, signedIn, noWorker]) => {
+        try {
+            localStorage.setItem("iris-detail", detail);
+            localStorage.setItem("iris-theme", theme);
+            if (signedIn) localStorage.setItem("iris-pernah-masuk", "1");
+        } catch {
+            /* storage blocked: the page falls back to its defaults */
+        }
+        // The page falls back to drawing its sky on the main thread when there is no Worker: the old behaviour
+        if (noWorker) delete window.Worker;
+    },
+    [DETAIL, THEME, AS !== "visitor", flag("--no-worker")],
 );
 
 // Add the experimental stylesheet to the HTML itself, in <head>, before the page's own. (An init script that
 // appends a <style> before <head> exists is silently discarded by the parser: the first attempt at this
 // measured two identical pages.)
 if (INJECT_CSS) {
-  await context.route("**/*", async (route) => {
-    if (route.request().resourceType() !== "document") return route.fallback();
-    const res = await route.fetch();
-    const html = await res.text();
-    const tag = `<style data-harness="inject-css">${INJECT_CSS}</style>`;
-    const body = html.includes("</head>") ? html.replace("</head>", `${tag}</head>`) : tag + html;
-    return route.fulfill({ response: res, body });
-  });
+    await context.route("**/*", async (route) => {
+        if (route.request().resourceType() !== "document") return route.fallback();
+        const res = await route.fetch();
+        const html = await res.text();
+        const tag = `<style data-harness="inject-css">${INJECT_CSS}</style>`;
+        const body = html.includes("</head>") ? html.replace("</head>", `${tag}</head>`) : tag + html;
+        return route.fulfill({ response: res, body });
+    });
 }
 
 await context.route("**/api/**", (route) => {
-  const a = answer(route.request().url());
-  return route.fulfill({
-    status: a.status,
-    contentType: "application/json",
-    body: JSON.stringify(a.body),
-  });
+    const a = answer(route.request().url());
+    return route.fulfill({
+        status: a.status,
+        contentType: "application/json",
+        body: JSON.stringify(a.body),
+    });
 });
 
 const out = {
-  harness: 1,
-  at: new Date().toISOString(),
-  base: BASE,
-  as: AS,
-  detail: DETAIL,
-  theme: THEME,
-  device: DEVICE,
-  cpu: CPU,
-  gl: null,
-  chrome: browser.version(),
-  pages: {},
+    harness: 1,
+    at: new Date().toISOString(),
+    base: BASE,
+    as: AS,
+    detail: DETAIL,
+    theme: THEME,
+    device: DEVICE,
+    cpu: CPU,
+    gl: null,
+    chrome: browser.version(),
+    pages: {},
 };
 
 for (const path of PAGES) {
-  const page = await context.newPage();
-  const cdp = await context.newCDPSession(page);
-  if (CPU > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU });
-  try {
-    await page.goto(`${BASE}${path}?perf=1`, { waitUntil: "load", timeout: 60_000 });
-    await page.waitForFunction(() => typeof window.__irisPerf?.run === "function", null, {
-      timeout: 30_000,
-    });
-    if (AS !== "visitor") {
-      await page.waitForFunction(() => document.documentElement.dataset.masuk === "yes", null, {
-        timeout: 15_000,
-      });
+    const page = await context.newPage();
+    const cdp = await context.newCDPSession(page);
+    if (CPU > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU });
+    try {
+        await page.goto(`${BASE}${path}?perf=1`, { waitUntil: "load", timeout: 60_000 });
+        await page.waitForFunction(() => typeof window.__irisPerf?.run === "function", null, {
+            timeout: 30_000,
+        });
+        if (AS !== "visitor") {
+            await page.waitForFunction(() => document.documentElement.dataset.masuk === "yes", null, {
+                timeout: 15_000,
+            });
+        }
+        await page.waitForTimeout(2000); // islands hydrate and the first fetches settle
+        if (INJECT_CSS) {
+            // An experiment that did not apply measures two identical pages, so refuse to carry on
+            const applied = await page.evaluate(() => !!document.head.querySelector("style[data-harness]"));
+            if (!applied) throw new Error("--inject-css was not applied to this page");
+        }
+        if (!out.gl) {
+            out.gl = await page.evaluate(() => {
+                const g = document.createElement("canvas").getContext("webgl");
+                const x = g?.getExtension("WEBGL_debug_renderer_info");
+                return g && x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : "unknown";
+            });
+        }
+        const report = await page.evaluate((o) => window.__irisPerf.run(o), {
+            idleMs: IDLE,
+            scrollMs: SCROLL,
+            only: ONLY.length ? ONLY : undefined,
+        });
+        out.pages[path] = report;
+        console.log(`\n=== ${path} (${AS}, ${DETAIL}, ${DEVICE}, cpu x${CPU}) ===`);
+        console.log(formatReport(report));
+    } catch (e) {
+        out.pages[path] = { error: String(e?.message ?? e) };
+        console.error(`\n=== ${path} FAILED: ${String(e?.message ?? e).split("\n")[0]}`);
+    } finally {
+        await page.close();
     }
-    await page.waitForTimeout(2000); // islands hydrate and the first fetches settle
-    if (INJECT_CSS) {
-      // An experiment that did not apply measures two identical pages, so refuse to carry on
-      const applied = await page.evaluate(
-        () => !!document.head.querySelector("style[data-harness]"),
-      );
-      if (!applied) throw new Error("--inject-css was not applied to this page");
-    }
-    if (!out.gl) {
-      out.gl = await page.evaluate(() => {
-        const g = document.createElement("canvas").getContext("webgl");
-        const x = g?.getExtension("WEBGL_debug_renderer_info");
-        return g && x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : "unknown";
-      });
-    }
-    const report = await page.evaluate((o) => window.__irisPerf.run(o), {
-      idleMs: IDLE,
-      scrollMs: SCROLL,
-      only: ONLY.length ? ONLY : undefined,
-    });
-    out.pages[path] = report;
-    console.log(`\n=== ${path} (${AS}, ${DETAIL}, ${DEVICE}, cpu x${CPU}) ===`);
-    console.log(formatReport(report));
-  } catch (e) {
-    out.pages[path] = { error: String(e?.message ?? e) };
-    console.error(`\n=== ${path} FAILED: ${String(e?.message ?? e).split("\n")[0]}`);
-  } finally {
-    await page.close();
-  }
 }
 
 console.log(`\nGL renderer: ${out.gl}`);
 if (/swiftshader|llvmpipe|software/i.test(String(out.gl))) {
-  console.log(
-    "Software rendering: GPU effects (blur, fill) are exaggerated. Trust the phone over this.",
-  );
+    console.log("Software rendering: GPU effects (blur, fill) are exaggerated. Trust the phone over this.");
 }
 await browser.close();
 

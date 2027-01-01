@@ -11,11 +11,11 @@
 import { KUNCI_RE } from "../../src/lib/live-build.js";
 
 export interface TambahanBeacon {
-  grup: number;
-  /** The group's LoRa sync word as C source, like "0xF3" */
-  sync: string;
-  /** The group's board key */
-  kunci: string;
+    grup: number;
+    /** The group's LoRa sync word as C source, like "0xF3" */
+    sync: string;
+    /** The group's board key */
+    kunci: string;
 }
 
 /** loop() in every language's Beacon sketch has this line exactly once */
@@ -25,22 +25,22 @@ const SYNC_RE = /^0x[0-9A-F]{2}$/;
 const TERLAMBAT_MS = 15;
 
 function periksa(t: TambahanBeacon[]): void {
-  const grups = new Set<number>();
-  for (const x of t) {
-    if (!Number.isInteger(x.grup) || x.grup < 1 || x.grup > 99)
-      throw new Error(`beacon-bersama: bad group ${x.grup}`);
-    if (grups.has(x.grup)) throw new Error(`beacon-bersama: group ${x.grup} twice`);
-    grups.add(x.grup);
-    if (!SYNC_RE.test(x.sync)) throw new Error(`beacon-bersama: bad sync word for group ${x.grup}`);
-    if (!KUNCI_RE.test(x.kunci)) throw new Error(`beacon-bersama: bad key for group ${x.grup}`);
-  }
+    const grups = new Set<number>();
+    for (const x of t) {
+        if (!Number.isInteger(x.grup) || x.grup < 1 || x.grup > 99)
+            throw new Error(`beacon-bersama: bad group ${x.grup}`);
+        if (grups.has(x.grup)) throw new Error(`beacon-bersama: group ${x.grup} twice`);
+        grups.add(x.grup);
+        if (!SYNC_RE.test(x.sync)) throw new Error(`beacon-bersama: bad sync word for group ${x.grup}`);
+        if (!KUNCI_RE.test(x.kunci)) throw new Error(`beacon-bersama: bad key for group ${x.grup}`);
+    }
 }
 
 /** The C++ block for these extra groups */
 export function blokBeaconBersama(t: TambahanBeacon[]): string {
-  periksa(t);
-  const n = t.length;
-  return String.raw`
+    periksa(t);
+    const n = t.length;
+    return String.raw`
 // ---- IRIS shared Beacon (added by the site when it builds; not part of the practicum code) ----
 const int irisSharedN = ${n};
 const int irisSharedGroup[] = {${t.map((x) => x.grup).join(", ")}};
@@ -95,17 +95,15 @@ void irisSharedLoop() {
  * is not found exactly once, like the other rewrites.
  */
 export function pasangBeaconBersama(text: string, t: TambahanBeacon[]): string {
-  if (t.length === 0) return text;
-  const blok = blokBeaconBersama(t);
-  const cocok = text.match(new RegExp(BARIS_KAIT.source, "gm"));
-  if (!cocok || cocok.length !== 1)
-    throw new Error(
-      `beacon-bersama: the loop() hook line matched ${cocok?.length ?? 0} times, expected exactly 1`,
+    if (t.length === 0) return text;
+    const blok = blokBeaconBersama(t);
+    const cocok = text.match(new RegExp(BARIS_KAIT.source, "gm"));
+    if (!cocok || cocok.length !== 1)
+        throw new Error(`beacon-bersama: the loop() hook line matched ${cocok?.length ?? 0} times, expected exactly 1`);
+    return (
+        text.replace(
+            BARIS_KAIT,
+            (_m, awal: string) => `${awal}webSocket.loop(); void irisSharedLoop(); irisSharedLoop();`,
+        ) + blok
     );
-  return (
-    text.replace(
-      BARIS_KAIT,
-      (_m, awal: string) => `${awal}webSocket.loop(); void irisSharedLoop(); irisSharedLoop();`,
-    ) + blok
-  );
 }

@@ -4,7 +4,7 @@
    student types their NIM once, an assistant types the token once, and
    the projector opens ?stage=1. Tabs live in the hash (#buru, #tim,
    #hasil, #asisten) so the back button and a reload keep the
-   place. Language is ?lang=id|en|zh or the switch in the bar. */
+   place. Language is ?lang=id|en or the switch in the bar. */
 (function () {
   const { html, render, useEffect, useLayoutEffect, useState } = window.htmPreact;
   const H = window.H;
@@ -137,7 +137,7 @@
     const st = H.useStore();
     useLayoutEffect(() => {
       const root = document.documentElement;
-      root.lang = st.lang === "zh" ? "zh-Hans" : st.lang;
+      root.lang = st.lang;
       root.dataset.theme = st.sun ? "light" : st.theme;
       root.toggleAttribute("data-sun", !!st.sun);
       document.title = H.title(L("Perburuan LoRa", "LoRa Hunt")) + " · IRIS";

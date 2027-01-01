@@ -10,6 +10,6 @@ import { createPortal } from "react-dom";
 import { DragOverlay } from "@dnd-kit/core";
 
 export default function DragLayer({ children }: { children: ReactNode }) {
-  if (typeof document === "undefined") return null;
-  return createPortal(<DragOverlay>{children}</DragOverlay>, document.body);
+    if (typeof document === "undefined") return null;
+    return createPortal(<DragOverlay>{children}</DragOverlay>, document.body);
 }

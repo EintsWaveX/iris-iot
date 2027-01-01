@@ -2,99 +2,95 @@
 /* --------------------------------------------------------- coach marks */
 
 .coach {
-  inset: 0;
-  pointer-events: none;
-  position: fixed;
-  z-index: 200;
+    inset: 0;
+    pointer-events: none;
+    position: fixed;
+    z-index: 200;
 }
 
 .coach__ring {
-  border: 2px solid var(--accent);
-  border-radius: var(--radius-md);
-  box-shadow:
-    0 0 0 9999px color-mix(in srgb, var(--bg) 55%, transparent),
-    0 0 24px color-mix(in srgb, var(--accent) 60%, transparent);
-  left: 0;
-  position: fixed;
-  top: 0;
-  transition:
-    transform var(--dur-mid) var(--ease-out-expo),
-    width var(--dur-mid) var(--ease-out-expo),
-    height var(--dur-mid) var(--ease-out-expo);
+    border: 2px solid var(--accent);
+    border-radius: var(--radius-md);
+    box-shadow:
+        0 0 0 9999px color-mix(in srgb, var(--bg) 55%, transparent),
+        0 0 24px color-mix(in srgb, var(--accent) 60%, transparent);
+    left: 0;
+    position: fixed;
+    top: 0;
+    transition:
+        transform var(--dur-mid) var(--ease-out-expo),
+        width var(--dur-mid) var(--ease-out-expo),
+        height var(--dur-mid) var(--ease-out-expo);
 }
 
 .coach__bubble {
-  background: var(--bg-elevated);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg, 0 18px 50px rgb(var(--rgb-0-0-0) / 45%));
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  pointer-events: auto;
-  position: fixed;
+    background: var(--bg-elevated);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg, 0 18px 50px rgb(var(--rgb-0-0-0) / 45%));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    pointer-events: auto;
+    position: fixed;
 }
 
 .coach__bubble::before {
-  background: var(--bg-elevated);
-  border-left: 1px solid var(--hairline-strong);
-  border-top: 1px solid var(--hairline-strong);
-  content: "";
-  height: 12px;
-  left: calc(var(--arrow) - 6px);
-  position: absolute;
-  width: 12px;
+    background: var(--bg-elevated);
+    border-left: 1px solid var(--hairline-strong);
+    border-top: 1px solid var(--hairline-strong);
+    content: "";
+    height: 12px;
+    left: calc(var(--arrow) - 6px);
+    position: absolute;
+    width: 12px;
 }
 
 .coach__bubble[data-side="below"]::before {
-  top: -7px;
-  transform: rotate(45deg);
+    top: -7px;
+    transform: rotate(45deg);
 }
 
 .coach__bubble[data-side="above"]::before {
-  bottom: -7px;
-  transform: rotate(225deg);
+    bottom: -7px;
+    transform: rotate(225deg);
 }
 
 .coach__bubble p {
-  margin: 0;
+    margin: 0;
 }
 
-:root:not([data-motion-tier="0"]) .coach__bubble {
-  animation: app-rise var(--dur-mid) var(--ease-out-expo);
+.coach__bubble {
+    animation: app-rise var(--dur-mid) var(--ease-out-expo);
 }
 
 .coach__foot {
-  align-items: center;
-  display: flex;
-  gap: var(--space-2);
-  justify-content: flex-end;
+    align-items: center;
+    display: flex;
+    gap: var(--space-2);
+    justify-content: flex-end;
 }
 
 .coach__dots {
-  display: flex;
-  gap: 5px;
-  margin-right: auto;
+    display: flex;
+    gap: 5px;
+    margin-right: auto;
 }
 
 .coach__dots span {
-  background: var(--surface-3);
-  border-radius: 999px;
-  height: 6px;
-  transition: width var(--dur-fast) var(--ease-reveal);
-  width: 6px;
+    background: var(--surface-3);
+    border-radius: 999px;
+    height: 6px;
+    transition: width var(--dur-fast) var(--ease-reveal);
+    width: 6px;
 }
 
 .coach__dots span[data-on="yes"] {
-  background: var(--accent);
-  width: 18px;
-}
-
-.coach__bubble > .pill {
-  align-self: flex-start;
+    background: var(--accent);
+    width: 18px;
 }
 
 .coach__title {
-  font-size: 1.05rem;
+    font-size: 1.05rem;
 }

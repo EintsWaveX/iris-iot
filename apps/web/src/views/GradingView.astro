@@ -1,6 +1,6 @@
 ---
 /**
- * /grading, /en/grading and /zh/grading (Phase 13): Penilaian, one island
+ * /grading and /en/grading (Phase 13): Penilaian, one island
  * (grading/GradingPage.tsx).
  */
 import Base from "../layouts/Base.astro";
@@ -9,18 +9,13 @@ import { tri } from "../lib/labels";
 import type { Lang } from "../lib/kelas";
 
 interface Props {
-  lang: Lang;
+    lang: Lang;
 }
 const { lang } = Astro.props;
 ---
 
-<Base
-  noindex
-  title={`${tri(lang, "Penilaian", "Grading", "评分")} · IRIS IoT`}
-  lang={lang}
-  cosmosScene="kerja"
->
-  <main id="main" class="page-col page-main">
-    <GradingPage client:load lang={lang} />
-  </main>
+<Base noindex title={`${tri(lang, "Penilaian", "Grading")} · IRIS IoT`} lang={lang}>
+    <main id="main" class="page-col page-main">
+        <GradingPage client:load lang={lang} />
+    </main>
 </Base>

@@ -14,55 +14,58 @@ import { H } from "../reports/hadirStrings";
 import Kehadiran from "../reports/Kehadiran";
 
 export default function Ringkasan({ lang, nim }: { lang: Lang; nim: string }) {
-  const v = HV[lang];
-  const h = H[lang];
-  const dir = useDirektori();
-  const bayar = useBayar();
-  const hadir = useHadirOrang("saya=1");
-  const beranda = usePoll(
-    () =>
-      getJson<{ ok: boolean } & Beranda>("/api/session/beranda").then((x) =>
-        x.ok ? x : Promise.reject(new Error("beranda")),
-      ),
-    300_000,
-    true,
-    ["jadwal", "tim"],
-  );
-  return (
-    <div className="akun-ring">
-      {bayar.data ? (
-        <Pendapatan data={bayar.data} nim={nim} judul={B[lang].earnings} lang={lang} dir={dir} />
-      ) : (
-        <section className="card" aria-busy={!bayar.fail || undefined}>
-          <h2 className="h3">{B[lang].earnings}</h2>
-          {bayar.fail ? (
-            <p className="ed__row" role="alert">
-              {v.earnFail}
-              <button type="button" className="btn btn--small" onClick={() => void bayar.load()}>
-                {v.retry}
-              </button>
-            </p>
-          ) : (
-            <span className="kmonth__skel" aria-hidden="true" />
-          )}
-        </section>
-      )}
-      <section className="card" aria-labelledby="akun-hadir">
-        <div className="card__head">
-          <div>
-            <h2 id="akun-hadir">{h.mineTitle}</h2>
-            <p className="small">{h.mineHint}</p>
-          </div>
+    const v = HV[lang];
+    const h = H[lang];
+    const dir = useDirektori();
+    const bayar = useBayar();
+    const hadir = useHadirOrang("saya=1");
+    const beranda = usePoll(
+        () =>
+            getJson<{ ok: boolean } & Beranda>("/api/session/beranda").then((x) =>
+                x.ok ? x : Promise.reject(new Error("beranda")),
+            ),
+        300_000,
+        true,
+        ["jadwal", "tim"],
+    );
+    return (
+        <div className="akun-ring">
+            {bayar.data ? (
+                <Pendapatan data={bayar.data} nim={nim} judul={B[lang].earnings} lang={lang} dir={dir} />
+            ) : (
+                <section className="card" aria-busy={!bayar.fail || undefined}>
+                    <h2 className="h3">{B[lang].earnings}</h2>
+                    {bayar.fail ? (
+                        <p className="ed__row" role="alert">
+                            {v.earnFail}
+                            <button type="button" className="btn btn--small" onClick={() => void bayar.load()}>
+                                {v.retry}
+                            </button>
+                        </p>
+                    ) : (
+                        <span
+                            className="block h-40 rounded-ctl bg-surface-2 motion-safe:animate-pulse"
+                            aria-hidden="true"
+                        />
+                    )}
+                </section>
+            )}
+            <section className="card" aria-labelledby="akun-hadir">
+                <div className="card__head">
+                    <div>
+                        <h2 id="akun-hadir">{h.mineTitle}</h2>
+                        <p className="small">{h.mineHint}</p>
+                    </div>
+                </div>
+                <Kehadiran {...hadir} lang={lang} />
+            </section>
+            <MingguKu
+                minggu={beranda.data?.mingguSaya ?? null}
+                hari={beranda.data?.hari}
+                lagi={beranda.errors > 0 ? beranda.refresh : undefined}
+                lang={lang}
+            />
+            <UmpanKu lang={lang} lengkap />
         </div>
-        <Kehadiran {...hadir} lang={lang} />
-      </section>
-      <MingguKu
-        minggu={beranda.data?.mingguSaya ?? null}
-        hari={beranda.data?.hari}
-        lagi={beranda.errors > 0 ? beranda.refresh : undefined}
-        lang={lang}
-      />
-      <UmpanKu lang={lang} lengkap />
-    </div>
-  );
+    );
 }

@@ -6,58 +6,58 @@
    global, shared by every renderer, not duplicated per call site. */
 
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
 }
 
 /* Mockup .label: 0.92rem, semibold, muted. */
 .field__label {
-  color: var(--text-muted);
-  font-size: 0.92rem;
-  font-weight: 650;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    font-weight: 650;
 }
 
 .field__input {
-  background: var(--bg-sunken);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  color: var(--text);
-  font-size: 1rem;
-  min-height: max(var(--tap), 44px);
-  padding: 0 14px;
-  transition:
-    border-color var(--dur-fast) var(--ease-reveal),
-    box-shadow var(--dur-fast) var(--ease-reveal);
-  width: 100%;
+    background: var(--bg-sunken);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    font-size: 1rem;
+    min-height: max(var(--tap), 44px);
+    padding: 0 14px;
+    transition:
+        border-color var(--dur-fast) var(--ease-reveal),
+        box-shadow var(--dur-fast) var(--ease-reveal);
+    width: 100%;
 }
 
 /* Mockup .textarea: body text, room for a few lines. */
 textarea.field__input {
-  font-family: var(--font-body);
-  line-height: 1.5;
-  min-height: 110px;
-  padding: 10px 14px;
-  resize: vertical;
+    font-family: var(--font-body);
+    line-height: 1.5;
+    min-height: 110px;
+    padding: 10px 14px;
+    resize: vertical;
 }
 
 .field__input:focus-visible {
-  border-color: var(--accent);
-  box-shadow: var(--glow-ring);
+    border-color: var(--accent);
+    box-shadow: var(--glow-ring);
 }
 
 .field[data-invalid="yes"] .field__input {
-  border-color: var(--danger);
+    border-color: var(--danger);
 }
 
 .field__hint {
-  color: var(--text-faint);
-  font-size: var(--fs-small);
+    color: var(--text-faint);
+    font-size: var(--fs-small);
 }
 
 .field__error {
-  color: var(--danger);
-  font-size: var(--fs-small);
+    color: var(--danger);
+    font-size: var(--fs-small);
 }
 
 /* The mockup's bare .input and .textarea (styles.css, KIT inputs). The live app only had .field__input, so a plain
@@ -65,52 +65,43 @@ textarea.field__input {
    Same look as .field__input, so a bare control and a labelled one match. */
 .input,
 .textarea {
-  background: var(--bg-sunken);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  color: var(--text);
-  font: inherit;
-  font-size: 1rem;
-  min-height: max(var(--tap), var(--tap-lg, 48px));
-  padding: 10px 14px;
-  transition:
-    border-color var(--dur-fast) var(--ease-reveal),
-    box-shadow var(--dur-fast) var(--ease-reveal);
-  width: 100%;
+    background: var(--bg-sunken);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    font: inherit;
+    font-size: 1rem;
+    min-height: max(var(--tap), var(--tap-lg, 48px));
+    padding: 10px 14px;
+    transition:
+        border-color var(--dur-fast) var(--ease-reveal),
+        box-shadow var(--dur-fast) var(--ease-reveal);
+    width: 100%;
 }
 .textarea {
-  font-family: var(--font-body);
-  line-height: 1.5;
-  min-height: 110px;
-  resize: vertical;
+    font-family: var(--font-body);
+    line-height: 1.5;
+    min-height: 110px;
+    resize: vertical;
 }
 .textarea.mono,
 .input.mono {
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
 }
 .input:focus-visible,
 .textarea:focus-visible {
-  border-color: var(--accent);
-  box-shadow: var(--glow-ring);
-  outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--glow-ring);
+    outline: none;
 }
 .input::placeholder,
 .textarea::placeholder {
-  color: var(--text-faint);
-}
-
-/* A multi-line field (Phase 9): the same box, taller, growing by hand. */
-.field__textarea {
-  font: inherit;
-  line-height: 1.5;
-  min-height: 120px;
-  padding: var(--space-3) var(--space-4);
-  resize: vertical;
+    color: var(--text-faint);
 }
 
 /* Mockup (r2-berkas light theme): a placeholder in mid grey on a tinted field; muted text holds 4.5 to 1 on it. */
 :root[data-theme="light"] :is(.input, .textarea, .field__input)::placeholder {
-  color: var(--text-muted);
-  opacity: 1;
+    color: var(--text-muted);
+    opacity: 1;
 }

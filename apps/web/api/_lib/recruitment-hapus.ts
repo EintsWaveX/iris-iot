@@ -11,13 +11,13 @@
 import { eq, inArray } from "drizzle-orm";
 import type { getDb } from "../../src/lib/db.js";
 import {
-  recCompileJob,
-  recCSubmission,
-  recExamRoom,
-  recExamSeat,
-  recLivecode,
-  recMqttJob,
-  recStrike,
+    recCompileJob,
+    recCSubmission,
+    recExamRoom,
+    recExamSeat,
+    recLivecode,
+    recMqttJob,
+    recStrike,
 } from "../../src/lib/schema.js";
 
 type Db = ReturnType<typeof getDb>;
@@ -26,25 +26,18 @@ export type RuangDb = Db;
 
 /** Every exam room of an edition, or of the given slots. Children first: strikes, submissions, Live Coding,
  *  judge jobs, then the seats (their answers go with them). The rooms themselves are left to the caller's delete. */
-export async function kosongkanRuang(
-  db: Db,
-  by: { editionId: number } | { slotIds: number[] },
-): Promise<void> {
-  if ("slotIds" in by && !by.slotIds.length) return;
-  const ruang = await db
-    .select({ id: recExamRoom.id })
-    .from(recExamRoom)
-    .where(
-      "editionId" in by
-        ? eq(recExamRoom.editionId, by.editionId)
-        : inArray(recExamRoom.slotId, by.slotIds),
-    );
-  if (!ruang.length) return;
-  const ids = ruang.map((r) => r.id);
-  await db.delete(recStrike).where(inArray(recStrike.roomId, ids));
-  await db.delete(recCSubmission).where(inArray(recCSubmission.roomId, ids));
-  await db.delete(recLivecode).where(inArray(recLivecode.roomId, ids));
-  await db.delete(recCompileJob).where(inArray(recCompileJob.roomId, ids));
-  await db.delete(recMqttJob).where(inArray(recMqttJob.roomId, ids));
-  await db.delete(recExamSeat).where(inArray(recExamSeat.roomId, ids));
+export async function kosongkanRuang(db: Db, by: { editionId: number } | { slotIds: number[] }): Promise<void> {
+    if ("slotIds" in by && !by.slotIds.length) return;
+    const ruang = await db
+        .select({ id: recExamRoom.id })
+        .from(recExamRoom)
+        .where("editionId" in by ? eq(recExamRoom.editionId, by.editionId) : inArray(recExamRoom.slotId, by.slotIds));
+    if (!ruang.length) return;
+    const ids = ruang.map((r) => r.id);
+    await db.delete(recStrike).where(inArray(recStrike.roomId, ids));
+    await db.delete(recCSubmission).where(inArray(recCSubmission.roomId, ids));
+    await db.delete(recLivecode).where(inArray(recLivecode.roomId, ids));
+    await db.delete(recCompileJob).where(inArray(recCompileJob.roomId, ids));
+    await db.delete(recMqttJob).where(inArray(recMqttJob.roomId, ids));
+    await db.delete(recExamSeat).where(inArray(recExamSeat.roomId, ids));
 }

@@ -14,76 +14,69 @@ import type { Lang } from "../../lib/kelas";
 import { usePresence } from "../ui/usePresence";
 
 const T = dict({
-  id: {
-    h: "Halaman ini tidak live",
-    p: "Menyambung ulang. Sementara itu datanya diambil ulang tiap 30 detik.",
-    go: "Ambil Ulang",
-    back: "Live lagi, data sudah terbaru.",
-  },
-  en: {
-    h: "This page isn't live",
-    p: "Reconnecting. Meanwhile its data is fetched again every 30 seconds.",
-    go: "Refresh Now",
-    back: "Live again, the data is up to date.",
-  },
-  zh: {
-    h: "此页面未实时更新",
-    p: "正在重新连接。在此期间每 30 秒重新获取一次数据。",
-    go: "立即刷新",
-    back: "已恢复实时，数据已是最新。",
-  },
+    id: {
+        h: "Halaman ini tidak live",
+        p: "Menyambung ulang. Sementara itu datanya diambil ulang tiap 30 detik.",
+        go: "Ambil Ulang",
+        back: "Live lagi, data sudah terbaru.",
+    },
+    en: {
+        h: "This page isn't live",
+        p: "Reconnecting. Meanwhile its data is fetched again every 30 seconds.",
+        go: "Refresh Now",
+        back: "Live again, the data is up to date.",
+    },
 });
 
 const TENGGANG_MS = 4000;
 
 export default function LiveNotice({ lang }: { lang: Lang }) {
-  const t = T[lang];
-  const status = useSiaranStatus();
-  const [tampil, setTampil] = useState(false);
+    const t = T[lang];
+    const status = useSiaranStatus();
+    const [tampil, setTampil] = useState(false);
 
-  useEffect(() => {
-    if (status !== "putus") {
-      if (tampil && status === "live") window.Toast?.show(t.back, "ok");
-      setTampil(false);
-      return;
-    }
-    const id = setTimeout(() => {
-      if (!document.hidden) setTampil(true);
-    }, TENGGANG_MS);
-    return () => clearTimeout(id);
-  }, [status]);
+    useEffect(() => {
+        if (status !== "putus") {
+            if (tampil && status === "live") window.Toast?.show(t.back, "ok");
+            setTampil(false);
+            return;
+        }
+        const id = setTimeout(() => {
+            if (!document.hidden) setTampil(true);
+        }, TENGGANG_MS);
+        return () => clearTimeout(id);
+    }, [status]);
 
-  const pres = usePresence(tampil);
-  if (!pres.shown) return null;
-  return (
-    <RailRow
-      className={pres.className}
-      icon={<CloudSlashIcon size={20} aria-hidden="true" />}
-      title={t.h}
-      text={t.p}
-    >
-      <button type="button" className="btn btn--small" onClick={segarkanSemua}>
-        <ArrowClockwiseIcon size={16} weight="bold" aria-hidden="true" />
-        {t.go}
-      </button>
-    </RailRow>
-  );
+    const pres = usePresence(tampil);
+    if (!pres.shown) return null;
+    return (
+        <RailRow
+            className={pres.className}
+            icon={<CloudSlashIcon size={20} aria-hidden="true" />}
+            title={t.h}
+            text={t.p}
+        >
+            <button type="button" className="btn btn--small" onClick={segarkanSemua}>
+                <ArrowClockwiseIcon size={16} weight="bold" aria-hidden="true" />
+                {t.go}
+            </button>
+        </RailRow>
+    );
 }
 
 const L = dict({
-  id: { putus: "Menyambung ulang", why: "Menyambung ulang. Data diambil ulang tiap 30 detik." },
-  en: { putus: "Reconnecting", why: "Reconnecting. The data is fetched again every 30 seconds." },
-  zh: { putus: "正在重新连接", why: "正在重新连接。每 30 秒重新获取一次数据。" },
+    id: { putus: "Menyambung ulang", why: "Menyambung ulang. Data diambil ulang tiap 30 detik." },
+    en: { putus: "Reconnecting", why: "Reconnecting. The data is fetched again every 30 seconds." },
 });
 
 /** The header's reconnect mark (mockup 01-shell .conn): shown only while this page's live updates are down. */
 export function LiveStatus({ lang }: { lang: Lang }) {
-  const t = L[lang];
-  if (useSiaranStatus() !== "putus") return null;
-  return (
-    <span className="conn" role="status" title={t.why}>
-      <WifiSlashIcon aria-hidden="true" />
-      <span>{t.putus}</span>
-    </span>
-  );
+    const t = L[lang];
+    if (useSiaranStatus() !== "putus") return null;
+    return (
+        <span className="conn" role="status" title={t.why}>
+            <WifiSlashIcon aria-hidden="true" />
+            <span>{t.putus}</span>
+        </span>
+    );
 }

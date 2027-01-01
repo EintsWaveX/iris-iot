@@ -6,16 +6,16 @@
  * is needed from the pages that call getSketchSource().
  */
 const files = import.meta.glob("../content/sketches/*/*", {
-  query: "?raw",
-  import: "default",
-  eager: true,
+    query: "?raw",
+    import: "default",
+    eager: true,
 }) as Record<string, string>;
 
 export function getSketchSource(bahasa: string, filename: string): string {
-  const key = `../content/sketches/${bahasa}/${filename}`;
-  const src = files[key];
-  if (src === undefined) {
-    throw new Error(`missing sketch source: ${key}`);
-  }
-  return src;
+    const key = `../content/sketches/${bahasa}/${filename}`;
+    const src = files[key];
+    if (src === undefined) {
+        throw new Error(`missing sketch source: ${key}`);
+    }
+    return src;
 }

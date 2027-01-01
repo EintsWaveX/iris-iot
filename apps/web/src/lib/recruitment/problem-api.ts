@@ -8,42 +8,42 @@ import type { CProblemDraft, Verdict } from "./c-problem.js";
 import type { Tier } from "./exam-types.js";
 
 export interface ProblemSummary {
-  id: number;
-  title: string;
-  tier: Tier;
-  status: "draft" | "ready";
-  /** The default problems: a Bawaan badge, nothing else */
-  sample: boolean;
-  version: number;
-  tests: number;
-  checkedAt: string | null;
-  /** True when the reference solution passed every hidden test on the judge */
-  checkOk: boolean | null;
-  /** A real seat was dealt it: its tests, samples, limits and reference are locked */
-  shown: boolean;
+    id: number;
+    title: string;
+    tier: Tier;
+    status: "draft" | "ready";
+    /** The default problems: a Bawaan badge, nothing else */
+    sample: boolean;
+    version: number;
+    tests: number;
+    checkedAt: string | null;
+    /** True when the reference solution passed every hidden test on the judge */
+    checkOk: boolean | null;
+    /** A real seat was dealt it: its tests, samples, limits and reference are locked */
+    shown: boolean;
 }
 
 export interface ProblemFull extends ProblemSummary {
-  draft: CProblemDraft;
+    draft: CProblemDraft;
 }
 
 export interface ProblemCheck {
-  id: number;
-  status: "antre" | "diambil" | "selesai" | "gagal";
-  passed: number | null;
-  total: number | null;
-  verdicts: Verdict[];
-  compileLog: string | null;
-  kode: string | null;
+    id: number;
+    status: "antre" | "diambil" | "selesai" | "gagal";
+    passed: number | null;
+    total: number | null;
+    verdicts: Verdict[];
+    compileLog: string | null;
+    kode: string | null;
 }
 
 export interface ProblemsResponse {
-  ok: true;
-  problems: ProblemSummary[];
+    ok: true;
+    problems: ProblemSummary[];
 }
 
 export interface ProblemResponse {
-  ok: true;
-  problem: ProblemFull;
-  check: ProblemCheck | null;
+    ok: true;
+    problem: ProblemFull;
+    check: ProblemCheck | null;
 }

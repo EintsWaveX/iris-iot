@@ -9,18 +9,13 @@ import SchedulePage from "../components/schedule/SchedulePage";
 import type { Lang } from "../lib/kelas";
 
 interface Props {
-  lang: Lang;
+    lang: Lang;
 }
 const { lang } = Astro.props;
 ---
 
-<Base
-  noindex
-  title={`${tri(lang, "Jadwal", "Schedule", "课表")} · IRIS IoT`}
-  lang={lang}
-  cosmosScene="teknis"
->
-  <main id="main" class="page-main">
-    <SchedulePage client:load lang={lang} />
-  </main>
+<Base noindex title={`${tri(lang, "Jadwal", "Schedule")} · IRIS IoT`} lang={lang}>
+    <main id="main" class="page-main">
+        <SchedulePage client:load lang={lang} />
+    </main>
 </Base>

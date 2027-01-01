@@ -1,25 +1,20 @@
 ---
 import { tri } from "../lib/labels";
 /**
- * /account, /en/account and /zh/account: an Asisten's four tabs, or a Praktikan's modules.
+ * /account and /en/account: an Asisten's four tabs, or a Praktikan's modules.
  */
 import Base from "../layouts/Base.astro";
 import AccountPage from "../components/account/AccountPage";
 import type { Lang } from "../lib/kelas";
 
 interface Props {
-  lang: Lang;
+    lang: Lang;
 }
 const { lang } = Astro.props;
 ---
 
-<Base
-  noindex
-  title={`${tri(lang, "Akun", "Account", "账号")} · IRIS IoT`}
-  lang={lang}
-  cosmosScene="kerja"
->
-  <main id="main" class="page-main">
-    <AccountPage client:load lang={lang} />
-  </main>
+<Base noindex title={`${tri(lang, "Akun", "Account")} · IRIS IoT`} lang={lang}>
+    <main id="main" class="page-main">
+        <AccountPage client:load lang={lang} />
+    </main>
 </Base>

@@ -38,43 +38,42 @@ let terpasang = false;
  *  keeps the real reason ("timeout exceeded when trying to connect") in `cause`, so without it the report
  *  says which query failed but never why. */
 export function teks(v: unknown): string {
-  if (v instanceof Error) {
-    const sebab =
-      v.cause instanceof Error ? v.cause.message : typeof v.cause === "string" ? v.cause : "";
-    // The cause goes first: the message can be a whole SQL statement and the report is cut at PESAN_MAKS.
-    return sebab ? `${v.name}: [${sebab}] ${v.message}` : `${v.name}: ${v.message}`;
-  }
-  if (typeof v === "string") return v;
-  try {
-    return JSON.stringify(v);
-  } catch {
-    return String(v);
-  }
+    if (v instanceof Error) {
+        const sebab = v.cause instanceof Error ? v.cause.message : typeof v.cause === "string" ? v.cause : "";
+        // The cause goes first: the message can be a whole SQL statement and the report is cut at PESAN_MAKS.
+        return sebab ? `${v.name}: [${sebab}] ${v.message}` : `${v.name}: ${v.message}`;
+    }
+    if (typeof v === "string") return v;
+    try {
+        return JSON.stringify(v);
+    } catch {
+        return String(v);
+    }
 }
 
 /** Saves one error as an audit row (best effort, capped). */
 export function catatGalat(aksi: "galat_server" | "galat_klien", detail: Record<string, unknown>) {
-  const kini = Date.now();
-  if (kini - jendela > 60_000) {
-    jendela = kini;
-    hitung = 0;
-  }
-  const kunci = `${aksi}|${String(detail.pesan ?? "").slice(0, 120)}`;
-  if ((baruSaja.get(kunci) ?? 0) > kini - 60_000) return;
-  if (++hitung > MAKS_PER_MENIT) return;
-  baruSaja.set(kunci, kini);
-  if (baruSaja.size > 200) baruSaja.clear();
-  const p = (async () => {
-    try {
-      await getDb()
-        .insert(audit)
-        .values({ aktorNim: "sistem", aksi, detail: JSON.stringify(detail).slice(0, 2000) });
-    } catch (err) {
-      asli("[galat] could not save an error report:", err);
+    const kini = Date.now();
+    if (kini - jendela > 60_000) {
+        jendela = kini;
+        hitung = 0;
     }
-  })();
-  tertunda.add(p);
-  void p.finally(() => tertunda.delete(p));
+    const kunci = `${aksi}|${String(detail.pesan ?? "").slice(0, 120)}`;
+    if ((baruSaja.get(kunci) ?? 0) > kini - 60_000) return;
+    if (++hitung > MAKS_PER_MENIT) return;
+    baruSaja.set(kunci, kini);
+    if (baruSaja.size > 200) baruSaja.clear();
+    const p = (async () => {
+        try {
+            await getDb()
+                .insert(audit)
+                .values({ aktorNim: "sistem", aksi, detail: JSON.stringify(detail).slice(0, 2000) });
+        } catch (err) {
+            asli("[galat] could not save an error report:", err);
+        }
+    })();
+    tertunda.add(p);
+    void p.finally(() => tertunda.delete(p));
 }
 
 /** Node's own process warnings ("(node:4) [DEP0169] DeprecationWarning:
@@ -82,29 +81,29 @@ export function catatGalat(aksi: "galat_server" | "galat_klien", detail: Record<
  *  start; on production that was one row per cold start, enough to trip
  *  the burst alert during a class. They aren't errors of this site. */
 export function bukanGalat(pesan: string): boolean {
-  return /^\(node:\d+\) /.test(pesan);
+    return /^\(node:\d+\) /.test(pesan);
 }
 
 /** Hooks console.error once per function instance. */
-export function pasangPencatat() {
-  if (terpasang) return;
-  terpasang = true;
-  console.error = (...args: unknown[]) => {
-    asli(...args);
-    try {
-      const pesan = args.map(teks).join(" ").slice(0, PESAN_MAKS);
-      if (bukanGalat(pesan)) return;
-      catatGalat("galat_server", { rute: ruteBerjalan.getStore() ?? "", pesan });
-    } catch {
-      /* reporting must never break the caller */
-    }
-  };
+function pasangPencatat() {
+    if (terpasang) return;
+    terpasang = true;
+    console.error = (...args: unknown[]) => {
+        asli(...args);
+        try {
+            const pesan = args.map(teks).join(" ").slice(0, PESAN_MAKS);
+            if (bukanGalat(pesan)) return;
+            catatGalat("galat_server", { rute: ruteBerjalan.getStore() ?? "", pesan });
+        } catch {
+            /* reporting must never break the caller */
+        }
+    };
 }
 
 /** Waits for reports still being saved, so a frozen function doesn't drop
  *  them after its response went out. */
-export async function tungguGalat(): Promise<void> {
-  if (tertunda.size) await Promise.allSettled([...tertunda]);
+async function tungguGalat(): Promise<void> {
+    if (tertunda.size) await Promise.allSettled([...tertunda]);
 }
 
 /** Postgres codes for a value that does not fit: numeric_value_out_of_range,
@@ -117,36 +116,36 @@ export const AMBANG_GALAT = { menit: 10, jumlah: 5 } as const;
 /** Wraps a route: reports what it logs or throws, and answers 500 for a
  *  throw that left no answer behind. */
 export function denganGalat(
-  rute: string,
-  handler: (req: ApiRequest, res: ApiResponse) => Promise<void> | void,
+    rute: string,
+    handler: (req: ApiRequest, res: ApiResponse) => Promise<void> | void,
 ): ApiHandler {
-  pasangPencatat();
-  return (req: ApiRequest, res: ApiResponse) => {
-    const aksi = req.query?.aksi;
-    const nama = `${req.method ?? ""} ${rute}${typeof aksi === "string" && aksi ? `:${aksi}` : ""}`;
-    return ruteBerjalan.run(nama, () => jalankan(rute, handler, req, res));
-  };
+    pasangPencatat();
+    return (req: ApiRequest, res: ApiResponse) => {
+        const aksi = req.query?.aksi;
+        const nama = `${req.method ?? ""} ${rute}${typeof aksi === "string" && aksi ? `:${aksi}` : ""}`;
+        return ruteBerjalan.run(nama, () => jalankan(rute, handler, req, res));
+    };
 }
 
 async function jalankan(
-  rute: string,
-  handler: (req: ApiRequest, res: ApiResponse) => Promise<void> | void,
-  req: ApiRequest,
-  res: ApiResponse,
+    rute: string,
+    handler: (req: ApiRequest, res: ApiResponse) => Promise<void> | void,
+    req: ApiRequest,
+    res: ApiResponse,
 ): Promise<void> {
-  try {
-    await handler(req, res);
-  } catch (err) {
-    // A number too big for its column, or text that is no number or date:
-    // the caller's input, not a fault. Answered 400 and not reported, so
-    // a stray query string cannot trip the error alert.
-    if (MASUKAN_SALAH.has(pgErrorCode(err) ?? "")) {
-      if (!res.headersSent) res.status(400).json({ ok: false, kode: "format_salah" });
-      return;
+    try {
+        await handler(req, res);
+    } catch (err) {
+        // A number too big for its column, or text that is no number or date:
+        // the caller's input, not a fault. Answered 400 and not reported, so
+        // a stray query string cannot trip the error alert.
+        if (MASUKAN_SALAH.has(pgErrorCode(err) ?? "")) {
+            if (!res.headersSent) res.status(400).json({ ok: false, kode: "format_salah" });
+            return;
+        }
+        console.error(`[api/${rute}] uncaught error:`, err);
+        if (!res.headersSent) res.status(500).json({ ok: false, kode: "galat_server" });
+    } finally {
+        await tungguGalat();
     }
-    console.error(`[api/${rute}] uncaught error:`, err);
-    if (!res.headersSent) res.status(500).json({ ok: false, kode: "galat_server" });
-  } finally {
-    await tungguGalat();
-  }
 }

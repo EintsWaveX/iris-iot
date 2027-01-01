@@ -1,422 +1,410 @@
 /* IRIS web v2: the Serial workspace (docs/design/v2/SERIAL.md). One look for every serial view: the Konsol's mirror and the module's Live step.
    From 1100 px the log stands beside Alur Pesan and Bacaan; below that the three are tabs. Chips are coloured by role, never by group. */
 .v2 {
-  .ws {
-    @apply h-full w-full min-w-0 flex flex-col gap-4 mx-auto max-w-[1920px] py-5 px-14 max-wide:px-8 max-desktop:px-5 max-desktop:overflow-y-auto max-tablet:px-3 max-tablet:py-3 max-tablet:gap-3;
-  } /* the page's own margins */
-  .ws > :not(.ws__body) {
-    @apply flex-none;
-  }
-  .ws__head {
-    @apply flex items-start justify-between gap-4 max-tablet:gap-3;
-  }
-  .ws__head .acts {
-    @apply flex-none flex-nowrap;
-  }
-  /* phone: title and close on one row, Tangkap 5 Data below */
-  .ws__head {
-    @apply max-tablet:flex-wrap;
-  }
-  .ws__head .acts {
-    @apply max-tablet:contents;
-  }
-  .ws__head .btn {
-    @apply max-tablet:order-last max-tablet:w-full;
-  }
-  .ws__id {
-    @apply min-w-0 max-tablet:basis-[calc(100%-4rem)];
-  }
-  .ws__id h2 {
-    @apply m-0 flex items-center gap-3 font-display font-bold text-[1.5rem]/[1.2] max-tablet:text-[1.2rem];
-  }
-  .ws__id .grp i {
-    @apply size-3;
-  }
-  .ws__id .small {
-    @apply m-0 mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1;
-  }
-  .ws__pill {
-    @apply inline-flex items-center gap-1.5 h-6 px-2.5 rounded-pill text-muted font-semibold text-[0.8rem] before:size-1.5 before:rounded-full before:bg-current;
-    background: linear-gradient(var(--surface-2), var(--surface-2)), var(--bg);
-  }
-  .ws__pill[data-tone="ok"] {
-    @apply text-ok before:animate-pulse motion-reduce:before:animate-none;
-    background: linear-gradient(var(--ok-soft), var(--ok-soft)), var(--bg);
-  }
-  .ws__pill[data-tone="warn"] {
-    @apply text-warn;
-    background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
-  }
-  .ws__pill[data-tone="paused"] {
-    @apply text-text;
-  }
-
-  .ws__figs {
-    @apply py-3 desktop:grid-flow-col desktop:grid-cols-none desktop:auto-cols-fr max-desktop:grid-cols-3 max-tablet:grid-cols-2;
-  } /* four to six figures, across the whole width */
-  .ws__figs[data-n="4"] {
-    @apply tablet:max-desktop:grid-cols-4;
-  }
-  .ws__fig {
-    font: inherit;
-    @apply inline-flex items-baseline gap-0 p-0 border-0 bg-transparent text-text cursor-pointer rounded-[6px];
-  }
-  .ws__figs dd small {
-    @apply ml-1;
-  }
-  .ws__fig svg {
-    @apply size-4 ml-2 self-center fill-muted;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .ws__fig:hover svg {
-      @apply fill-accent;
+    .ws {
+        @apply h-full w-full min-w-0 flex flex-col gap-4 mx-auto max-w-[1920px] py-5 px-14 max-wide:px-8 max-desktop:px-5 max-desktop:overflow-y-auto max-tablet:px-3 max-tablet:py-3 max-tablet:gap-3;
+    } /* the page's own margins */
+    .ws > :not(.ws__body) {
+        @apply flex-none;
     }
-  }
+    .ws__head {
+        @apply flex items-start justify-between gap-4 max-tablet:gap-3;
+    }
+    .ws__head .acts {
+        @apply flex-none flex-nowrap;
+    }
+    /* phone: title and close on one row, Tangkap 5 Data below */
+    .ws__head {
+        @apply max-tablet:flex-wrap;
+    }
+    .ws__head .acts {
+        @apply max-tablet:contents;
+    }
+    .ws__head .btn {
+        @apply max-tablet:order-last max-tablet:w-full;
+    }
+    .ws__id {
+        @apply min-w-0 max-tablet:basis-[calc(100%-4rem)];
+    }
+    .ws__id h2 {
+        @apply m-0 flex items-center gap-3 font-display font-bold text-[1.5rem]/[1.2] max-tablet:text-[1.2rem];
+    }
+    .ws__id .grp i {
+        @apply size-3;
+    }
+    .ws__id .small {
+        @apply m-0 mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1;
+    }
+    .ws__pill {
+        @apply inline-flex items-center gap-1.5 h-6 px-2.5 rounded-pill text-muted font-semibold text-[0.8rem] before:size-1.5 before:rounded-full before:bg-current;
+        background: linear-gradient(var(--surface-2), var(--surface-2)), var(--bg);
+    }
+    .ws__pill[data-tone="ok"] {
+        @apply text-ok before:animate-pulse motion-reduce:before:animate-none;
+        background: linear-gradient(var(--ok-soft), var(--ok-soft)), var(--bg);
+    }
+    .ws__pill[data-tone="warn"] {
+        @apply text-warn;
+        background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
+    }
+    .ws__pill[data-tone="paused"] {
+        @apply text-text;
+    }
 
-  .ws__tabs {
-    @apply desktop:hidden;
-  }
-  .ws__body {
-    @apply flex-1 max-desktop:flex-none min-h-0 grid grid-cols-[minmax(0,1fr)] gap-5 desktop:grid-cols-[minmax(0,1.7fr)_minmax(380px,1fr)] max-desktop:gap-3 max-desktop:min-h-auto;
-  }
-  .ws__pane {
-    @apply min-h-0 min-w-0 max-desktop:min-h-auto grid grid-cols-[minmax(0,1fr)] gap-3 content-start p-4 rounded-card border border-hairline bg-surface-1 max-tablet:p-3;
-  }
-  .ws .is-off {
-    @apply max-desktop:hidden;
-  }
-  .ws__logpane {
-    @apply desktop:grid-rows-[auto_minmax(0,1fr)_auto] desktop:content-stretch;
-  }
-  .ws__side {
-    @apply min-h-0 min-w-0 flex flex-col gap-4 desktop:overflow-y-auto max-desktop:gap-3;
-  }
-  .ws__side > * {
-    @apply flex-none min-h-auto;
-  } /* panels keep their height; the column scrolls */
-  .ws__h {
-    @apply m-0 flex items-baseline justify-between gap-3 font-display font-bold text-[1.05rem];
-  }
-  .ws__h .small {
-    @apply m-0 font-body font-normal;
-  }
-  .ws__pane > .small,
-  .ws__empty {
-    @apply m-0 text-muted;
-  }
+    .ws__figs {
+        @apply py-3 desktop:grid-flow-col desktop:grid-cols-none desktop:auto-cols-fr max-desktop:grid-cols-3 max-tablet:grid-cols-2;
+    } /* four to six figures, across the whole width */
+    .ws__figs[data-n="4"] {
+        @apply tablet:max-desktop:grid-cols-4;
+    }
+    .ws__fig {
+        font: inherit;
+        @apply inline-flex items-baseline gap-0 p-0 border-0 bg-transparent text-text cursor-pointer rounded-[6px];
+    }
+    .ws__figs dd small {
+        @apply ml-1;
+    }
+    .ws__fig svg {
+        @apply size-4 ml-2 self-center fill-muted;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .ws__fig:hover svg {
+            @apply fill-accent;
+        }
+    }
 
-  /* Where the lines come from, a search, errors only, then Jeda, Bersihkan, Unduh Log */
-  .ws__tools {
-    @apply flex flex-wrap items-center gap-2.5;
-  }
-  .ws__src {
-    @apply max-tablet:w-full;
-  }
-  .ws__src button {
-    @apply text-[0.86rem] max-tablet:flex-1 max-tablet:px-1 max-tablet:text-[0.8rem];
-  }
-  .ws__find {
-    @apply flex-[1_1_180px] min-w-0;
-  }
-  .ws__btns {
-    @apply flex flex-wrap gap-2 ml-auto max-tablet:ml-0;
-  }
-  .ws__btns [aria-pressed="true"] {
-    @apply border-warn text-warn;
-    background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
-  }
-  .ws__tools :disabled {
-    @apply opacity-50 cursor-not-allowed;
-  }
+    .ws__tabs {
+        @apply desktop:hidden;
+    }
+    .ws__body {
+        @apply flex-1 max-desktop:flex-none min-h-0 grid grid-cols-[minmax(0,1fr)] gap-5 desktop:grid-cols-[minmax(0,1.7fr)_minmax(380px,1fr)] max-desktop:gap-3 max-desktop:min-h-auto;
+    }
+    .ws__pane {
+        @apply min-h-0 min-w-0 max-desktop:min-h-auto grid grid-cols-[minmax(0,1fr)] gap-3 content-start p-4 rounded-card border border-hairline bg-surface-1 max-tablet:p-3;
+    }
+    .ws .is-off {
+        @apply max-desktop:hidden;
+    }
+    .ws__side {
+        @apply min-h-0 min-w-0 flex flex-col gap-4 desktop:overflow-y-auto max-desktop:gap-3;
+    }
+    .ws__side > * {
+        @apply flex-none min-h-auto;
+    } /* panels keep their height; the column scrolls */
+    .ws__h {
+        @apply m-0 flex items-baseline justify-between gap-3 font-display font-bold text-[1.05rem];
+    }
+    .ws__h .small {
+        @apply m-0 font-body font-normal;
+    }
+    .ws__pane > .small,
+    .ws__empty {
+        @apply m-0 text-muted;
+    }
 
-  /* The log: time, source, message. Numbers bold, errors tinted, a silence said in words */
-  .ws__logwrap {
-    @apply relative min-h-0 rounded-ctl border border-hairline-faint bg-page overflow-hidden max-desktop:h-[56dvh];
-  }
-  .slog {
-    @apply m-0 p-0 list-none h-full overflow-y-auto overscroll-contain py-2 font-mono text-[0.82rem] leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus;
-  }
-  .slog li {
-    @apply grid grid-cols-[auto_auto_minmax(0,1fr)] items-baseline gap-3 py-0.5 px-3 max-tablet:grid-cols-[auto_minmax(0,1fr)] max-tablet:gap-x-2;
-  }
-  /* phone: the chip is hidden, so a left edge says who wrote the line */
-  .slog li[data-src="b0"] {
-    @apply max-tablet:shadow-[inset_3px_0_0_var(--accent)];
-  }
-  .slog li[data-src="b1"] {
-    @apply max-tablet:shadow-[inset_3px_0_0_var(--ok)];
-  }
-  .slog li[data-src="pc"] {
-    @apply max-tablet:shadow-[inset_3px_0_0_var(--hairline-strong)];
-  }
-  .slog time {
-    @apply text-muted tabular-nums max-tablet:text-[0.74rem];
-  }
-  .src {
-    @apply inline-block w-[10.5ch] py-px rounded-[6px] border text-center font-body font-bold text-[0.72rem] text-text max-tablet:hidden;
-  }
-  .src--b0 {
-    @apply border-accent;
-  }
-  .src--b1 {
-    @apply border-ok;
-  }
-  .src--pc {
-    @apply border-hairline-strong text-muted;
-  }
-  .msg {
-    @apply text-text [overflow-wrap:anywhere];
-  }
-  .msg b {
-    @apply font-bold;
-  }
-  .slog li[data-kind="err"] {
-    background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--bg);
-  }
-  .slog li[data-kind="err"] .msg {
-    @apply text-danger font-semibold;
-  }
-  .slog li.gap {
-    @apply block my-1.5 py-2 text-center font-body text-[0.84rem] text-muted border-x-0 border-y border-dashed border-hairline-strong;
-  }
-  .ws__follow {
-    @apply absolute bottom-3 left-1/2 -translate-x-1/2 shadow-panel;
-  }
-  .ws__none {
-    @apply absolute inset-0 grid place-content-center justify-items-center gap-2 p-6 text-center;
-  }
-  .ws__none svg {
-    @apply size-9 fill-muted;
-  }
-  .ws__none b {
-    @apply text-[1.05rem];
-  }
-  .ws__none .small {
-    @apply m-0 max-w-[52ch];
-  }
-  .ws__none ul {
-    @apply pl-5 text-left;
-  }
-  .ws__foot {
-    @apply m-0;
-  }
+    /* Where the lines come from, a search, errors only, then Jeda, Bersihkan, Unduh Log */
+    .ws__tools {
+        @apply flex flex-wrap items-center gap-2.5;
+    }
+    .ws__src {
+        @apply max-tablet:w-full;
+    }
+    .ws__src button {
+        @apply text-[0.86rem] max-tablet:flex-1 max-tablet:px-1 max-tablet:text-[0.8rem];
+    }
+    .ws__find {
+        @apply flex-[1_1_180px] min-w-0;
+    }
+    .ws__btns {
+        @apply flex flex-wrap gap-2 ml-auto max-tablet:ml-0;
+    }
+    .ws__btns [aria-pressed="true"] {
+        @apply border-warn text-warn;
+        background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
+    }
+    .ws__tools :disabled {
+        @apply opacity-50 cursor-not-allowed;
+    }
 
-  .ws__boards {
-    @apply m-0 p-0 list-none grid gap-2 grid-cols-2 max-tablet:grid-cols-1;
-  }
-  .ws__board {
-    @apply grid grid-cols-[10px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-3 px-3.5 rounded-ctl border border-hairline bg-page;
-  }
-  .ws__board .dot {
-    @apply size-2.5 rounded-full bg-faint;
-  }
-  .ws__board[data-tone="ok"] .dot {
-    @apply bg-ok shadow-[0_0_0_4px_var(--ok-soft)];
-  }
-  .ws__board[data-tone="warn"] .dot {
-    @apply bg-warn;
-  }
-  .ws__board[data-tone="danger"] .dot {
-    @apply bg-danger;
-  }
-  .ws__board[data-tone="danger"] .small {
-    @apply text-danger;
-  }
-  .ws__board .acts {
-    @apply col-start-2 flex flex-wrap justify-start gap-2;
-  }
-  .ws__boards[data-n] {
-    @apply grid-cols-1;
-  } /* beside the log: buttons need the width */
-  .ws__board > span:nth-child(2) {
-    @apply grid gap-0.5 min-w-0;
-  }
-  .ws__board .small {
-    @apply m-0;
-  }
+    /* The log: time, source, message. Numbers bold, errors tinted, a silence said in words */
+    .slog {
+        @apply m-0 p-0 list-none h-full overflow-y-auto overscroll-contain py-2 font-mono text-[0.82rem] leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus;
+    }
+    .slog li {
+        @apply grid grid-cols-[auto_auto_minmax(0,1fr)] items-baseline gap-3 py-0.5 px-3 max-tablet:grid-cols-[auto_minmax(0,1fr)] max-tablet:gap-x-2;
+    }
+    /* phone: the chip is hidden, so a left edge says who wrote the line */
+    .slog li[data-src="b0"] {
+        @apply max-tablet:shadow-[inset_3px_0_0_var(--accent)];
+    }
+    .slog li[data-src="b1"] {
+        @apply max-tablet:shadow-[inset_3px_0_0_var(--ok)];
+    }
+    .slog li[data-src="pc"] {
+        @apply max-tablet:shadow-[inset_3px_0_0_var(--hairline-strong)];
+    }
+    .slog time {
+        @apply text-muted tabular-nums max-tablet:text-[0.74rem];
+    }
+    .src {
+        @apply inline-block w-[10.5ch] py-px rounded-[6px] border text-center font-body font-bold text-[0.72rem] text-text max-tablet:hidden;
+    }
+    .src--b0 {
+        @apply border-accent;
+    }
+    .src--b1 {
+        @apply border-ok;
+    }
+    .src--pc {
+        @apply border-hairline-strong text-muted;
+    }
+    .msg {
+        @apply text-text [overflow-wrap:anywhere];
+    }
+    .msg b {
+        @apply font-bold;
+    }
+    .slog li[data-kind="err"] {
+        background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--bg);
+    }
+    .slog li[data-kind="err"] .msg {
+        @apply text-danger font-semibold;
+    }
+    .slog li.gap {
+        @apply block my-1.5 py-2 text-center font-body text-[0.84rem] text-muted border-x-0 border-y border-dashed border-hairline-strong;
+    }
+    .ws__follow {
+        @apply absolute bottom-3 left-1/2 -translate-x-1/2 shadow-panel;
+    }
+    .ws__none {
+        @apply absolute inset-0 grid place-content-center justify-items-center gap-2 p-6 text-center;
+    }
+    .ws__none svg {
+        @apply size-9 fill-muted;
+    }
+    .ws__none b {
+        @apply text-[1.05rem];
+    }
+    .ws__none .small {
+        @apply m-0 max-w-[52ch];
+    }
+    .ws__none ul {
+        @apply pl-5 text-left;
+    }
 
-  /* Alur Pesan: each delay as a bar beside the slowest; a lost message says so */
-  .ws__flow {
-    @apply m-0 p-0 list-none grid gap-1.5;
-  }
-  .ws__flow li {
-    @apply grid grid-cols-[52px_minmax(0,1fr)_64px] items-center gap-3 text-[0.85rem];
-  }
-  .ws__flow li > b {
-    @apply text-right;
-  }
-  .fbar {
-    @apply h-2 rounded-pill bg-surface-2 overflow-hidden;
-  }
-  .fbar i {
-    @apply block h-full w-(--w) rounded-pill bg-accent;
-  }
-  .ws__flow li[data-kind="err"] > b {
-    @apply text-danger;
-  }
-  .ws__flow li[data-kind="err"] .fbar {
-    @apply bg-danger-soft;
-  }
+    .ws__boards {
+        @apply m-0 p-0 list-none grid gap-2 grid-cols-2 max-tablet:grid-cols-1;
+    }
+    .ws__board {
+        @apply grid grid-cols-[10px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-3 px-3.5 rounded-ctl border border-hairline bg-page;
+    }
+    .ws__board .dot {
+        @apply size-2.5 rounded-full bg-faint;
+    }
+    .ws__board[data-tone="ok"] .dot {
+        @apply bg-ok shadow-[0_0_0_4px_var(--ok-soft)];
+    }
+    .ws__board[data-tone="warn"] .dot {
+        @apply bg-warn;
+    }
+    .ws__board[data-tone="danger"] .dot {
+        @apply bg-danger;
+    }
+    .ws__board[data-tone="danger"] .small {
+        @apply text-danger;
+    }
+    .ws__board .acts {
+        @apply col-start-2 flex flex-wrap justify-start gap-2;
+    }
+    .ws__boards[data-n] {
+        @apply grid-cols-1;
+    } /* beside the log: buttons need the width */
+    .ws__board > span:nth-child(2) {
+        @apply grid gap-0.5 min-w-0;
+    }
+    .ws__board .small {
+        @apply m-0;
+    }
 
-  .ttab {
-    @apply w-full border-collapse text-[0.8rem];
-  }
-  .ttab th {
-    @apply py-2 px-1.5 text-left align-bottom font-semibold text-muted border-b border-hairline;
-  }
-  .ttab td {
-    @apply py-2 px-1.5 whitespace-nowrap border-b border-hairline-faint;
-  }
-  .ttab tr:last-child td {
-    @apply border-b-0;
-  }
-  .dlg .paper input.jin[inputmode] {
-    @apply h-9 w-[72px] p-0 rounded-[6px] bg-[var(--hex-ffffff)] text-[color:var(--hex-15171c)] border-dashed border-[color:var(--hex-3b3f48)] text-center;
-  } /* the journal is paper in both themes */
-  .capmark {
-    @apply flex flex-wrap items-center justify-between gap-3;
-  }
-  .capmark .small {
-    @apply m-0 flex-[1_1_260px];
-  }
-  .capacts {
-    @apply flex flex-wrap justify-start gap-2;
-  }
-  .dmodal {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-4;
-  }
-  .dmodal > .small {
-    @apply m-0;
-  }
-  .dslow {
-    @apply m-0 my-2 p-0 list-none grid gap-1.5;
-  }
-  .dslow li {
-    @apply flex items-baseline gap-3;
-  }
+    /* Alur Pesan: each delay as a bar beside the slowest; a lost message says so */
+    .ws__flow {
+        @apply m-0 p-0 list-none grid gap-1.5;
+    }
+    .ws__flow li {
+        @apply grid grid-cols-[52px_minmax(0,1fr)_64px] items-center gap-3 text-[0.85rem];
+    }
+    .ws__flow li > b {
+        @apply text-right;
+    }
+    .fbar {
+        @apply h-2 rounded-pill bg-surface-2 overflow-hidden;
+    }
+    .fbar i {
+        @apply block h-full w-(--w) rounded-pill bg-accent;
+    }
+    .ws__flow li[data-kind="err"] > b {
+        @apply text-danger;
+    }
+    .ws__flow li[data-kind="err"] .fbar {
+        @apply bg-danger-soft;
+    }
 
-  /* ---------- The module's Live step: the boards, then the workspace in the page ---------- */
-  .live {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-5 max-tablet:gap-4;
-  }
-  .live .ws {
-    @apply h-[min(880px,calc(100dvh-120px))] min-h-[640px] max-w-none p-5 rounded-card border border-hairline bg-page max-desktop:h-auto max-desktop:min-h-0 max-desktop:overflow-visible max-tablet:p-3;
-  }
-  .live__top {
-    @apply flex flex-wrap items-center gap-x-4 gap-y-2;
-  }
-  .live__top .small {
-    @apply m-0;
-  }
-  .ws__saved {
-    @apply m-0 self-center whitespace-nowrap max-tablet:w-full max-tablet:order-last;
-  }
-  .pp {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-4;
-  }
-  .pp > .small {
-    @apply m-0;
-  }
-  .pp__head {
-    @apply flex flex-wrap items-center gap-3;
-  }
-  .pp__head h2 {
-    @apply m-0 font-display font-bold text-[1.25rem];
-  }
-  .pp__head .btn {
-    @apply ml-auto;
-  }
-  .pp .ws__boards[data-n="2"] {
-    @apply desktop:grid-cols-2;
-  }
-  .pp .ws__board {
-    @apply content-start p-4;
-  }
-  .pp .ws__boards[data-n="1"] .ws__board {
-    @apply tablet:grid-cols-[10px_minmax(0,1fr)_auto];
-  } /* one board: its buttons at the end of the row */
-  .pp .ws__boards[data-n="1"] .acts {
-    @apply tablet:col-start-3;
-  }
-  .pp__none {
-    @apply m-0 flex items-start gap-3 py-3 px-4 rounded-ctl text-text;
-    background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
-  }
-  .pp__none svg {
-    @apply size-5 flex-none mt-0.5 fill-warn;
-  }
-  .howto {
-    @apply m-0 p-0 list-none grid gap-3 [counter-reset:cara];
-  }
-  .howto li {
-    @apply grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 [counter-increment:cara] before:content-[counter(cara)] before:grid before:place-items-center before:size-7 before:rounded-full before:bg-surface-2 before:font-bold;
-  }
+    .ttab {
+        @apply w-full border-collapse text-[0.8rem];
+    }
+    .ttab th {
+        @apply py-2 px-1.5 text-left align-bottom font-semibold text-muted border-b border-hairline;
+    }
+    .ttab td {
+        @apply py-2 px-1.5 whitespace-nowrap border-b border-hairline-faint;
+    }
+    .ttab tr:last-child td {
+        @apply border-b-0;
+    }
+    .dlg .paper input.jin[inputmode] {
+        @apply h-9 w-[72px] p-0 rounded-[6px] bg-[var(--hex-ffffff)] text-[color:var(--hex-15171c)] border-dashed border-[color:var(--hex-3b3f48)] text-center;
+    } /* the journal is paper in both themes */
+    .capmark {
+        @apply flex flex-wrap items-center justify-between gap-3;
+    }
+    .capmark .small {
+        @apply m-0 flex-[1_1_260px];
+    }
+    .dmodal {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-4;
+    }
+    .dmodal > .small {
+        @apply m-0;
+    }
+    .dslow {
+        @apply m-0 my-2 p-0 list-none grid gap-1.5;
+    }
+    .dslow li {
+        @apply flex items-baseline gap-3;
+    }
 
-  /* ---------- The upload sheet ---------- */
-  .upform {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-3.5;
-  }
-  .upform > .small {
-    @apply m-0;
-  }
-  .upform__pw {
-    @apply h-11 pr-1;
-  }
-  .upsteps {
-    @apply m-0 p-0 list-none grid gap-1;
-  }
-  .upsteps li {
-    @apply grid grid-cols-[28px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-2 px-3 rounded-ctl text-muted;
-  }
-  .upsteps__n {
-    @apply grid place-items-center size-6 rounded-full border-2 border-hairline-strong;
-  }
-  .upsteps__n svg {
-    @apply size-3.5 fill-page;
-  }
-  .upsteps li[data-s="now"] {
-    @apply text-text font-semibold;
-    background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg);
-  }
-  .upsteps li[data-s="now"] .upsteps__n {
-    @apply border-accent border-t-transparent animate-spin motion-reduce:animate-none;
-  }
-  .upsteps li[data-s="done"] {
-    @apply text-text;
-  }
-  .upsteps li[data-s="done"] .upsteps__n {
-    @apply border-ok bg-ok;
-  }
-  .upsteps li[data-s="fail"] {
-    @apply text-danger font-semibold;
-    background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--bg);
-  }
-  .upsteps li[data-s="fail"] .upsteps__n {
-    @apply border-danger bg-danger;
-  }
-  .upbar {
-    @apply col-start-2 h-2 rounded-pill bg-surface-2 overflow-hidden;
-  }
-  .upbar i {
-    @apply block h-full rounded-pill bg-accent transition-[width] duration-200;
-  }
-  .upsteps li[data-s="fail"] .upbar i {
-    @apply bg-danger;
-  }
-  .upfail {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-2 p-4 rounded-ctl border border-danger;
-    background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--bg);
-  }
-  .upfail > b {
-    @apply flex items-center gap-2 text-danger;
-  }
-  .upfail > b svg {
-    @apply size-5 fill-current;
-  }
-  .upfail p {
-    @apply m-0;
-  }
-  .uplog {
-    @apply m-0 p-3 max-h-[240px] rounded-ctl bg-page border border-hairline font-mono text-[0.8rem] leading-relaxed overflow-auto whitespace-pre;
-  }
+    /* ---------- The module's Live step: the boards, then the workspace in the page ---------- */
+    .live {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-5 max-tablet:gap-4;
+    }
+    .live .ws {
+        @apply h-[min(880px,calc(100dvh-120px))] min-h-[640px] max-w-none p-5 rounded-card border border-hairline bg-page max-desktop:h-auto max-desktop:min-h-0 max-desktop:overflow-visible max-tablet:p-3;
+    }
+    .live__top {
+        @apply flex flex-wrap items-center gap-x-4 gap-y-2;
+    }
+    .live__top .small {
+        @apply m-0;
+    }
+    .ws__saved {
+        @apply m-0 self-center whitespace-nowrap max-tablet:w-full max-tablet:order-last;
+    }
+    .pp {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-4;
+    }
+    .pp > .small {
+        @apply m-0;
+    }
+    .pp__head {
+        @apply flex flex-wrap items-center gap-3;
+    }
+    .pp__head h2 {
+        @apply m-0 font-display font-bold text-[1.25rem];
+    }
+    .pp__head .btn {
+        @apply ml-auto;
+    }
+    .pp .ws__boards[data-n="2"] {
+        @apply desktop:grid-cols-2;
+    }
+    .pp .ws__board {
+        @apply content-start p-4;
+    }
+    .pp .ws__boards[data-n="1"] .ws__board {
+        @apply tablet:grid-cols-[10px_minmax(0,1fr)_auto];
+    } /* one board: its buttons at the end of the row */
+    .pp .ws__boards[data-n="1"] .acts {
+        @apply tablet:col-start-3;
+    }
+    .pp__none {
+        @apply m-0 flex items-start gap-3 py-3 px-4 rounded-ctl text-text;
+        background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
+    }
+    .pp__none svg {
+        @apply size-5 flex-none mt-0.5 fill-warn;
+    }
+    .howto {
+        @apply m-0 p-0 list-none grid gap-3 [counter-reset:cara];
+    }
+    .howto li {
+        @apply grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 [counter-increment:cara] before:content-[counter(cara)] before:grid before:place-items-center before:size-7 before:rounded-full before:bg-surface-2 before:font-bold;
+    }
+
+    /* ---------- The upload sheet ---------- */
+    .upform {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-3.5;
+    }
+    .upform > .small {
+        @apply m-0;
+    }
+    .upform__pw {
+        @apply h-11 pr-1;
+    }
+    .upsteps {
+        @apply m-0 p-0 list-none grid gap-1;
+    }
+    .upsteps li {
+        @apply grid grid-cols-[28px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-2 px-3 rounded-ctl text-muted;
+    }
+    .upsteps__n {
+        @apply grid place-items-center size-6 rounded-full border-2 border-hairline-strong;
+    }
+    .upsteps__n svg {
+        @apply size-3.5 fill-page;
+    }
+    .upsteps li[data-s="now"] {
+        @apply text-text font-semibold;
+        background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg);
+    }
+    .upsteps li[data-s="now"] .upsteps__n {
+        @apply border-accent border-t-transparent animate-spin motion-reduce:animate-none;
+    }
+    .upsteps li[data-s="done"] {
+        @apply text-text;
+    }
+    .upsteps li[data-s="done"] .upsteps__n {
+        @apply border-ok bg-ok;
+    }
+    .upsteps li[data-s="fail"] {
+        @apply text-danger font-semibold;
+        background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--bg);
+    }
+    .upsteps li[data-s="fail"] .upsteps__n {
+        @apply border-danger bg-danger;
+    }
+    .upbar {
+        @apply col-start-2 h-2 rounded-pill bg-surface-2 overflow-hidden;
+    }
+    .upbar i {
+        @apply block h-full rounded-pill bg-accent transition-[width] duration-200;
+    }
+    .upsteps li[data-s="fail"] .upbar i {
+        @apply bg-danger;
+    }
+    .upfail {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-2 p-4 rounded-ctl border border-danger;
+        background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--bg);
+    }
+    .upfail > b {
+        @apply flex items-center gap-2 text-danger;
+    }
+    .upfail > b svg {
+        @apply size-5 fill-current;
+    }
+    .upfail p {
+        @apply m-0;
+    }
+    .uplog {
+        @apply m-0 p-3 max-h-[240px] rounded-ctl bg-page border border-hairline font-mono text-[0.8rem] leading-relaxed overflow-auto whitespace-pre;
+    }
 }

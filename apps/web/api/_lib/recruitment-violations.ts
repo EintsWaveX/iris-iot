@@ -10,28 +10,28 @@ import type { PartKey, ViolationRules } from "../../src/lib/recruitment/exam-typ
 import { countedPoints, suggestedCut, warnLevel } from "../../src/lib/recruitment/violations.js";
 import type { Db } from "./recruitment-data.js";
 
-export interface SeatPoints {
-  points: number;
-  level: number;
-  cut: number;
+interface SeatPoints {
+    points: number;
+    level: number;
+    cut: number;
 }
 
 /** A seat's counted points in one part: forgiven strikes count nothing, overflow counts 1 each. */
 export async function poinKursi(
-  db: Db,
-  seatId: number,
-  part: PartKey,
-  overflow: number,
-  rules: ViolationRules,
+    db: Db,
+    seatId: number,
+    part: PartKey,
+    overflow: number,
+    rules: ViolationRules,
 ): Promise<SeatPoints> {
-  const list = await db
-    .select({ kinds: recStrike.kinds, excusedAt: recStrike.excusedAt })
-    .from(recStrike)
-    .where(and(eq(recStrike.seatId, seatId), eq(recStrike.part, part)));
-  const points = countedPoints(
-    list.map((x) => ({ kinds: x.kinds ?? [], excused: !!x.excusedAt })),
-    overflow,
-    rules,
-  );
-  return { points, level: warnLevel(points, rules), cut: suggestedCut(points, rules) };
+    const list = await db
+        .select({ kinds: recStrike.kinds, excusedAt: recStrike.excusedAt })
+        .from(recStrike)
+        .where(and(eq(recStrike.seatId, seatId), eq(recStrike.part, part)));
+    const points = countedPoints(
+        list.map((x) => ({ kinds: x.kinds ?? [], excused: !!x.excusedAt })),
+        overflow,
+        rules,
+    );
+    return { points, level: warnLevel(points, rules), cut: suggestedCut(points, rules) };
 }

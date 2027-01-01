@@ -17,15 +17,15 @@ const open: symbol[] = [];
 
 /** The z-index pair for a dialog: its slot among the dialogs open now. */
 export function useDialogLayer(isOpen: boolean): { overlay: number; panel: number } {
-  const [slot, setSlot] = useState(0);
-  useLayoutEffect(() => {
-    if (!isOpen) return;
-    const id = Symbol("dialog");
-    open.push(id);
-    setSlot(Math.min(open.length - 1, MAX_SLOT));
-    return () => {
-      open.splice(open.indexOf(id), 1);
-    };
-  }, [isOpen]);
-  return { overlay: BASE + slot * 2, panel: BASE + 1 + slot * 2 };
+    const [slot, setSlot] = useState(0);
+    useLayoutEffect(() => {
+        if (!isOpen) return;
+        const id = Symbol("dialog");
+        open.push(id);
+        setSlot(Math.min(open.length - 1, MAX_SLOT));
+        return () => {
+            open.splice(open.indexOf(id), 1);
+        };
+    }, [isOpen]);
+    return { overlay: BASE + slot * 2, panel: BASE + 1 + slot * 2 };
 }

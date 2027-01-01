@@ -1,6 +1,6 @@
 ---
 /**
- * /recruitment/test and its en and zh twins (prompt 10): the candidate's exam.
+ * /recruitment/test and its en twin (prompt 10): the candidate's exam.
  * No navbar and no footer: the test runs full screen from the first check-in
  * step. The page that is not open yet draws the recruitment navbar itself
  * (components/recruitment/exam/Screens.tsx).
@@ -11,25 +11,22 @@ import { tri } from "../lib/labels";
 import type { Lang } from "../lib/kelas";
 
 interface Props {
-  lang: Lang;
+    lang: Lang;
 }
 const { lang } = Astro.props;
 ---
 
 <Base
-  noindex
-  sky={false}
-  title={`${tri(lang, "Tes Tulis dan Koding", "Written and Coding Test", "笔试与编程")} · IRIS IoT`}
-  description={tri(
-    lang,
-    "Tes tulis dan koding Open Recruitment Asisten IRIS.",
-    "The written and coding test of the IRIS assistant recruitment.",
-    "IRIS 助教招募的笔试与编程测试。",
-  )}
-  lang={lang}
-  cosmosScene="kerja"
-  nav={false}
-  footer={false}
+    noindex
+    title={`${tri(lang, "Tes Tulis dan Koding", "Written and Coding Test")} · IRIS IoT`}
+    description={tri(
+        lang,
+        "Tes tulis dan koding Open Recruitment Asisten IRIS.",
+        "The written and coding test of the IRIS assistant recruitment.",
+    )}
+    lang={lang}
+    nav={false}
+    footer={false}
 >
-  <TestPage client:load lang={lang} />
+    <TestPage client:load lang={lang} />
 </Base>

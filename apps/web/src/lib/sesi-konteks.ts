@@ -7,19 +7,19 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { PenanyaSesi } from "./sesi-paralel.js";
 
-export interface KonteksSesi {
-  /** The signed-in cookie, read only when a session is actually picked. */
-  siapa: () => PenanyaSesi | null;
-  /** The session an Asisten picked in the Konsol (header X-Sesi or query _sesi). */
-  diminta: number | null;
+interface KonteksSesi {
+    /** The signed-in cookie, read only when a session is actually picked. */
+    siapa: () => PenanyaSesi | null;
+    /** The session an Asisten picked in the Konsol (header X-Sesi or query _sesi). */
+    diminta: number | null;
 }
 
 const als = new AsyncLocalStorage<KonteksSesi>();
 
 export function dalamKonteksSesi<T>(k: KonteksSesi, fn: () => T): T {
-  return als.run(k, fn);
+    return als.run(k, fn);
 }
 
 export function konteksSesi(): KonteksSesi | undefined {
-  return als.getStore();
+    return als.getStore();
 }

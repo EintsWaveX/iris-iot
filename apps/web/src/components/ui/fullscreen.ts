@@ -7,12 +7,12 @@
 import { useEffect, useState } from "react";
 
 export function useFullscreenEl(): HTMLElement | null {
-  const [el, setEl] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    const on = () => setEl((document.fullscreenElement as HTMLElement | null) ?? null);
-    on();
-    document.addEventListener("fullscreenchange", on);
-    return () => document.removeEventListener("fullscreenchange", on);
-  }, []);
-  return el;
+    const [el, setEl] = useState<HTMLElement | null>(null);
+    useEffect(() => {
+        const on = () => setEl((document.fullscreenElement as HTMLElement | null) ?? null);
+        on();
+        document.addEventListener("fullscreenchange", on);
+        return () => document.removeEventListener("fullscreenchange", on);
+    }, []);
+    return el;
 }

@@ -1,569 +1,539 @@
 /* IRIS web v2: the shared primitives (PageHeader, FilterBar, Table, Badge, StateView). Ported from docs/design/v2/primitives.css; every rule sits under .v2 (DECISIONS 42). */
 
 .v2 {
-  /* A menu's floating panel (Radix copies its z-index): over the footer and sticky bars, under dialogs. */
-  &[data-side] {
-    @apply z-20;
-  }
-  /* Data pages use the full data width; the shell already caps at 1920. */
-  & main.wrap {
-    @apply pt-8 pb-12;
-  }
+    /* A menu's floating panel (Radix copies its z-index): over the footer and sticky bars, under dialogs. */
+    &[data-side] {
+        @apply z-20;
+    }
+    /* Data pages use the full data width; the shell already caps at 1920. */
+    & main.wrap {
+        @apply pt-8 pb-12;
+    }
 
-  /* ---------- PageHeader: title, one line of context, one primary action ---------- */
-  /* a small label above a heading or a group of chips */
-  .eyebrow,
-  .lbl {
-    @apply t-label text-muted m-0 mb-2;
-  }
-  /* v2: context reads after its heading, as a quiet meta line, never as a kicker above it */
-  :is(h1, h2, h3) + .eyebrow {
-    @apply mt-1 mb-0 normal-case tracking-normal font-body font-medium text-[0.9rem] text-muted;
-  }
-  .ph {
-    @apply flex items-end justify-between gap-x-8 gap-y-4 flex-wrap mt-12 mb-6;
-  } /* mt: the mockup main's py-12 (v1 main has no top padding) */
-  .ph h1 {
-    @apply font-display font-bold text-[1.7rem]/[1.2] tracking-[-0.015em] mt-0 mx-0 mb-1.5;
-  }
-  .ph p {
-    @apply m-0 text-muted;
-  }
-  .btn {
-    @apply h-11 inline-flex items-center justify-center gap-2 px-4.5 rounded-ctl border border-hairline-strong bg-surface-1 font-semibold cursor-pointer whitespace-nowrap
+    /* ---------- PageHeader: title, one line of context, one primary action ---------- */
+    /* a small label above a heading or a group of chips */
+    .eyebrow,
+    .lbl {
+        @apply t-label text-muted m-0 mb-2;
+    }
+    /* v2: context reads after its heading, as a quiet meta line, never as a kicker above it */
+    :is(h1, h2, h3) + .eyebrow {
+        @apply mt-1 mb-0 normal-case tracking-normal font-body font-medium text-[0.9rem] text-muted;
+    }
+    .ph {
+        @apply flex items-end justify-between gap-x-8 gap-y-4 flex-wrap mt-12 mb-6;
+    } /* mt: the mockup main's py-12 (v1 main has no top padding) */
+    .ph h1 {
+        @apply font-display font-bold text-[1.7rem]/[1.2] tracking-[-0.015em] mt-0 mx-0 mb-1.5;
+    }
+    .ph p {
+        @apply m-0 text-muted;
+    }
+    .btn {
+        @apply h-11 inline-flex items-center justify-center gap-2 px-4.5 rounded-ctl border border-hairline-strong bg-surface-1 font-semibold cursor-pointer whitespace-nowrap
                  aria-disabled:cursor-not-allowed aria-disabled:text-muted aria-disabled:border-dashed;
-  }
-  .btn {
-    @apply transition-[background-color,border-color,color,box-shadow,transform] duration-150 hover:bg-surface-2 hover:border-text/30
+    }
+    .btn {
+        @apply transition-[background-color,border-color,color,box-shadow,transform] duration-150 hover:bg-surface-2 hover:border-text/30
                  active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
-  }
-  .btn svg {
-    @apply size-4 flex-none fill-current;
-  } /* the default; a page may size its own larger (without it an icon in a new place drew nothing) */
-  .btn--primary {
-    @apply bg-accent text-accent-ink border-transparent shadow-[0_1px_0_rgb(255_255_255/0.18)_inset,0_6px_16px_-8px_var(--accent)]
+    }
+    .btn svg {
+        @apply size-4 flex-none fill-current;
+    } /* the default; a page may size its own larger (without it an icon in a new place drew nothing) */
+    .btn--primary {
+        @apply bg-accent text-accent-ink border-transparent shadow-[0_1px_0_rgb(255_255_255/0.18)_inset,0_6px_16px_-8px_var(--accent)]
                          hover:bg-accent-bright hover:border-transparent hover:shadow-[0_1px_0_rgb(255_255_255/0.18)_inset,0_8px_20px_-8px_var(--accent)];
-  }
-  /* disabled: hover changes nothing (inherit took the parent's colour, so a disabled primary vanished on hover) */
-  .btn:disabled {
-    @apply shadow-none active:translate-y-0 hover:bg-surface-1 hover:border-hairline-strong;
-  }
-  .btn--primary:disabled {
-    @apply hover:bg-accent hover:border-transparent;
-  }
-  /* a primary that is not ready yet (aria-disabled keeps it focusable, for its title) reads as a plain not-ready button:
+    }
+    /* disabled: hover changes nothing (inherit took the parent's colour, so a disabled primary vanished on hover) */
+    .btn:disabled {
+        @apply shadow-none active:translate-y-0 hover:bg-surface-1 hover:border-hairline-strong;
+    }
+    .btn--primary:disabled {
+        @apply hover:bg-accent hover:border-transparent;
+    }
+    /* a primary that is not ready yet (aria-disabled keeps it focusable, for its title) reads as a plain not-ready button:
      muted text on the accent fill fell to 1.2:1 */
-  .btn--primary[aria-disabled="true"] {
-    @apply bg-surface-1 border-hairline-strong shadow-none hover:bg-surface-1 hover:border-hairline-strong hover:shadow-none;
-  }
-  .btn--small {
-    @apply h-9 px-3.5 text-[0.88rem];
-  }
-  /* v1's global .btn (styles/controls.css) is unlayered too (DECISIONS 42): its 48px floor and its sweep ring on
+    .btn--primary[aria-disabled="true"] {
+        @apply bg-surface-1 border-hairline-strong shadow-none hover:bg-surface-1 hover:border-hairline-strong hover:shadow-none;
+    }
+    .btn--small {
+        @apply h-9 px-3.5 text-[0.88rem];
+    }
+    /* v1's global .btn (styles/controls.css) is unlayered too (DECISIONS 42): its 48px floor and its sweep ring on
      ::before/::after reached every v2 button; the holo layer (holo.css) owns the primary's pseudo-elements. */
-  .btn {
-    @apply min-h-0;
-  }
-  .btn:not(.btn--primary)::before,
-  .btn:not(.btn--primary)::after {
-    @apply content-none;
-  }
-  .btn--primary::before,
-  .btn--primary::after {
-    @apply p-0 [mask:none];
-  }
-  & a.btn {
-    @apply no-underline;
-  }
-  & a.btn:not(.btn--primary) {
-    @apply text-inherit;
-  } /* a link primary keeps its ink: inherit outranked .btn--primary and left page text on the accent (2.1:1) */
-  .pdfv__state a.btn.btn--sm {
-    @apply text-text;
-  } /* the viewer is dark in both themes, the button is not */
+    .btn {
+        @apply min-h-0;
+    }
+    .btn:not(.btn--primary)::before,
+    .btn:not(.btn--primary)::after {
+        @apply content-none;
+    }
+    .btn--primary::before,
+    .btn--primary::after {
+        @apply p-0 [mask:none];
+    }
+    & a.btn {
+        @apply no-underline;
+    }
+    & a.btn:not(.btn--primary) {
+        @apply text-inherit;
+    } /* a link primary keeps its ink: inherit outranked .btn--primary and left page text on the accent (2.1:1) */
+    .pdfv__state a.btn.btn--sm {
+        @apply text-text;
+    } /* the viewer is dark in both themes, the button is not */
 
-  /* ---------- FilterBar: search, the status filter that also carries the counts, a group filter ---------- */
-  .fb {
-    @apply flex items-center gap-x-4 gap-y-3 flex-wrap p-3 border border-hairline rounded-t-card bg-surface-1 max-tablet:p-2.5;
-  }
-  .field {
-    @apply h-11 flex flex-row items-center gap-2 px-3 rounded-ctl border border-[color:var(--control-border,var(--hairline-strong))] bg-page text-muted;
-  } /* flex-row: v1 global .field is a column (DECISIONS 42) */
-  .field input {
-    font: inherit;
-    @apply h-full flex-1 min-w-0 border-0 p-0 bg-transparent text-text outline-none appearance-none placeholder:text-muted;
-  }
-  .field:has(input) {
-    @apply focus-within:outline-2 focus-within:outline-focus;
-  }
-  .field:has([aria-invalid="true"]) {
-    @apply border-danger;
-  }
-  .field--grow {
-    @apply flex-[1_1_160px] max-w-[420px] min-w-0 max-tablet:max-w-none max-tablet:basis-full;
-  }
-  .field svg {
-    @apply size-4.5 fill-current flex-none;
-  }
-  .field span {
-    @apply truncate min-w-0;
-  }
-  /* Seg: the pill track, for filters inside a card (design-system.md "Tabs, one style in two forms"). A filled track, a raised thumb;
+    /* ---------- FilterBar: search, the status filter that also carries the counts, a group filter ---------- */
+    .fb {
+        @apply flex items-center gap-x-4 gap-y-3 flex-wrap p-3 border border-hairline rounded-t-card bg-surface-1 max-tablet:p-2.5;
+    }
+    .field {
+        @apply h-11 flex flex-row items-center gap-2 px-3 rounded-ctl border border-[color:var(--control-border,var(--hairline-strong))] bg-page text-muted;
+    } /* flex-row: v1 global .field is a column (DECISIONS 42) */
+    .field input {
+        font: inherit;
+        @apply h-full flex-1 min-w-0 border-0 p-0 bg-transparent text-text outline-none appearance-none placeholder:text-muted;
+    }
+    .field:has(input) {
+        @apply focus-within:outline-2 focus-within:outline-focus;
+    }
+    .field:has([aria-invalid="true"]) {
+        @apply border-danger;
+    }
+    .field--grow {
+        @apply flex-[1_1_160px] max-w-[420px] min-w-0 max-tablet:max-w-none max-tablet:basis-full;
+    }
+    .field svg {
+        @apply size-4.5 fill-current flex-none;
+    }
+    .field span {
+        @apply truncate min-w-0;
+    }
+    /* Seg: the pill track, for filters inside a card (design-system.md "Tabs, one style in two forms"). A filled track, a raised thumb;
      40px tall like an icon button next to it. */
-  .seg {
-    @apply inline-flex items-stretch h-11 p-[3px] gap-0.5 rounded-ctl bg-surface-2 border border-hairline w-auto;
-  }
-  /* v1's global .seg (styles/app.css) still loads: its width, button height and sweep ring would leak in (DECISIONS 42) */
-  .seg button {
-    @apply min-h-0;
-  }
-  .seg button::after {
-    @apply content-none;
-  }
-  .seg button {
-    @apply inline-flex items-center justify-center gap-1.5 border-0 bg-transparent px-3 rounded-[calc(var(--r-ctl)-4px)] cursor-pointer
+    .seg {
+        @apply inline-flex items-stretch h-11 p-[3px] gap-0.5 rounded-ctl bg-surface-2 border border-hairline w-auto;
+    }
+    /* v1's global .seg (styles/app.css) still loads: its width, button height and sweep ring would leak in (DECISIONS 42) */
+    .seg button {
+        @apply min-h-0;
+    }
+    .seg button::after {
+        @apply content-none;
+    }
+    .seg button {
+        @apply inline-flex items-center justify-center gap-1.5 border-0 bg-transparent px-3 rounded-[calc(var(--r-ctl)-4px)] cursor-pointer
                        text-muted text-[0.9rem] font-semibold whitespace-nowrap transition-[color,background-color,box-shadow] duration-150 hover:text-text
                        aria-pressed:bg-elevated aria-pressed:text-text aria-pressed:shadow-[0_0_0_1px_var(--hairline-strong),0_1px_3px_rgb(0_0_0/0.18)]
                        aria-selected:bg-elevated aria-selected:text-text aria-selected:shadow-[0_0_0_1px_var(--hairline-strong),0_1px_3px_rgb(0_0_0/0.18)];
-  }
-  .seg button svg {
-    @apply size-4 fill-current flex-none;
-  }
-
-  /* Count badge: a number in a small pill. Quiet by default; data-tone says what it needs (warn, ok, danger), so colour never comes
-     from position. Used on tabs, segs, chips and rows. */
-  .n {
-    @apply inline-grid place-items-center min-w-6 h-5.5 px-1.5 rounded-pill bg-surface-2 text-muted font-mono text-[0.78rem] font-bold leading-none
-              shadow-[inset_0_0_0_1px_var(--hairline)];
-  }
-  .seg .n {
-    @apply ml-0.5 bg-surface-1;
-  }
-  /* toned counts use the badge colours (a soft tint laid over the page, so the text keeps its contrast in both themes) */
-  [data-tone="warn"] > .n,
-  .n[data-tone="warn"],
-  .fb .seg button:nth-child(2) .n {
-    @apply text-warn shadow-none;
-    background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
-  }
-  [data-tone="ok"] > .n,
-  .n[data-tone="ok"] {
-    @apply text-ok shadow-none;
-    background: linear-gradient(var(--ok-soft), var(--ok-soft)), var(--bg);
-  }
-  [data-tone="danger"] > .n,
-  .n[data-tone="danger"] {
-    @apply text-danger shadow-none;
-    background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--bg);
-  } /* 02's "Belum" count, until 02 is regenerated with data-tone */
-
-  /* Tabs: the underline form, for switching the views of a page or panel. Icon, word, count. One Tab stop per list; arrow keys move
-     (shell.js, the ARIA tab pattern). Scrolls sideways on a phone instead of squeezing. */
-  /* Inner scroll areas (code, lists, dialogs, logs): a thin bar in the hairline colour; the page keeps the browser's own. */
-  & {
-    scrollbar-color: var(--hairline-strong) var(--bg);
-  } /* the scrollbar of a rebuilt page, the one seen most */
-  & main *,
-  & dialog,
-  & dialog * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--hairline-strong) transparent;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    & main *:hover,
-    & dialog:hover,
-    & dialog *:hover {
-      scrollbar-color: var(--text-muted) transparent;
     }
-  }
-  .tabs {
-    @apply flex border-b border-hairline overflow-x-auto [scrollbar-width:none];
-  }
-  .tabs [role="tab"],
-  .ptabs button {
-    @apply flex flex-1 items-center justify-center gap-2 h-12 px-4 -mb-px border-0 border-b-3 border-transparent bg-transparent
+    .seg button svg {
+        @apply size-4 fill-current flex-none;
+    }
+
+    /* Count badge: a number in a small pill. Quiet by default; data-tone says what it needs (warn, ok, danger), so colour never comes
+     from position. Used on tabs, segs, chips and rows. */
+    .n {
+        @apply inline-grid place-items-center min-w-6 h-5.5 px-1.5 rounded-pill bg-surface-2 text-muted font-mono text-[0.78rem] font-bold leading-none
+              shadow-[inset_0_0_0_1px_var(--hairline)];
+    }
+    .seg .n {
+        @apply ml-0.5 bg-surface-1;
+    }
+    /* toned counts use the badge colours (a soft tint laid over the page, so the text keeps its contrast in both themes) */
+    [data-tone="warn"] > .n,
+    .n[data-tone="warn"],
+    .fb .seg button:nth-child(2) .n {
+        @apply text-warn shadow-none;
+        background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
+    }
+    [data-tone="ok"] > .n,
+    .n[data-tone="ok"] {
+        @apply text-ok shadow-none;
+        background: linear-gradient(var(--ok-soft), var(--ok-soft)), var(--bg);
+    }
+    [data-tone="danger"] > .n,
+    .n[data-tone="danger"] {
+        @apply text-danger shadow-none;
+        background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--bg);
+    } /* 02's "Belum" count, until 02 is regenerated with data-tone */
+
+    /* Tabs: the underline form, for switching the views of a page or panel. Icon, word, count. One Tab stop per list; arrow keys move
+     (shell.js, the ARIA tab pattern). Scrolls sideways on a phone instead of squeezing. */
+    /* Inner scroll areas (code, lists, dialogs, logs): a thin bar in the hairline colour; the page keeps the browser's own. */
+    & {
+        scrollbar-color: var(--hairline-strong) var(--bg);
+    } /* the scrollbar of a rebuilt page, the one seen most */
+    & main *,
+    & dialog,
+    & dialog * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--hairline-strong) transparent;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        & main *:hover,
+        & dialog:hover,
+        & dialog *:hover {
+            scrollbar-color: var(--text-muted) transparent;
+        }
+    }
+    .tabs {
+        @apply flex border-b border-hairline overflow-x-auto [scrollbar-width:none];
+    }
+    .tabs [role="tab"],
+    .ptabs button {
+        @apply flex flex-1 items-center justify-center gap-2 h-12 px-4 -mb-px border-0 border-b-3 border-transparent bg-transparent
                        text-muted font-body font-semibold text-[0.98rem] leading-[normal] whitespace-nowrap cursor-pointer
                        transition-[color,background-color,border-color] duration-150 hover:text-text hover:bg-surface-2
                        aria-selected:text-text aria-selected:border-b-accent aria-selected:bg-accent-soft;
-  }
-  .tabs [role="tab"] svg,
-  .ptabs button svg {
-    @apply size-5 fill-current flex-none;
-  }
-  .tabs [role="tab"][aria-selected="true"] svg {
-    @apply text-accent;
-  }
-  :is(.seg, .tabs) :focus-visible {
-    @apply outline-2 outline-offset-[-2px] outline-focus;
-  }
-  .seg__lbl {
-    @apply self-center pr-2 pl-2.5 t-label text-text max-desktop:hidden;
-  }
-  .fb .seg {
-    @apply max-tablet:w-full;
-  }
-  .fb .seg button {
-    @apply max-tablet:flex-1 max-tablet:py-1.5 max-tablet:px-1;
-  }
-  .fb__end {
-    @apply ml-auto max-tablet:hidden;
-  }
-  .sr {
-    @apply sr-only;
-  }
+    }
+    .tabs [role="tab"] svg,
+    .ptabs button svg {
+        @apply size-5 fill-current flex-none;
+    }
+    .tabs [role="tab"][aria-selected="true"] svg {
+        @apply text-accent;
+    }
+    :is(.seg, .tabs) :focus-visible {
+        @apply outline-2 outline-offset-[-2px] outline-focus;
+    }
+    .fb .seg {
+        @apply max-tablet:w-full;
+    }
+    .fb .seg button {
+        @apply max-tablet:flex-1 max-tablet:py-1.5 max-tablet:px-1;
+    }
+    .sr {
+        @apply sr-only;
+    }
 
-  /* ---------- Table: one skin; numbers mono and right-aligned; sticky head ---------- */
-  /* no overflow clip on the wrapper: it would trap the sticky head */
-  .tbl-wrap {
-    @apply border border-hairline border-t-0 rounded-b-card bg-surface-1;
-  }
-  .tbl {
-    @apply w-full border-collapse;
-  }
-  .tbl th,
-  .tbl td {
-    @apply py-3 px-3.5 text-left border-t border-hairline-faint whitespace-nowrap tablet:max-desktop:px-2.5;
-  }
-  .tbl th {
-    @apply sticky top-16 bg-surface-1 t-label text-text border-t-0 border-b border-b-hairline;
-  }
-  .tbl td.num,
-  .tbl th.num {
-    @apply text-right font-mono tabular-nums;
-  }
-  .tbl td.num.empty {
-    @apply text-faint;
-  }
-  .tbl td.total {
-    @apply font-semibold text-text;
-  }
-  .tbl td.num.total {
-    @apply font-bold text-text;
-  }
-  .tbl td.col-part {
-    @apply px-1.5;
-  }
-  .who b {
-    @apply block font-semibold;
-  }
-  .who .nim {
-    @apply max-wide:block wide:hidden;
-  }
-  .who__link {
-    @apply text-inherit no-underline hover:underline;
-  }
-  .nim {
-    @apply font-mono text-muted text-[0.88rem];
-  }
-  .grp {
-    @apply inline-flex items-center gap-2;
-  }
-  .grp i {
-    @apply size-2.5 rounded-full bg-(--g);
-  }
-  .col-short {
-    @apply hidden max-desktop:table-cell;
-  }
-  .col-nim {
-    @apply max-wide:hidden;
-  }
-  .col-part {
-    @apply max-desktop:hidden;
-  }
-  /* Phone: each row is a two-line grid item (name left; total and status right); the head goes. */
-  .tbl thead {
-    @apply max-tablet:hidden;
-  }
-  .tbl,
-  .tbl tbody {
-    @apply max-tablet:block;
-  }
-  .tbl tbody tr {
-    @apply hover:bg-surface-2 max-tablet:grid max-tablet:grid-cols-[1fr_auto] max-tablet:gap-x-3 max-tablet:gap-y-1 max-tablet:py-3 max-tablet:px-3.5
+    /* ---------- Table: one skin; numbers mono and right-aligned; sticky head ---------- */
+    /* no overflow clip on the wrapper: it would trap the sticky head */
+    .tbl-wrap {
+        @apply border border-hairline border-t-0 rounded-b-card bg-surface-1;
+    }
+    .tbl {
+        @apply w-full border-collapse;
+    }
+    .tbl th,
+    .tbl td {
+        @apply py-3 px-3.5 text-left border-t border-hairline-faint whitespace-nowrap tablet:max-desktop:px-2.5;
+    }
+    .tbl th {
+        @apply sticky top-16 bg-surface-1 t-label text-text border-t-0 border-b border-b-hairline;
+    }
+    .tbl td.num,
+    .tbl th.num {
+        @apply text-right font-mono tabular-nums;
+    }
+    .tbl td.num.empty {
+        @apply text-faint;
+    }
+    .tbl td.total {
+        @apply font-semibold text-text;
+    }
+    .tbl td.num.total {
+        @apply font-bold text-text;
+    }
+    .tbl td.col-part {
+        @apply px-1.5;
+    }
+    .who b {
+        @apply block font-semibold;
+    }
+    .who .nim {
+        @apply max-wide:block wide:hidden;
+    }
+    .nim {
+        @apply font-mono text-muted text-[0.88rem];
+    }
+    .grp {
+        @apply inline-flex items-center gap-2;
+    }
+    .grp i {
+        @apply size-2.5 rounded-full bg-(--g);
+    }
+    .col-short {
+        @apply hidden max-desktop:table-cell;
+    }
+    .col-part {
+        @apply max-desktop:hidden;
+    }
+    /* Phone: each row is a two-line grid item (name left; total and status right); the head goes. */
+    .tbl thead {
+        @apply max-tablet:hidden;
+    }
+    .tbl,
+    .tbl tbody {
+        @apply max-tablet:block;
+    }
+    .tbl tbody tr {
+        @apply hover:bg-surface-2 max-tablet:grid max-tablet:grid-cols-[1fr_auto] max-tablet:gap-x-3 max-tablet:gap-y-1 max-tablet:py-3 max-tablet:px-3.5
                      max-tablet:border-t max-tablet:border-hairline-faint;
-  }
-  .tbl tbody tr:first-child {
-    @apply max-tablet:border-t-0;
-  }
-  .tbl tbody td,
-  .tbl tbody td.col-short {
-    @apply max-tablet:hidden max-tablet:p-0 max-tablet:border-0;
-  }
-  .tbl tbody td.who,
-  .tbl tbody td.total,
-  .tbl tbody td.status {
-    @apply max-tablet:block;
-  }
-  .tbl td.who {
-    @apply max-tablet:col-[1] max-tablet:row-[1/3];
-  }
-  .tbl td.total {
-    @apply max-tablet:col-[2] max-tablet:row-[1] max-tablet:text-[1.05rem] max-tablet:text-right;
-  }
-  .tbl td.status {
-    @apply max-tablet:col-[2] max-tablet:row-[2] max-tablet:text-right;
-  }
-  .tbl tbody tr.grow {
-    @apply max-tablet:block max-tablet:p-0;
-  }
-  .tbl tbody tr.grow td {
-    @apply max-tablet:block;
-  }
+    }
+    .tbl tbody tr:first-child {
+        @apply max-tablet:border-t-0;
+    }
+    .tbl tbody td,
+    .tbl tbody td.col-short {
+        @apply max-tablet:hidden max-tablet:p-0 max-tablet:border-0;
+    }
+    .tbl tbody td.who,
+    .tbl tbody td.total,
+    .tbl tbody td.status {
+        @apply max-tablet:block;
+    }
+    .tbl td.who {
+        @apply max-tablet:col-[1] max-tablet:row-[1/3];
+    }
+    .tbl td.total {
+        @apply max-tablet:col-[2] max-tablet:row-[1] max-tablet:text-[1.05rem] max-tablet:text-right;
+    }
+    .tbl td.status {
+        @apply max-tablet:col-[2] max-tablet:row-[2] max-tablet:text-right;
+    }
+    .tbl tbody tr.grouprow {
+        @apply max-tablet:block max-tablet:p-0;
+    }
+    .tbl tbody tr.grouprow td {
+        @apply max-tablet:block;
+    }
 
-  /* Score cells, typed into directly (1100 px and wider). One rule, seen without hovering:
+    /* Score cells, typed into directly (1100 px and wider). One rule, seen without hovering:
      a filled box can be typed in; a bare muted number cannot (another assistant's group, an absent student, a TP graded in Penilaian TP);
      an empty box still to fill has the warning border, as the panel's boxes do. */
-  :is(.tbl, .ntab) input.cell {
-    font: inherit;
-    @apply w-13 h-10 px-1 border border-hairline-strong rounded-ctl bg-page text-text text-center placeholder:text-faint
+    :is(.tbl, .ntab) input.cell {
+        font: inherit;
+        @apply w-13 h-10 px-1 border border-hairline-strong rounded-ctl bg-page text-text text-center placeholder:text-faint
                                      focus:outline-none focus:border-accent focus:ring-3 focus:ring-accent-soft
                                      read-only:border-transparent read-only:bg-transparent read-only:text-muted
                                      aria-invalid:border-danger aria-invalid:text-danger;
-  }
-  :is(.tbl, .ntab) input.cell:not([readonly]):placeholder-shown {
-    @apply border-warn;
-  }
-  /* L1 shows the group's automatic value (muted) until someone types over it. */
-  :is(.tbl, .ntab) input.cell[data-auto]:not(:focus) {
-    @apply text-muted;
-  }
-  /* a box's save (the live score state) and another assistant's change (v1 showed both per cell) */
-  input.cell[data-state="saving"] {
-    @apply border-dashed;
-  }
-  input.cell[data-state="error"] {
-    @apply border-danger;
-  }
-  input.cell[data-flash] {
-    @apply outline-2 outline-accent bg-accent-soft;
-  }
-  :is(.tbl, .ntab) td .lock {
-    @apply inline-block size-3.5 mr-1 align-[-2px] fill-faint;
-  }
-  .tbl td.col-attendance {
-    @apply w-0;
-  }
-  .tbl-hint {
-    @apply m-0 py-2.5 px-3.5 border-b border-hairline-faint text-muted text-[0.88rem] max-desktop:hidden;
-  }
-  .cell-note {
-    @apply m-0 py-2.5 px-3.5 border-t border-hairline-faint text-danger font-semibold text-[0.9rem];
-  }
-  /* The card under the cell in focus: its five levels with the rubric words (a click picks one), or its range. Same content as the panel's guide. */
-  .cellpop {
-    @apply fixed inset-auto m-0 w-[min(600px,calc(100vw-16px))] p-3 rounded-card bg-elevated text-text border border-hairline shadow-panel gap-2 open:grid;
-  }
-  .cellpop p {
-    @apply m-0;
-  }
-  .cellpop .lv {
-    @apply py-1 leading-[1.35];
-  }
-  .cellpop .levels {
-    @apply gap-1;
-  }
-
-  /* Group rows: the table is read per group, as the live Tabel Nilai does. Each says whose it is, what is left, and its actions.
-     Another assistant's group is read-only: one lock on its row instead of one per cell. */
-  .tbl tr.grow td {
-    @apply py-2.5 px-3.5 bg-surface-2 border-t border-hairline;
-  }
-  .tbl tr.grow:first-child td {
-    @apply border-t-0;
-  }
-  .grow__in {
-    @apply flex flex-wrap items-center gap-x-4 gap-y-2 whitespace-normal;
-  }
-  .grow__in .grp b {
-    @apply t-part;
-  }
-  .grow__owner {
-    @apply text-muted;
-  }
-  .grow__todo {
-    @apply text-warn font-semibold text-[0.9rem];
-  }
-  .grow__ok {
-    @apply text-ok font-semibold text-[0.9rem];
-  }
-  .grow__lock {
-    @apply inline-flex items-center gap-1.5 text-muted text-[0.9rem];
-  }
-  .grow__lock svg {
-    @apply size-4 fill-current;
-  }
-  .grow__acts {
-    @apply ml-auto inline-flex gap-2 max-tablet:ml-0 max-tablet:w-full;
-  }
-  .grow__acts .btn {
-    @apply h-10 max-tablet:flex-1 max-tablet:justify-center max-tablet:h-11;
-  }
-  .grow__acts .btn svg {
-    @apply size-4 fill-current;
-  }
-
-  /* ---------- Badge: tone plus words, never colour alone ---------- */
-  .badge {
-    @apply inline-flex items-center gap-1.5 py-[3px] px-2.5 rounded-pill text-[0.8rem] font-semibold;
-  }
-  .badge:not([class*="badge--"]) {
-    @apply bg-surface-2;
-  }
-  .badge .n {
-    @apply font-mono;
-  }
-  .badge--muted {
-    @apply bg-surface-2 text-muted;
-  }
-  /* Plain background: the tints are see-through, so a solid page-colour base under them keeps their contrast on hovered or marked rows. */
-  .badge--ok {
-    @apply text-ok;
-    background: linear-gradient(var(--ok-soft), var(--ok-soft)), var(--bg);
-  }
-  .badge--warn {
-    @apply text-warn;
-    background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
-  }
-  .badge--danger {
-    @apply text-danger;
-    background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--bg);
-  }
-
-  /* ---------- StateView: stands in for the table, same box, one message, one action ---------- */
-  .sv {
-    @apply border border-hairline rounded-card bg-surface-1 min-h-[360px] grid place-items-center text-center py-12 px-6;
-  }
-  :is(table, .tw11, .tbl) + .sv {
-    @apply border-t-0 rounded-t-none;
-  }
-  .card .sv {
-    @apply border-0 rounded-none bg-transparent min-h-60;
-  }
-  :is(.wrap, .page-col) > .sv:only-child {
-    @apply my-12 max-tablet:my-6;
-  } /* a whole page that is one message: air under the header */
-  .sv h2 {
-    @apply font-display font-bold text-[1.2rem]/[1.3] mt-3 mx-0 mb-1.5;
-  }
-  .sv p {
-    @apply mt-0 mx-auto mb-5 text-muted max-w-[46ch];
-  }
-  .sv svg:not(.btn svg) {
-    @apply size-10 fill-faint;
-  }
-  .sv--error svg:not(.btn svg) {
-    @apply fill-danger;
-  }
-  .skel td span {
-    @apply block h-3 rounded-[6px] bg-surface-2 motion-safe:animate-pulse;
-  }
-  /* without access the controls are not offered, so the message box closes on its own */
-  .sv--forbidden {
-    @apply border-t border-hairline rounded-card;
-  }
-
-  /* ---------- an Asisten's or Praktikan's initials; the confirmation an action leaves in place of its button ---------- */
-  .av {
-    @apply size-10 grid place-items-center rounded-full border-2 border-hairline-strong bg-surface-2 font-mono font-bold text-[0.72rem];
-  }
-  .fixed {
-    @apply inline-flex items-center gap-2 py-1.5 px-3 rounded-ctl text-ok font-semibold text-[0.88rem];
-    background: linear-gradient(var(--ok-soft), var(--ok-soft)), var(--bg);
-  }
-  .fixed svg {
-    @apply size-4 flex-none fill-current;
-  }
-  /* a list of rows (who, what, an action), from the mockups' console.css; a disclosure button, from serial.css */
-  .rows {
-    @apply m-0 p-0 list-none;
-  }
-  .rows li {
-    @apply flex flex-wrap items-center gap-x-3 gap-y-1 py-3 border-t border-hairline-faint first:border-t-0;
-  }
-  .rows li > span:first-child {
-    @apply mr-auto;
-  }
-  .rows b {
-    @apply font-semibold;
-  }
-  .rows .mono {
-    @apply text-muted text-[0.86rem];
-  }
-  .disc {
-    font: inherit;
-    @apply justify-self-start inline-flex items-center gap-2 p-0 border-0 bg-transparent text-text font-semibold cursor-pointer;
-  }
-  .disc svg {
-    @apply size-4 fill-current transition-transform;
-  }
-  .disc[aria-expanded="true"] svg {
-    @apply rotate-90;
-  }
-  /* figures in a row (label over value), from the mockups' console.css */
-  .figs {
-    @apply m-0 grid grid-cols-4 gap-x-6 gap-y-3 py-4 border-y border-hairline-faint max-tablet:grid-cols-2;
-  }
-  .figs div {
-    @apply grid gap-1;
-  }
-  .figs dt {
-    @apply t-label text-muted;
-  }
-  .figs dd {
-    @apply m-0 text-[1.6rem] leading-none font-bold;
-  }
-  /* a full-screen workspace dialog (the grader), from serial.css */
-  .ws-dlg {
-    @apply m-0 p-0 w-screen max-w-none h-dvh max-h-none border-0 bg-page text-text backdrop:bg-[rgb(0_0_0/0.6)];
-  }
-  .ws-dlg[open] {
-    @apply grid grid-rows-[minmax(0,1fr)];
-  } /* one row, the screen's height, so the workspace scrolls inside it */
-
-  .acts {
-    @apply flex flex-wrap items-center gap-2;
-  } /* a row of buttons */
-
-  /* Quiet, dangerous and disabled buttons; a note, a small heading, an icon tile. */
-  .btn--danger {
-    @apply text-danger border-danger hover:bg-danger-soft hover:border-danger;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .btn--danger:hover:not(:disabled):not([aria-disabled="true"]) {
-      @apply bg-danger-soft shadow-none;
     }
-  } /* v1 controls.css hovers .btn--danger to a solid fill under the red text */
-  .btn--ghost {
-    @apply border-transparent bg-transparent;
-  }
-  .btn--ghost:disabled {
-    @apply hover:bg-transparent hover:border-transparent;
-  }
-  .btn--text-danger {
-    @apply border-transparent bg-transparent text-danger px-1;
-  }
-  .btn:disabled {
-    @apply cursor-not-allowed opacity-55;
-  }
-  .note {
-    @apply m-0 text-muted text-[0.92rem];
-  }
-  .note--warn {
-    @apply py-3 px-4 rounded-ctl text-text;
-    background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
-  }
-  .h3 {
-    @apply m-0 font-display font-bold text-[1.02rem];
-  }
-  .tile {
-    @apply size-10 grid place-items-center rounded-ctl bg-surface-2 text-muted flex-none;
-  }
-  .tile svg {
-    @apply size-5 fill-current;
-  }
+    :is(.tbl, .ntab) input.cell:not([readonly]):placeholder-shown {
+        @apply border-warn;
+    }
+    /* L1 shows the group's automatic value (muted) until someone types over it. */
+    :is(.tbl, .ntab) input.cell[data-auto]:not(:focus) {
+        @apply text-muted;
+    }
+    /* a box's save (the live score state) and another assistant's change (v1 showed both per cell) */
+    input.cell[data-state="saving"] {
+        @apply border-dashed;
+    }
+    input.cell[data-state="error"] {
+        @apply border-danger;
+    }
+    input.cell[data-flash] {
+        @apply outline-2 outline-accent bg-accent-soft;
+    }
+    :is(.tbl, .ntab) td .lock {
+        @apply inline-block size-3.5 mr-1 align-[-2px] fill-faint;
+    }
+    .cell-note {
+        @apply m-0 py-2.5 px-3.5 border-t border-hairline-faint text-danger font-semibold text-[0.9rem];
+    }
+    /* The card under the cell in focus: its five levels with the rubric words (a click picks one), or its range. Same content as the panel's guide. */
+    .cellpop {
+        @apply fixed inset-auto m-0 w-[min(600px,calc(100vw-16px))] p-3 rounded-card bg-elevated text-text border border-hairline shadow-panel gap-2 open:grid;
+    }
+    .cellpop p {
+        @apply m-0;
+    }
+    .cellpop .lv {
+        @apply py-1 leading-[1.35];
+    }
+    .cellpop .levels {
+        @apply gap-1;
+    }
+
+    /* Group rows: the table is read per group, as the live Tabel Nilai does. Each says whose it is, what is left, and its actions.
+     Another assistant's group is read-only: one lock on its row instead of one per cell. */
+    .tbl tr.grouprow td {
+        @apply py-2.5 px-3.5 bg-surface-2 border-t border-hairline;
+    }
+    .tbl tr.grouprow:first-child td {
+        @apply border-t-0;
+    }
+    .grow__in {
+        @apply flex flex-wrap items-center gap-x-4 gap-y-2 whitespace-normal;
+    }
+    .grow__in .grp b {
+        @apply t-part;
+    }
+    .grow__lock {
+        @apply inline-flex items-center gap-1.5 text-muted text-[0.9rem];
+    }
+    .grow__lock svg {
+        @apply size-4 fill-current;
+    }
+    .grow__acts {
+        @apply ml-auto inline-flex gap-2 max-tablet:ml-0 max-tablet:w-full;
+    }
+    .grow__acts .btn {
+        @apply h-10 max-tablet:flex-1 max-tablet:justify-center max-tablet:h-11;
+    }
+    .grow__acts .btn svg {
+        @apply size-4 fill-current;
+    }
+
+    /* ---------- Badge: tone plus words, never colour alone ---------- */
+    .badge {
+        @apply inline-flex items-center gap-1.5 py-[3px] px-2.5 rounded-pill text-[0.8rem] font-semibold;
+    }
+    .badge:not([class*="badge--"]) {
+        @apply bg-surface-2;
+    }
+    .badge .n {
+        @apply font-mono;
+    }
+    .badge--muted {
+        @apply bg-surface-2 text-muted;
+    }
+    /* Plain background: the tints are see-through, so a solid page-colour base under them keeps their contrast on hovered or marked rows. */
+    .badge--ok {
+        @apply text-ok;
+        background: linear-gradient(var(--ok-soft), var(--ok-soft)), var(--bg);
+    }
+    .badge--warn {
+        @apply text-warn;
+        background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
+    }
+    .badge--danger {
+        @apply text-danger;
+        background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--bg);
+    }
+
+    /* ---------- StateView: stands in for the table, same box, one message, one action ---------- */
+    .sv {
+        @apply border border-hairline rounded-card bg-surface-1 min-h-[360px] grid place-items-center text-center py-12 px-6;
+    }
+    :is(table, .tw11, .tbl) + .sv {
+        @apply border-t-0 rounded-t-none;
+    }
+    .card .sv {
+        @apply border-0 rounded-none bg-transparent min-h-60;
+    }
+    :is(.wrap, .page-col) > .sv:only-child {
+        @apply my-12 max-tablet:my-6;
+    } /* a whole page that is one message: air under the header */
+    .sv h2 {
+        @apply font-display font-bold text-[1.2rem]/[1.3] mt-3 mx-0 mb-1.5;
+    }
+    .sv p {
+        @apply mt-0 mx-auto mb-5 text-muted max-w-[46ch];
+    }
+    .sv svg:not(.btn svg) {
+        @apply size-10 fill-faint;
+    }
+    .sv--error svg:not(.btn svg) {
+        @apply fill-danger;
+    }
+    /* without access the controls are not offered, so the message box closes on its own */
+    .sv--forbidden {
+        @apply border-t border-hairline rounded-card;
+    }
+
+    /* ---------- an Asisten's or Praktikan's initials; the confirmation an action leaves in place of its button ---------- */
+    .av {
+        @apply size-10 grid place-items-center rounded-full border-2 border-hairline-strong bg-surface-2 font-mono font-bold text-[0.72rem];
+    }
+    .fixline {
+        @apply inline-flex items-center gap-2 py-1.5 px-3 rounded-ctl text-ok font-semibold text-[0.88rem];
+        background: linear-gradient(var(--ok-soft), var(--ok-soft)), var(--bg);
+    }
+    .fixline svg {
+        @apply size-4 flex-none fill-current;
+    }
+    /* a list of rows (who, what, an action), from the mockups' console.css; a disclosure button, from serial.css */
+    .rows {
+        @apply m-0 p-0 list-none;
+    }
+    .rows li {
+        @apply flex flex-wrap items-center gap-x-3 gap-y-1 py-3 border-t border-hairline-faint first:border-t-0;
+    }
+    .rows li > span:first-child {
+        @apply mr-auto;
+    }
+    .rows b {
+        @apply font-semibold;
+    }
+    .rows .mono {
+        @apply text-muted text-[0.86rem];
+    }
+    .disc {
+        font: inherit;
+        @apply justify-self-start inline-flex items-center gap-2 p-0 border-0 bg-transparent text-text font-semibold cursor-pointer;
+    }
+    .disc svg {
+        @apply size-4 fill-current transition-transform;
+    }
+    .disc[aria-expanded="true"] svg {
+        @apply rotate-90;
+    }
+    /* figures in a row (label over value), from the mockups' console.css */
+    .figs {
+        @apply m-0 grid grid-cols-4 gap-x-6 gap-y-3 py-4 border-y border-hairline-faint max-tablet:grid-cols-2;
+    }
+    .figs div {
+        @apply grid gap-1;
+    }
+    .figs dt {
+        @apply t-label text-muted;
+    }
+    .figs dd {
+        @apply m-0 text-[1.6rem] leading-none font-bold;
+    }
+    /* a full-screen workspace dialog (the grader), from serial.css */
+    .ws-dlg {
+        @apply m-0 p-0 w-screen max-w-none h-dvh max-h-none border-0 bg-page text-text backdrop:bg-[rgb(0_0_0/0.6)];
+    }
+    .ws-dlg[open] {
+        @apply grid grid-rows-[minmax(0,1fr)];
+    } /* one row, the screen's height, so the workspace scrolls inside it */
+
+    .acts {
+        @apply flex flex-wrap items-center gap-2;
+    } /* a row of buttons */
+
+    /* Quiet, dangerous and disabled buttons; a note, a small heading, an icon tile. */
+    .btn--danger {
+        @apply text-danger border-danger hover:bg-danger-soft hover:border-danger;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .btn--danger:hover:not(:disabled):not([aria-disabled="true"]) {
+            @apply bg-danger-soft shadow-none;
+        }
+    } /* v1 controls.css hovers .btn--danger to a solid fill under the red text */
+    .btn--ghost {
+        @apply border-transparent bg-transparent;
+    }
+    .btn--ghost:disabled {
+        @apply hover:bg-transparent hover:border-transparent;
+    }
+    .btn--text-danger {
+        @apply border-transparent bg-transparent text-danger px-1;
+    }
+    .btn:disabled {
+        @apply cursor-not-allowed opacity-55;
+    }
+    .note {
+        @apply m-0 text-muted text-[0.92rem];
+    }
+    .note--warn {
+        @apply py-3 px-4 rounded-ctl text-text;
+        background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
+    }
+    .h3 {
+        @apply m-0 font-display font-bold text-[1.02rem];
+    }
+    .tile {
+        @apply size-10 grid place-items-center rounded-ctl bg-surface-2 text-muted flex-none;
+    }
+    .tile svg {
+        @apply size-5 fill-current;
+    }
 }
 
 /* the page behind an open v2 dialog stays put */
 html:has(dialog.dlg:modal, dialog.ws-dlg:modal) {
-  @apply overflow-hidden;
+    @apply overflow-hidden;
 }

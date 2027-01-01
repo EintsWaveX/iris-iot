@@ -11,14 +11,14 @@
  * regex instead of a real tokenizer.
  */
 export interface TextSegment {
-  kind: "text";
-  text: string;
+    kind: "text";
+    text: string;
 }
 
 export interface BlankSegment {
-  kind: "blank";
-  nomor: number;
-  hint: string;
+    kind: "blank";
+    nomor: number;
+    hint: string;
 }
 
 export type Segment = TextSegment | BlankSegment;
@@ -26,32 +26,28 @@ export type Segment = TextSegment | BlankSegment;
 const BLANK_LINE = /^(.*?)_{4,}(.*?)(?:\/\/|#)\s*\((\d+)\)\s*(.*)$/;
 
 export function parseBlanks(source: string): Segment[] {
-  const lines = source.split("\n");
-  const segments: Segment[] = [];
-  let buffer = "";
+    const lines = source.split("\n");
+    const segments: Segment[] = [];
+    let buffer = "";
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const isLast = i === lines.length - 1;
-    const match = BLANK_LINE.exec(line);
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const isLast = i === lines.length - 1;
+        const match = BLANK_LINE.exec(line);
 
-    if (match) {
-      const [, pre, mid, nomorStr] = match;
-      buffer += pre;
-      segments.push({ kind: "text", text: buffer });
-      segments.push({ kind: "blank", nomor: Number(nomorStr), hint: match[4].trim() });
-      buffer = mid.trimEnd() + (isLast ? "" : "\n");
-    } else {
-      buffer += line + (isLast ? "" : "\n");
+        if (match) {
+            const [, pre, mid, nomorStr] = match;
+            buffer += pre;
+            segments.push({ kind: "text", text: buffer });
+            segments.push({ kind: "blank", nomor: Number(nomorStr), hint: match[4].trim() });
+            buffer = mid.trimEnd() + (isLast ? "" : "\n");
+        } else {
+            buffer += line + (isLast ? "" : "\n");
+        }
     }
-  }
 
-  if (buffer.length > 0) segments.push({ kind: "text", text: buffer });
-  return segments;
-}
-
-export function countBlanks(source: string): number {
-  return parseBlanks(source).filter((s): s is BlankSegment => s.kind === "blank").length;
+    if (buffer.length > 0) segments.push({ kind: "text", text: buffer });
+    return segments;
 }
 
 /** `m{modul}.{berkasSlug}.{nomor}` -- the `soalKode` address every code
@@ -59,11 +55,11 @@ export function countBlanks(source: string): number {
  *  which draft belongs to which input) and the server (to look up the
  *  matching answer-key entry). */
 export function soalKode(modul: number, berkasSlug: string, nomor: number): string {
-  return `m${modul}.${berkasSlug}.${nomor}`;
+    return `m${modul}.${berkasSlug}.${nomor}`;
 }
 
 /** Every blank in one berkas shares this prefix -- used to fetch or scope
  *  a whole file's worth of `jawaban` rows in one LIKE query. */
 export function soalKodePrefix(modul: number, berkasSlug: string): string {
-  return `m${modul}.${berkasSlug}.`;
+    return `m${modul}.${berkasSlug}.`;
 }

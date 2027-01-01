@@ -1,6 +1,6 @@
 ---
 /**
- * /tp, /en/tp and /zh/tp (2026-10-21): Kelola TP, Buat Soal TP and
+ * /tp and /en/tp (2026-10-21): Kelola TP, Buat Soal TP and
  * Pengaturan TP out of Penilaian, one island (grading/KelolaTpPage.tsx).
  */
 import Base from "../layouts/Base.astro";
@@ -9,18 +9,13 @@ import { tri } from "../lib/labels";
 import type { Lang } from "../lib/kelas";
 
 interface Props {
-  lang: Lang;
+    lang: Lang;
 }
 const { lang } = Astro.props;
 ---
 
-<Base
-  noindex
-  title={`${tri(lang, "Kelola TP", "Manage TP", "管理预习作业")} · IRIS IoT`}
-  lang={lang}
-  cosmosScene="kerja"
->
-  <main id="main" class="page-main">
-    <KelolaTpPage client:load lang={lang} />
-  </main>
+<Base noindex title={`${tri(lang, "Kelola TP", "Manage TP")} · IRIS IoT`} lang={lang}>
+    <main id="main" class="page-main">
+        <KelolaTpPage client:load lang={lang} />
+    </main>
 </Base>

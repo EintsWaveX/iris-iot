@@ -6,8 +6,8 @@ import { sesiBerjalanSemua } from "../../src/lib/sesi.js";
 import { saringNomor } from "../../src/lib/sesi-paralel.js";
 
 export async function rentangSesi(s: {
-  kelompokDari: number;
-  jumlahKelompok: number;
+    kelompokDari: number;
+    jumlahKelompok: number;
 }): Promise<{ dari: number; sampai: number } | null> {
-  return saringNomor(s, (await sesiBerjalanSemua()).length);
+    return saringNomor(s, (await sesiBerjalanSemua()).length);
 }

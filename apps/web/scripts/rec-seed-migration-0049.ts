@@ -14,8 +14,7 @@ import { pickSeedSql } from "../src/lib/recruitment/seed";
 
 const file = resolve(dirname(fileURLToPath(import.meta.url)), "../drizzle/0049_recruitment_s2.sql");
 const sql = readFileSync(file, "utf8");
-const MARK =
-  "--> statement-breakpoint\n-- Seed: the three Pilih Jadwal windows (PRD 3), skipped where they exist.\n";
+const MARK = "--> statement-breakpoint\n-- Seed: the three Pilih Jadwal windows (PRD 3), skipped where they exist.\n";
 const i = sql.indexOf(MARK);
 const base = i === -1 ? sql.trimEnd() : sql.slice(0, i).trimEnd();
 writeFileSync(file, `${base}\n${MARK}${pickSeedSql().split("\n").join("\n")}\n`);

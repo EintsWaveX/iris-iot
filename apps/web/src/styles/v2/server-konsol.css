@@ -1,244 +1,232 @@
 /* IRIS web v2: the Konsol tab of the Server page (10). Ported from docs/design/v2/server.css; every rule sits under .v2.
    The terminal and the screen themselves (.term, .vnc*, .pkpane and what lies over it) stay in components/server/konsol/konsol.css. */
 .v2 {
-  .kpc {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-5 items-start desktop:grid-cols-[minmax(0,1fr)_22rem];
-  }
-  .kpc h2 {
-    @apply m-0 font-display font-bold text-[1.25rem]/[1.3];
-  }
-  .kpc p {
-    @apply m-0;
-  }
-  .kpc .btn svg {
-    @apply size-[18px];
-  }
-  .kpc .badge svg {
-    @apply size-3.5 flex-none fill-current;
-  }
-  .kpc-main {
-    @apply grid-cols-[minmax(0,1fr)] gap-5;
-  }
-  .kpc-main[data-live],
-  .kpc-req {
-    @apply col-span-full;
-  }
-  .kpc-side {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-5;
-  }
-
-  /* where the console stands: done, now, to come */
-  .kpc-steps {
-    @apply m-0 p-0 list-none flex flex-wrap gap-x-6 gap-y-2 pb-4 border-b border-hairline-faint;
-  }
-  .kpc-steps li {
-    @apply flex items-center gap-2 text-muted;
-  }
-  .kpc-steps .mono {
-    @apply grid place-items-center size-6 rounded-full border border-hairline-strong text-[0.78rem];
-  }
-  .kpc-steps [data-done] .mono {
-    @apply bg-ok-soft text-ok border-ok;
-  }
-  .kpc-steps [aria-current] {
-    @apply text-text font-semibold;
-  }
-  .kpc-steps [aria-current] .mono {
-    @apply bg-accent text-accent-ink border-accent;
-  }
-
-  /* asking and joining */
-  .kpc-form {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-5;
-  }
-  .kpc-form h2 + p {
-    @apply mt-1.5 text-muted;
-  }
-  .kpc-form__two {
-    @apply grid grid-cols-[minmax(0,1fr)] content-start items-start gap-5 wide:has-[textarea]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)];
-  }
-  .kpc-form > .btn {
-    @apply justify-self-start max-tablet:justify-self-stretch;
-  }
-  .kpc-what {
-    @apply w-full h-auto grid grid-cols-2 font-normal;
-  }
-  .kpc-what button {
-    @apply grid justify-items-center gap-0.5 py-2.5 whitespace-normal disabled:cursor-not-allowed disabled:opacity-60;
-  }
-  .kpc-what button svg {
-    @apply size-5;
-  }
-  .kpc-what .small {
-    @apply font-normal;
-  }
-  .kpc-rules {
-    @apply m-0 p-0 list-none grid gap-2 text-[0.92rem] text-muted;
-  }
-  .kpc-rules li {
-    @apply flex items-start gap-2.5;
-  }
-  .kpc-rules svg {
-    @apply size-4.5 mt-0.5 flex-none fill-current;
-  }
-  .kpc-spin {
-    @apply animate-spin motion-reduce:animate-none;
-  }
-
-  /* a fact beside its name; on a phone under it */
-  .kpc-facts {
-    @apply m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-2.5 max-tablet:grid-cols-[minmax(0,1fr)];
-  }
-  .kpc-facts div {
-    @apply contents max-tablet:grid max-tablet:gap-0.5;
-  }
-  .kpc-facts dt {
-    @apply text-muted;
-  }
-  .kpc-facts dd {
-    @apply m-0 [overflow-wrap:anywhere];
-  }
-
-  /* what waits for my answer: the facts left, the answer right, over the column of the side */
-  .kpc-req {
-    @apply border-accent gap-5 desktop:grid-cols-[minmax(0,1fr)_22rem] desktop:gap-x-8;
-  }
-  .kpc-req .card__head {
-    @apply col-span-full;
-  }
-  .kpc-req__do {
-    @apply grid content-end gap-4;
-  }
-  .kpc-req__do .acts {
-    @apply justify-end max-tablet:grid max-tablet:grid-flow-col max-tablet:auto-cols-fr;
-  }
-
-  /* only waiting: one message and at most one button */
-  .kpc-pesan {
-    @apply grid justify-items-center gap-3 py-12 text-center;
-  }
-  .kpc-pesan > svg {
-    @apply size-10 fill-faint;
-  }
-  .kpc-pesan p {
-    @apply max-w-[52ch] text-muted;
-  }
-
-  .kpc-done {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-5;
-  }
-  .kpc-done .figs dd {
-    @apply text-[1.3rem] leading-tight;
-  }
-
-  /* the side */
-  .kpc-told,
-  .kpc-last {
-    @apply m-0 p-0 list-none grid gap-2;
-  }
-  .kpc-told li {
-    @apply grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3;
-  }
-  .kpc-last li {
-    @apply flex flex-wrap items-center gap-x-3 gap-y-0.5 pt-3 border-t border-hairline-faint first:pt-0 first:border-t-0;
-  }
-  .kpc-last li > b {
-    @apply mr-auto;
-  }
-  .kpc-last p {
-    @apply basis-full;
-  }
-  .kpc-last__why {
-    @apply line-clamp-2;
-  }
-  .kpc-side .btn {
-    @apply justify-self-start;
-  }
-
-  /* how it is guarded, on request */
-  .kpc-safe {
-    @apply pt-4 border-t border-hairline-faint;
-  }
-  .kpc-safe summary {
-    @apply w-fit inline-flex items-center gap-2 text-muted font-semibold list-none cursor-pointer;
-  }
-  .kpc-safe summary::-webkit-details-marker {
-    @apply hidden;
-  }
-  .kpc-safe summary svg {
-    @apply size-4 fill-current transition-transform motion-reduce:transition-none;
-  }
-  .kpc-safe[open] summary svg {
-    @apply rotate-90;
-  }
-  .kpc-safe ul {
-    @apply mt-3 mb-0 pl-5 grid gap-2 max-w-[100ch] text-[0.92rem] text-muted;
-  }
-
-  /* ---------- open: the head, who is in it, the pane ---------- */
-  .kpc-head {
-    @apply flex flex-wrap items-center justify-between gap-3;
-  }
-  .kpc-head p {
-    @apply mt-1;
-  }
-  .kpc-head b {
-    @apply text-text tabular-nums;
-  }
-  .kpc-live {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-4;
-  }
-  .kpc-notes {
-    @apply grid gap-1.5 py-3 px-4 rounded-ctl border border-hairline bg-page;
-  }
-  .kpc-notes h3 {
-    @apply m-0 t-label text-muted;
-  }
-  .kpc-room {
-    @apply flex flex-wrap items-center gap-x-3 gap-y-2 min-h-9;
-  }
-  .kpc-room > b {
-    @apply t-label text-muted;
-  }
-  .kpc-room ul {
-    @apply m-0 p-0 list-none flex flex-wrap gap-2 max-tablet:basis-full tablet:flex-1;
-  }
-  .kpc-idle {
-    @apply relative overflow-hidden;
-  }
-  .kpc-idle > i {
-    @apply absolute bottom-0 left-0 h-[3px] bg-warn transition-[width] duration-1000 ease-linear;
-  }
-  .kpc-banner > span {
-    @apply max-tablet:basis-full;
-  }
-
-  /* The terminal stays dark in both themes, so its buttons take their colours from it. */
-  .term__hint {
-    @apply text-[0.85rem];
-  }
-  .term__tools .icon-btn {
-    @apply border-current/20;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .term__tools .icon-btn:hover {
-      @apply bg-current/10 border-current/40;
+    .kpc {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-5 items-start desktop:grid-cols-[minmax(0,1fr)_22rem];
     }
-  }
-  :is(.term__tools, .vnc__tools) .icon-btn svg {
-    @apply size-[18px];
-  }
-  .pkctl b {
-    @apply font-semibold;
-  }
-  .vnc__tools > span {
-    @apply relative;
-  }
-  .vnc__tools .kpc-keys {
-    @apply absolute right-0 top-full z-[4] mt-2 w-[300px] max-w-[calc(100vw-64px)] p-3 rounded-card border border-hairline bg-elevated shadow-panel;
-  }
-  /* A wide page would draw the screen taller than the window: it keeps to the window and the picture scales inside. */
-  .pkpane:not(:fullscreen) .vnc__screen {
-    @apply tablet:aspect-auto tablet:h-[clamp(340px,68vh,860px)];
-  }
+    .kpc h2 {
+        @apply m-0 font-display font-bold text-[1.25rem]/[1.3];
+    }
+    .kpc p {
+        @apply m-0;
+    }
+    .kpc .btn svg {
+        @apply size-[18px];
+    }
+    .kpc .badge svg {
+        @apply size-3.5 flex-none fill-current;
+    }
+    .kpc-main {
+        @apply grid-cols-[minmax(0,1fr)] gap-5;
+    }
+    .kpc-main[data-live],
+    .kpc-req {
+        @apply col-span-full;
+    }
+    .kpc-side {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-5;
+    }
+
+    /* where the console stands: done, now, to come */
+    .kpc-steps {
+        @apply m-0 p-0 list-none flex flex-wrap gap-x-6 gap-y-2 pb-4 border-b border-hairline-faint;
+    }
+    .kpc-steps li {
+        @apply flex items-center gap-2 text-muted;
+    }
+    .kpc-steps .mono {
+        @apply grid place-items-center size-6 rounded-full border border-hairline-strong text-[0.78rem];
+    }
+    .kpc-steps [data-done] .mono {
+        @apply bg-ok-soft text-ok border-ok;
+    }
+    .kpc-steps [aria-current] {
+        @apply text-text font-semibold;
+    }
+    .kpc-steps [aria-current] .mono {
+        @apply bg-accent text-accent-ink border-accent;
+    }
+
+    /* asking and joining */
+    .kpc-form {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-5;
+    }
+    .kpc-form h2 + p {
+        @apply mt-1.5 text-muted;
+    }
+    .kpc-form > .btn {
+        @apply justify-self-start max-tablet:justify-self-stretch;
+    }
+    .kpc-what {
+        @apply w-full h-auto grid grid-cols-2 font-normal;
+    }
+    .kpc-what button {
+        @apply grid justify-items-center gap-0.5 py-2.5 whitespace-normal disabled:cursor-not-allowed disabled:opacity-60;
+    }
+    .kpc-what button svg {
+        @apply size-5;
+    }
+    .kpc-what .small {
+        @apply font-normal;
+    }
+    .kpc-rules {
+        @apply m-0 p-0 list-none grid gap-2 text-[0.92rem] text-muted;
+    }
+    .kpc-rules li {
+        @apply flex items-start gap-2.5;
+    }
+    .kpc-rules svg {
+        @apply size-4.5 mt-0.5 flex-none fill-current;
+    }
+
+    /* a fact beside its name; on a phone under it */
+    .kpc-facts {
+        @apply m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-2.5 max-tablet:grid-cols-[minmax(0,1fr)];
+    }
+    .kpc-facts div {
+        @apply contents max-tablet:grid max-tablet:gap-0.5;
+    }
+    .kpc-facts dt {
+        @apply text-muted;
+    }
+    .kpc-facts dd {
+        @apply m-0 [overflow-wrap:anywhere];
+    }
+
+    /* what waits for my answer: the facts left, the answer right, over the column of the side */
+    .kpc-req {
+        @apply border-accent gap-5 desktop:grid-cols-[minmax(0,1fr)_22rem] desktop:gap-x-8;
+    }
+    .kpc-req .card__head {
+        @apply col-span-full;
+    }
+    .kpc-req__do {
+        @apply grid content-end gap-4;
+    }
+    .kpc-req__do .acts {
+        @apply justify-end max-tablet:grid max-tablet:grid-flow-col max-tablet:auto-cols-fr;
+    }
+
+    /* only waiting: one message and at most one button */
+    .kpc-pesan {
+        @apply grid justify-items-center gap-3 py-12 text-center;
+    }
+    .kpc-pesan > svg {
+        @apply size-10 fill-faint;
+    }
+    .kpc-pesan p {
+        @apply max-w-[52ch] text-muted;
+    }
+
+    .kpc-done {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-5;
+    }
+    .kpc-done .figs dd {
+        @apply text-[1.3rem] leading-tight;
+    }
+
+    /* the side */
+    .kpc-told,
+    .kpc-last {
+        @apply m-0 p-0 list-none grid gap-2;
+    }
+    .kpc-told li {
+        @apply grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3;
+    }
+    .kpc-last li {
+        @apply flex flex-wrap items-center gap-x-3 gap-y-0.5 pt-3 border-t border-hairline-faint first:pt-0 first:border-t-0;
+    }
+    .kpc-last li > b {
+        @apply mr-auto;
+    }
+    .kpc-last p {
+        @apply basis-full;
+    }
+    .kpc-side .btn {
+        @apply justify-self-start;
+    }
+
+    /* how it is guarded, on request */
+    .kpc-safe {
+        @apply pt-4 border-t border-hairline-faint;
+    }
+    .kpc-safe summary {
+        @apply w-fit inline-flex items-center gap-2 text-muted font-semibold list-none cursor-pointer;
+    }
+    .kpc-safe summary::-webkit-details-marker {
+        @apply hidden;
+    }
+    .kpc-safe summary svg {
+        @apply size-4 fill-current transition-transform motion-reduce:transition-none;
+    }
+    .kpc-safe[open] summary svg {
+        @apply rotate-90;
+    }
+    .kpc-safe ul {
+        @apply mt-3 mb-0 pl-5 grid gap-2 max-w-[100ch] text-[0.92rem] text-muted;
+    }
+
+    /* ---------- open: the head, who is in it, the pane ---------- */
+    .kpc-head {
+        @apply flex flex-wrap items-center justify-between gap-3;
+    }
+    .kpc-head p {
+        @apply mt-1;
+    }
+    .kpc-head b {
+        @apply text-text tabular-nums;
+    }
+    .kpc-notes {
+        @apply grid gap-1.5 py-3 px-4 rounded-ctl border border-hairline bg-page;
+    }
+    .kpc-notes h3 {
+        @apply m-0 t-label text-muted;
+    }
+    .kpc-room {
+        @apply flex flex-wrap items-center gap-x-3 gap-y-2 min-h-9;
+    }
+    .kpc-room > b {
+        @apply t-label text-muted;
+    }
+    .kpc-room ul {
+        @apply m-0 p-0 list-none flex flex-wrap gap-2 max-tablet:basis-full tablet:flex-1;
+    }
+    .kpc-idle {
+        @apply relative overflow-hidden;
+    }
+    .kpc-idle > i {
+        @apply absolute bottom-0 left-0 h-[3px] bg-warn transition-[width] duration-1000 ease-linear;
+    }
+    .kpc-banner > span {
+        @apply max-tablet:basis-full;
+    }
+
+    /* The terminal stays dark in both themes, so its buttons take their colours from it. */
+    .term__hint {
+        @apply text-[0.85rem];
+    }
+    .term__tools .icon-btn {
+        @apply border-current/20;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .term__tools .icon-btn:hover {
+            @apply bg-current/10 border-current/40;
+        }
+    }
+    :is(.term__tools, .vnc__tools) .icon-btn svg {
+        @apply size-[18px];
+    }
+    .pkctl b {
+        @apply font-semibold;
+    }
+    .vnc__tools > span {
+        @apply relative;
+    }
+    .vnc__tools .kpc-keys {
+        @apply absolute right-0 top-full z-[4] mt-2 w-[300px] max-w-[calc(100vw-64px)] p-3 rounded-card border border-hairline bg-elevated shadow-panel;
+    }
+    /* A wide page would draw the screen taller than the window: it keeps to the window and the picture scales inside. */
+    .pkpane:not(:fullscreen) .vnc__screen {
+        @apply tablet:aspect-auto tablet:h-[clamp(340px,68vh,860px)];
+    }
 }

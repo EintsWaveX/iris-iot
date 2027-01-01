@@ -8,9 +8,8 @@
  * one in the reader's content language comes first.
  */
 import { useState } from "react";
-import Dialog from "../ui/Dialog";
+import Dialog from "../v2/Dialog";
 import PdfViewer from "../ui/PdfViewer";
-import SegmentedControl from "../ui/SegmentedControl";
 import { dict } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
 import { modulLabel } from "../../lib/labels";
@@ -20,91 +19,68 @@ import "./SlidesDialog.css";
 export { urutDeck, useSlides, type Deck } from "./slidesData";
 
 const T = dict({
-  id: {
-    sumber: "Sumber presentasi",
-    judul: (m: string) => `Presentasi ${m}`,
-    polos: "Presentasi",
-    canvaId: "Canva Reguler",
-    canvaEn: "Canva Internasional",
-  },
-  en: {
-    sumber: "Slides source",
-    judul: (m: string) => `${m} slides`,
-    polos: "Slides",
-    canvaId: "Canva Regular",
-    canvaEn: "Canva International",
-  },
-  zh: {
-    sumber: "幻灯片来源",
-    judul: (m: string) => `${m} 幻灯片`,
-    polos: "幻灯片",
-    canvaId: "Canva 普通班",
-    canvaEn: "Canva 国际班",
-  },
+    id: {
+        sumber: "Sumber presentasi",
+        judul: (m: string) => `Presentasi ${m}`,
+        polos: "Presentasi",
+        canvaId: "Canva Reguler",
+        canvaEn: "Canva Internasional",
+    },
+    en: {
+        sumber: "Slides source",
+        judul: (m: string) => `${m} slides`,
+        polos: "Slides",
+        canvaId: "Canva Regular",
+        canvaEn: "Canva International",
+    },
 });
 
 export default function SlidesDialog({
-  open,
-  onOpenChange,
-  list,
-  modul,
-  lang,
+    open,
+    onOpenChange,
+    list,
+    modul,
+    lang,
 }: {
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
-  list: Deck[];
-  /** The deck's module, for the title. */
-  modul?: number;
-  lang: Lang;
+    open: boolean;
+    onOpenChange: (o: boolean) => void;
+    list: Deck[];
+    /** The deck's module, for the title. */
+    modul?: number;
+    lang: Lang;
 }) {
-  const t = T[lang];
-  const [idx, setIdx] = useState(0);
-  const duaCanva = list.filter((d) => d.jenis === "tautan").length > 1;
-  const p = list[Math.min(idx, list.length - 1)] ?? null;
-  const judul = modul ? t.judul(modulLabel(modul, lang)) : t.polos;
-  return (
-    <Dialog
-      open={open && Boolean(p)}
-      onOpenChange={onOpenChange}
-      title={judul}
-      size="wide"
-      lang={lang}
-    >
-      <div className={"stack slides" + (list.length > 1 ? " slides--two" : "")}>
-        {list.length > 1 && (
-          <SegmentedControl
-            fill
-            aria-label={t.sumber}
-            value={String(Math.min(idx, list.length - 1))}
-            onValueChange={(v) => setIdx(Number(v))}
-            options={list.map((d, i) => ({
-              value: String(i),
-              label:
-                d.jenis !== "tautan"
-                  ? "PDF"
-                  : duaCanva
-                    ? d.bahasa === "en"
-                      ? t.canvaEn
-                      : t.canvaId
-                    : "Canva",
-            }))}
-          />
-        )}
-        {p &&
-          (p.jenis === "tautan" ? (
-            <div className="slides-frame">
-              <iframe src={p.url} title={judul} loading="lazy" allow="fullscreen" allowFullScreen />
+    const t = T[lang];
+    const [idx, setIdx] = useState(0);
+    const duaCanva = list.filter((d) => d.jenis === "tautan").length > 1;
+    const p = list[Math.min(idx, list.length - 1)] ?? null;
+    const judul = modul ? t.judul(modulLabel(modul, lang)) : t.polos;
+    return (
+        <Dialog open={open && Boolean(p)} onClose={() => onOpenChange(false)} title={judul} size="sheet" lang={lang}>
+            <div className={"stack slides" + (list.length > 1 ? " slides--two" : "")}>
+                {list.length > 1 && (
+                    <div className="seg seg--wrap" role="group" aria-label={t.sumber}>
+                        {list.map((d, i) => (
+                            <button key={i} type="button" aria-pressed={d === p} onClick={() => setIdx(i)}>
+                                {d.jenis !== "tautan"
+                                    ? "PDF"
+                                    : !duaCanva
+                                      ? "Canva"
+                                      : d.bahasa === "en"
+                                        ? t.canvaEn
+                                        : t.canvaId}
+                            </button>
+                        ))}
+                    </div>
+                )}
+                {p &&
+                    (p.jenis === "tautan" ? (
+                        <div className="slides-frame">
+                            <iframe src={p.url} title={judul} loading="lazy" allow="fullscreen" allowFullScreen />
+                        </div>
+                    ) : (
+                        <PdfViewer url={p.url} name={p.namaBerkas} title={judul} lang={lang} className="slides-pdf" />
+                    ))}
             </div>
-          ) : (
-            <PdfViewer
-              url={p.url}
-              name={p.namaBerkas}
-              title={judul}
-              lang={lang}
-              className="slides-pdf"
-            />
-          ))}
-      </div>
-    </Dialog>
-  );
+        </Dialog>
+    );
 }

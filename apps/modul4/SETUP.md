@@ -152,18 +152,14 @@ menjalankannya dengan tangan.
 
 ### Sumber berkas (klien v2)
 
-Kliennya Preact + htm (`src/vendor/`, tanpa CDN), memakai tiga bahasa
-(`?lang=id|en|zh`) dan tampilan v2 yang sama dengan situs web. Berkas hasil alat
+Kliennya Preact + htm (`src/vendor/`, tanpa CDN), memakai dua bahasa
+(`?lang=id|en`) dan tampilan v2 yang sama dengan situs web. Berkas hasil alat
 (semuanya di-commit, sehingga PC lab cukup menjalankan `build.py`):
 
 - `src/style/hunt.built.css`: `node tools/gaya.mjs`, dari `src/style/hunt.css` dan
   lembar gaya v2 milik `apps/web`. Jalankan ulang setelah mengubah salah satunya atau
   memakai kelas baru di skrip; `python tools/uji_kelas.py` menolak kelas yang tidak dikenal.
 - `src/icons.js`: `node tools/sync_icons.mjs`, setelah memakai nama ikon baru.
-- `src/i18n/zh.json`: ditulis langsung. `python tools/zh_sync.py --check` menyebut yang
-  masih kurang; `build.py` menolak membangun bila ada kunci yang hilang.
-- `src/fonts/noto-sans-sc-hunt-*.woff2`: `python tools/subset_cjk.py` (fontnya dari
-  `apps/web/node_modules`, OFL), wajib dijalankan ulang bila `zh.json` memakai aksara baru.
 
 ```bash
 python modul4/build.py                    # menghasilkan modul4/public/index.html

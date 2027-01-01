@@ -13,7 +13,7 @@ export const TINGKAT = [0, 45, 65, 80, 90] as const;
 export type Tingkat = (typeof TINGKAT)[number];
 
 /** Components scored by picking a level. */
-export const KOMPONEN_TINGKAT: readonly string[] = ["D1", "D2", "D3", "D4", "L2"];
+const KOMPONEN_TINGKAT: readonly string[] = ["D1", "D2", "D3", "D4", "L2"];
 
 export const adaTingkat = (komponen: string): boolean => KOMPONEN_TINGKAT.includes(komponen);
 
@@ -22,25 +22,21 @@ const MAKS: Record<string, number> = { TP: 100, TA: 100, L1: 90 };
 
 /** Is `skor` a score this component accepts? */
 export function skorSah(komponen: string, skor: number): boolean {
-  if (!Number.isInteger(skor)) return false;
-  if (adaTingkat(komponen)) return (TINGKAT as readonly number[]).includes(skor);
-  const maks = MAKS[komponen];
-  return maks !== undefined && skor >= 0 && skor <= maks;
+    if (!Number.isInteger(skor)) return false;
+    if (adaTingkat(komponen)) return (TINGKAT as readonly number[]).includes(skor);
+    const maks = MAKS[komponen];
+    return maks !== undefined && skor >= 0 && skor <= maks;
 }
 
 /** L1 from the journal: correct blanks over all blanks times 90, whole. */
 export function l1Otomatis(benar: number, total: number): number {
-  if (!(total > 0) || !(benar > 0)) return 0;
-  return Math.min(90, Math.round((benar / total) * 90));
+    if (!(total > 0) || !(benar > 0)) return 0;
+    return Math.min(90, Math.round((benar / total) * 90));
 }
 
 /** The L1 everything shows: the stored one, else 0 when Tidak Hadir, else
  *  the computed one. */
-export function l1Tampil(
-  tersimpan: number | null | undefined,
-  absen: boolean,
-  otomatis: number,
-): number {
-  if (tersimpan != null) return tersimpan;
-  return absen ? 0 : otomatis;
+export function l1Tampil(tersimpan: number | null | undefined, absen: boolean, otomatis: number): number {
+    if (tersimpan != null) return tersimpan;
+    return absen ? 0 : otomatis;
 }

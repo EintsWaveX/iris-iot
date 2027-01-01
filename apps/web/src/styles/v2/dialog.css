@@ -1,64 +1,58 @@
 /* IRIS web v2: Dialog (native <dialog>): 500 px for a decision, --wide 680 px, --side a sheet from the right. Ported from docs/design/v2/console.css; every rule sits under .v2 (DECISIONS 42). */
 
 .v2 {
-  /* ---------- Dialogs: native <dialog>. Middle for a decision, a sheet from the right for a tool. ---------- */
-  .dlg {
-    @apply w-[min(500px,calc(100vw-24px))] max-h-[calc(100dvh-32px)] p-0 rounded-card border border-hairline bg-elevated text-text shadow-panel backdrop:bg-[rgb(0_0_0/0.5)];
-  }
-  .dlg:not([class*="dlg--"]):has(> .dlg__in > .dlg__acts > .btn:nth-child(3)) {
-    @apply w-[min(580px,calc(100vw-24px))];
-  }
-  .dlg--wide {
-    @apply w-[min(680px,calc(100vw-24px))];
-  }
-  .dlg--side {
-    @apply m-0 ml-auto h-dvh max-h-none max-w-none w-[min(560px,100%)] rounded-none border-0 border-l;
-  }
-  .dlg__in {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-4 p-6 max-tablet:p-4;
-  } /* minmax(0): a wide field cannot push the body past the dialog */
-  .dlg__head {
-    @apply flex items-start justify-between gap-4;
-  }
-  .dlg__head h2 + .small {
-    @apply mt-1.5;
-  }
-  .dlg__head .acts {
-    @apply flex-none flex-nowrap;
-  }
-  .dlg h2 {
-    @apply m-0 font-display font-bold text-[1.3rem];
-  }
-  .dlg p {
-    @apply m-0;
-  }
-  .dlg__in > p:not(.small) {
-    @apply text-muted;
-  }
-  .dlg__in > label {
-    @apply grid gap-1.5 font-semibold;
-  }
-  .dlg input:not([type]):not(.cell),
-  .dlg input[type="search"],
-  .dlg input[inputmode]:not(.cell),
-  .dlg__in > label > textarea {
-    font: inherit;
-    @apply w-full h-11 px-3 rounded-ctl border border-hairline-strong bg-page text-text font-normal;
-  }
-  .dlg .field {
-    @apply h-11 text-muted focus-within:outline-2 focus-within:outline-focus focus-within:border-accent;
-  }
-  .dlg .field input:not(.cell) {
-    @apply h-full flex-1 min-w-0 border-0 p-0 bg-transparent outline-none;
-  }
-  /* the actions stay on screen when a long dialog scrolls (Akhiri Sesi, Ada Masalah?, Server) */
-  .dlg__acts {
-    @apply flex flex-wrap justify-end gap-2 sticky bottom-0 z-[1] -mx-6 -mb-6 px-6 pt-3 pb-6 bg-elevated max-tablet:-mx-4 max-tablet:-mb-4 max-tablet:px-4 max-tablet:pb-4;
-  }
-  .dlg__acts--split {
-    @apply justify-between;
-  }
-  .dlg__acts--split > span {
-    @apply flex gap-2;
-  }
+    /* ---------- Dialogs: native <dialog>. Middle for a decision, a sheet from the right for a tool. ---------- */
+    .dlg {
+        @apply w-[min(500px,calc(100vw-24px))] max-h-[calc(100dvh-32px)] p-0 rounded-card border border-hairline bg-elevated text-text shadow-panel backdrop:bg-[rgb(0_0_0/0.5)];
+    }
+    .dlg:not([class*="dlg--"]):has(> .dlg__in > .dlg__acts > .btn:nth-child(3)) {
+        @apply w-[min(580px,calc(100vw-24px))];
+    }
+    .dlg--wide {
+        @apply w-[min(680px,calc(100vw-24px))];
+    }
+    .dlg--side {
+        @apply m-0 ml-auto h-dvh max-h-none max-w-none w-[min(560px,100%)] rounded-none border-0 border-l;
+    }
+    .dlg__in {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-4 p-6 max-tablet:p-4;
+    } /* minmax(0): a wide field cannot push the body past the dialog */
+    .dlg__head {
+        @apply flex items-start justify-between gap-4;
+    }
+    .dlg__head h2 + .small {
+        @apply mt-1.5;
+    }
+    .dlg__head .acts {
+        @apply flex-none flex-nowrap;
+    }
+    .dlg h2 {
+        @apply m-0 font-display font-bold text-[1.3rem];
+    }
+    .dlg p {
+        @apply m-0;
+    }
+    .dlg__in > p:not(.small) {
+        @apply text-muted;
+    }
+    .dlg__in > label {
+        @apply grid gap-1.5 font-semibold;
+    }
+    .dlg input:not([type]):not(.cell, .pdfv__pagebox),
+    .dlg input[type="search"],
+    .dlg input[inputmode]:not(.cell, .pdfv__pagebox),
+    .dlg__in > label > textarea {
+        font: inherit;
+        @apply w-full h-11 px-3 rounded-ctl border border-hairline-strong bg-page text-text font-normal;
+    }
+    .dlg .field {
+        @apply h-11 text-muted focus-within:outline-2 focus-within:outline-focus focus-within:border-accent;
+    }
+    .dlg .field input:not(.cell) {
+        @apply h-full flex-1 min-w-0 border-0 p-0 bg-transparent outline-none;
+    }
+    /* the actions stay on screen when a long dialog scrolls (Akhiri Sesi, Ada Masalah?, Server) */
+    .dlg__acts {
+        @apply flex flex-wrap justify-end gap-2 sticky bottom-0 z-[1] -mx-6 -mb-6 px-6 pt-3 pb-6 bg-elevated max-tablet:-mx-4 max-tablet:-mb-4 max-tablet:px-4 max-tablet:pb-4;
+    }
 }

@@ -5,5 +5,5 @@
  * not be rebuilt when the mode flips (their session starting or ending).
  */
 export function kunciPanel(step: string, mode: string): string {
-  return step === "tp" ? step : `${step}-${mode}`;
+    return step === "tp" ? step : `${step}-${mode}`;
 }

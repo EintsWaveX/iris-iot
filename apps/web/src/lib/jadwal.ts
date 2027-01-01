@@ -10,10 +10,10 @@
  * hunt through every place a time string got typed by hand.
  */
 export const SLOT_MULAI: Record<number, string> = {
-  1: "06:30",
-  2: "09:30",
-  3: "12:30",
-  4: "15:30",
+    1: "06:30",
+    2: "09:30",
+    3: "12:30",
+    4: "15:30",
 };
 
 /** The longest a session may run (Phase 9: each session sets its own
@@ -30,22 +30,19 @@ export const KELOMPOK_DEFAULT = 5;
 
 /** A session's own length in minutes, kept inside the bounds. */
 /** When a running session's time is up (ms), or null before it started */
-export function akhirSesiPada(row: {
-  mulaiPada?: string | Date | null;
-  durasiMenit?: number | null;
-}): number | null {
-  if (!row.mulaiPada) return null;
-  const t = new Date(row.mulaiPada).getTime();
-  return Number.isNaN(t) ? null : t + durasiSesi(row) * 60_000;
+export function akhirSesiPada(row: { mulaiPada?: string | Date | null; durasiMenit?: number | null }): number | null {
+    if (!row.mulaiPada) return null;
+    const t = new Date(row.mulaiPada).getTime();
+    return Number.isNaN(t) ? null : t + durasiSesi(row) * 60_000;
 }
 
 export function durasiSesi(row: { durasiMenit?: number | null }): number {
-  const d = row.durasiMenit ?? SESI_CAP_MENIT;
-  return Math.min(SESI_CAP_MENIT, Math.max(SESI_MIN_MENIT, d));
+    const d = row.durasiMenit ?? SESI_CAP_MENIT;
+    return Math.min(SESI_CAP_MENIT, Math.max(SESI_MIN_MENIT, d));
 }
 
 export function slotToMulai(slot: number): string | null {
-  return SLOT_MULAI[slot] ?? null;
+    return SLOT_MULAI[slot] ?? null;
 }
 
 /**
@@ -56,20 +53,20 @@ export function slotToMulai(slot: number): string | null {
  * taken.
  */
 export function idHuntSusulan(mulai: string, dipakai: ReadonlySet<number>): number | null {
-  const menit = (hm: string) => {
-    const [h, m] = hm.split(":").map(Number);
-    return h * 60 + m;
-  };
-  const target = menit(mulai);
-  let best: number | null = null;
-  for (const [k, v] of Object.entries(SLOT_MULAI)) {
-    const id = Number(k);
-    if (dipakai.has(id)) continue;
-    if (best === null || Math.abs(menit(v) - target) < Math.abs(menit(SLOT_MULAI[best]) - target)) {
-      best = id;
+    const menit = (hm: string) => {
+        const [h, m] = hm.split(":").map(Number);
+        return h * 60 + m;
+    };
+    const target = menit(mulai);
+    let best: number | null = null;
+    for (const [k, v] of Object.entries(SLOT_MULAI)) {
+        const id = Number(k);
+        if (dipakai.has(id)) continue;
+        if (best === null || Math.abs(menit(v) - target) < Math.abs(menit(SLOT_MULAI[best]) - target)) {
+            best = id;
+        }
     }
-  }
-  return best;
+    return best;
 }
 
 /**
@@ -83,12 +80,12 @@ export function idHuntSusulan(mulai: string, dipakai: ReadonlySet<number>): numb
  * jamServer(): a device's own date can be wrong.
  */
 export function hariIniWib(pada: number = Date.now()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(pada));
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}`;
+    const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Jakarta",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }).formatToParts(new Date(pada));
+    const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+    return `${get("year")}-${get("month")}-${get("day")}`;
 }

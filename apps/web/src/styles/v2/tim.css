@@ -1,306 +1,288 @@
 /* IRIS web v2, page 12a Tim (/team): Orang (org-), Penugasan Slot (papan-), Pembayaran (byr-). Tables, filters, menus and the side sheet come from pages 07 and 11. */
 .v2 {
-  /* ---------- small pieces of a person ---------- */
-  .chip-on {
-    @apply relative;
-  }
-  .chip-on::after {
-    @apply content-[''] absolute -top-1 -right-1 size-2.5 rounded-full border-2 border-surface-1 bg-faint;
-  }
-  .chip-on[data-online]::after {
-    @apply bg-ok;
-  }
-
-  /* ---------- Orang ---------- */
-  .org {
-    @apply pt-5 grid grid-cols-[minmax(0,1fr)] gap-5;
-  }
-  .org-serah {
-    @apply m-0;
-  }
-  .org-serah .small {
-    @apply m-0;
-  }
-  .org-jab {
-    @apply m-0 grid gap-x-10 desktop:grid-cols-2;
-  }
-  .org-jab > div {
-    @apply grid grid-cols-[13rem_minmax(0,1fr)] items-center gap-3 min-h-12 py-2 border-t border-hairline-faint first:border-t-0 desktop:nth-2:border-t-0 max-tablet:grid-cols-1 max-tablet:gap-1;
-  }
-  .org-jab dt {
-    @apply text-muted;
-  }
-  .org-jab dd {
-    @apply m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1;
-  }
-  .org-jab b {
-    @apply font-semibold;
-  }
-  .org-jab .badge svg {
-    @apply size-3.5 fill-current;
-  }
-  .org-kosong .mchips {
-    @apply m-0 pt-2;
-  }
-  .org-row {
-    font: inherit;
-    @apply flex items-center gap-3 p-0 border-0 bg-transparent text-text text-left cursor-pointer rounded-ctl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus;
-  }
-  .org-row > span:last-child {
-    @apply grid gap-0.5;
-  }
-  .org-row b {
-    @apply font-semibold;
-  }
-
-  /* ---------- one person ---------- */
-  .org-acts {
-    @apply items-center justify-end;
-  }
-  .org-sheet .fld .small,
-  .org-sheet .ed__row {
-    @apply m-0;
-  }
-  .org-skel {
-    @apply h-24 rounded-ctl bg-surface-1 motion-safe:animate-pulse;
-  }
-  .org-hak {
-    @apply m-0 p-0 list-none grid;
-  }
-  .org-hak li {
-    @apply py-3 border-t border-hairline-faint first:border-t-0;
-  }
-  .org-hak :is(.switch, .org-hak__ro) {
-    @apply flex w-full items-center justify-between gap-5;
-  }
-  .org-hak :is(.switch, .org-hak__ro) > span {
-    @apply grid gap-1 justify-items-start;
-  }
-  .org-hak .small {
-    @apply m-0 font-body font-normal text-muted;
-  }
-  .org-hak b {
-    @apply font-body font-semibold text-[1rem];
-  }
-  .org-hak__ro > svg {
-    @apply size-6 flex-none fill-faint;
-  }
-  .org-hak__ro[data-on] > svg {
-    @apply fill-ok;
-  }
-  .org-log {
-    @apply m-0 p-0 list-none grid;
-  }
-  .org-log li {
-    @apply grid gap-0.5 py-2.5 border-t border-hairline-faint first:border-t-0 [overflow-wrap:anywhere];
-  }
-  .org-log .small {
-    @apply m-0;
-  }
-  .org-hadir {
-    @apply grid-cols-3 gap-y-4;
-  }
-  .org-hadir dd[data-tone="ok"] {
-    @apply text-ok;
-  }
-  .org-hadir dd[data-tone="warn"] {
-    @apply text-warn;
-  }
-  .org-hadir dd[data-tone="danger"] {
-    @apply text-danger;
-  }
-  .org-upah {
-    @apply grid-cols-[2fr_1fr_1fr];
-  }
-  .org-upah dd {
-    @apply text-[1.15rem];
-  }
-
-  /* ---------- Penugasan Slot: the drag board is page 07's (.atur, .kursi) ---------- */
-  .papan {
-    @apply pt-5 grid grid-cols-[minmax(0,1fr)] gap-5;
-  }
-  .papan > .small {
-    @apply m-0 text-muted;
-  }
-  .papan__bar {
-    @apply flex flex-wrap items-center justify-between gap-3;
-  }
-  .papan__bar .pick11 b {
-    @apply max-w-none;
-  }
-  .papan .atur__pool > .small {
-    @apply desktop:min-h-[4.1rem];
-  } /* the list must not jump when the hint gets shorter */
-  .papan__req {
-    @apply m-0 p-0 list-none grid;
-  }
-  .papan__req li {
-    @apply flex flex-wrap items-center justify-between gap-3 py-3 border-t border-hairline-faint first:border-t-0;
-  }
-  .papan__req li > span:first-child {
-    @apply grid gap-0.5;
-  }
-  .papan .small {
-    @apply m-0;
-  }
-  .papan__when {
-    @apply flex items-start gap-2;
-  }
-  .papan__when > span:first-child {
-    @apply flex-1 grid gap-0.5;
-  }
-  .papan__when .small {
-    @apply text-muted;
-  }
-  .papan__st {
-    @apply inline-flex items-center gap-1.5;
-  }
-  .papan__st svg {
-    @apply size-3.5 fill-current;
-  }
-  .papan__butuh {
-    @apply m-0 flex items-center gap-2 text-warn font-medium;
-  }
-  .papan__butuh svg {
-    @apply size-[18px] flex-none fill-current;
-  }
-  .papan .atur__s[data-over] {
-    @apply border-accent;
-  }
-  .papan .atur__s:is([data-st="libur"], [data-st="kosong"]) :is(ol, .papan__bantu) {
-    @apply opacity-55;
-  }
-  .papan .kursi {
-    @apply justify-start;
-  }
-  .papan span.kursi {
-    @apply cursor-default border-solid border-hairline-faint;
-  }
-  .papan .kursi s {
-    @apply text-muted;
-  }
-  .papan .kursi .badge {
-    @apply ml-auto flex-none font-body;
-  }
-  .papan__nm {
-    @apply font-body truncate;
-  }
-  .papan__utk {
-    @apply font-body whitespace-nowrap;
-  }
-  .papan__bantu {
-    @apply flex flex-wrap items-center gap-2;
-  }
-  .papan__bantu .kursi {
-    @apply flex-none;
-  }
-  .papan__plus {
-    font: inherit;
-    @apply inline-flex items-center gap-2 min-h-10 px-2.5 rounded-ctl border-0 bg-transparent text-muted cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus max-desktop:min-h-11;
-  }
-  .papan__plus svg {
-    @apply size-4 fill-current;
-  }
-
-  /* ---------- Pembayaran ---------- */
-  .byr {
-    @apply pt-5 grid grid-cols-[minmax(0,1fr)] gap-5;
-  }
-  .byr .small {
-    @apply m-0;
-  }
-  .byr .card__head .small {
-    @apply mt-1;
-  }
-  .byr .card > .btn {
-    @apply justify-self-start;
-  }
-  .byr__atas {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-5 items-start desktop:grid-cols-[minmax(0,1fr)_24rem] wide:grid-cols-[minmax(0,1fr)_27rem];
-  }
-  .byr__atas > div {
-    @apply grid gap-5;
-  }
-  .byr-tr {
-    @apply m-0 p-0 list-none grid;
-  }
-  .byr-tr li {
-    @apply grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-5 gap-y-1 min-h-16 py-2.5 border-t border-hairline-faint first:border-t-0 max-tablet:grid-cols-[minmax(0,1fr)_auto];
-  }
-  .byr-tr__siapa {
-    @apply grid gap-0.5 min-w-0;
-  }
-  .byr-tr__siapa b {
-    @apply font-semibold;
-  }
-  .byr-tr__siapa svg {
-    @apply inline size-4 mx-2 fill-current text-muted align-[-2px];
-  }
-  .byr-tr__rp {
-    @apply font-semibold tabular-nums;
-  }
-  .byr-tr .btn {
-    @apply max-tablet:col-span-2 max-tablet:justify-self-start;
-  }
-  .byr-besar {
-    @apply m-0 font-display font-bold text-[2.5rem] leading-none tabular-nums;
-  }
-  .byr-exc {
-    @apply m-0 p-0 list-none grid;
-  }
-  .byr-exc li {
-    @apply flex items-center gap-3 py-2 border-t border-hairline-faint first:border-t-0;
-  }
-  .byr-exc li > span:nth-child(2) {
-    @apply flex-1 grid gap-0.5;
-  }
-  .byr-tambah {
-    @apply justify-self-start;
-  }
-  .byr-dua {
-    @apply grid grid-cols-[repeat(auto-fit,minmax(11.5rem,1fr))] gap-4;
-  }
-  .byr-rp {
-    @apply flex items-center gap-2;
-  }
-  .byr-rp input {
-    @apply min-w-0;
-  }
-  .byr-tarif .fld > .stepper {
-    @apply justify-self-start;
-  }
-  .byr-buku {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-3;
-  }
-  .byr-buku .card__head {
-    @apply m-0;
-  }
-  .byr-buku :is(th, td) {
-    @apply desktop:max-wide:px-2.5;
-  }
-  .byr-buku td.mono .badge {
-    @apply ml-2 tablet:max-desktop:flex tablet:max-desktop:w-fit tablet:max-desktop:ml-0;
-  }
-  .byr-cek details {
-    @apply border-t border-hairline-faint first-of-type:border-t-0;
-  }
-  .byr-cek details .small {
-    @apply mb-3 text-muted;
-  }
-  .byr-cek summary .badge {
-    @apply ml-2;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .papan__plus:hover {
-      @apply text-text bg-surface-2;
+    /* ---------- small pieces of a person ---------- */
+    .chip-on {
+        @apply relative;
     }
-    .papan span.kursi:hover {
-      @apply border-hairline-faint;
+    .chip-on::after {
+        @apply content-[''] absolute -top-1 -right-1 size-2.5 rounded-full border-2 border-surface-1 bg-faint;
     }
-    .klik11:hover .org-row b {
-      @apply underline;
+    .chip-on[data-online]::after {
+        @apply bg-ok;
     }
-  }
+
+    /* ---------- Orang ---------- */
+    .org {
+        @apply pt-5 grid grid-cols-[minmax(0,1fr)] gap-5;
+    }
+    .org-serah {
+        @apply m-0;
+    }
+    .org-serah .small {
+        @apply m-0;
+    }
+    .org-jab {
+        @apply m-0 grid gap-x-10 desktop:grid-cols-2;
+    }
+    .org-jab > div {
+        @apply grid grid-cols-[13rem_minmax(0,1fr)] items-center gap-3 min-h-12 py-2 border-t border-hairline-faint first:border-t-0 desktop:nth-2:border-t-0 max-tablet:grid-cols-1 max-tablet:gap-1;
+    }
+    .org-jab dt {
+        @apply text-muted;
+    }
+    .org-jab dd {
+        @apply m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1;
+    }
+    .org-jab b {
+        @apply font-semibold;
+    }
+    .org-jab .badge svg {
+        @apply size-3.5 fill-current;
+    }
+    .org-kosong .mchips {
+        @apply m-0 pt-2;
+    }
+    .org-row {
+        font: inherit;
+        @apply flex items-center gap-3 p-0 border-0 bg-transparent text-text text-left cursor-pointer rounded-ctl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus;
+    }
+    .org-row > span:last-child {
+        @apply grid gap-0.5;
+    }
+    .org-row b {
+        @apply font-semibold;
+    }
+
+    /* ---------- one person ---------- */
+    .org-sheet .fld .small,
+    .org-sheet .ed__row {
+        @apply m-0;
+    }
+    .org-hak {
+        @apply m-0 p-0 list-none grid;
+    }
+    .org-hak li {
+        @apply py-3 border-t border-hairline-faint first:border-t-0;
+    }
+    .org-hak :is(.switch, .org-hak__ro) {
+        @apply flex w-full items-center justify-between gap-5;
+    }
+    .org-hak :is(.switch, .org-hak__ro) > span {
+        @apply grid gap-1 justify-items-start;
+    }
+    .org-hak .small {
+        @apply m-0 font-body font-normal text-muted;
+    }
+    .org-hak b {
+        @apply font-body font-semibold text-[1rem];
+    }
+    .org-hak__ro > svg {
+        @apply size-6 flex-none fill-faint;
+    }
+    .org-hak__ro[data-on] > svg {
+        @apply fill-ok;
+    }
+    .org-log {
+        @apply m-0 p-0 list-none grid;
+    }
+    .org-log li {
+        @apply grid gap-0.5 py-2.5 border-t border-hairline-faint first:border-t-0 [overflow-wrap:anywhere];
+    }
+    .org-log .small {
+        @apply m-0;
+    }
+    .org-hadir {
+        @apply grid-cols-3 gap-y-4;
+    }
+    .org-hadir dd[data-tone="ok"] {
+        @apply text-ok;
+    }
+    .org-hadir dd[data-tone="warn"] {
+        @apply text-warn;
+    }
+    .org-hadir dd[data-tone="danger"] {
+        @apply text-danger;
+    }
+    .org-upah {
+        @apply grid-cols-[2fr_1fr_1fr];
+    }
+    .org-upah dd {
+        @apply text-[1.15rem];
+    }
+
+    /* ---------- Penugasan Slot: the drag board is page 07's (.atur, .kursi) ---------- */
+    .papan {
+        @apply pt-5 grid grid-cols-[minmax(0,1fr)] gap-5;
+    }
+    .papan > .small {
+        @apply m-0 text-muted;
+    }
+    .papan__bar {
+        @apply flex flex-wrap items-center justify-between gap-3;
+    }
+    .papan__bar .pick11 b {
+        @apply max-w-none;
+    }
+    .papan .atur__pool > .small {
+        @apply desktop:min-h-[4.1rem];
+    } /* the list must not jump when the hint gets shorter */
+    .papan__req {
+        @apply m-0 p-0 list-none grid;
+    }
+    .papan__req li {
+        @apply flex flex-wrap items-center justify-between gap-3 py-3 border-t border-hairline-faint first:border-t-0;
+    }
+    .papan__req li > span:first-child {
+        @apply grid gap-0.5;
+    }
+    .papan .small {
+        @apply m-0;
+    }
+    .papan__when {
+        @apply flex items-start gap-2;
+    }
+    .papan__when > span:first-child {
+        @apply flex-1 grid gap-0.5;
+    }
+    .papan__when .small {
+        @apply text-muted;
+    }
+    .papan__st {
+        @apply inline-flex items-center gap-1.5;
+    }
+    .papan__st svg {
+        @apply size-3.5 fill-current;
+    }
+    .papan__butuh {
+        @apply m-0 flex items-center gap-2 text-warn font-medium;
+    }
+    .papan__butuh svg {
+        @apply size-[18px] flex-none fill-current;
+    }
+    .papan .atur__s[data-over] {
+        @apply border-accent;
+    }
+    .papan .atur__s:is([data-st="libur"], [data-st="kosong"]) :is(ol, .papan__bantu) {
+        @apply opacity-55;
+    }
+    .papan .kursi {
+        @apply justify-start;
+    }
+    .papan span.kursi {
+        @apply cursor-default border-solid border-hairline-faint;
+    }
+    .papan .kursi s {
+        @apply text-muted;
+    }
+    .papan .kursi .badge {
+        @apply ml-auto flex-none font-body;
+    }
+    .papan__bantu {
+        @apply flex flex-wrap items-center gap-2;
+    }
+    .papan__bantu .kursi {
+        @apply flex-none;
+    }
+    .papan__plus {
+        font: inherit;
+        @apply inline-flex items-center gap-2 min-h-10 px-2.5 rounded-ctl border-0 bg-transparent text-muted cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus max-desktop:min-h-11;
+    }
+    .papan__plus svg {
+        @apply size-4 fill-current;
+    }
+
+    /* ---------- Pembayaran ---------- */
+    .byr {
+        @apply pt-5 grid grid-cols-[minmax(0,1fr)] gap-5;
+    }
+    .byr .small {
+        @apply m-0;
+    }
+    .byr .card__head .small {
+        @apply mt-1;
+    }
+    .byr .card > .btn {
+        @apply justify-self-start;
+    }
+    .byr__atas {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-5 items-start desktop:grid-cols-[minmax(0,1fr)_24rem] wide:grid-cols-[minmax(0,1fr)_27rem];
+    }
+    .byr__atas > div {
+        @apply grid gap-5;
+    }
+    .byr-tr {
+        @apply m-0 p-0 list-none grid;
+    }
+    .byr-tr li {
+        @apply grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-5 gap-y-1 min-h-16 py-2.5 border-t border-hairline-faint first:border-t-0 max-tablet:grid-cols-[minmax(0,1fr)_auto];
+    }
+    .byr-tr__siapa {
+        @apply grid gap-0.5 min-w-0;
+    }
+    .byr-tr__siapa b {
+        @apply font-semibold;
+    }
+    .byr-tr__siapa svg {
+        @apply inline size-4 mx-2 fill-current text-muted align-[-2px];
+    }
+    .byr-tr .btn {
+        @apply max-tablet:col-span-2 max-tablet:justify-self-start;
+    }
+    .byr-besar {
+        @apply m-0 font-display font-bold text-[2.5rem] leading-none tabular-nums;
+    }
+    .byr-exc {
+        @apply m-0 p-0 list-none grid;
+    }
+    .byr-exc li {
+        @apply flex items-center gap-3 py-2 border-t border-hairline-faint first:border-t-0;
+    }
+    .byr-exc li > span:nth-child(2) {
+        @apply flex-1 grid gap-0.5;
+    }
+    .byr-tambah {
+        @apply justify-self-start;
+    }
+    .byr-rp {
+        @apply flex items-center gap-2;
+    }
+    .byr-rp input {
+        @apply min-w-0;
+    }
+    .byr-tarif .fld > .stepper {
+        @apply justify-self-start;
+    }
+    .byr-buku {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-3;
+    }
+    .byr-buku .card__head {
+        @apply m-0;
+    }
+    .byr-buku :is(th, td) {
+        @apply desktop:max-wide:px-2.5;
+    }
+    .byr-buku td.mono .badge {
+        @apply ml-2 tablet:max-desktop:flex tablet:max-desktop:w-fit tablet:max-desktop:ml-0;
+    }
+    .byr-cek details {
+        @apply border-t border-hairline-faint first-of-type:border-t-0;
+    }
+    .byr-cek details .small {
+        @apply mb-3 text-muted;
+    }
+    .byr-cek summary .badge {
+        @apply ml-2;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .papan__plus:hover {
+            @apply text-text bg-surface-2;
+        }
+        .papan span.kursi:hover {
+            @apply border-hairline-faint;
+        }
+        .klik11:hover .org-row b {
+            @apply underline;
+        }
+    }
 }

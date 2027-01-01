@@ -14,17 +14,17 @@
 const latar = new Set<Promise<void>>();
 
 export function waitUntil(kerja: Promise<unknown>): void {
-  const selesai: Promise<void> = Promise.resolve(kerja).then(
-    () => undefined,
-    () => undefined,
-  );
-  latar.add(selesai);
-  void selesai.then(() => latar.delete(selesai));
+    const selesai: Promise<void> = Promise.resolve(kerja).then(
+        () => undefined,
+        () => undefined,
+    );
+    latar.add(selesai);
+    void selesai.then(() => latar.delete(selesai));
 }
 
 /** How many background jobs are still running (for the health answer). */
 export function jumlahLatar(): number {
-  return latar.size;
+    return latar.size;
 }
 
 /**
@@ -33,20 +33,17 @@ export function jumlahLatar(): number {
  * emptied, false when the time ran out first.
  */
 export async function tungguLatar(msMaks = 60_000): Promise<boolean> {
-  const batas = Date.now() + msMaks;
-  while (latar.size > 0) {
-    const sisa = batas - Date.now();
-    if (sisa <= 0) return false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const habis = new Promise<"habis">((r) => {
-      timer = setTimeout(() => r("habis"), sisa);
-    });
-    const hasil = await Promise.race([
-      Promise.all([...latar]).then(() => "selesai" as const),
-      habis,
-    ]);
-    clearTimeout(timer);
-    if (hasil === "habis") return latar.size === 0;
-  }
-  return true;
+    const batas = Date.now() + msMaks;
+    while (latar.size > 0) {
+        const sisa = batas - Date.now();
+        if (sisa <= 0) return false;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const habis = new Promise<"habis">((r) => {
+            timer = setTimeout(() => r("habis"), sisa);
+        });
+        const hasil = await Promise.race([Promise.all([...latar]).then(() => "selesai" as const), habis]);
+        clearTimeout(timer);
+        if (hasil === "habis") return latar.size === 0;
+    }
+    return true;
 }

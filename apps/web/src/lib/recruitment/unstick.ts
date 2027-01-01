@@ -12,31 +12,30 @@
  */
 export const UNSTICK_NEEDED = 2;
 
-export interface PageLockSample {
-  /** document.body.style.pointerEvents */
-  bodyPointerEvents: string;
-  /** Modal layers that are open now (a dialog, an alert dialog, a menu, a list box) */
-  modalsOpen: number;
+interface PageLockSample {
+    /** document.body.style.pointerEvents */
+    bodyPointerEvents: string;
+    /** Modal layers that are open now (a dialog, an alert dialog, a menu, a list box) */
+    modalsOpen: number;
 }
 
 /** The selector for a modal layer that is open (Radix marks them data-state="open") */
 export const OPEN_MODAL_SELECTOR = [
-  '[role="dialog"][data-state="open"]',
-  '[role="alertdialog"][data-state="open"]',
-  '[role="menu"][data-state="open"]',
-  '[role="listbox"][data-state="open"]',
+    '[role="dialog"][data-state="open"]',
+    '[role="alertdialog"][data-state="open"]',
+    '[role="menu"][data-state="open"]',
+    '[role="listbox"][data-state="open"]',
 ].join(",");
 
 /** Whether this one sample looks like a lock nobody owns */
-export const looksOrphaned = (s: PageLockSample): boolean =>
-  s.bodyPointerEvents === "none" && s.modalsOpen === 0;
+export const looksOrphaned = (s: PageLockSample): boolean => s.bodyPointerEvents === "none" && s.modalsOpen === 0;
 
 /**
  * Folds one sample into the run of samples so far. `streak` is how many orphaned samples came in a
  * row before this one; the answer says whether to clear now and what the streak is next.
  */
 export function nextUnstick(streak: number, s: PageLockSample): { clear: boolean; streak: number } {
-  if (!looksOrphaned(s)) return { clear: false, streak: 0 };
-  const n = streak + 1;
-  return n >= UNSTICK_NEEDED ? { clear: true, streak: 0 } : { clear: false, streak: n };
+    if (!looksOrphaned(s)) return { clear: false, streak: 0 };
+    const n = streak + 1;
+    return n >= UNSTICK_NEEDED ? { clear: true, streak: 0 } : { clear: false, streak: n };
 }

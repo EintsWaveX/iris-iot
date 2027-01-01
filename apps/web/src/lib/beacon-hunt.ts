@@ -9,23 +9,23 @@ import { getDb } from "./db.js";
 import { pengaturan } from "./schema.js";
 import { bacaBeacon, type PengaturanBeacon } from "./beacon-bersama.js";
 
-export const KUNCI_BEACON = "modul4_beacon";
+const KUNCI_BEACON = "modul4_beacon";
 
 export async function bacaBeaconHunt(): Promise<PengaturanBeacon> {
-  const [row] = await getDb()
-    .select({ nilai: pengaturan.nilai })
-    .from(pengaturan)
-    .where(eq(pengaturan.kunci, KUNCI_BEACON))
-    .limit(1);
-  return bacaBeacon(row?.nilai);
+    const [row] = await getDb()
+        .select({ nilai: pengaturan.nilai })
+        .from(pengaturan)
+        .where(eq(pengaturan.kunci, KUNCI_BEACON))
+        .limit(1);
+    return bacaBeacon(row?.nilai);
 }
 
 export async function tulisBeaconHunt(nilai: PengaturanBeacon, nim: string): Promise<void> {
-  await getDb()
-    .insert(pengaturan)
-    .values({ kunci: KUNCI_BEACON, nilai, diubahOleh: nim, diubahPada: sql`now()` })
-    .onConflictDoUpdate({
-      target: pengaturan.kunci,
-      set: { nilai, diubahOleh: nim, diubahPada: sql`now()` },
-    });
+    await getDb()
+        .insert(pengaturan)
+        .values({ kunci: KUNCI_BEACON, nilai, diubahOleh: nim, diubahPada: sql`now()` })
+        .onConflictDoUpdate({
+            target: pengaturan.kunci,
+            set: { nilai, diubahOleh: nim, diubahPada: sql`now()` },
+        });
 }

@@ -3,5 +3,5 @@
  * see the module's schematic (signed in; a Praktikan after doing it).
  * Browser-safe; the API's readiness check reads it too. */
 export function skemaBawaan(modul: number): string | null {
-  return modul === 4 ? null : `/api/presentasi/skema-bawaan?modul=${modul}`;
+    return modul === 4 ? null : `/api/presentasi/skema-bawaan?modul=${modul}`;
 }

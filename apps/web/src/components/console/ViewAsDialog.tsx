@@ -13,86 +13,84 @@ import type { GroupRow } from "./types";
 import { BAND } from "./bandStrings";
 
 export default function ViewAsDialog({
-  t,
-  lang,
-  modul,
-  groups,
-  pemilik,
-  meNim,
-  initial,
-  onClose,
+    t,
+    lang,
+    modul,
+    groups,
+    pemilik,
+    meNim,
+    initial,
+    onClose,
 }: {
-  t: Strings;
-  lang: Lang;
-  modul: number;
-  groups: GroupRow[];
-  pemilik: Record<string, string>;
-  meNim: string;
-  initial: number;
-  onClose: () => void;
+    t: Strings;
+    lang: Lang;
+    modul: number;
+    groups: GroupRow[];
+    pemilik: Record<string, string>;
+    meNim: string;
+    initial: number;
+    onClose: () => void;
 }) {
-  const b = BAND[lang];
-  const mine = (g: GroupRow) => pemilik[g.id] === meNim;
-  const list = [...groups.filter(mine), ...groups.filter((g) => !mine(g))];
-  const [id, setId] = useState(() =>
-    groups.some((g) => g.id === initial) ? initial : list[0]?.id,
-  );
-  const g = list.find((x) => x.id === id);
-  const url = !g
-    ? href(lang, `/modules/${modul}`)
-    : mine(g)
-      ? href(lang, `/dashboard?proyektor=${g.nomor}`)
-      : href(lang, `/modules/${modul}?lihat=${g.nomor}`);
-  const firstOther = list.find((x) => !mine(x));
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      title={b.povTitle}
-      lang={lang}
-      actions={
-        <>
-          <button type="button" className="btn" onClick={onClose}>
-            {b.batal}
-          </button>
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => {
-              window.open(url, "_blank", "noopener");
-              onClose();
-            }}
-          >
-            {g ? b.povOpen : t.viewAsModule}
-          </button>
-        </>
-      }
-    >
-      <p>{b.povHelp}</p>
-      {list.length === 0 ? (
-        <p className="note note--warn">{t.viewAsEmpty}</p>
-      ) : (
-        <fieldset className="pick">
-          <legend>{b.povLegend}</legend>
-          {list.map((x, i) => (
-            <label key={x.id}>
-              <input type="radio" name="pov" checked={x.id === id} onChange={() => setId(x.id)} />
-              <span>
-                <b>{kelompokLabel(x.nomor, lang)}</b>{" "}
-                <span className="small">
-                  {mine(x)
-                    ? i === 0
-                      ? b.povMine
-                      : b.povMineShort
-                    : x === firstOther
-                      ? b.povView
-                      : b.povViewShort}
-                </span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      )}
-    </Dialog>
-  );
+    const b = BAND[lang];
+    const mine = (g: GroupRow) => pemilik[g.id] === meNim;
+    const list = [...groups.filter(mine), ...groups.filter((g) => !mine(g))];
+    const [id, setId] = useState(() => (groups.some((g) => g.id === initial) ? initial : list[0]?.id));
+    const g = list.find((x) => x.id === id);
+    const url = !g
+        ? href(lang, `/modules/${modul}`)
+        : mine(g)
+          ? href(lang, `/dashboard?proyektor=${g.nomor}`)
+          : href(lang, `/modules/${modul}?lihat=${g.nomor}`);
+    const firstOther = list.find((x) => !mine(x));
+    return (
+        <Dialog
+            open
+            onClose={onClose}
+            title={b.povTitle}
+            lang={lang}
+            actions={
+                <>
+                    <button type="button" className="btn" onClick={onClose}>
+                        {b.batal}
+                    </button>
+                    <button
+                        type="button"
+                        className="btn btn--primary"
+                        onClick={() => {
+                            window.open(url, "_blank", "noopener");
+                            onClose();
+                        }}
+                    >
+                        {g ? b.povOpen : t.viewAsModule}
+                    </button>
+                </>
+            }
+        >
+            <p>{b.povHelp}</p>
+            {list.length === 0 ? (
+                <p className="note note--warn">{t.viewAsEmpty}</p>
+            ) : (
+                <fieldset className="pick">
+                    <legend>{b.povLegend}</legend>
+                    {list.map((x, i) => (
+                        <label key={x.id}>
+                            <input type="radio" name="pov" checked={x.id === id} onChange={() => setId(x.id)} />
+                            <span>
+                                <b>{kelompokLabel(x.nomor, lang)}</b>{" "}
+                                <span className="small">
+                                    {mine(x)
+                                        ? i === 0
+                                            ? b.povMine
+                                            : b.povMineShort
+                                        : x === firstOther
+                                          ? b.povView
+                                          : b.povViewShort}
+                                </span>
+                            </span>
+                        </label>
+                    ))}
+                </fieldset>
+            )}
+        </Dialog>
+    );
 }

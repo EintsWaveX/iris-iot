@@ -1,6 +1,6 @@
 ---
 /**
- * /login, /en/login and /zh/login (Phase 9 mockup p-login): sign-in as its
+ * /login and /en/login (Phase 9 mockup p-login): sign-in as its
  * own page. /masuk redirects here (vercel.json).
  */
 import { tri } from "../lib/labels";
@@ -9,23 +9,21 @@ import SignInPage from "../components/SignInPage";
 import type { Lang } from "../lib/kelas";
 
 interface Props {
-  lang: Lang;
+    lang: Lang;
 }
 const { lang } = Astro.props;
 ---
 
 <Base
-  title={`${tri(lang, "Masuk", "Sign in", "登录")} · IRIS IoT`}
-  description={tri(
-    lang,
-    "Masuk ke jurnal praktikum IoT Laboratorium IRIS dengan NIM, atau dengan kode asisten.",
-    "Sign in to the IRIS Laboratory IoT practicum journal with your NIM, or with your assistant code.",
-    "用学号登录 IRIS 实验室物联网实验报告，助教用助教代码登录。",
-  )}
-  lang={lang}
-  cosmosScene="masuk"
+    title={`${tri(lang, "Masuk", "Sign in")} · IRIS IoT`}
+    description={tri(
+        lang,
+        "Masuk ke jurnal praktikum IoT Laboratorium IRIS dengan NIM, atau dengan kode asisten.",
+        "Sign in to the IRIS Laboratory IoT practicum journal with your NIM, or with your assistant code.",
+    )}
+    lang={lang}
 >
-  <main id="main" class="page-main">
-    <SignInPage client:load lang={lang} />
-  </main>
+    <main id="main" class="page-main">
+        <SignInPage client:load lang={lang} />
+    </main>
 </Base>

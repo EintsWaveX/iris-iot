@@ -8,26 +8,23 @@
  * possible and front-loaded, so neighbouring tables stay with the same
  * assistant: 5 groups over 3 assistants is 2, 2, 1.
  */
-export function bagiKelompok<T>(
-  asisten: readonly T[],
-  kelompok: readonly number[],
-): Map<number, T> {
-  const out = new Map<number, T>();
-  const k = asisten.length;
-  const n = kelompok.length;
-  if (k === 0 || n === 0) return out;
-  if (k >= n) {
-    kelompok.forEach((g, i) => out.set(g, asisten[i]));
+export function bagiKelompok<T>(asisten: readonly T[], kelompok: readonly number[]): Map<number, T> {
+    const out = new Map<number, T>();
+    const k = asisten.length;
+    const n = kelompok.length;
+    if (k === 0 || n === 0) return out;
+    if (k >= n) {
+        kelompok.forEach((g, i) => out.set(g, asisten[i]));
+        return out;
+    }
+    const base = Math.floor(n / k);
+    const extra = n % k;
+    let gi = 0;
+    for (let ai = 0; ai < k; ai++) {
+        const size = base + (ai < extra ? 1 : 0);
+        for (let j = 0; j < size; j++) out.set(kelompok[gi++], asisten[ai]);
+    }
     return out;
-  }
-  const base = Math.floor(n / k);
-  const extra = n % k;
-  let gi = 0;
-  for (let ai = 0; ai < k; ai++) {
-    const size = base + (ai < extra ? 1 : 0);
-    for (let j = 0; j < size; j++) out.set(kelompok[gi++], asisten[ai]);
-  }
-  return out;
 }
 
 /**
@@ -36,18 +33,14 @@ export function bagiKelompok<T>(
  * rows, and a group can be left unassigned on purpose); an assigned one
  * only to its holder. Taking a group over is a separate, audited action.
  */
-export function bolehIsiNilai(
-  pemilik: ReadonlyMap<number, string>,
-  kelompokId: number,
-  nim: string,
-): boolean {
-  const owner = pemilik.get(kelompokId);
-  return owner === undefined || owner === nim;
+export function bolehIsiNilai(pemilik: ReadonlyMap<number, string>, kelompokId: number, nim: string): boolean {
+    const owner = pemilik.get(kelompokId);
+    return owner === undefined || owner === nim;
 }
 
 /** How many groups each assistant holds, for the "holds 2 groups" hint. */
 export function jumlahPegangan(pemilik: ReadonlyMap<number, string>): Map<string, number> {
-  const out = new Map<string, number>();
-  for (const nim of pemilik.values()) out.set(nim, (out.get(nim) ?? 0) + 1);
-  return out;
+    const out = new Map<string, number>();
+    for (const nim of pemilik.values()) out.set(nim, (out.get(nim) ?? 0) + 1);
+    return out;
 }

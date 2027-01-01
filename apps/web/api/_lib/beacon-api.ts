@@ -21,64 +21,57 @@ import { perburuanBerjalan } from "../../src/lib/perburuan.js";
 import { bacaPerburuanSesi } from "./perburuan-sesi.js";
 
 async function keadaanSesi(): Promise<{
-  sesiModul4: boolean;
-  huntBerjalan: boolean;
-  jumlahKelompok: number;
+    sesiModul4: boolean;
+    huntBerjalan: boolean;
+    jumlahKelompok: number;
 }> {
-  // The Module 4 session, whichever other sessions run too (src/lib/sesi-paralel.ts).
-  const running = await sesiModul4();
-  if (!running) return { sesiModul4: false, huntBerjalan: false, jumlahKelompok: KELOMPOK_DEFAULT };
-  const p = await bacaPerburuanSesi(running.id);
-  return {
-    sesiModul4: true,
-    huntBerjalan: perburuanBerjalan(p),
-    jumlahKelompok: running.jumlahKelompok,
-  };
+    // The Module 4 session, whichever other sessions run too (src/lib/sesi-paralel.ts).
+    const running = await sesiModul4();
+    if (!running) return { sesiModul4: false, huntBerjalan: false, jumlahKelompok: KELOMPOK_DEFAULT };
+    const p = await bacaPerburuanSesi(running.id);
+    return {
+        sesiModul4: true,
+        huntBerjalan: perburuanBerjalan(p),
+        jumlahKelompok: running.jumlahKelompok,
+    };
 }
 
 export async function handleBeaconGet(_req: ApiRequest, res: ApiResponse): Promise<void> {
-  res.setHeader("Cache-Control", "no-store");
-  const [p, k] = await Promise.all([bacaBeaconHunt(), keadaanSesi()]);
-  res.status(200).json({
-    ok: true,
-    jumlah: p.jumlah,
-    pola: p.pola,
-    jumlahKelompok: k.jumlahKelompok,
-    terkunci: k.huntBerjalan,
-    sesiModul4: k.sesiModul4,
-  });
+    res.setHeader("Cache-Control", "no-store");
+    const [p, k] = await Promise.all([bacaBeaconHunt(), keadaanSesi()]);
+    res.status(200).json({
+        ok: true,
+        jumlah: p.jumlah,
+        pola: p.pola,
+        jumlahKelompok: k.jumlahKelompok,
+        terkunci: k.huntBerjalan,
+        sesiModul4: k.sesiModul4,
+    });
 }
 
 /** The posted layout, or null when it is not one: jumlah null or a whole number from 1 to BEACON_MAKS, pola one of the two */
 function bacaBody(body: Record<string, unknown>): PengaturanBeacon | null {
-  const j = body.jumlah;
-  if (j !== null && !(typeof j === "number" && Number.isInteger(j) && j >= 1 && j <= BEACON_MAKS))
-    return null;
-  if (body.pola !== "selang" && body.pola !== "berurutan") return null;
-  return bacaBeacon({ jumlah: j, pola: body.pola });
+    const j = body.jumlah;
+    if (j !== null && !(typeof j === "number" && Number.isInteger(j) && j >= 1 && j <= BEACON_MAKS)) return null;
+    if (body.pola !== "selang" && body.pola !== "berurutan") return null;
+    return bacaBeacon({ jumlah: j, pola: body.pola });
 }
 
-export async function handleBeaconPost(
-  req: ApiRequest,
-  res: ApiResponse,
-  session: SessionPayload,
-): Promise<void> {
-  const baru = bacaBody(jsonBody(req));
-  if (!baru) {
-    res.status(200).json({ ok: false, kode: "format_salah" });
-    return;
-  }
-  const k = await keadaanSesi();
-  if (k.huntBerjalan) {
-    res.status(200).json({ ok: false, kode: "hunt_berjalan" });
-    return;
-  }
-  const lama = await bacaBeaconHunt();
-  if (lama.jumlah !== baru.jumlah || lama.pola !== baru.pola) {
-    await tulisBeaconHunt(baru, session.nim);
-    await writeAudit(session.nim, "beacon_hunt", { dari: lama, ke: baru });
-  }
-  res
-    .status(200)
-    .json({ ok: true, jumlah: baru.jumlah, pola: baru.pola, sesiModul4: k.sesiModul4 });
+export async function handleBeaconPost(req: ApiRequest, res: ApiResponse, session: SessionPayload): Promise<void> {
+    const baru = bacaBody(jsonBody(req));
+    if (!baru) {
+        res.status(200).json({ ok: false, kode: "format_salah" });
+        return;
+    }
+    const k = await keadaanSesi();
+    if (k.huntBerjalan) {
+        res.status(200).json({ ok: false, kode: "hunt_berjalan" });
+        return;
+    }
+    const lama = await bacaBeaconHunt();
+    if (lama.jumlah !== baru.jumlah || lama.pola !== baru.pola) {
+        await tulisBeaconHunt(baru, session.nim);
+        await writeAudit(session.nim, "beacon_hunt", { dari: lama, ke: baru });
+    }
+    res.status(200).json({ ok: true, jumlah: baru.jumlah, pola: baru.pola, sesiModul4: k.sesiModul4 });
 }

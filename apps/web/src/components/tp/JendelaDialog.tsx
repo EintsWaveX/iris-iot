@@ -3,94 +3,89 @@ import { useState } from "react";
 import { postJson } from "../../lib/app";
 import { hariIniWib } from "../../lib/jadwal";
 import type { Lang } from "../../lib/kelas";
-import { bagiWib, jendelaBerikut, type PolaJendela } from "../../lib/tp";
+import { isianWib, jendelaBerikut, type PolaJendela } from "../../lib/tp";
 import Dialog from "../v2/Dialog";
 import type { JendelaInfo } from "./shared";
 import { TPS } from "./tpStrings";
 
 /** <input type="datetime-local"> holds a WIB wall time. */
-const isian = (iso: string) => {
-  const w = bagiWib(iso);
-  return `${w.tanggal}T${w.jam}`;
-};
 const bagian = (v: string) => ({ tanggal: v.slice(0, 10), jam: v.slice(11, 16) });
 
 export default function JendelaDialog({
-  lang,
-  modul,
-  j,
-  pola,
-  onClose,
-  onSaved,
+    lang,
+    modul,
+    j,
+    pola,
+    onClose,
+    onSaved,
 }: {
-  lang: Lang;
-  modul: number;
-  j: JendelaInfo | null;
-  pola: PolaJendela;
-  onClose: () => void;
-  onSaved: () => void;
+    lang: Lang;
+    modul: number;
+    j: JendelaInfo | null;
+    pola: PolaJendela;
+    onClose: () => void;
+    onSaved: () => void;
 }) {
-  const t = TPS[lang];
-  const [awal] = useState(() => j ?? jendelaBerikut(pola, hariIniWib()));
-  const [buka, setBuka] = useState(() => isian(awal.buka));
-  const [tutup, setTutup] = useState(() => isian(awal.tutup));
-  const [busy, setBusy] = useState(false);
-  const kirim = async (body: Record<string, unknown>) => {
-    setBusy(true);
-    const r = await postJson<{ ok: boolean; kode?: string }>("/api/tp/jendela", {
-      modul,
-      ...body,
-    }).catch(() => ({ ok: false, kode: "" }));
-    setBusy(false);
-    if (!r.ok)
-      return window.Toast?.show(r.kode === "format_salah" ? t.jendelaSalah : t.gagal, "warn");
-    window.Toast?.show(t.jendelaDisimpan, "ok");
-    onClose();
-    onSaved();
-  };
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      title={t.jendelaJudul(modul)}
-      sub={t.jendelaDesc}
-      lang={lang}
-      actions={
-        <>
-          {j?.sumber === "iris" && (
-            <button
-              type="button"
-              className="btn dlg__left"
-              disabled={busy}
-              onClick={() => void kirim({ hapus: true })}
-            >
-              {t.hapusJendela}
-            </button>
-          )}
-          <button type="button" className="btn" onClick={onClose}>
-            {t.batal}
-          </button>
-          <button
-            type="button"
-            className="btn btn--primary"
-            disabled={busy || !buka || !tutup}
-            aria-busy={busy || undefined}
-            onClick={() => void kirim({ buka: bagian(buka), tutup: bagian(tutup) })}
-          >
-            {t.simpan}
-          </button>
-        </>
-      }
-    >
-      <label className="fld">
-        <span>{t.dibuka}</span>
-        <input type="datetime-local" value={buka} onChange={(e) => setBuka(e.target.value)} />
-      </label>
-      <label className="fld">
-        <span>{t.ditutup}</span>
-        <input type="datetime-local" value={tutup} onChange={(e) => setTutup(e.target.value)} />
-      </label>
-      <p className="small">{t.jendelaHint}</p>
-    </Dialog>
-  );
+    const t = TPS[lang];
+    const [awal] = useState(() => j ?? jendelaBerikut(pola, hariIniWib()));
+    const [buka, setBuka] = useState(() => isianWib(awal.buka));
+    const [tutup, setTutup] = useState(() => isianWib(awal.tutup));
+    const [busy, setBusy] = useState(false);
+    const kirim = async (body: Record<string, unknown>) => {
+        setBusy(true);
+        const r = await postJson<{ ok: boolean; kode?: string }>("/api/tp/jendela", {
+            modul,
+            ...body,
+        }).catch(() => ({ ok: false, kode: "" }));
+        setBusy(false);
+        if (!r.ok) return window.Toast?.show(r.kode === "format_salah" ? t.jendelaSalah : t.gagal, "warn");
+        window.Toast?.show(t.jendelaDisimpan, "ok");
+        onClose();
+        onSaved();
+    };
+    return (
+        <Dialog
+            open
+            onClose={onClose}
+            title={t.jendelaJudul(modul)}
+            sub={t.jendelaDesc}
+            lang={lang}
+            actions={
+                <>
+                    {j?.sumber === "iris" && (
+                        <button
+                            type="button"
+                            className="btn dlg__left"
+                            disabled={busy}
+                            onClick={() => void kirim({ hapus: true })}
+                        >
+                            {t.hapusJendela}
+                        </button>
+                    )}
+                    <button type="button" className="btn" onClick={onClose}>
+                        {t.batal}
+                    </button>
+                    <button
+                        type="button"
+                        className="btn btn--primary"
+                        disabled={busy || !buka || !tutup}
+                        aria-busy={busy || undefined}
+                        onClick={() => void kirim({ buka: bagian(buka), tutup: bagian(tutup) })}
+                    >
+                        {t.simpan}
+                    </button>
+                </>
+            }
+        >
+            <label className="fld">
+                <span>{t.dibuka}</span>
+                <input type="datetime-local" value={buka} onChange={(e) => setBuka(e.target.value)} />
+            </label>
+            <label className="fld">
+                <span>{t.ditutup}</span>
+                <input type="datetime-local" value={tutup} onChange={(e) => setTutup(e.target.value)} />
+            </label>
+            <p className="small">{t.jendelaHint}</p>
+        </Dialog>
+    );
 }

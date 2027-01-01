@@ -11,106 +11,103 @@ import { tri } from "../lib/labels";
 import type { Lang } from "../lib/kelas";
 
 interface Props {
-  lang: Lang;
-  doc: "privacy" | "terms";
+    lang: Lang;
+    doc: "privacy" | "terms";
 }
 
 const { lang, doc } = Astro.props;
 const page = doc === "privacy" ? privacy(lang) : terms(lang);
 const other =
-  doc === "privacy"
-    ? { path: "/terms", label: tri(lang, "Ketentuan Penggunaan", "Terms of Use", "使用条款") }
-    : { path: "/privacy", label: tri(lang, "Kebijakan Privasi", "Privacy Notice", "隐私声明") };
-const isi = tri(lang, "Isi Halaman", "On This Page", "本页内容");
+    doc === "privacy"
+        ? { path: "/terms", label: tri(lang, "Ketentuan Penggunaan", "Terms of Use") }
+        : { path: "/privacy", label: tri(lang, "Kebijakan Privasi", "Privacy Notice") };
+const isi = tri(lang, "Isi Halaman", "On This Page");
 const slug = (i: number) => `bagian-${i + 1}`;
 ---
 
-<Base title={`${page.title} · IRIS IoT`} description={page.lede} lang={lang} cosmosScene="teknis">
-  <main id="main" class="page-main">
-    <div class="v2">
-      <div class="wrap legal9">
-        <div class="ph">
-          <div>
-            <h1>{page.title}</h1>
-            <p>{page.lede}</p>
-            <p class="small">{page.since}</p>
-          </div>
-        </div>
-        <div class="legal9__grid">
-          <nav class="toc9" aria-label={isi}>
-            <button type="button" class="btn toc9__btn" aria-expanded="false" aria-controls="toc9">
-              {isi}
-              <CaretRightIcon aria-hidden="true" />
-            </button>
-            <div class="toc9__in" id="toc9">
-              <span class="lbl" aria-hidden="true">
-                {isi}
-              </span>
-              <ol>
-                {page.sections.map((s, i) => (
-                  <li>
-                    <a href={`#${slug(i)}`}>{s.title}</a>
-                  </li>
-                ))}
-              </ol>
-              <a class="toc9__other" href={href(lang, other.path)}>
-                {other.label}
-                <CaretRightIcon aria-hidden="true" />
-              </a>
-            </div>
-          </nav>
-          <article class="prose9">
-            {page.sections.map((s, i) => (
-              <section id={slug(i)} aria-labelledby={`${slug(i)}-h`}>
-                <h2 id={`${slug(i)}-h`}>
-                  <span class="mono" aria-hidden="true">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  {s.title}
-                </h2>
-                <div>
-                  {s.body.map((p) => (
-                    <p>{p}</p>
-                  ))}
-                  {s.list && (
-                    <ul>
-                      {s.list.map((li) => (
-                        <li>{li}</li>
-                      ))}
-                    </ul>
-                  )}
+<Base title={`${page.title} · IRIS IoT`} description={page.lede} lang={lang}>
+    <main id="main" class="page-main">
+        <div class="v2">
+            <div class="wrap legal9">
+                <div class="ph">
+                    <div>
+                        <h1>{page.title}</h1>
+                        <p>{page.lede}</p>
+                        <p class="small">{page.since}</p>
+                    </div>
                 </div>
-              </section>
-            ))}
-          </article>
+                <div class="legal9__grid">
+                    <nav class="toc9" aria-label={isi}>
+                        <button type="button" class="btn toc9__btn" aria-expanded="false" aria-controls="toc9">
+                            {isi}
+                            <CaretRightIcon aria-hidden="true" />
+                        </button>
+                        <div class="toc9__in" id="toc9">
+                            <span class="lbl" aria-hidden="true">
+                                {isi}
+                            </span>
+                            <ol>
+                                {page.sections.map((s, i) => (
+                                    <li>
+                                        <a href={`#${slug(i)}`}>{s.title}</a>
+                                    </li>
+                                ))}
+                            </ol>
+                            <a class="toc9__other" href={href(lang, other.path)}>
+                                {other.label}
+                                <CaretRightIcon aria-hidden="true" />
+                            </a>
+                        </div>
+                    </nav>
+                    <article class="prose9">
+                        {page.sections.map((s, i) => (
+                            <section id={slug(i)} aria-labelledby={`${slug(i)}-h`}>
+                                <h2 id={`${slug(i)}-h`}>
+                                    <span class="mono" aria-hidden="true">
+                                        {String(i + 1).padStart(2, "0")}
+                                    </span>
+                                    {s.title}
+                                </h2>
+                                <div>
+                                    {s.body.map((p) => (
+                                        <p>{p}</p>
+                                    ))}
+                                    {s.list && (
+                                        <ul>
+                                            {s.list.map((li) => (
+                                                <li>{li}</li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </div>
+                            </section>
+                        ))}
+                    </article>
+                </div>
+            </div>
         </div>
-      </div>
-    </div>
-  </main>
+    </main>
 </Base>
 
 <script>
-  // The section being read: the last one whose top has reached the place a jump stops at.
-  const tandai = () => {
-    const bagian = [...document.querySelectorAll<HTMLElement>(".prose9 section")];
-    if (!bagian.length) return;
-    const habis = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
-    const kini = habis
-      ? bagian.at(-1)
-      : (bagian.findLast((s) => s.getBoundingClientRect().top < 140) ?? bagian[0]);
-    for (const a of document.querySelectorAll(".toc9 ol a")) {
-      if (a.getAttribute("href") === `#${kini?.id}`) a.setAttribute("aria-current", "location");
-      else a.removeAttribute("aria-current");
-    }
-  };
-  const buka = (v: boolean) =>
-    document.querySelector(".toc9__btn")?.setAttribute("aria-expanded", String(v));
-  document.addEventListener("astro:page-load", tandai);
-  document.addEventListener("scroll", tandai, { passive: true });
-  document.addEventListener("click", (e) => {
-    const el = e.target as Element;
-    const btn = el.closest(".toc9__btn");
-    if (btn) buka(btn.getAttribute("aria-expanded") !== "true");
-    else if (el.closest(".toc9 ol a")) buka(false);
-  });
+    // The section being read: the last one whose top has reached the place a jump stops at.
+    const tandai = () => {
+        const bagian = [...document.querySelectorAll<HTMLElement>(".prose9 section")];
+        if (!bagian.length) return;
+        const habis = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+        const kini = habis ? bagian.at(-1) : (bagian.findLast((s) => s.getBoundingClientRect().top < 140) ?? bagian[0]);
+        for (const a of document.querySelectorAll(".toc9 ol a")) {
+            if (a.getAttribute("href") === `#${kini?.id}`) a.setAttribute("aria-current", "location");
+            else a.removeAttribute("aria-current");
+        }
+    };
+    const buka = (v: boolean) => document.querySelector(".toc9__btn")?.setAttribute("aria-expanded", String(v));
+    document.addEventListener("astro:page-load", tandai);
+    document.addEventListener("scroll", tandai, { passive: true });
+    document.addEventListener("click", (e) => {
+        const el = e.target as Element;
+        const btn = el.closest(".toc9__btn");
+        if (btn) buka(btn.getAttribute("aria-expanded") !== "true");
+        else if (el.closest(".toc9 ol a")) buka(false);
+    });
 </script>

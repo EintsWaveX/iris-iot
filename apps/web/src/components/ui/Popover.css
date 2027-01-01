@@ -4,55 +4,55 @@
    picker opened inside one is never covered by it. */
 
 .popover__panel {
-  animation: popover-in 220ms var(--ease-out-expo) both;
-  background: var(--surface-2);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lift);
-  display: grid;
-  gap: 14px;
-  max-height: var(--radix-popover-content-available-height);
-  max-width: calc(100vw - 16px);
-  min-width: min(320px, calc(100vw - 16px));
-  overflow: auto;
-  padding: 18px;
-  transform-origin: var(--radix-popover-content-transform-origin);
-  z-index: 150;
+    animation: popover-in 220ms var(--ease-out-expo) both;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lift);
+    display: grid;
+    gap: 14px;
+    max-height: var(--radix-popover-content-available-height);
+    max-width: calc(100vw - 16px);
+    min-width: min(320px, calc(100vw - 16px));
+    overflow: auto;
+    padding: 18px;
+    transform-origin: var(--radix-popover-content-transform-origin);
+    z-index: 150;
 }
 
 /* A short menu (Ekspor Tampilan Ini): as wide as its trigger, not 320px. */
 .popover__panel--menu {
-  gap: 2px;
-  min-width: var(--radix-popover-trigger-width);
-  padding: 6px;
+    gap: 2px;
+    min-width: var(--radix-popover-trigger-width);
+    padding: 6px;
 }
 
 .popover__panel:focus {
-  outline: none;
+    outline: none;
 }
 
 .popover__panel[data-state="closed"] {
-  animation: popover-out 140ms var(--ease-out-expo) both;
-  pointer-events: none;
+    animation: popover-out 140ms var(--ease-out-expo) both;
+    pointer-events: none;
 }
 
 @keyframes popover-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.97);
-  }
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.97);
+    }
 }
 
 @keyframes popover-out {
-  to {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.97);
-  }
+    to {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.97);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .popover__panel,
-  .popover__panel[data-state="closed"] {
-    animation-duration: 1ms;
-  }
+    .popover__panel,
+    .popover__panel[data-state="closed"] {
+        animation-duration: 1ms;
+    }
 }

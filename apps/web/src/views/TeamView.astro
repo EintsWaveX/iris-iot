@@ -1,6 +1,6 @@
 ---
 /**
- * /team, /en/team and /zh/team (Phase 9 Stage 2): the Asisten team, one
+ * /team and /en/team (Phase 9 Stage 2): the Asisten team, one
  * island (team/TeamPage.tsx). Every Asisten reads it; the Tim right edits.
  */
 import Base from "../layouts/Base.astro";
@@ -8,14 +8,14 @@ import TeamPage from "../components/team/TeamPage";
 import type { Lang } from "../lib/kelas";
 
 interface Props {
-  lang: Lang;
+    lang: Lang;
 }
 const { lang } = Astro.props;
-const title = lang === "en" ? "Team" : lang === "zh" ? "团队" : "Tim";
+const title = lang === "en" ? "Team" : "Tim";
 ---
 
-<Base noindex title={`${title} · IRIS IoT`} lang={lang} cosmosScene="teknis">
-  <main id="main" class="page-main">
-    <TeamPage client:load lang={lang} />
-  </main>
+<Base noindex title={`${title} · IRIS IoT`} lang={lang}>
+    <main id="main" class="page-main">
+        <TeamPage client:load lang={lang} />
+    </main>
 </Base>

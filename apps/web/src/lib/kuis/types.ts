@@ -12,24 +12,24 @@ export type TipeSoal = (typeof TIPE_SOAL)[number];
 
 /** One question. `pilihan` has 4 answers, or 2 for a Benar/Salah question. */
 export interface SoalKuis {
-  id: string;
-  tipe: TipeSoal;
-  nomor: number;
-  /** Index into `pilihan` of the right answer. */
-  benar: number;
-  teks: Record<BahasaKonten, string>;
-  pilihan: Record<BahasaKonten, readonly string[]>;
-  /** The answer key's own words, shown after the reveal. */
-  penjelasan: Record<BahasaKonten, string>;
+    id: string;
+    tipe: TipeSoal;
+    nomor: number;
+    /** Index into `pilihan` of the right answer. */
+    benar: number;
+    teks: Record<BahasaKonten, string>;
+    pilihan: Record<BahasaKonten, readonly string[]>;
+    /** The answer key's own words, shown after the reveal. */
+    penjelasan: Record<BahasaKonten, string>;
 }
 
 /** The question as a player may see it: nothing about the right answer. */
 export interface SoalPublik {
-  id: string;
-  tipe: TipeSoal;
-  nomor: number;
-  teks: string;
-  pilihan: readonly string[];
+    id: string;
+    tipe: TipeSoal;
+    nomor: number;
+    teks: string;
+    pilihan: readonly string[];
 }
 
 /** The phases of one game, in order. */
@@ -37,12 +37,12 @@ export type Fase = "lobi" | "hitung" | "soal" | "buka" | "papan" | "podium";
 
 /** What the host picks before pressing Mulai. */
 export interface PengaturanKuis {
-  /** "semua" = every question, or one Tipe. */
-  sumber: "semua" | TipeSoal;
-  /** How many questions to play (capped at what the source holds). */
-  jumlah: number;
-  /** Seconds to answer one question. */
-  detik: number;
-  /** Shuffle the question order. */
-  acak: boolean;
+    /** "semua" = every question, or one Tipe. */
+    sumber: "semua" | TipeSoal;
+    /** How many questions to play (capped at what the source holds). */
+    jumlah: number;
+    /** Seconds to answer one question. */
+    detik: number;
+    /** Shuffle the question order. */
+    acak: boolean;
 }

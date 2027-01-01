@@ -2,504 +2,280 @@
    for v-console: the step strip, the ask card, the terminal and the screen.
    The terminal and the screen stay dark in both themes (they show the PC). */
 
-.pk .grow {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 .pk .num {
-  font-variant-numeric: tabular-nums;
-}
-
-.pkhead {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  justify-content: space-between;
-}
-
-.pksteps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.pksteps li {
-  align-items: center;
-  border: 1px solid var(--hairline);
-  border-radius: 999px;
-  color: var(--text-muted);
-  display: inline-flex;
-  font-size: 0.9rem;
-  font-weight: 600;
-  gap: 8px;
-  min-height: 38px;
-  padding: 0 14px 0 6px;
-}
-
-.pksteps li span {
-  background: var(--surface-2);
-  border-radius: 50%;
-  display: grid;
-  font-size: 0.8rem;
-  height: 26px;
-  place-items: center;
-  width: 26px;
-}
-
-.pksteps li[data-on="yes"] {
-  border-color: var(--hairline-strong);
-  color: var(--text);
-}
-
-.pksteps li[data-on="yes"] span {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-.pksteps li[aria-current="step"] {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.pkhead__live {
-  align-items: center;
-  display: inline-flex;
-  flex-wrap: nowrap;
-  gap: 10px;
-}
-
-.pkhead__left {
-  align-items: center;
-  display: inline-flex;
-  gap: 8px;
-}
-
-.pkask,
-.pkreq {
-  display: grid;
-  gap: 18px;
-  max-width: 760px;
-  width: 100%;
-}
-
-.pkact {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  justify-content: flex-end;
-}
-
-@media (max-width: 639px) {
-  /* Phones stack the buttons with the main action on top. */
-  .pkact {
-    flex-direction: column-reverse;
-  }
-  .pkact .btn {
-    width: 100%;
-  }
-  .pkhead__live {
-    justify-content: space-between;
-    width: 100%;
-  }
-}
-
-.pk .wininfo {
-  align-items: start;
-  background: var(--surface-1);
-  border: 1px dashed var(--hairline-strong);
-  border-radius: var(--radius-lg);
-  display: grid;
-  gap: 16px;
-  grid-template-columns: max-content minmax(0, 1fr);
-  padding: 18px;
-}
-
-.pk .wininfo__ic {
-  background: var(--accent-soft);
-  border-radius: 14px;
-  color: var(--accent-bright);
-  display: grid;
-  height: 52px;
-  place-items: center;
-  width: 52px;
-}
-
-.pk .wininfo b {
-  font-size: 1.15rem;
-}
-
-.pk .helplist {
-  display: grid;
-  gap: 8px;
-  margin: 12px 0 0;
-  padding-left: 1.2em;
-}
-
-.pksec .disc__head {
-  min-height: 44px;
+    font-variant-numeric: tabular-nums;
 }
 
 .kv {
-  align-items: baseline;
-  display: grid;
-  gap: 10px 18px;
-  grid-template-columns: max-content minmax(0, 1fr);
-}
-
-.kv__row {
-  display: contents;
-}
-
-.kv__row > :last-child {
-  overflow-wrap: anywhere;
+    align-items: baseline;
+    display: grid;
+    gap: 10px 18px;
+    grid-template-columns: max-content minmax(0, 1fr);
 }
 
 @media (max-width: 459px) {
-  .kv {
-    gap: 2px;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .kv__row > :last-child {
-    margin-bottom: 8px;
-  }
-}
-
-.pkstats {
-  display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-@media (max-width: 639px) {
-  .pkstats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.pknotes {
-  display: grid;
-  gap: 6px;
-}
-
-.pknotes p {
-  margin: 0;
-}
-
-.pkwarn {
-  align-items: center;
-  background: var(--warn-soft);
-  border: 1px solid var(--warn);
-  border-radius: var(--radius-md);
-  color: var(--text);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  overflow: hidden;
-  padding: 12px 16px;
-  position: relative;
-}
-
-.pkwarn i {
-  background: var(--warn);
-  bottom: 0;
-  height: 3px;
-  left: 0;
-  position: absolute;
-  transition: width 1s linear;
+    .kv {
+        gap: 2px;
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 /* the pane: the terminal or the screen, with a status layer on top while
    it connects or after it drops */
 .pkpane {
-  min-width: 0;
-  position: relative;
+    min-width: 0;
+    position: relative;
 }
 
 .pkpane__over {
-  align-items: center;
-  background: rgb(var(--rgb-5-7-11) / 0.82);
-  border-radius: var(--radius-lg);
-  display: grid;
-  inset: 0;
-  justify-items: center;
-  padding: 24px;
-  position: absolute;
-  z-index: 2;
+    align-items: center;
+    background: rgb(var(--rgb-5-7-11) / 0.82);
+    border-radius: var(--radius-lg);
+    display: grid;
+    inset: 0;
+    justify-items: center;
+    padding: 24px;
+    position: absolute;
+    z-index: 2;
 }
 
 .pkstatus {
-  align-items: center;
-  color: var(--hex-e4ebf7);
-  display: grid;
-  gap: 12px;
-  justify-items: center;
-  max-width: 420px;
-  text-align: center;
-}
-
-.pkbanner {
-  flex-wrap: wrap;
+    align-items: center;
+    color: var(--hex-e4ebf7);
+    display: grid;
+    gap: 12px;
+    justify-items: center;
+    max-width: 420px;
+    text-align: center;
 }
 
 /* ------------------------------------------------------------ terminal */
 .term {
-  background: var(--hex-0b0f17);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-lg);
-  color: var(--hex-d8e1f0);
-  overflow: hidden;
+    background: var(--hex-0b0f17);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-lg);
+    color: var(--hex-d8e1f0);
+    overflow: hidden;
 }
 
 .term__bar {
-  align-items: center;
-  background: rgb(var(--rgb-255-255-255) / 0.04);
-  border-bottom: 1px solid rgb(var(--rgb-255-255-255) / 0.1);
-  display: flex;
-  gap: 10px;
-  justify-content: space-between;
-  padding: 8px 10px 8px 14px;
+    align-items: center;
+    background: rgb(var(--rgb-255-255-255) / 0.04);
+    border-bottom: 1px solid rgb(var(--rgb-255-255-255) / 0.1);
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    padding: 8px 10px 8px 14px;
 }
 
 .term__who {
-  align-items: center;
-  display: inline-flex;
-  gap: 8px;
-  min-width: 0;
+    align-items: center;
+    display: inline-flex;
+    gap: 8px;
+    min-width: 0;
 }
 
 .term__who b {
-  color: var(--hex-f2f5fb);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+    color: var(--hex-f2f5fb);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .term__hint {
-  color: var(--hex-8d99ad);
+    color: var(--hex-8d99ad);
 }
 
 @media (max-width: 639px) {
-  .term__hint {
-    display: none;
-  }
+    .term__hint {
+        display: none;
+    }
 }
 
 .term__tools {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  gap: 4px;
+    display: inline-flex;
+    flex-wrap: nowrap;
+    gap: 4px;
 }
 
 .term__tools .iconbtn {
-  color: var(--hex-c8d2e4);
+    color: var(--hex-c8d2e4);
 }
 
 .term__xterm {
-  height: clamp(340px, 60vh, 620px);
-  padding: 10px 6px 6px 12px;
+    height: clamp(340px, 60vh, 620px);
+    padding: 10px 6px 6px 12px;
 }
 
 .term__xterm .xterm {
-  height: 100%;
+    height: 100%;
 }
 
 /* -------------------------------------------------------------- screen */
 .vnc {
-  display: grid;
-  gap: 10px;
-  /* noVNC's canvas has the remote width (1280 px): keep it from sizing the
+    display: grid;
+    gap: 10px;
+    /* noVNC's canvas has the remote width (1280 px): keep it from sizing the
      column, it scales to fit instead */
-  grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .vnc__bar {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  justify-content: space-between;
-}
-
-.vnc__ctl {
-  align-items: center;
-  display: inline-flex;
-  flex-wrap: nowrap;
-  gap: 8px;
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    justify-content: space-between;
 }
 
 .vnc__tools {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  gap: 4px;
+    display: inline-flex;
+    flex-wrap: nowrap;
+    gap: 4px;
 }
 
 .vnc__frame {
-  background: var(--hex-05070b);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-lg);
-  padding: 10px;
-  position: relative;
+    background: var(--hex-05070b);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-lg);
+    padding: 10px;
+    position: relative;
 }
 
 .vnc__frame[data-ctl="yes"] {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .vnc__frame:fullscreen {
-  border-radius: 0;
-  padding: 0;
+    border-radius: 0;
+    padding: 0;
 }
 
 .vnc__screen {
-  aspect-ratio: 1280 / 800;
-  border-radius: 8px;
-  overflow: hidden;
-  width: 100%;
+    aspect-ratio: 1280 / 800;
+    border-radius: 8px;
+    overflow: hidden;
+    width: 100%;
 }
 
 .vnc__frame:fullscreen .vnc__screen {
-  aspect-ratio: auto;
-  height: 100%;
+    aspect-ratio: auto;
+    height: 100%;
 }
 
 /* KDE on Wayland: guacd's display, scaled to fit and centred like noVNC's */
 .vnc__screen--guac {
-  align-items: center;
-  display: flex;
-  justify-content: center;
+    align-items: center;
+    display: flex;
+    justify-content: center;
 }
 
 .vnc__screen--guac:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
 }
 
 /* Before the first picture: a quiet wait over the black frame. It fades in
    only after 400 ms, so a fast connection never flashes it. */
 .vnc__wait {
-  align-content: center;
-  animation: vnc-tunggu-masuk 200ms var(--ease-out-expo) 400ms both;
-  color: rgb(var(--rgb-255-255-255) / 0.85);
-  display: grid;
-  font-size: 0.85rem;
-  gap: 6px;
-  inset: 10px;
-  justify-items: center;
-  padding: 16px;
-  pointer-events: none;
-  position: absolute;
-  text-align: center;
+    align-content: center;
+    animation: vnc-tunggu-masuk 200ms var(--ease-out-expo) 400ms both;
+    color: rgb(var(--rgb-255-255-255) / 0.85);
+    display: grid;
+    font-size: 0.85rem;
+    gap: 6px;
+    inset: 10px;
+    justify-items: center;
+    padding: 16px;
+    pointer-events: none;
+    position: absolute;
+    text-align: center;
 }
 
 .vnc__wait > span {
-  color: rgb(var(--rgb-255-255-255) / 0.6);
-  max-width: 36ch;
+    color: rgb(var(--rgb-255-255-255) / 0.6);
+    max-width: 36ch;
 }
 
 .vnc__wait > svg {
-  animation: vnc-tunggu-putar 0.8s linear infinite;
+    animation: vnc-tunggu-putar 0.8s linear infinite;
 }
 
 @keyframes vnc-tunggu-masuk {
-  from {
-    opacity: 0;
-  }
+    from {
+        opacity: 0;
+    }
 }
 
 @keyframes vnc-tunggu-putar {
-  to {
-    transform: rotate(360deg);
-  }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vnc__wait > svg {
-    animation-duration: 1.6s;
-  }
+    .vnc__wait > svg {
+        animation-duration: 1.6s;
+    }
 }
 
 .vnc__ro {
-  align-items: center;
-  background: rgb(var(--rgb-0-0-0) / 0.7);
-  border-radius: 999px;
-  bottom: 20px;
-  color: var(--hex-ffffff);
-  display: inline-flex;
-  font-size: 0.85rem;
-  font-weight: 600;
-  gap: 6px;
-  padding: 6px 12px;
-  pointer-events: none;
-  position: absolute;
-  right: 20px;
+    align-items: center;
+    background: rgb(var(--rgb-0-0-0) / 0.7);
+    border-radius: 999px;
+    bottom: 20px;
+    color: var(--hex-ffffff);
+    display: inline-flex;
+    font-size: 0.85rem;
+    font-weight: 600;
+    gap: 6px;
+    padding: 6px 12px;
+    pointer-events: none;
+    position: absolute;
+    right: 20px;
 }
 
 .vnc__clip {
-  font-family: var(--font-mono);
-  min-height: 120px;
-  width: 100%;
+    font-family: var(--font-mono);
+    min-height: 120px;
+    width: 100%;
 }
 
 /* ---------------------------------------------- rooms (2026-10-05) */
-/* who is in the console, who controls it, and Ask for Control */
-.pkroom {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-}
-
-.pkroom__people {
-  align-items: center;
-  display: inline-flex;
-  flex: 1;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-width: 0;
-}
-
-.pkroom__act {
-  margin-left: auto;
-}
 
 /* The pane is what goes full screen, so a request for control and the
    short notes show there too. */
 .pkpane:fullscreen {
-  background: var(--hex-05070b);
-  display: flex;
-  flex-direction: column;
-  padding: 12px;
+    background: var(--hex-05070b);
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
 }
 
 .pkpane:fullscreen > .term,
 .pkpane:fullscreen > .vnc {
-  flex: 1;
-  min-height: 0;
+    flex: 1;
+    min-height: 0;
 }
 
 .pkpane:fullscreen .term {
-  display: flex;
-  flex-direction: column;
+    display: flex;
+    flex-direction: column;
 }
 
 .pkpane:fullscreen .term__xterm {
-  flex: 1;
-  height: auto;
+    flex: 1;
+    height: auto;
 }
 
 .pkpane:fullscreen .vnc {
-  grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
 .pkpane:fullscreen .vnc__screen {
-  aspect-ratio: auto;
-  height: 100%;
+    aspect-ratio: auto;
+    height: 100%;
 }
 
 /* Full screen shows the PC's own screen on black in either theme, so the
@@ -507,246 +283,217 @@
    and hint were dark ink on black (2026-10-09). The toolbar buttons also get
    a surface and an edge of their own, so they stand out from the black. */
 :root[data-theme="light"] .pkpane:fullscreen {
-  color-scheme: dark;
-  --void: var(--hex-05060b);
-  --bg: var(--hex-0a0c14);
-  --bg-sunken: var(--hex-04050a);
-  --bg-elevated: var(--hex-181c2c);
-  --surface-1: var(--hex-10131f);
-  --surface-2: var(--hex-161a2b);
-  --surface-3: var(--hex-1d2238);
-  --surface-4: var(--hex-262c47);
-  --panel-bg: rgb(var(--rgb-24-28-44) / 0.55);
-  --panel-bg-solid: var(--hex-181c2c);
-  --glass: rgb(var(--rgb-12-15-26) / 0.72);
-  --scrim: rgb(var(--rgb-3-4-8) / 0.72);
-  --scrim-text: rgb(var(--rgb-5-6-11) / 0.55);
-  --hairline-faint: rgb(var(--rgb-205-220-255) / 0.11);
-  --hairline: rgb(var(--rgb-205-220-255) / 0.22);
-  --hairline-strong: rgb(var(--rgb-205-220-255) / 0.38);
-  --control-border: rgb(var(--rgb-205-220-255) / 0.4);
-  --text: var(--hex-eef1f6);
-  --text-muted: var(--hex-b0b8c8);
-  --text-faint: var(--hex-98a1b3);
-  --accent: var(--hex-40b0ff);
-  --accent-bright: var(--hex-8ed0ff);
-  --accent-soft: rgb(var(--rgb-64-176-255) / 0.16);
-  --accent-ink: var(--hex-04121d);
-  --accent-glow: rgb(var(--rgb-64-176-255) / 0.42);
-  --focus-ring: var(--hex-8ed0ff);
-  --invert-bg: var(--hex-eef1f6);
-  --invert-ink: var(--hex-05060b);
-  --sel-bg: var(--hex-2f6fb0);
-  --sel-ink: var(--hex-ffffff);
-  --gold: var(--hex-e8b64d);
-  --gold-bright: var(--hex-f7d488);
-  --gold-soft: rgb(var(--rgb-232-182-77) / 0.16);
-  --gold-ink: var(--hex-1a1200);
-  --gold-glow: rgb(var(--rgb-232-182-77) / 0.45);
-  --silver: var(--hex-c3ccd8);
-  --bronze: var(--hex-cf9468);
-  --danger: var(--hex-ff6b6b);
-  --danger-solid: var(--hex-ff5a5a);
-  --danger-ink: var(--hex-0b0000);
-  --danger-soft: rgb(var(--rgb-255-107-107) / 0.15);
-  --warn: var(--hex-f5b544);
-  --warn-soft: rgb(var(--rgb-245-181-68) / 0.15);
-  --ok: var(--hex-5eead4);
-  --ok-soft: rgb(var(--rgb-94-234-212) / 0.15);
-  --violet: var(--hex-b9a2ff);
-  --violet-soft: rgb(var(--rgb-185-162-255) / 0.18);
-  --teal: var(--hex-7ff0e0);
-  --teal-soft: rgb(var(--rgb-127-240-224) / 0.16);
-  --orange: var(--hex-ff9d3c);
-  --orange-soft: rgb(var(--rgb-255-157-60) / 0.2);
-  --red: var(--hex-ff5a5a);
-  --red-soft: rgb(var(--rgb-255-90-90) / 0.2);
-  --yellow: var(--hex-ffe066);
-  --yellow-soft: rgb(var(--rgb-255-224-102) / 0.2);
-  --group-1: var(--hex-5eead4);
-  --group-2: var(--hex-a78bfa);
-  --group-3: var(--hex-fb7185);
-  --group-4: var(--hex-f59e6a);
-  --group-5: var(--hex-7dd3fc);
-  --group-6: var(--hex-a3e635);
-  --group-7: var(--hex-f472b6);
-  --group-8: var(--hex-fde047);
-  --group-9: var(--hex-93a5ff);
-  --group-10: var(--hex-e2a3ff);
-  --mod-1: var(--hex-6cc4ff);
-  --mod-2: var(--hex-a39cff);
-  --mod-3: var(--hex-5fe0b0);
-  --mod-4: var(--hex-ffad6b);
-  --mod-1-soft: rgb(var(--rgb-108-196-255) / 0.14);
-  --mod-2-soft: rgb(var(--rgb-163-156-255) / 0.14);
-  --mod-3-soft: rgb(var(--rgb-95-224-176) / 0.14);
-  --mod-4-soft: rgb(var(--rgb-255-173-107) / 0.14);
-  --heat-lost: rgb(var(--rgb-255-255-255) / 0.22);
-  --neb-indigo: var(--hex-1b1f4a);
-  --neb-violet: var(--hex-3a2a6b);
-  --neb-teal: var(--hex-0f3f4a);
-  --neb-plum: var(--hex-2a1338);
-  --shadow-color: 0 0 0;
-  --shadow-panel:
-    0 1px 0 rgb(var(--rgb-255-255-255) / 0.05) inset, 0 18px 48px rgb(var(--rgb-0-0-0) / 0.5);
-  --shadow-lift: 0 24px 70px rgb(var(--rgb-0-0-0) / 0.6);
-  --nav-bg: rgb(var(--rgb-10-12-20) / 0.62);
-  --nav-bg-scrolled: rgb(var(--rgb-10-12-20) / 0.9);
-  --logo-filter: none;
-  --chart-1: var(--hex-7dd3fc);
-  --chart-2: var(--hex-c4b5fd);
-  --chart-3: var(--hex-fca5a5);
-  --chart-4: var(--hex-5eead4);
-  --chart-axis: var(--hex-959da7);
-  --chart-grid: rgb(var(--rgb-255-255-255) / 0.06);
-  --chart-tick: rgb(var(--rgb-255-255-255) / 0.1);
+    color-scheme: dark;
+    --void: var(--hex-05060b);
+    --bg: var(--hex-0a0c14);
+    --bg-sunken: var(--hex-04050a);
+    --bg-elevated: var(--hex-181c2c);
+    --surface-1: var(--hex-10131f);
+    --surface-2: var(--hex-161a2b);
+    --surface-3: var(--hex-1d2238);
+    --surface-4: var(--hex-262c47);
+    --scrim: rgb(var(--rgb-3-4-8) / 0.72);
+    --scrim-text: rgb(var(--rgb-5-6-11) / 0.55);
+    --hairline-faint: rgb(var(--rgb-205-220-255) / 0.11);
+    --hairline: rgb(var(--rgb-205-220-255) / 0.22);
+    --hairline-strong: rgb(var(--rgb-205-220-255) / 0.38);
+    --control-border: rgb(var(--rgb-205-220-255) / 0.4);
+    --text: var(--hex-eef1f6);
+    --text-muted: var(--hex-b0b8c8);
+    --text-faint: var(--hex-98a1b3);
+    --accent: var(--hex-40b0ff);
+    --accent-bright: var(--hex-8ed0ff);
+    --accent-soft: rgb(var(--rgb-64-176-255) / 0.16);
+    --accent-ink: var(--hex-04121d);
+    --accent-glow: rgb(var(--rgb-64-176-255) / 0.42);
+    --focus-ring: var(--hex-8ed0ff);
+    --invert-bg: var(--hex-eef1f6);
+    --invert-ink: var(--hex-05060b);
+    --sel-bg: var(--hex-2f6fb0);
+    --sel-ink: var(--hex-ffffff);
+    --gold: var(--hex-e8b64d);
+    --gold-bright: var(--hex-f7d488);
+    --gold-soft: rgb(var(--rgb-232-182-77) / 0.16);
+    --gold-ink: var(--hex-1a1200);
+    --gold-glow: rgb(var(--rgb-232-182-77) / 0.45);
+    --silver: var(--hex-c3ccd8);
+    --bronze: var(--hex-cf9468);
+    --danger: var(--hex-ff6b6b);
+    --danger-solid: var(--hex-ff5a5a);
+    --danger-ink: var(--hex-0b0000);
+    --danger-soft: rgb(var(--rgb-255-107-107) / 0.15);
+    --warn: var(--hex-f5b544);
+    --warn-soft: rgb(var(--rgb-245-181-68) / 0.15);
+    --ok: var(--hex-5eead4);
+    --ok-soft: rgb(var(--rgb-94-234-212) / 0.15);
+    --violet: var(--hex-b9a2ff);
+    --violet-soft: rgb(var(--rgb-185-162-255) / 0.18);
+    --teal: var(--hex-7ff0e0);
+    --teal-soft: rgb(var(--rgb-127-240-224) / 0.16);
+    --orange: var(--hex-ff9d3c);
+    --orange-soft: rgb(var(--rgb-255-157-60) / 0.2);
+    --red: var(--hex-ff5a5a);
+    --red-soft: rgb(var(--rgb-255-90-90) / 0.2);
+    --yellow: var(--hex-ffe066);
+    --yellow-soft: rgb(var(--rgb-255-224-102) / 0.2);
+    --group-1: var(--hex-5eead4);
+    --group-2: var(--hex-a78bfa);
+    --group-3: var(--hex-fb7185);
+    --group-4: var(--hex-f59e6a);
+    --group-5: var(--hex-7dd3fc);
+    --group-6: var(--hex-a3e635);
+    --group-7: var(--hex-f472b6);
+    --group-8: var(--hex-fde047);
+    --group-9: var(--hex-93a5ff);
+    --group-10: var(--hex-e2a3ff);
+    --mod-1: var(--hex-6cc4ff);
+    --mod-2: var(--hex-a39cff);
+    --mod-3: var(--hex-5fe0b0);
+    --mod-4: var(--hex-ffad6b);
+    --mod-1-soft: rgb(var(--rgb-108-196-255) / 0.14);
+    --mod-2-soft: rgb(var(--rgb-163-156-255) / 0.14);
+    --mod-3-soft: rgb(var(--rgb-95-224-176) / 0.14);
+    --mod-4-soft: rgb(var(--rgb-255-173-107) / 0.14);
+    --heat-lost: rgb(var(--rgb-255-255-255) / 0.22);
+    --neb-indigo: var(--hex-1b1f4a);
+    --neb-violet: var(--hex-3a2a6b);
+    --neb-teal: var(--hex-0f3f4a);
+    --neb-plum: var(--hex-2a1338);
+    --shadow-color: 0 0 0;
+    --shadow-panel: 0 1px 0 rgb(var(--rgb-255-255-255) / 0.05) inset, 0 18px 48px rgb(var(--rgb-0-0-0) / 0.5);
+    --shadow-lift: 0 24px 70px rgb(var(--rgb-0-0-0) / 0.6);
+    --logo-filter: none;
+    --chart-1: var(--hex-7dd3fc);
+    --chart-2: var(--hex-c4b5fd);
+    --chart-3: var(--hex-fca5a5);
+    --chart-4: var(--hex-5eead4);
+    --chart-axis: var(--hex-959da7);
+    --chart-grid: rgb(var(--rgb-255-255-255) / 0.06);
+    --chart-tick: rgb(var(--rgb-255-255-255) / 0.1);
 }
 
 .pkpane:fullscreen {
-  color: var(--text);
+    color: var(--text);
 }
 
 .pkpane:fullscreen .vnc__bar,
 .pkpane:fullscreen .term__bar {
-  color: var(--text);
+    color: var(--text);
 }
 
 .pkpane:fullscreen .vnc__tools .iconbtn,
 .pkpane:fullscreen .term__tools .iconbtn {
-  background: var(--surface-2);
-  border: 1px solid var(--hairline-strong);
-  color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--hairline-strong);
+    color: var(--text);
 }
 
 .pkpane:fullscreen .vnc__tools .iconbtn:focus-visible,
 .pkpane:fullscreen .term__tools .iconbtn:focus-visible {
-  background: var(--surface-3);
-  border-color: var(--accent);
+    background: var(--surface-3);
+    border-color: var(--accent);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .pkpane:fullscreen .vnc__tools .iconbtn:hover:not(:disabled),
-  .pkpane:fullscreen .term__tools .iconbtn:hover:not(:disabled) {
-    background: var(--surface-3);
-    border-color: var(--accent);
-  }
+    .pkpane:fullscreen .vnc__tools .iconbtn:hover:not(:disabled),
+    .pkpane:fullscreen .term__tools .iconbtn:hover:not(:disabled) {
+        background: var(--surface-3);
+        border-color: var(--accent);
+    }
 }
 
 .pkpane:fullscreen .vnc__tools .iconbtn[aria-expanded="true"] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
+    background: var(--accent-soft);
+    border-color: var(--accent);
 }
 
 .pkpane:fullscreen .iconbtn:disabled {
-  opacity: 0.5;
+    opacity: 0.5;
 }
 
 .pkpane:fullscreen .vnc > .hint {
-  color: var(--text-muted);
+    color: var(--text-muted);
 }
 
 /* The status layer (connecting, dropped) covers the screen only, from
    under the toolbar (--pk-bar, measured in KonsolPc): the badges stay bright
    and full screen can always be left with its own button. */
 .pkpane__over {
-  top: var(--pk-bar, 0);
+    top: var(--pk-bar, 0);
 }
 
 .pkctl {
-  background: var(--bg-elevated);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lift);
-  display: grid;
-  gap: 6px;
-  max-width: min(360px, calc(100% - 24px));
-  padding: 14px 16px;
-  position: absolute;
-  right: 12px;
-  top: 12px;
-  z-index: 3;
+    background: var(--bg-elevated);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lift);
+    display: grid;
+    gap: 6px;
+    max-width: min(360px, calc(100% - 24px));
+    padding: 14px 16px;
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    z-index: 3;
 }
 
 .pkctl__act {
-  gap: 8px;
-  justify-content: flex-end;
+    gap: 8px;
+    justify-content: flex-end;
 }
 
 .pkkabar {
-  background: rgb(var(--rgb-0-0-0) / 0.78);
-  border-radius: 999px;
-  bottom: 18px;
-  color: var(--hex-ffffff);
-  font-size: 0.9rem;
-  font-weight: 600;
-  left: 50%;
-  max-width: calc(100% - 32px);
-  padding: 8px 16px;
-  position: absolute;
-  transform: translateX(-50%);
-  z-index: 3;
-}
-
-/* Names read as names, not as the pills' usual capitals. */
-.pkroom__people .pill {
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-/* The Buka Konsol PC picker: the name, and below it who sees it. */
-.konsol-pick {
-  display: inline-flex;
-  flex-direction: column;
-  line-height: 1.2;
-  min-width: 0;
-  text-align: left;
-}
-
-.konsol-pick small {
-  color: var(--text-muted);
-  font-size: 0.78rem;
-  font-weight: 500;
-  white-space: normal;
+    background: rgb(var(--rgb-0-0-0) / 0.78);
+    border-radius: 999px;
+    bottom: 18px;
+    color: var(--hex-ffffff);
+    font-size: 0.9rem;
+    font-weight: 600;
+    left: 50%;
+    max-width: calc(100% - 32px);
+    padding: 8px 16px;
+    position: absolute;
+    transform: translateX(-50%);
+    z-index: 3;
 }
 
 /* Send Keys (2026-10-06): combinations the browser or Windows would keep. */
 .vnc__keys {
-  display: grid;
-  gap: 4px;
-  max-width: 300px;
+    display: grid;
+    gap: 4px;
+    max-width: 300px;
 }
 
 .vnc__keys-h {
-  font-size: 0.95rem;
+    font-size: 0.95rem;
 }
 
 .vnc__keys .hint {
-  margin-bottom: 4px;
+    margin-bottom: 4px;
 }
 
 .vnc__key {
-  background: none;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  color: var(--text);
-  cursor: pointer;
-  font: inherit;
-  font-weight: 600;
-  padding: 8px 10px;
-  text-align: left;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    color: var(--text);
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+    padding: 8px 10px;
+    text-align: left;
 }
 
 .vnc__key:focus-visible {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  outline: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .vnc__key:hover {
     background: var(--accent-soft);
     border-color: var(--accent);
     outline: none;
-  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .vnc__key:hover {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        outline: none;
+    }
 }

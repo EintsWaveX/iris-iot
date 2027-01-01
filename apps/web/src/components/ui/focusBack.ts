@@ -4,12 +4,12 @@
  * screen-reader user does not land on <body> at the top of the page.
  */
 export function focusBack(opener: HTMLElement | null): void {
-  if (opener?.isConnected) {
-    opener.focus();
-    return;
-  }
-  const main = document.querySelector<HTMLElement>("main, [role=main]");
-  if (!main) return;
-  if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
-  main.focus({ preventScroll: true });
+    if (opener?.isConnected) {
+        opener.focus();
+        return;
+    }
+    const main = document.querySelector<HTMLElement>("main, [role=main]");
+    if (!main) return;
+    if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+    main.focus({ preventScroll: true });
 }

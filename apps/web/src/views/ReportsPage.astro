@@ -1,23 +1,18 @@
 ---
 import { tri } from "../lib/labels";
-/** /reports, /en/reports and /zh/reports: Laporan, one island (reports/ReportsApp.tsx), asisten only. */
+/** /reports and /en/reports: Laporan, one island (reports/ReportsApp.tsx), asisten only. */
 import Base from "../layouts/Base.astro";
 import Reports from "../components/reports/ReportsApp";
 import type { Lang } from "../lib/kelas";
 
 interface Props {
-  lang: Lang;
+    lang: Lang;
 }
 const { lang } = Astro.props;
 ---
 
-<Base
-  noindex
-  title={`${tri(lang, "Laporan", "Reports", "报告")} · IRIS IoT`}
-  lang={lang}
-  cosmosScene="teknis"
->
-  <main id="main" class="page-main">
-    <Reports client:load lang={lang} />
-  </main>
+<Base noindex title={`${tri(lang, "Laporan", "Reports")} · IRIS IoT`} lang={lang}>
+    <main id="main" class="page-main">
+        <Reports client:load lang={lang} />
+    </main>
 </Base>

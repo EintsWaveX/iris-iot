@@ -3,7 +3,12 @@
   "redirects": [
     {
       "source": "/((?!api/).*)",
-      "has": [{ "type": "host", "value": "iris-praktikum-jurnal.vercel.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "iris-praktikum-jurnal.vercel.app"
+        }
+      ],
       "destination": "https://irisiotlab.com/$1",
       "permanent": true
     },
@@ -15,11 +20,6 @@
     {
       "source": "/en/lms",
       "destination": "/en/grading",
-      "permanent": true
-    },
-    {
-      "source": "/zh/lms",
-      "destination": "/zh/grading",
       "permanent": true
     },
     {
@@ -43,13 +43,13 @@
       "permanent": true
     },
     {
-      "source": "/zh",
-      "destination": "/en",
+      "source": "/zh(/?)",
+      "destination": "/",
       "permanent": false
     },
     {
-      "source": "/zh/(.*)",
-      "destination": "/en/$1",
+      "source": "/zh/([^/\\\\].*)",
+      "destination": "/$1",
       "permanent": false
     }
   ],

@@ -11,13 +11,13 @@ import { perintah } from "../../src/lib/schema.js";
 import { AKSI_KELUARAN_UMUM } from "../../src/lib/server-shared.js";
 
 export function kolomPerintah(full: boolean) {
-  const kolom = getTableColumns(perintah);
-  if (full) return kolom;
-  const umum = sql.join(
-    AKSI_KELUARAN_UMUM.map((a) => sql`${a}`),
-    sql`, `,
-  );
-  const keluaran: SQL<string | null> =
-    sql`case when ${perintah.aksi} in (${umum}) then ${perintah.keluaran} else null end`;
-  return { ...kolom, keluaran };
+    const kolom = getTableColumns(perintah);
+    if (full) return kolom;
+    const umum = sql.join(
+        AKSI_KELUARAN_UMUM.map((a) => sql`${a}`),
+        sql`, `,
+    );
+    const keluaran: SQL<string | null> =
+        sql`case when ${perintah.aksi} in (${umum}) then ${perintah.keluaran} else null end`;
+    return { ...kolom, keluaran };
 }

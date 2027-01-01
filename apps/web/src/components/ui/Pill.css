@@ -2,193 +2,26 @@
    in both themes. Codes (.pill--mono) and toggle chips (.pill--button)
    keep their own case. */
 .pill {
-  align-items: center;
-  background: var(--surface-3);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-pill);
-  color: var(--text);
-  display: inline-flex;
-  font: 700 max(11px, 0.76rem)/1 var(--font-body);
-  gap: 6px;
-  /* centred even when a narrow column holds it to less than its words */
-  justify-content: center;
-  letter-spacing: 0.07em;
-  max-width: 100%;
-  min-height: 26px;
-  padding: 3px calc(13px - 0.07em) 3px 13px;
-  text-transform: uppercase;
-  white-space: nowrap;
-  width: fit-content;
-}
-
-.pill--lg {
-  font-size: 0.82rem;
-  min-height: 32px;
-  padding: 5px calc(16px - 0.07em) 5px 16px;
-}
-
-.pill--mono {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  padding-inline: 9px;
-  text-transform: none;
+    align-items: center;
+    background: var(--surface-3);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-pill);
+    color: var(--text);
+    display: inline-flex;
+    font: 700 max(11px, 0.76rem)/1 var(--font-body);
+    gap: 6px;
+    /* centred even when a narrow column holds it to less than its words */
+    justify-content: center;
+    letter-spacing: 0.07em;
+    max-width: 100%;
+    min-height: 26px;
+    padding: 3px calc(13px - 0.07em) 3px 13px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    width: fit-content;
 }
 
 .pill .dot {
-  height: 8px;
-  width: 8px;
-}
-
-.pill--ok {
-  background: var(--ok-soft);
-  border-color: color-mix(in srgb, var(--ok) 55%, transparent);
-  color: var(--ok);
-}
-
-.pill--warn {
-  background: var(--warn-soft);
-  border-color: color-mix(in srgb, var(--warn) 55%, transparent);
-  color: var(--warn);
-}
-
-.pill--danger {
-  background: var(--danger-soft);
-  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
-  color: var(--danger);
-}
-
-.pill--accent {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-  color: var(--accent-bright);
-}
-
-.pill--gold {
-  background: var(--gold-soft);
-  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
-  color: var(--gold);
-}
-
-.pill--violet {
-  background: var(--violet-soft);
-  border-color: color-mix(in srgb, var(--violet) 60%, transparent);
-  color: var(--violet);
-}
-
-.pill--teal {
-  background: var(--teal-soft);
-  border-color: color-mix(in srgb, var(--teal) 60%, transparent);
-  color: var(--teal);
-}
-
-/* Schedule sheet markers: red = Ngajar FIT, yellow = Angkatan 24 */
-.pill--fit {
-  background: var(--red);
-  border-color: var(--red);
-  color: var(--hex-ffffff);
-}
-
-.pill--a24 {
-  background: var(--yellow);
-  border-color: var(--yellow);
-  color: var(--hex-1a1400);
-}
-
-:root[data-theme="light"] .pill--fit {
-  background: var(--hex-d71f2b);
-}
-
-:root[data-theme="light"] .pill--a24 {
-  background: var(--hex-ffd83a);
-  border-color: var(--hex-e0b800);
-  color: var(--hex-2a2000);
-}
-
-.pill--solid {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-
-/* Group and module colours (--pill-hue set inline) */
-.pill--group {
-  background: color-mix(in srgb, var(--pill-hue) 22%, var(--surface-1));
-  border-color: color-mix(in srgb, var(--pill-hue) 65%, transparent);
-  color: var(--pill-hue);
-}
-
-:root[data-theme="light"] .pill--group {
-  background: color-mix(in srgb, var(--pill-hue) 12%, var(--hex-ffffff));
-}
-
-/* Phase 21 (f4): a module or group named as plain text with its colour
-   dot, where a pill only carried a name. Set --m to the hue. */
-.modlabel {
-  align-items: center;
-  color: var(--text);
-  display: inline-flex;
-  font-weight: 700;
-  gap: 8px;
-  line-height: 1.2;
-}
-
-.modlabel__dot {
-  background: var(--m, var(--accent));
-  border-radius: 50%;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--m, var(--accent)) 22%, transparent);
-  display: inline-block;
-  flex: none;
-  height: 9px;
-  width: 9px;
-}
-
-.modlabel--lg {
-  font-size: 1.05rem;
-  letter-spacing: 0.01em;
-}
-
-.pill--button {
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--fs-small);
-  font-weight: 600;
-  letter-spacing: 0;
-  min-height: 40px;
-  text-transform: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pill--button:hover {
-    border-color: var(--hairline-strong);
-    color: var(--text);
-  }
-}
-
-.pill--button[aria-pressed="true"] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent-bright);
-}
-
-/* "BETA" beside a label (the Mandarin language choice): small, and spaced
-   off the word it marks. */
-.beta-badge {
-  font-size: 0.66rem;
-  margin-inline-start: 8px;
-  min-height: 20px;
-  padding-inline: 7px;
-  vertical-align: middle;
-}
-
-/* A Volunteer's cover badge: dashed, like its chip on the Schedule */
-.pill--dashed {
-  border-style: dashed;
-  border-width: 1.5px;
-}
-
-/* PillGanti's tooltip trigger: sits in a row like the pill itself */
-.pillganti {
-  display: inline-flex;
-  max-width: 100%;
+    height: 8px;
+    width: 8px;
 }

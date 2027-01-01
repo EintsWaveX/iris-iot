@@ -1,6 +1,6 @@
 ---
 /**
- * /, /en/ and /zh/: Beranda (home/v2/Beranda.tsx), one island that picks its top by who looks.
+ * / and /en/: Beranda (home/v2/Beranda.tsx), one island that picks its top by who looks.
  * Sign-in is its own page, /login (SignInView.astro).
  */
 import Base from "../layouts/Base.astro";
@@ -9,20 +9,16 @@ import { moduleCards } from "../lib/module-cards";
 import type { Lang } from "../lib/kelas";
 
 interface Props {
-  lang: Lang;
+    lang: Lang;
 }
 const { lang } = Astro.props;
 const modules = await moduleCards(lang);
 const description =
-  lang === "en"
-    ? "The IRIS IoT practicum. Four modules, one board."
-    : lang === "zh"
-      ? "IRIS 物联网实验。四个模块，一块板子。"
-      : "Praktikum IoT IRIS. Empat modul, satu papan.";
+    lang === "en" ? "The IRIS IoT practicum. Four modules, one board." : "Praktikum IoT IRIS. Empat modul, satu papan.";
 ---
 
-<Base title="IRIS IoT" description={description} cosmosScene="beranda" lang={lang}>
-  <main id="main" class="page-main">
-    <Beranda client:load lang={lang} modules={modules} />
-  </main>
+<Base title="IRIS IoT" description={description} lang={lang}>
+    <main id="main" class="page-main">
+        <Beranda client:load lang={lang} modules={modules} />
+    </main>
 </Base>

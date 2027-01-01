@@ -13,37 +13,37 @@ const SRC = join(__dirname, "..", "..");
 const SERVER_ONLY = ["lib/auth.ts"];
 
 function files(dir: string): string[] {
-  return readdirSync(dir).flatMap((n) => {
-    const p = join(dir, n);
-    if (n === "__tests__" || n === "content") return [];
-    return statSync(p).isDirectory() ? files(p) : /\.(tsx?|astro|js|mjs)$/.test(n) ? [p] : [];
-  });
+    return readdirSync(dir).flatMap((n) => {
+        const p = join(dir, n);
+        if (n === "__tests__" || n === "content") return [];
+        return statSync(p).isDirectory() ? files(p) : /\.(tsx?|astro|js|mjs)$/.test(n) ? [p] : [];
+    });
 }
 
 const code = (s: string) =>
-  s
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1")
-    .replace(/<!--[\s\S]*?-->/g, "");
+    s
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1")
+        .replace(/<!--[\s\S]*?-->/g, "");
 
 const rel = (f: string) => relative(SRC, f).split(sep).join("/");
 
 describe("the default password suffix", () => {
-  const all = files(SRC);
+    const all = files(SRC);
 
-  it("is in no file a browser could load", () => {
-    const hits = all
-      .filter((f) => !SERVER_ONLY.includes(rel(f)))
-      .filter((f) => code(readFileSync(f, "utf8")).includes("1715"))
-      .map(rel);
-    expect(hits).toEqual([]);
-  });
+    it("is in no file a browser could load", () => {
+        const hits = all
+            .filter((f) => !SERVER_ONLY.includes(rel(f)))
+            .filter((f) => code(readFileSync(f, "utf8")).includes("1715"))
+            .map(rel);
+        expect(hits).toEqual([]);
+    });
 
-  it("stays server only where it is kept", () => {
-    const importers = all
-      .filter((f) => /^(components|pages|layouts)\//.test(rel(f)))
-      .filter((f) => /from\s+["'][^"']*lib\/auth(\.js)?["']/.test(readFileSync(f, "utf8")))
-      .map(rel);
-    expect(importers).toEqual([]);
-  });
+    it("stays server only where it is kept", () => {
+        const importers = all
+            .filter((f) => /^(components|pages|layouts)\//.test(rel(f)))
+            .filter((f) => /from\s+["'][^"']*lib\/auth(\.js)?["']/.test(readFileSync(f, "utf8")))
+            .map(rel);
+        expect(importers).toEqual([]);
+    });
 });

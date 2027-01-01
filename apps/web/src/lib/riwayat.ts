@@ -7,5 +7,5 @@
  * all four.
  */
 export function riwayatTerbuka(terbuka: number[], final: boolean): number[] {
-  return [1, 2, 3, 4].filter((n) => final || terbuka.some((m) => m > n));
+    return [1, 2, 3, 4].filter((n) => final || terbuka.some((m) => m > n));
 }

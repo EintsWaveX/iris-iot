@@ -2,437 +2,82 @@
    islands (module/ModuleSteps.tsx). Global because the islands render
    outside Astro's scoped styles. */
 
-.modpage .page-header {
-  margin-bottom: var(--space-5);
-}
-
-.modhead__heading {
-  align-items: flex-start;
-}
-
-.modhead__jump {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 /* Beside the title, level with the title and subtitle (mockup m-browse),
    not up at the module pill. */
-@media (min-width: 640px) {
-  .modhead .page-header__row {
-    align-items: flex-end;
-  }
-}
-
-/* Previous and next module: bright buttons in the module's own hue. */
-.modjump {
-  border-color: var(--m);
-}
-
-@media (max-width: 639px) {
-  .modhead__jump {
-    width: 100%;
-  }
-
-  .modhead__jump .btn {
-    flex: 1 1 0;
-    justify-content: center;
-  }
-}
-
-.modjump svg {
-  color: var(--m);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .modjump:hover svg {
-    color: inherit;
-  }
-}
-
-.modpage__h {
-  font-family: var(--font-display);
-  font-weight: var(--display-weight);
-  letter-spacing: var(--display-track);
-  font-size: var(--fs-display-sm);
-  margin: 0;
-}
 
 /* ------------------------------------------------------------- steps */
-
-.modsteps__access svg {
-  flex: none;
-}
-
-@media (max-width: 639px) {
-  .modsteps__hide-sm {
-    display: none;
-  }
-}
-
-/* Phase 21 (f3): in a running session the module header goes; the session
-   row names the module and the stepper comes first. */
-.modpage:has(.modsteps[data-urut="yes"]) .modhead {
-  display: none;
-}
-
-.modsteps[data-urut="yes"] {
-  padding-top: var(--space-4);
-}
 
 /* -------------------------------------------------------------- brief */
 
 .modbrief {
-  align-items: stretch;
-  display: grid;
-  gap: 18px;
-  grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    display: grid;
+    gap: 18px;
+    grid-template-columns: minmax(0, 1fr);
 }
 
 /* The mockup's g2 equal: two equal cards from 720. */
 @media (min-width: 720px) {
-  .modbrief {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.modbrief__wide {
-  grid-column: 1 / -1;
-}
-
-.modbrief__p {
-  color: var(--text-muted);
-  font-size: 0.95rem;
-  margin: 0;
-}
-
-.modbrief__foot {
-  align-items: center;
-  flex-direction: row;
-  flex-wrap: wrap;
-  justify-content: space-between;
-}
-
-.modbrief__src {
-  align-items: flex-start;
-  display: inline-flex;
-  flex: 1 1 24rem;
-  gap: var(--space-2);
-  max-width: 72ch;
-}
-
-.modbrief__src svg {
-  flex: none;
-  margin-top: 2px;
-}
-
-.modticks {
-  display: grid;
-  gap: var(--space-2);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.modticks li {
-  align-items: start;
-  display: flex;
-  gap: 10px;
-}
-
-.modticks svg {
-  color: var(--ok);
-  flex: none;
-  margin-top: 4px;
+    .modbrief {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 /* -------------------------------------------------------------- setup */
 
-.modsetup {
-  /* Phase 21 (f12): cards size to their content, rows align at the top. */
-  align-items: start;
-  display: grid;
-  gap: 18px;
-  grid-template-columns: minmax(0, 1fr);
-}
-
 /* What you need sits above the checklist; the pins and schematic, the
    tallest card, take the other column and both rows, so neither column
    ends early. Narrower: need and checklist side by side, pins below. */
-@media (min-width: 640px) {
-  .modsetup {
-    grid-template-areas:
-      "need check"
-      "pins pins";
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .modsetup > :nth-child(1) {
-    grid-area: need;
-  }
-
-  .modsetup > :nth-child(2) {
-    grid-area: pins;
-  }
-
-  .modsetup > :nth-child(3) {
-    grid-area: check;
-  }
-}
-
-@media (min-width: 1100px) {
-  .modsetup {
-    grid-template-areas:
-      "need pins"
-      "check pins";
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-    grid-template-rows: auto 1fr;
-  }
-}
-
-/* Phase 21 (f4): the software as plain rows under a small label, split by
-   hairlines, not pills. */
-.modsetup__tools {
-  border-top: 1px solid var(--hairline);
-  display: grid;
-  gap: 6px;
-  margin-top: var(--space-2);
-  padding-top: var(--space-3);
-}
-
-.modsetup__tools ul {
-  display: grid;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.modsetup__tools li {
-  font-weight: 600;
-  line-height: 1.35;
-  padding-block: 6px;
-}
-
-.modsetup__tools li + li {
-  border-top: 1px solid var(--hairline);
-}
 
 /* Ringkasan's at a glance facts as one plain line with module-hue dots. */
 .modfakta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 0;
-  list-style: none;
-  margin: 0;
-  padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 0;
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
 .modfakta li {
-  align-items: center;
-  display: inline-flex;
-  font-family: var(--font-mono);
-  font-size: 0.92rem;
-  font-weight: 600;
+    align-items: center;
+    display: inline-flex;
+    font-family: var(--font-mono);
+    font-size: 0.92rem;
+    font-weight: 600;
 }
 
 .modfakta li + li::before {
-  background: var(--mod-hue, var(--accent));
-  border-radius: 50%;
-  content: "";
-  height: 5px;
-  margin-inline: 10px;
-  width: 5px;
+    background: var(--mod-hue, var(--accent));
+    border-radius: 50%;
+    content: "";
+    height: 5px;
+    margin-inline: 10px;
+    width: 5px;
 }
 
 .ticks {
-  display: grid;
-  gap: 8px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
+    display: grid;
+    gap: 8px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
 .ticks li {
-  align-items: start;
-  display: flex;
-  gap: 10px;
+    align-items: start;
+    display: flex;
+    gap: 10px;
 }
 
 .ticks li > svg {
-  color: var(--ok);
-  flex: none;
-  height: 16px;
-  margin-top: 3px;
-  width: 16px;
-}
-
-.ticks__note {
-  color: var(--text-muted);
-  font-size: 0.875em;
+    color: var(--ok);
+    flex: none;
+    height: 16px;
+    margin-top: 3px;
+    width: 16px;
 }
 
 /* ------------------------------------------------- practicum and done */
 
-.modlock {
-  display: grid;
-  min-height: 380px;
-  place-items: center;
-}
-
-.modlock > * {
-  max-width: 560px;
-  width: 100%;
-}
-
-.modhands {
-  margin-inline: auto;
-  max-width: 980px;
-  width: 100%;
-}
-
-.modhands__title {
-  font-family: var(--font-display);
-  font-size: clamp(1.5rem, 1.6vw + 0.8rem, 2rem);
-  font-weight: var(--display-weight);
-  letter-spacing: var(--display-track);
-  line-height: 1.12;
-  margin: 0;
-}
-
-.modstats {
-  display: grid;
-  gap: var(--space-3);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.modpage__kv {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.modpage__kv li {
-  align-items: baseline;
-  border-bottom: 1px solid var(--hairline-faint);
-  display: flex;
-  gap: var(--space-3);
-  justify-content: space-between;
-  padding: var(--space-3) 0;
-}
-
-.modpage__kv li:last-child {
-  border-bottom: 0;
-}
-
 /* ----------------------------------------------------------- checklist */
-
-.setupcheck__done {
-  align-items: center;
-  background: var(--ok-soft);
-  border: 1px solid color-mix(in srgb, var(--ok) 45%, transparent);
-  border-radius: var(--radius-md);
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-}
-
-.setupcheck__done svg {
-  color: var(--ok);
-}
-
-:root:not([data-motion-tier="0"]) .setupcheck__done {
-  animation: app-rise var(--dur-mid) var(--ease-out-expo);
-}
-
-.setupcheck__list {
-  display: grid;
-  gap: 2px;
-}
-
-.checkitem {
-  align-items: center;
-  background: none;
-  border: 0;
-  border-radius: 6px;
-  border-top: 1px solid var(--hairline-faint);
-  color: var(--text);
-  cursor: pointer;
-  display: flex;
-  font: inherit;
-  gap: 12px;
-  min-height: 48px;
-  padding: 4px 6px;
-  text-align: left;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .checkitem:hover {
-    background: var(--hairline-faint);
-  }
-}
-
-.checkitem:focus-visible {
-  box-shadow: var(--glow-ring);
-  outline: none;
-}
-
-.checkitem__box {
-  border: 2px solid var(--hairline-strong);
-  border-radius: 7px;
-  color: transparent;
-  display: grid;
-  flex: none;
-  height: 24px;
-  place-items: center;
-  transition:
-    background var(--dur-fast),
-    border-color var(--dur-fast);
-  width: 24px;
-}
-
-.checkitem[aria-checked="true"] .checkitem__box {
-  background: var(--ok);
-  border-color: var(--ok);
-  color: var(--accent-ink);
-}
-
-.checkitem[aria-checked="true"] > span:last-child {
-  color: var(--text-muted);
-  text-decoration: line-through;
-}
-
-/* Ringkasan with no list of steps: the summary and the at a glance facts
-   share one card, two columns on a wide screen. */
-.modbrief__cols {
-  display: grid;
-  gap: var(--space-5);
-  grid-template-columns: minmax(0, 1fr);
-}
-
-@media (min-width: 900px) {
-  .modbrief__cols {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  }
-}
-
-.modbrief__glance {
-  align-content: start;
-  border-left: 1px solid var(--hairline);
-  display: grid;
-  gap: var(--space-3);
-  padding-left: var(--space-5);
-}
-
-@media (max-width: 899px) {
-  .modbrief__glance {
-    border-left: 0;
-    border-top: 1px solid var(--hairline);
-    padding-left: 0;
-    padding-top: var(--space-4);
-  }
-}

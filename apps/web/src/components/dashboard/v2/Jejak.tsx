@@ -4,26 +4,18 @@ import { modulLabel } from "../../../lib/labels";
 import { stopWord, type Stop } from "../../shared/Instruments";
 import { DS } from "../dashStrings";
 
-export default function Jejak({
-  lang,
-  stops,
-  onPick,
-}: {
-  lang: Lang;
-  stops: Stop[];
-  onPick: (x: Stop) => void;
-}) {
-  return (
-    <ol className="trail" aria-label={DS[lang].jejak}>
-      {stops.map((x) => (
-        <li key={x.m} data-st={x.state}>
-          <button type="button" disabled={x.state === "locked"} onClick={() => onPick(x)}>
-            <i aria-hidden="true" />
-            <b>{modulLabel(x.m, lang)}</b>
-            <span className="small">{stopWord(x, lang)}</span>
-          </button>
-        </li>
-      ))}
-    </ol>
-  );
+export default function Jejak({ lang, stops, onPick }: { lang: Lang; stops: Stop[]; onPick: (x: Stop) => void }) {
+    return (
+        <ol className="trail" aria-label={DS[lang].jejak}>
+            {stops.map((x) => (
+                <li key={x.m} data-st={x.state}>
+                    <button type="button" disabled={x.state === "locked"} onClick={() => onPick(x)}>
+                        <i aria-hidden="true" />
+                        <b>{modulLabel(x.m, lang)}</b>
+                        <span className="small">{stopWord(x, lang)}</span>
+                    </button>
+                </li>
+            ))}
+        </ol>
+    );
 }

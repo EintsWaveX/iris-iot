@@ -1,15 +1,13 @@
-/* IRIS web v2: the Tailwind entry (DECISIONS 21, 41). Utilities are used only through @apply inside the v2 stylesheets,
-   so markup is not scanned (source(none)) and Preflight stays off while v1 CSS shares the page (DECISIONS 21.3, 42). */
+/* IRIS web v2: the Tailwind entry. Utilities are written in the components; what a stylesheet here still holds is either
+   shared by many components or waits to move (DECISIONS 61). Preflight stays off. */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "./shell.css";
 @import "./primitives.css";
 @import "./drawer.css";
 @import "./dialog.css";
 @import "./controls.css";
 @import "./holo.css";
-@import "./backdrop.css";
 @import "./konsol.css";
 @import "./konsol-side.css";
 @import "./konsol-home.css";
@@ -43,62 +41,67 @@
 @import "./kuis.css";
 @import "./zsh.css";
 
+/* Inside .v2, so a utility weighs as much as a rule of these stylesheets and, standing last, wins from it. */
+.v2 {
+    @tailwind utilities source("../..");
+}
+
 /* Only the project's tokens exist: Tailwind's own palette, fonts, radii, shadows and widths are cleared. */
 @theme {
-  --color-*: initial;
-  --font-*: initial;
-  --radius-*: initial;
-  --shadow-*: initial;
-  --breakpoint-*: initial;
-  /* Page widths: phone below 700, tablet from 700, desktop from 1100, wide from 1440 (max-tablet: = phone). */
-  --breakpoint-tablet: 700px;
-  --breakpoint-desktop: 1100px;
-  --breakpoint-wide: 1440px;
+    --color-*: initial;
+    --font-*: initial;
+    --radius-*: initial;
+    --shadow-*: initial;
+    --breakpoint-*: initial;
+    /* Page widths: phone below 700, tablet from 700, desktop from 1100, wide from 1440 (max-tablet: = phone). */
+    --breakpoint-tablet: 700px;
+    --breakpoint-desktop: 1100px;
+    --breakpoint-wide: 1440px;
 }
 /* The tokens live in kosmik/tokens.css and theme.css; `reference` makes utilities point at them without redefining them
    (several names match Tailwind's, e.g. --font-mono, and a copy would refer to itself). */
 @theme inline reference {
-  --color-page: var(--bg);
-  --color-elevated: var(--bg-elevated);
-  --color-surface-1: var(--surface-1);
-  --color-surface-2: var(--surface-2);
-  --color-text: var(--text);
-  --color-muted: var(--text-muted);
-  --color-faint: var(--text-faint);
-  --color-hairline: var(--hairline);
-  --color-hairline-strong: var(--hairline-strong);
-  --color-hairline-faint: var(--hairline-faint);
-  --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
-  --color-accent-ink: var(--accent-ink);
-  --color-accent-bright: var(--accent-bright);
-  --color-ok: var(--ok);
-  --color-ok-soft: var(--ok-soft);
-  --color-warn: var(--warn);
-  --color-warn-soft: var(--warn-soft);
-  --color-danger: var(--danger);
-  --color-danger-soft: var(--danger-soft);
-  --color-violet: var(--violet);
-  --color-focus: var(--focus-ring);
-  --font-body: var(--font-body);
-  --font-display: var(--font-display);
-  --font-mono: var(--font-mono);
-  --radius-ctl: var(--r-ctl);
-  --radius-card: var(--r-card);
-  --radius-pill: var(--r-pill);
-  --shadow-panel: var(--shadow-panel);
+    --color-page: var(--bg);
+    --color-elevated: var(--bg-elevated);
+    --color-surface-1: var(--surface-1);
+    --color-surface-2: var(--surface-2);
+    --color-text: var(--text);
+    --color-muted: var(--text-muted);
+    --color-faint: var(--text-faint);
+    --color-hairline: var(--hairline);
+    --color-hairline-strong: var(--hairline-strong);
+    --color-hairline-faint: var(--hairline-faint);
+    --color-accent: var(--accent);
+    --color-accent-soft: var(--accent-soft);
+    --color-accent-ink: var(--accent-ink);
+    --color-accent-bright: var(--accent-bright);
+    --color-ok: var(--ok);
+    --color-ok-soft: var(--ok-soft);
+    --color-warn: var(--warn);
+    --color-warn-soft: var(--warn-soft);
+    --color-danger: var(--danger);
+    --color-danger-soft: var(--danger-soft);
+    --color-violet: var(--violet);
+    --color-focus: var(--focus-ring);
+    --font-body: var(--font-body);
+    --font-display: var(--font-display);
+    --font-mono: var(--font-mono);
+    --radius-ctl: var(--r-ctl);
+    --radius-card: var(--r-card);
+    --radius-pill: var(--r-pill);
+    --shadow-panel: var(--shadow-panel);
 }
 
 /* Label ladder (shell.css :root): text that names a part is bigger and stronger than what it names. */
 @utility t-section {
-  font: var(--t-section);
+    font: var(--t-section);
 }
 @utility t-part {
-  font: var(--t-part);
+    font: var(--t-part);
 }
 @utility t-code {
-  font: var(--t-code);
+    font: var(--t-code);
 }
 @utility t-label {
-  font: var(--t-label);
+    font: var(--t-label);
 }

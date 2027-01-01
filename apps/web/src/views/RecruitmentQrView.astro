@@ -1,6 +1,6 @@
 ---
 /**
- * /recruitment/qr and its en and zh twins (2026-10-24): the projector's QR wall, with no navbar and no footer.
+ * /recruitment/qr and its en twin (2026-10-24): the projector's QR wall, with no navbar and no footer.
  */
 import Base from "../layouts/Base.astro";
 import QrWall from "../components/recruitment/qr/QrWall";
@@ -8,27 +8,24 @@ import { tri } from "../lib/labels";
 import type { Lang } from "../lib/kelas";
 
 interface Props {
-  lang: Lang;
+    lang: Lang;
 }
 const { lang } = Astro.props;
 ---
 
 <Base
-  noindex
-  sky={false}
-  title={`${tri(lang, "Absensi QR", "Attendance QR", "签到二维码")} · IRIS IoT`}
-  description={tri(
-    lang,
-    "Layar QR absensi untuk acara Open Recruitment Asisten IRIS.",
-    "The attendance QR screen for an IRIS assistant recruitment event.",
-    "IRIS 助教招募活动的签到二维码屏幕。",
-  )}
-  lang={lang}
-  cosmosScene="kerja"
-  nav={false}
-  footer={false}
+    noindex
+    title={`${tri(lang, "Absensi QR", "Attendance QR")} · IRIS IoT`}
+    description={tri(
+        lang,
+        "Layar QR absensi untuk acara Open Recruitment Asisten IRIS.",
+        "The attendance QR screen for an IRIS assistant recruitment event.",
+    )}
+    lang={lang}
+    nav={false}
+    footer={false}
 >
-  <main id="main" class="page-main">
-    <QrWall client:load lang={lang} />
-  </main>
+    <main id="main" class="page-main">
+        <QrWall client:load lang={lang} />
+    </main>
 </Base>

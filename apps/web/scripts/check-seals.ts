@@ -16,14 +16,10 @@ import { seelabsAkses } from "../src/lib/schema.js";
 const keluar = (s: string) => process.stdout.write(`${s}\n`);
 
 if (!dataKunciSiap()) {
-  keluar("DATA_KUNCI is not set to a 32-byte hex or base64 key in this environment.");
-  process.exit(2);
+    keluar("DATA_KUNCI is not set to a 32-byte hex or base64 key in this environment.");
+    process.exit(2);
 }
-const rows = await getDb()
-  .select({ nim: seelabsAkses.nim, segel: seelabsAkses.segel })
-  .from(seelabsAkses);
+const rows = await getDb().select({ nim: seelabsAkses.nim, segel: seelabsAkses.segel }).from(seelabsAkses);
 const h = periksaSegel(rows);
-keluar(
-  `${h.terbuka} of ${h.total} seals open with this DATA_KUNCI (g1 ${h.g1}, g2 ${h.g2}, closed ${h.tertutup})`,
-);
+keluar(`${h.terbuka} of ${h.total} seals open with this DATA_KUNCI (g1 ${h.g1}, g2 ${h.g2}, closed ${h.tertutup})`);
 process.exit(h.tertutup === 0 && h.total > 0 ? 0 : 1);

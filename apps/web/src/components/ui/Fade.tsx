@@ -1,7 +1,7 @@
 /**
  * Every in-page view switch fades (Phase 9 kit). Changing `k` swaps the view:
  * the old one fades out first (120 ms, not clickable meanwhile), then the new
- * one remounts and fades in. Reduced motion, Low Detail and a page without
+ * one remounts and fades in. Reduced motion and a page without
  * matchMedia switch at once (global motion rules).
  *
  * Usage:
@@ -18,34 +18,34 @@ import { calmMotion } from "../../lib/calm-motion";
 const OUT_MS = 120;
 
 export default function Fade({
-  k,
-  children,
-  className,
+    k,
+    children,
+    className,
 }: {
-  k: string | number;
-  children: ReactNode;
-  className?: string;
+    k: string | number;
+    children: ReactNode;
+    className?: string;
 }) {
-  // The key on screen. It follows `k` straight away unless a view is leaving (never in calm mode).
-  const [shown, setShown] = useState<{ k: string | number }>({ k });
-  const last = useRef<ReactNode>(children);
-  const leaving = shown.k !== k && !calmMotion();
-  if (!leaving) last.current = children;
+    // The key on screen. It follows `k` straight away unless a view is leaving (never in calm mode).
+    const [shown, setShown] = useState<{ k: string | number }>({ k });
+    const last = useRef<ReactNode>(children);
+    const leaving = shown.k !== k && !calmMotion();
+    if (!leaving) last.current = children;
 
-  useEffect(() => {
-    if (shown.k === k) return;
-    if (calmMotion()) {
-      setShown({ k });
-      return;
-    }
-    const id = window.setTimeout(() => setShown({ k }), OUT_MS);
-    return () => window.clearTimeout(id);
-  }, [k, shown.k]);
+    useEffect(() => {
+        if (shown.k === k) return;
+        if (calmMotion()) {
+            setShown({ k });
+            return;
+        }
+        const id = window.setTimeout(() => setShown({ k }), OUT_MS);
+        return () => window.clearTimeout(id);
+    }, [k, shown.k]);
 
-  const cls = ["fade", leaving && "fade--out", className].filter(Boolean).join(" ");
-  return (
-    <div key={leaving ? shown.k : k} className={cls} aria-hidden={leaving ? true : undefined}>
-      {leaving ? last.current : children}
-    </div>
-  );
+    const cls = ["fade", leaving && "fade--out", className].filter(Boolean).join(" ");
+    return (
+        <div key={leaving ? shown.k : k} className={cls} aria-hidden={leaving ? true : undefined}>
+            {leaving ? last.current : children}
+        </div>
+    );
 }

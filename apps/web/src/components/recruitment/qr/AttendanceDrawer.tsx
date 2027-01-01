@@ -8,25 +8,25 @@ import { kapanAcara } from "../waktu";
 import Kehadiran from "./Kehadiran";
 
 export default function AttendanceDrawer({
-  lang,
-  event,
-  onClose,
+    lang,
+    event,
+    onClose,
 }: {
-  lang: Lang;
-  event: RecEvent;
-  onClose: () => void;
+    lang: Lang;
+    event: RecEvent;
+    onClose: () => void;
 }) {
-  return (
-    <div className="v2">
-      <Drawer
-        open
-        onClose={onClose}
-        lang={lang}
-        title={S2[lang].attend.title(judulAcara(event, lang))}
-        sub={[kapanAcara(event, lang), event.place].filter(Boolean).join(" · ")}
-      >
-        <Kehadiran lang={lang} event={event} />
-      </Drawer>
-    </div>
-  );
+    return (
+        <div className="v2">
+            <Drawer
+                open
+                onClose={onClose}
+                lang={lang}
+                title={S2[lang].attend.title(judulAcara(event, lang))}
+                sub={[kapanAcara(event, lang), event.place].filter(Boolean).join(" · ")}
+            >
+                <Kehadiran lang={lang} event={event} />
+            </Drawer>
+        </div>
+    );
 }

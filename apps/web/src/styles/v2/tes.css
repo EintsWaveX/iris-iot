@@ -1,429 +1,420 @@
 /* IRIS web v2: the test room of a CaAs, /recruitment/test (mockup 13-tes): the frame around the questions. Prefix tes-. */
 .v2 {
-  /* The room owns the screen and scrolls by itself; the page behind it stands still */
-  .tes-ruang {
-    @apply fixed inset-0 z-20 overflow-y-auto bg-page text-text;
-  }
-  html:has(& .tes-ruang) {
-    @apply overflow-hidden;
-  }
-  .tes {
-    @apply grid content-center gap-6 min-h-dvh py-16 px-[clamp(16px,3.4vw,56px)];
-  }
-  .tes > .sv {
-    @apply border-t rounded-card w-full max-w-[60rem] mx-auto;
-  }
-  .tes > .sv .acts {
-    @apply justify-center;
-  }
-  .tes h1 {
-    @apply m-0 font-display font-bold tracking-[-0.02em] text-[clamp(1.9rem,3.4vw,2.9rem)] leading-tight;
-  }
-  .tes h2,
-  .tes p {
-    @apply m-0;
-  }
-  .tes .muted {
-    @apply text-muted;
-  }
-  .tes-bahasa {
-    @apply absolute top-4 right-[clamp(16px,3.4vw,56px)];
-  }
+    /* The room owns the screen and scrolls by itself; the page behind it stands still */
+    .tes-ruang {
+        @apply fixed inset-0 z-20 overflow-y-auto bg-page text-text;
+    }
+    html:has(& .tes-ruang) {
+        @apply overflow-hidden;
+    }
+    .tes {
+        @apply grid content-center gap-6 min-h-dvh py-16 px-[clamp(16px,3.4vw,56px)];
+    }
+    .tes > .sv {
+        @apply border-t rounded-card w-full max-w-[60rem] mx-auto;
+    }
+    .tes > .sv .acts {
+        @apply justify-center;
+    }
+    .tes h1 {
+        @apply m-0 font-display font-bold tracking-[-0.02em] text-[clamp(1.9rem,3.4vw,2.9rem)] leading-tight;
+    }
+    .tes h2,
+    .tes p {
+        @apply m-0;
+    }
+    .tes .muted {
+        @apply text-muted;
+    }
+    .tes-bahasa {
+        @apply absolute top-4 right-[clamp(16px,3.4vw,56px)];
+    }
 
-  /* ---------- check-in and the end: the person on the left, the list on the right ---------- */
-  .tes-masuk {
-    @apply grid gap-x-16 gap-y-8 items-center w-full max-w-[96rem] mx-auto desktop:grid-cols-[minmax(0,1fr)_minmax(0,1fr)];
-  }
-  .tes-masuk > div {
-    @apply grid gap-5 justify-items-start content-center;
-  }
-  .tes-masuk h1 + p {
-    @apply -mt-2;
-  }
-  .tes-masuk p {
-    @apply max-w-[62ch];
-  }
-  .tes-siapa {
-    @apply w-full m-0 grid-cols-[minmax(0,1fr)_auto] gap-x-10 max-tablet:grid-cols-1;
-  }
-  .tes-siapa dt {
-    @apply t-label text-muted;
-  }
-  .tes-siapa dd {
-    @apply m-0 mt-1 text-[1.2rem] font-semibold;
-  }
-  .tes-cek {
-    @apply grid m-0 p-0 list-none;
-  }
-  .tes-cek li {
-    @apply grid grid-cols-[2rem_minmax(0,1fr)] gap-3 items-start py-3 border-t border-hairline-faint first:border-t-0;
-  }
-  .tes-cek li > span {
-    @apply grid gap-0.5;
-  }
-  .tes-cek svg {
-    @apply size-8 p-2 rounded-full bg-surface-2 fill-muted;
-  }
-  .tes-cek [data-st="ok"] svg {
-    @apply bg-ok-soft fill-ok;
-  }
-  .tes-cek [data-st="warn"] svg {
-    @apply bg-warn-soft fill-warn;
-  }
-  .tes-cek [data-st="bad"] svg {
-    @apply bg-danger-soft fill-danger;
-  }
-  .tes-cek [data-st="wait"] svg {
-    @apply motion-safe:animate-spin;
-  }
-  .tes-segel {
-    @apply grid place-items-center size-20 rounded-full bg-ok-soft;
-  }
-  .tes-segel svg {
-    @apply size-10 fill-ok;
-  }
+    /* ---------- check-in and the end: the person on the left, the list on the right ---------- */
+    .tes-masuk {
+        @apply grid gap-x-16 gap-y-8 items-center w-full max-w-[96rem] mx-auto desktop:grid-cols-[minmax(0,1fr)_minmax(0,1fr)];
+    }
+    .tes-masuk > div {
+        @apply grid gap-5 justify-items-start content-center;
+    }
+    .tes-masuk h1 + p {
+        @apply -mt-2;
+    }
+    .tes-masuk p {
+        @apply max-w-[62ch];
+    }
+    .tes-siapa {
+        @apply w-full m-0 grid-cols-[minmax(0,1fr)_auto] gap-x-10 max-tablet:grid-cols-1;
+    }
+    .tes-siapa dt {
+        @apply t-label text-muted;
+    }
+    .tes-siapa dd {
+        @apply m-0 mt-1 text-[1.2rem] font-semibold;
+    }
+    .tes-cek {
+        @apply grid m-0 p-0 list-none;
+    }
+    .tes-cek li {
+        @apply grid grid-cols-[2rem_minmax(0,1fr)] gap-3 items-start py-3 border-t border-hairline-faint first:border-t-0;
+    }
+    .tes-cek li > span {
+        @apply grid gap-0.5;
+    }
+    .tes-cek svg {
+        @apply size-8 p-2 rounded-full bg-surface-2 fill-muted;
+    }
+    .tes-cek [data-st="ok"] svg {
+        @apply bg-ok-soft fill-ok;
+    }
+    .tes-cek [data-st="warn"] svg {
+        @apply bg-warn-soft fill-warn;
+    }
+    .tes-cek [data-st="bad"] svg {
+        @apply bg-danger-soft fill-danger;
+    }
+    .tes-cek [data-st="wait"] svg {
+        @apply motion-safe:animate-spin;
+    }
+    .tes-segel {
+        @apply grid place-items-center size-20 rounded-full bg-ok-soft;
+    }
+    .tes-segel svg {
+        @apply size-10 fill-ok;
+    }
 
-  /* ---------- not open yet ---------- */
-  .tes-belum {
-    @apply justify-items-start gap-5 max-w-[60rem] mx-auto mt-10 p-8 max-tablet:p-5;
-  }
-  .tes-belum > svg {
-    @apply size-14 p-3.5 rounded-full bg-accent-soft fill-accent;
-  }
-  .tes-belum h1,
-  .tes-belum p {
-    @apply m-0;
-  }
-  .tes-belum .figs {
-    @apply w-full grid-cols-3 max-tablet:grid-cols-1;
-  }
-  .tes-belum .figs dd {
-    @apply text-[1.05rem] leading-snug;
-  }
+    /* ---------- not open yet ---------- */
+    .tes-belum {
+        @apply justify-items-start gap-5 max-w-[60rem] mx-auto mt-10 p-8 max-tablet:p-5;
+    }
+    .tes-belum > svg {
+        @apply size-14 p-3.5 rounded-full bg-accent-soft fill-accent;
+    }
+    .tes-belum h1,
+    .tes-belum p {
+        @apply m-0;
+    }
+    .tes-belum .figs {
+        @apply w-full grid-cols-3 max-tablet:grid-cols-1;
+    }
+    .tes-belum .figs dd {
+        @apply text-[1.05rem] leading-snug;
+    }
 
-  /* ---------- the waiting room ---------- */
-  .tes-lobi {
-    @apply grid gap-5 w-full max-w-[96rem] mx-auto;
-  }
-  .tes-lobi .eyebrow {
-    @apply -mb-3;
-  }
-  .tes-lobi .card {
-    @apply gap-7 mt-3 p-7 max-tablet:p-4;
-  }
-  .tes-tunggu {
-    @apply flex flex-wrap items-center gap-2 justify-self-start px-4 py-2.5 rounded-pill border border-warn bg-warn-soft;
-  }
-  .tes-tunggu::before {
-    content: "";
-    @apply size-2.5 rounded-full bg-warn motion-safe:animate-pulse;
-  }
-  .tes-malam {
-    @apply grid gap-5 m-0 p-0 list-none tablet:grid-cols-4;
-  }
-  .tes-malam li {
-    @apply grid gap-1 content-start;
-  }
-  .tes-malam li::before {
-    content: "";
-    @apply block h-2 mb-2 rounded-full bg-surface-2;
-  }
-  .tes-malam [data-st="selesai"]::before {
-    @apply bg-ok;
-  }
-  .tes-malam [data-st="berikut"]::before {
-    @apply bg-warn;
-  }
-  .tes-aturan {
-    @apply grid gap-6 m-0 pt-6 px-0 pb-0 list-none border-t border-hairline-faint tablet:grid-cols-3;
-  }
-  .tes-aturan li {
-    @apply flex items-start gap-3;
-  }
-  .tes-aturan svg {
-    @apply size-8 p-1.5 flex-none rounded-ctl bg-accent-soft fill-accent;
-  }
+    /* ---------- the waiting room ---------- */
+    .tes-lobi {
+        @apply grid gap-5 w-full max-w-[96rem] mx-auto;
+    }
+    .tes-lobi .eyebrow {
+        @apply -mb-3;
+    }
+    .tes-lobi .card {
+        @apply gap-7 mt-3 p-7 max-tablet:p-4;
+    }
+    .tes-tunggu {
+        @apply flex flex-wrap items-center gap-2 justify-self-start px-4 py-2.5 rounded-pill border border-warn bg-warn-soft;
+    }
+    .tes-tunggu::before {
+        content: "";
+        @apply size-2.5 rounded-full bg-warn motion-safe:animate-pulse;
+    }
+    .tes-malam {
+        @apply grid gap-5 m-0 p-0 list-none tablet:grid-cols-4;
+    }
+    .tes-malam li {
+        @apply grid gap-1 content-start;
+    }
+    .tes-malam li::before {
+        content: "";
+        @apply block h-2 mb-2 rounded-full bg-surface-2;
+    }
+    .tes-malam [data-st="selesai"]::before {
+        @apply bg-ok;
+    }
+    .tes-malam [data-st="berikut"]::before {
+        @apply bg-warn;
+    }
+    .tes-aturan {
+        @apply grid gap-6 m-0 pt-6 px-0 pb-0 list-none border-t border-hairline-faint tablet:grid-cols-3;
+    }
+    .tes-aturan li {
+        @apply flex items-start gap-3;
+    }
+    .tes-aturan svg {
+        @apply size-8 p-1.5 flex-none rounded-ctl bg-accent-soft fill-accent;
+    }
 
-  /* ---------- the header while a part runs: the part, its clock in the middle, the save state ---------- */
-  .tes-kepala {
-    @apply sticky top-0 z-20 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 max-tablet:grid-cols-[minmax(0,1fr)_auto] max-tablet:gap-y-2 px-[clamp(16px,3.4vw,56px)] pt-3 bg-page;
-  }
-  .tes-kepala__id {
-    @apply flex items-center gap-3 min-w-0;
-  }
-  .tes-kepala__id img {
-    @apply w-14 h-auto max-tablet:hidden;
-  }
-  .tes-kepala__id > span {
-    @apply grid min-w-0 leading-tight;
-  }
-  .tes-kepala__id b {
-    @apply truncate font-display text-[1.25rem] max-tablet:text-[1rem];
-  }
-  .tes-kepala__simpan {
-    @apply flex items-center justify-self-end gap-3 max-tablet:col-span-full max-tablet:justify-self-stretch max-tablet:justify-end;
-  } /* a phone: its own line */
-  .tes-langgar {
-    @apply max-tablet:mr-auto;
-  }
-  .tes-jalur {
-    @apply col-span-full grid grid-flow-col auto-cols-fr gap-1;
-  }
-  .tes-jalur i {
-    @apply h-1 rounded-full bg-hairline;
-  }
-  .tes-jalur [data-st="selesai"] {
-    @apply bg-ok;
-  }
-  .tes-jalur [data-st="kini"] {
-    @apply bg-warn;
-  }
-  .tes-waktu {
-    @apply grid justify-items-center px-6 py-1.5 rounded-card border border-hairline-strong bg-surface-1 max-tablet:px-3;
-  }
-  .tes-waktu b {
-    @apply text-[clamp(1.5rem,2.6vw,2.2rem)] leading-none tabular-nums;
-  }
-  .tes-waktu[data-tone="warn"] {
-    @apply border-warn bg-warn-soft;
-  }
-  .tes-waktu[data-tone="danger"] {
-    @apply border-danger bg-danger-soft;
-  }
+    /* ---------- the header while a part runs: the part, its clock in the middle, the save state ---------- */
+    .tes-kepala {
+        @apply sticky top-0 z-20 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 max-tablet:grid-cols-[minmax(0,1fr)_auto] max-tablet:gap-y-2 px-[clamp(16px,3.4vw,56px)] pt-3 bg-page;
+    }
+    .tes-kepala__id {
+        @apply flex items-center gap-3 min-w-0;
+    }
+    .tes-kepala__id img {
+        @apply w-14 h-auto max-tablet:hidden;
+    }
+    .tes-kepala__id > span {
+        @apply grid min-w-0 leading-tight;
+    }
+    .tes-kepala__id b {
+        @apply truncate font-display text-[1.25rem] max-tablet:text-[1rem];
+    }
+    .tes-kepala__simpan {
+        @apply flex items-center justify-self-end gap-3 max-tablet:col-span-full max-tablet:justify-self-stretch max-tablet:justify-end;
+    } /* a phone: its own line */
+    .tes-langgar {
+        @apply max-tablet:mr-auto;
+    }
+    .tes-jalur {
+        @apply col-span-full grid grid-flow-col auto-cols-fr gap-1;
+    }
+    .tes-jalur i {
+        @apply h-1 rounded-full bg-hairline;
+    }
+    .tes-jalur [data-st="selesai"] {
+        @apply bg-ok;
+    }
+    .tes-jalur [data-st="kini"] {
+        @apply bg-warn;
+    }
+    .tes-waktu {
+        @apply grid justify-items-center px-6 py-1.5 rounded-card border border-hairline-strong bg-surface-1 max-tablet:px-3;
+    }
+    .tes-waktu b {
+        @apply text-[clamp(1.5rem,2.6vw,2.2rem)] leading-none tabular-nums;
+    }
+    .tes-waktu[data-tone="warn"] {
+        @apply border-warn bg-warn-soft;
+    }
+    .tes-waktu[data-tone="danger"] {
+        @apply border-danger bg-danger-soft;
+    }
 
-  .tes-simpan {
-    @apply inline-flex items-center gap-1.5 whitespace-nowrap;
-  }
-  .tes-simpan svg {
-    @apply size-4 fill-muted;
-  }
-  .tes-simpan[data-s="ok"] svg {
-    @apply fill-ok;
-  }
-  .tes-simpan:is([data-s="wait"], [data-s="closed"]) {
-    @apply text-warn whitespace-normal;
-  }
-  .tes-simpan:is([data-s="wait"], [data-s="closed"]) svg {
-    @apply fill-warn;
-  }
-  .tes-langgar {
-    font: inherit;
-    @apply inline-flex items-center gap-2 min-h-9 px-3 rounded-pill border border-warn bg-warn-soft text-text text-[0.88rem] font-semibold whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
-  }
-  .tes-langgar svg {
-    @apply size-4 fill-warn;
-  }
-  .tes-langgar:is([data-level="2"], [data-level="3"]) {
-    @apply border-danger bg-danger-soft;
-  }
-  .tes-langgar:is([data-level="2"], [data-level="3"]) svg {
-    @apply fill-danger;
-  }
+    .tes-simpan {
+        @apply inline-flex items-center gap-1.5 whitespace-nowrap;
+    }
+    .tes-simpan svg {
+        @apply size-4 fill-muted;
+    }
+    .tes-simpan[data-s="ok"] svg {
+        @apply fill-ok;
+    }
+    .tes-simpan:is([data-s="wait"], [data-s="closed"]) {
+        @apply text-warn whitespace-normal;
+    }
+    .tes-simpan:is([data-s="wait"], [data-s="closed"]) svg {
+        @apply fill-warn;
+    }
+    .tes-langgar {
+        font: inherit;
+        @apply inline-flex items-center gap-2 min-h-9 px-3 rounded-pill border border-warn bg-warn-soft text-text text-[0.88rem] font-semibold whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
+    }
+    .tes-langgar svg {
+        @apply size-4 fill-warn;
+    }
+    .tes-langgar:is([data-level="2"], [data-level="3"]) {
+        @apply border-danger bg-danger-soft;
+    }
+    .tes-langgar:is([data-level="2"], [data-level="3"]) svg {
+        @apply fill-danger;
+    }
 
-  /* ---------- a written part: the grid beside the question, room under both for the bar ---------- */
-  .tes-kerja {
-    @apply relative scroll-mt-32 max-tablet:scroll-mt-36 z-[5] grid grid-cols-[minmax(0,1fr)] gap-6 items-start px-[clamp(16px,3.4vw,56px)] pt-6 pb-32 desktop:grid-cols-[20rem_minmax(0,1fr)] wide:grid-cols-[24rem_minmax(0,1fr)];
-  }
-  .tes-kerja__soal {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-4 min-w-0;
-  }
-  .tes-kerja__soal .gbanner {
-    @apply m-0;
-  }
-  .tes-soal {
-    @apply grid-cols-[minmax(0,1fr)] gap-5 max-desktop:order-2 desktop:sticky desktop:top-28;
-  }
-  .tes-soal__isi {
-    @apply h-1.5 rounded-full bg-surface-2 overflow-hidden;
-  }
-  .tes-soal__isi i {
-    @apply block h-full bg-accent transition-[width] duration-300;
-  }
-  .tes-soal > p {
-    @apply m-0;
-  }
-  .tes-nomor {
-    @apply grid grid-cols-5 gap-2 max-desktop:grid-cols-[repeat(auto-fill,minmax(3rem,1fr))];
-  }
-  .tes-nomor button {
-    font: inherit;
-    @apply relative grid place-items-center min-h-12 rounded-ctl border border-dashed border-hairline-strong bg-page text-text text-[1.05rem] font-mono cursor-pointer wide:min-h-15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
-  }
-  .tes-nomor svg {
-    @apply absolute top-1 right-1 size-3 fill-warn;
-  }
-  :is(.tes-nomor button, .tes-kunci i)[data-st="terjawab"] {
-    @apply border-solid border-transparent bg-accent/25;
-  }
-  :is(.tes-nomor button, .tes-kunci i)[data-st="batal"] {
-    @apply border-dotted text-muted line-through;
-  }
-  :is(.tes-nomor button[aria-current], .tes-kunci i[data-st="kini"]) {
-    @apply border-2 border-solid border-accent;
-  }
-  .tes-kunci {
-    @apply flex flex-wrap gap-x-4 gap-y-1.5 m-0 p-0 list-none;
-  }
-  .tes-kunci li {
-    @apply flex items-center gap-1.5;
-  }
-  .tes-kunci i {
-    @apply size-3.5 rounded-[4px] border border-dashed border-hairline-strong;
-  }
-  .tes-kunci svg {
-    @apply size-3.5 fill-warn;
-  }
-  .tes-bagian summary {
-    @apply flex items-center gap-2 py-1 cursor-pointer;
-  }
-  .tes-bagian summary .small {
-    @apply ml-auto;
-  }
-  .tes-bagian summary svg {
-    @apply size-3.5 fill-muted;
-  }
-  .tes-bagian[open] summary svg {
-    @apply rotate-180;
-  }
-  .tes-bagian ol {
-    @apply grid gap-2 m-0 mt-2 p-0 list-none;
-  }
-  .tes-bagian li {
-    @apply flex justify-between gap-3;
-  }
-  .tes-bagian li[aria-current] {
-    @apply font-semibold;
-  }
-  .tes-bawah {
-    @apply fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-4 px-[clamp(16px,3.4vw,56px)] py-3 border-t border-hairline bg-surface-1 max-tablet:gap-2;
-  }
-  .tes-bawah .mono {
-    @apply text-muted text-[1.1rem] whitespace-nowrap;
-  }
-  .tes-angka {
-    @apply grid-cols-[repeat(auto-fit,minmax(6rem,1fr))];
-  }
-  .tes-kumpul {
-    @apply grid gap-2;
-  }
+    /* ---------- a written part: the grid beside the question, room under both for the bar ---------- */
+    .tes-kerja {
+        @apply relative scroll-mt-32 max-tablet:scroll-mt-36 z-[5] grid grid-cols-[minmax(0,1fr)] gap-6 items-start px-[clamp(16px,3.4vw,56px)] pt-6 pb-32 desktop:grid-cols-[20rem_minmax(0,1fr)] wide:grid-cols-[24rem_minmax(0,1fr)];
+    }
+    .tes-kerja__soal {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-4 min-w-0;
+    }
+    .tes-kerja__soal .gbanner {
+        @apply m-0;
+    }
+    .tes-soal {
+        @apply grid-cols-[minmax(0,1fr)] gap-5 max-desktop:order-2 desktop:sticky desktop:top-28;
+    }
+    .tes-soal__isi {
+        @apply h-1.5 rounded-full bg-surface-2 overflow-hidden;
+    }
+    .tes-soal__isi i {
+        @apply block h-full bg-accent transition-[width] duration-300;
+    }
+    .tes-soal > p {
+        @apply m-0;
+    }
+    .tes-nomor {
+        @apply grid grid-cols-5 gap-2 max-desktop:grid-cols-[repeat(auto-fill,minmax(3rem,1fr))];
+    }
+    .tes-nomor button {
+        font: inherit;
+        @apply relative grid place-items-center min-h-12 rounded-ctl border border-dashed border-hairline-strong bg-page text-text text-[1.05rem] font-mono cursor-pointer wide:min-h-15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
+    }
+    .tes-nomor svg {
+        @apply absolute top-1 right-1 size-3 fill-warn;
+    }
+    :is(.tes-nomor button, .tes-kunci i)[data-st="terjawab"] {
+        @apply border-solid border-transparent bg-accent/25;
+    }
+    :is(.tes-nomor button, .tes-kunci i)[data-st="batal"] {
+        @apply border-dotted text-muted line-through;
+    }
+    :is(.tes-nomor button[aria-current], .tes-kunci i[data-st="kini"]) {
+        @apply border-2 border-solid border-accent;
+    }
+    .tes-kunci {
+        @apply flex flex-wrap gap-x-4 gap-y-1.5 m-0 p-0 list-none;
+    }
+    .tes-kunci li {
+        @apply flex items-center gap-1.5;
+    }
+    .tes-kunci i {
+        @apply size-3.5 rounded-[4px] border border-dashed border-hairline-strong;
+    }
+    .tes-kunci svg {
+        @apply size-3.5 fill-warn;
+    }
+    .tes-bagian summary {
+        @apply flex items-center gap-2 py-1 cursor-pointer;
+    }
+    .tes-bagian summary .small {
+        @apply ml-auto;
+    }
+    .tes-bagian summary svg {
+        @apply size-3.5 fill-muted;
+    }
+    .tes-bagian[open] summary svg {
+        @apply rotate-180;
+    }
+    .tes-bagian ol {
+        @apply grid gap-2 m-0 mt-2 p-0 list-none;
+    }
+    .tes-bagian li {
+        @apply flex justify-between gap-3;
+    }
+    .tes-bagian li[aria-current] {
+        @apply font-semibold;
+    }
+    .tes-bawah {
+        @apply fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-4 px-[clamp(16px,3.4vw,56px)] py-3 border-t border-hairline bg-surface-1 max-tablet:gap-2;
+    }
+    .tes-bawah .mono {
+        @apply text-muted text-[1.1rem] whitespace-nowrap;
+    }
 
-  /* ---------- the edge glow: --c1, --c2, --a and --g (how deep) follow the time left, a second tint the violations ---------- */
-  .tes-cahaya {
-    --dur: 16s;
-    --dip: 0.5;
-    @apply fixed inset-0 z-[4] pointer-events-none;
-  }
-  .tes-cahaya[data-lv="warm"] {
-    --dur: 12s;
-  }
-  .tes-cahaya[data-lv="hot"] {
-    --dur: 8s;
-    --dip: 0.6;
-  }
-  .tes-cahaya[data-lv="crit"] {
-    --dur: 5s;
-    --dip: 0.8;
-  }
-  .tes-cahaya::before,
-  .tes-cahaya::after {
-    content: "";
-    box-shadow: inset 0 0 calc(34px + 90px * var(--g, 0)) calc(2px + 14px * var(--g, 0)) var(--gc);
-    opacity: var(--a);
-    @apply absolute inset-0;
-  }
-  .tes-cahaya::before {
-    --gc: var(--c1);
-    animation: tes-glow-a var(--dur) ease-in-out infinite;
-  }
-  .tes-cahaya::after {
-    --gc: var(--c2);
-    animation: tes-glow-b var(--dur) ease-in-out infinite;
-  }
-  .tes-cahaya i {
-    box-shadow: inset 0 0 var(--vr, 40px) calc(var(--vr, 40px) * 0.1) var(--vc, transparent);
-    opacity: var(--va, 0);
-    transition:
-      opacity 1.6s ease,
-      box-shadow 1.6s ease;
-    @apply absolute inset-0;
-  }
-  .tes-cahaya[data-frozen]::before,
-  .tes-cahaya[data-frozen]::after {
-    animation-play-state: paused;
-    opacity: calc(var(--a) * 0.5);
-  }
-  .tes-cahaya:not([data-m="full"])::before {
-    animation: none;
-  }
-  .tes-cahaya:not([data-m="full"])::after {
-    content: none;
-  }
+    /* ---------- the edge glow: --c1, --c2, --a and --g (how deep) follow the time left, a second tint the violations ---------- */
+    .tes-cahaya {
+        --dur: 16s;
+        --dip: 0.5;
+        @apply fixed inset-0 z-[4] pointer-events-none;
+    }
+    .tes-cahaya[data-lv="warm"] {
+        --dur: 12s;
+    }
+    .tes-cahaya[data-lv="hot"] {
+        --dur: 8s;
+        --dip: 0.6;
+    }
+    .tes-cahaya[data-lv="crit"] {
+        --dur: 5s;
+        --dip: 0.8;
+    }
+    .tes-cahaya::before,
+    .tes-cahaya::after {
+        content: "";
+        box-shadow: inset 0 0 calc(34px + 90px * var(--g, 0)) calc(2px + 14px * var(--g, 0)) var(--gc);
+        opacity: var(--a);
+        @apply absolute inset-0;
+    }
+    .tes-cahaya::before {
+        --gc: var(--c1);
+        animation: tes-glow-a var(--dur) ease-in-out infinite;
+    }
+    .tes-cahaya::after {
+        --gc: var(--c2);
+        animation: tes-glow-b var(--dur) ease-in-out infinite;
+    }
+    .tes-cahaya i {
+        box-shadow: inset 0 0 var(--vr, 40px) calc(var(--vr, 40px) * 0.1) var(--vc, transparent);
+        opacity: var(--va, 0);
+        transition:
+            opacity 1.6s ease,
+            box-shadow 1.6s ease;
+        @apply absolute inset-0;
+    }
+    .tes-cahaya[data-frozen]::before,
+    .tes-cahaya[data-frozen]::after {
+        animation-play-state: paused;
+        opacity: calc(var(--a) * 0.5);
+    }
+    .tes-cahaya::after {
+        @apply motion-reduce:hidden;
+    }
 
-  /* ---------- the seat's NIM over everything, never in the way: a photo of the screen names its seat ---------- */
-  .tes-tanda {
-    @apply fixed inset-0 z-[60] overflow-hidden pointer-events-none select-none;
-  }
-  /* a square longer than the screen's diagonal, so the tilted sheet covers every corner */
-  .tes-tanda > div {
-    @apply absolute top-1/2 left-1/2 size-[150vmax] -ml-[75vmax] -mt-[75vmax] rotate-[-24deg];
-  }
-  /* one tile wider on the left, so the slide never shows a bare edge; the second layer lies between the lines of the first */
-  .tes-tanda i {
-    left: calc(var(--wm-w) * -1);
-    width: calc(100% + var(--wm-w));
-    @apply absolute top-0 block h-full;
-  }
-  .tes-tanda i + i {
-    background-position: calc(var(--wm-w) / 2) var(--wm-h);
-    animation-direction: reverse;
-  }
-  .tes-tanda:not([data-m="reduce"]) i {
-    animation: tes-tanda 26s linear infinite;
-    @apply will-change-transform;
-  }
+    /* ---------- the seat's NIM over everything, never in the way: a photo of the screen names its seat ---------- */
+    .tes-tanda {
+        @apply fixed inset-0 z-[60] overflow-hidden pointer-events-none select-none;
+    }
+    /* a square longer than the screen's diagonal, so the tilted sheet covers every corner */
+    .tes-tanda > div {
+        @apply absolute top-1/2 left-1/2 size-[150vmax] -ml-[75vmax] -mt-[75vmax] rotate-[-24deg];
+    }
+    /* one tile wider on the left, so the slide never shows a bare edge; the second layer lies between the lines of the first */
+    .tes-tanda i {
+        left: calc(var(--wm-w) * -1);
+        width: calc(100% + var(--wm-w));
+        @apply absolute top-0 block h-full;
+    }
+    .tes-tanda i + i {
+        background-position: calc(var(--wm-w) / 2) var(--wm-h);
+        animation-direction: reverse;
+    }
+    .tes-tanda i {
+        animation: tes-tanda 26s linear infinite;
+        @apply will-change-transform;
+    }
 
-  /* ---------- a cover: nothing under it can be read or reached ---------- */
-  .tes-tutup {
-    @apply fixed inset-0 z-50 grid place-items-center p-4 bg-[color-mix(in_oklab,var(--bg)_88%,transparent)] backdrop-blur-md outline-none;
-  }
-  .tes-tutup .card {
-    @apply justify-items-center gap-4 max-w-[34rem] p-8 text-center bg-elevated max-tablet:p-5;
-  }
-  .tes-tutup svg {
-    @apply size-14 p-3.5 rounded-full bg-accent-soft fill-accent;
-  }
-  .tes-tutup:is([data-kind="keluar"], [data-kind="kirim"], [data-kind="ditahan"]) .card > svg {
-    @apply bg-warn-soft fill-warn;
-  }
-  .tes-tutup[data-kind="habis"] .card > svg {
-    @apply bg-ok-soft fill-ok;
-  }
-  .tes-tutup :is(h2, p) {
-    @apply m-0;
-  }
+    /* ---------- a cover: nothing under it can be read or reached ---------- */
+    .tes-tutup {
+        @apply fixed inset-0 z-50 grid place-items-center p-4 bg-[color-mix(in_oklab,var(--bg)_88%,transparent)] outline-none;
+    }
+    .tes-tutup .card {
+        @apply justify-items-center gap-4 max-w-[34rem] p-8 text-center bg-elevated max-tablet:p-5;
+    }
+    .tes-tutup svg {
+        @apply size-14 p-3.5 rounded-full bg-accent-soft fill-accent;
+    }
+    .tes-tutup:is([data-kind="keluar"], [data-kind="kirim"], [data-kind="ditahan"]) .card > svg {
+        @apply bg-warn-soft fill-warn;
+    }
+    .tes-tutup[data-kind="habis"] .card > svg {
+        @apply bg-ok-soft fill-ok;
+    }
+    .tes-tutup :is(h2, p) {
+        @apply m-0;
+    }
 }
 
 /* The glow's two layers trade places, so its colour drifts between two close tones */
 @keyframes tes-glow-a {
-  0%,
-  100% {
-    opacity: var(--a);
-  }
-  50% {
-    opacity: calc(var(--a) * var(--dip));
-  }
+    0%,
+    100% {
+        opacity: var(--a);
+    }
+    50% {
+        opacity: calc(var(--a) * var(--dip));
+    }
 }
 @keyframes tes-glow-b {
-  0%,
-  100% {
-    opacity: calc(var(--a) * var(--dip));
-  }
-  50% {
-    opacity: var(--a);
-  }
+    0%,
+    100% {
+        opacity: calc(var(--a) * var(--dip));
+    }
+    50% {
+        opacity: var(--a);
+    }
 }
 @keyframes tes-tanda {
-  to {
-    transform: translateX(var(--wm-w));
-  }
+    to {
+        transform: translateX(var(--wm-w));
+    }
 }

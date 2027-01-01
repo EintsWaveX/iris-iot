@@ -7,46 +7,30 @@
    ========================================================================= */
 
 .console {
-  --console-top: calc(var(--nav-size) + 8px);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  padding-top: var(--space-page-top);
-}
-
-/* Fade wrapper around the current console view */
-.console__view {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  min-width: 0;
-}
-
-.console__h {
-  font-family: var(--font-display);
-  font-weight: var(--display-weight);
-  letter-spacing: var(--display-track);
-  font-size: var(--fs-display-sm);
-  margin: 0;
+    --console-top: calc(var(--nav-size) + 8px);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    padding-top: var(--space-page-top);
 }
 
 .console-loading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding-top: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding-top: var(--space-5);
 }
 
 .console-loading__row {
-  display: grid;
-  gap: var(--space-4);
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    display: grid;
+    gap: var(--space-4);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
 }
 
 .pill[data-kelas="internasional"] {
-  background: var(--gold-soft);
-  border-color: color-mix(in srgb, var(--gold) 50%, transparent);
-  color: var(--gold);
+    background: var(--gold-soft);
+    border-color: color-mix(in srgb, var(--gold) 50%, transparent);
+    color: var(--gold);
 }
 
 /* One row on a laptop (2026-10-06): below 1600 Perpanjang is its icon
@@ -55,587 +39,332 @@
 
 /* The More menu below 1280 (was 1100) */
 .menu {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
 
 /* ------------------------------------------------------------ popovers */
 
-.console-pop__title {
-  font-size: 1rem;
-}
-
-.access-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.access-row {
-  align-items: center;
-  border-radius: var(--radius-md);
-  display: flex;
-  gap: var(--space-3);
-  min-height: 56px;
-  padding: 0 var(--space-2);
-  transition: background var(--dur-fast) var(--ease-reveal);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .access-row:hover {
-    background: var(--hairline-faint);
-  }
-}
-
-.access-row__mod {
-  border: 1px solid color-mix(in srgb, var(--mod-hue) 55%, transparent);
-  border-radius: var(--radius-sm);
-  color: var(--mod-hue);
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  padding: 3px 7px;
-}
-
-.access-row__name {
-  flex: 1;
-  min-width: 0;
-}
-
-.access-row__icon {
-  color: var(--text-faint);
-}
-
-.access-row[data-on="yes"] .access-row__icon {
-  color: var(--ok);
-}
-
 /* ------------------------------------------------------------- modes */
-
-.console__modes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
 
 /* ------------------------------------------------------------- board */
 
 .board {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
 /* ------------------------------------------------------------- prep */
 /* Phase 9 Stage 3, mockup c-prep. */
 
 .prep {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
 }
 
 .roster {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
 }
 
 .mrow {
-  align-items: center;
-  background: var(--surface-2);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-  cursor: grab;
-  display: grid;
-  gap: 10px;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
-  min-height: 44px;
-  padding: 4px 6px 4px 8px;
-  touch-action: none;
+    align-items: center;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    cursor: grab;
+    display: grid;
+    gap: 10px;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    min-height: 44px;
+    padding: 4px 6px 4px 8px;
+    touch-action: none;
 }
 
 /* On a phone the name gets the row's width and the NIM sits under it. */
 @media (max-width: 639px) {
-  .mrow {
-    grid-template-areas:
-      "grip name tag act"
-      "grip nim tag act";
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    row-gap: 0;
-  }
+    .mrow {
+        grid-template-areas:
+            "grip name tag act"
+            "grip nim tag act";
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        row-gap: 0;
+    }
 
-  .mrow > :first-child {
-    grid-area: grip;
-  }
+    .mrow > :first-child {
+        grid-area: grip;
+    }
 
-  .mrow > .mono {
-    grid-area: nim;
-  }
+    .mrow > .mono {
+        grid-area: nim;
+    }
 
-  .mrow > .pill {
-    grid-area: tag;
-  }
+    .mrow > .pill {
+        grid-area: tag;
+    }
 
-  .mrow > :last-child {
-    grid-area: act;
-  }
+    .mrow > :last-child {
+        grid-area: act;
+    }
 }
 
 .mrow:focus-visible {
-  box-shadow: 0 0 0 2px var(--accent);
-  outline: none;
+    box-shadow: 0 0 0 2px var(--accent);
+    outline: none;
 }
 
 .mrow[data-dragging="yes"] {
-  opacity: 0.35;
+    opacity: 0.35;
 }
 
 .mrow[data-placed="yes"] {
-  cursor: default;
-  opacity: 0.6;
+    cursor: default;
+    opacity: 0.6;
 }
 
 .mrow[data-lifted="yes"] {
-  box-shadow:
-    0 0 0 2px var(--accent),
-    var(--shadow-panel);
-  position: relative;
-  transform: scale(1.02);
-  z-index: 1;
+    box-shadow:
+        0 0 0 2px var(--accent),
+        var(--shadow-panel);
+    position: relative;
+    transform: scale(1.02);
+    z-index: 1;
 }
 
 /* The 1-3 filter block: the working list across the top, three under it. */
 /* The student list filter: equal cells, two by two in a narrow pane and
    four in a row once there is room. */
 :has(> .tabs13) {
-  container-type: inline-size;
+    container-type: inline-size;
 }
 
 .assign {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-/* On a laptop or a lab monitor the row is wide: room for a full name, not "Mochammad Rifky ..." */
-
-.assign__num {
-  align-items: center;
-  background: color-mix(in srgb, var(--g) 20%, transparent);
-  border-radius: 8px;
-  color: var(--g);
-  display: inline-flex;
-  flex: none;
-  font-family: var(--font-mono);
-  font-weight: 700;
-  height: 32px;
-  justify-content: center;
-  width: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
 .picker {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  width: min(24rem, calc(100vw - 24px));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    width: min(24rem, calc(100vw - 24px));
 }
 
 .lib {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  list-style: none;
-  margin: 0;
-  padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
 /* Phones: Kembali and the held end button side by side, not stacked. */
-@media (max-width: 519px) {
-  .dialog__actions:has(> .hold) {
-    flex-direction: row;
-  }
-
-  .dialog__actions:has(> .hold) > .btn {
-    flex: 1 1 0;
-    line-height: 1.2;
-    padding-inline: 10px;
-    white-space: normal;
-  }
-}
 
 /* ------------------------------------------------------------- done */
 
 .done {
-  align-items: center;
-  display: grid;
-  gap: var(--space-7);
-  grid-template-columns: minmax(0, 1fr);
-  padding: var(--space-7);
+    align-items: center;
+    display: grid;
+    gap: var(--space-7);
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-7);
 }
 
 @media (max-width: 900px) {
-  .done {
-    grid-template-columns: minmax(0, 1fr);
-    padding: var(--space-5);
-  }
+    .done {
+        grid-template-columns: minmax(0, 1fr);
+        padding: var(--space-5);
+    }
 }
 
 /* ------------------------------------------------------------- home */
 /* Phase 9 Stage 3, mockup c-home. */
 
 .home {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
 }
 
 .slots {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: minmax(0, 1fr);
+    display: grid;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
 }
 
 @media (min-width: 520px) {
-  .slots {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+    .slots {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 @media (min-width: 1024px) {
-  .slots {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+    .slots {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
 }
 
 .slot {
-  align-content: start;
-  background: var(--surface-2);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-lg);
-  color: var(--text);
-  cursor: pointer;
-  display: grid;
-  font: inherit;
-  gap: 8px;
-  min-height: 132px;
-  padding: 14px;
-  text-align: left;
+    align-content: start;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-lg);
+    color: var(--text);
+    cursor: pointer;
+    display: grid;
+    font: inherit;
+    gap: 8px;
+    min-height: 132px;
+    padding: 14px;
+    text-align: left;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .slot:hover {
-    border-color: var(--text-muted);
-    transform: translateY(-2px);
-  }
+    .slot:hover {
+        border-color: var(--text-muted);
+        transform: translateY(-2px);
+    }
 }
 
 .slot[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
-  border: 2px solid var(--accent);
-  padding: 13px;
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
+    border: 2px solid var(--accent);
+    padding: 13px;
 }
 
 .slot[data-state="done"] {
-  opacity: 0.78;
+    opacity: 0.78;
 }
 
 .checks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 10px;
-}
-
-/* The stepper, then the quick lengths sharing the rest of the card. */
-.startcard__len {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.startcard__len > .chipbtn {
-  flex: 1 1 56px;
-}
-
-@media (max-width: 639px) {
-  .startcard__len {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .startcard__len > .ctl-stepper {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
 }
 
 .chipbtn {
-  background: var(--surface-2);
-  border: 1px solid var(--hairline-strong);
-  border-radius: 999px;
-  color: var(--text);
-  cursor: pointer;
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  min-height: 44px;
-  min-width: 56px;
-  padding: 0 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 999px;
+    color: var(--text);
+    cursor: pointer;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    min-height: 44px;
+    min-width: 56px;
+    padding: 0 12px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .chipbtn:hover {
-    border-color: var(--text-muted);
-  }
+    .chipbtn:hover {
+        border-color: var(--text-muted);
+    }
 }
 
 .chipbtn[aria-pressed="true"] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent-bright);
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-bright);
 }
 
 .modpick {
-  display: grid;
-  gap: 10px;
-  grid-template-columns: minmax(0, 1fr);
+    display: grid;
+    gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
 }
 
 @media (min-width: 520px) {
-  .modpick {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.modpick__b {
-  background: var(--surface-2);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-lg);
-  color: var(--text);
-  cursor: pointer;
-  display: grid;
-  font: inherit;
-  gap: 8px;
-  min-height: 84px;
-  padding: 12px 14px;
-  text-align: left;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .modpick__b:hover:not([aria-disabled="true"]) {
-    border-color: var(--m);
-  }
-}
-
-.modpick__b[aria-checked="true"] {
-  background: color-mix(in srgb, var(--m) 14%, var(--surface-2));
-  border: 2px solid var(--m);
-  padding: 11px 13px;
-}
-
-.modpick__b[aria-disabled="true"] {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.modpick__top {
-  align-items: center;
-  display: flex;
-  gap: 8px;
-  justify-content: space-between;
-}
-
-/* A slot outside its window: why, and when. */
-.wininfo {
-  align-items: start;
-  background: var(--surface-1);
-  border: 1px dashed var(--hairline-strong);
-  border-radius: var(--radius-lg);
-  display: grid;
-  gap: 16px;
-  grid-template-columns: auto minmax(0, 1fr);
-  padding: 18px;
-}
-
-@media (max-width: 519px) {
-  .wininfo {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.wininfo__ic {
-  background: var(--warn-soft);
-  border-radius: 14px;
-  color: var(--warn);
-  display: grid;
-  height: 52px;
-  place-items: center;
-  width: 52px;
-}
-
-.wininfo[data-tone="future"] .wininfo__ic {
-  background: var(--accent-soft);
-  color: var(--accent-bright);
+    .modpick {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 .quotes {
-  display: grid;
-  gap: 6px;
+    display: grid;
+    gap: 6px;
 }
 
 .quote {
-  background: var(--surface-2);
-  border-left: 3px solid var(--hairline-strong);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 10px 14px;
+    background: var(--surface-2);
+    border-left: 3px solid var(--hairline-strong);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 10px 14px;
 }
 
 .quote p {
-  margin: 0;
-}
-
-/* The line a pairing change leaves in Reports (Phase 9, c-run). */
-.auditline {
-  background: var(--bg-sunken);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-  display: grid;
-  gap: 4px;
-  padding: 10px 14px;
-}
-
-.auditline p {
-  font-size: 0.95rem;
-  margin: 0;
+    margin: 0;
 }
 
 /* ------------------------------------------- after the session (c-after) */
 
 .after {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
 }
 
 .missing {
-  display: grid;
-  list-style: none;
-  margin: 0;
-  padding: 0;
+    display: grid;
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
 .missing li {
-  align-items: center;
-  border-bottom: 1px solid var(--hairline-faint);
-  display: grid;
-  gap: 14px;
-  grid-template-columns: max-content minmax(0, 1fr);
-  min-height: 44px;
-  padding: 8px 0;
+    align-items: center;
+    border-bottom: 1px solid var(--hairline-faint);
+    display: grid;
+    gap: 14px;
+    grid-template-columns: max-content minmax(0, 1fr);
+    min-height: 44px;
+    padding: 8px 0;
 }
 
 .missing li:last-child {
-  border-bottom: 0;
-}
-
-/* ---- Butuh Bantuan Hari Ini (Phase 9 Stage 4) */
-
-.helplist {
-  display: grid;
-}
-
-.helpbullets {
-  display: grid;
-  gap: 6px;
-  line-height: 1.5;
-  margin: 0;
-  padding-left: 20px;
-}
-
-/* Lab Belum Siap (StartCheck.tsx): one row per check, its fix on the right. */
-.startcheck {
-  display: grid;
-  gap: 10px;
-  list-style: none;
-  margin: 0 0 var(--space-4);
-  padding: 0;
-}
-
-.startcheck__i {
-  align-items: center;
-  display: flex;
-  gap: 10px;
-}
-
-.startcheck__i > svg {
-  flex: none;
-}
-
-.startcheck__i[data-status="ok"] > svg {
-  color: var(--ok);
-}
-
-.startcheck__i[data-status="gagal"] > svg {
-  color: var(--warn);
-}
-
-.startcheck__i[data-status="lewat"] > svg {
-  color: var(--text-muted);
-}
-
-.startcheck__txt {
-  display: grid;
-  flex: 1;
-  gap: 2px;
-  min-width: 0;
-}
-
-.startcheck__i .btn {
-  flex: none;
+    border-bottom: 0;
 }
 
 /* Kirim Nilai (2026-10-09): the button or the sent state, with its hint. */
 .kirim {
-  align-items: center;
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  min-width: 0;
+    align-items: center;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    min-width: 0;
 }
 
 .scores > .kirim {
-  border-top: 1px solid var(--hairline);
-  display: flex;
-  padding-top: 12px;
+    border-top: 1px solid var(--hairline);
+    display: flex;
+    padding-top: 12px;
 }
 
 /* On a phone the Konsol's popovers (Umumkan, Perpanjang, Lainnya) rise as a
    bottom sheet, like Tampilan, instead of floating over the tab bar. */
 @media (max-width: 639px) {
-  [data-radix-popper-content-wrapper]:has(> .console-pop) {
-    bottom: 0 !important;
-    left: 0 !important;
-    min-width: 0 !important;
-    position: fixed !important;
-    right: 0 !important;
-    top: auto !important;
-    transform: none !important;
-  }
-}
-
-.hadirst {
-  justify-self: start;
+    [data-radix-popper-content-wrapper]:has(> .console-pop) {
+        bottom: 0 !important;
+        left: 0 !important;
+        min-width: 0 !important;
+        position: fixed !important;
+        right: 0 !important;
+        top: auto !important;
+        transform: none !important;
+    }
 }
 
 /* Grading's own button: the kit's filled primary, in yellow while something
@@ -643,61 +372,61 @@
    Like the blue one, the colour is solid and its sweep runs on hover and
    focus. */
 .btn--nilai {
-  --nl-a: var(--hex-f5b544);
-  --nl-sweep: linear-gradient(
-    100deg,
-    var(--hex-f5b544),
-    var(--hex-ffd98a),
-    var(--hex-f59e0b),
-    var(--hex-ffe3a3),
-    var(--hex-f5b544)
-  );
-  background: var(--nl-a);
-  border-color: var(--nl-a);
-  color: var(--hex-1c1300);
+    --nl-a: var(--hex-f5b544);
+    --nl-sweep: linear-gradient(
+        100deg,
+        var(--hex-f5b544),
+        var(--hex-ffd98a),
+        var(--hex-f59e0b),
+        var(--hex-ffe3a3),
+        var(--hex-f5b544)
+    );
+    background: var(--nl-a);
+    border-color: var(--nl-a);
+    color: var(--hex-1c1300);
 }
 .btn--nilai[data-st="sent"] {
-  --nl-a: var(--hex-34d399);
-  --nl-sweep: linear-gradient(
-    100deg,
-    var(--hex-34d399),
-    var(--hex-86efac),
-    var(--hex-5eead4),
-    var(--hex-a7f3d0),
-    var(--hex-34d399)
-  );
-  color: var(--hex-03170f);
+    --nl-a: var(--hex-34d399);
+    --nl-sweep: linear-gradient(
+        100deg,
+        var(--hex-34d399),
+        var(--hex-86efac),
+        var(--hex-5eead4),
+        var(--hex-a7f3d0),
+        var(--hex-34d399)
+    );
+    color: var(--hex-03170f);
 }
 .btn--nilai::after {
-  display: none;
+    display: none;
 }
 .btn--nilai::before {
-  background: var(--nl-sweep);
-  background-size: 300% 100%;
-  border-radius: inherit;
-  content: "";
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
-  position: absolute;
-  transition: opacity var(--dur-mid) var(--ease-reveal);
-  z-index: -1;
+    background: var(--nl-sweep);
+    background-size: 300% 100%;
+    border-radius: inherit;
+    content: "";
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
+    transition: opacity var(--dur-mid) var(--ease-reveal);
+    z-index: -1;
 }
 .btn--nilai:focus-visible::before {
-  opacity: 1;
+    opacity: 1;
 }
 /* The sweep runs only while the fill is shown, never idle (see controls.css). */
-:root:not([data-motion-tier="0"]) .btn--nilai:focus-visible::before {
-  animation: kit-sweep 4s linear infinite;
+.btn--nilai:focus-visible::before {
+    animation: kit-sweep 4s linear infinite;
 }
 @media (hover: hover) and (pointer: fine) {
-  :root:not([data-motion-tier="0"]) .btn--nilai:hover::before {
-    animation: kit-sweep 4s linear infinite;
-  }
-  .btn--nilai:hover::before {
-    opacity: 1;
-  }
-  .btn--nilai:hover {
-    box-shadow: 0 10px 30px color-mix(in srgb, var(--nl-a) 35%, transparent);
-  }
+    .btn--nilai:hover::before {
+        animation: kit-sweep 4s linear infinite;
+    }
+    .btn--nilai:hover::before {
+        opacity: 1;
+    }
+    .btn--nilai:hover {
+        box-shadow: 0 10px 30px color-mix(in srgb, var(--nl-a) 35%, transparent);
+    }
 }

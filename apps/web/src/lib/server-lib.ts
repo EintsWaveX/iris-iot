@@ -20,16 +20,16 @@ import { getDb } from "./db.js";
 import { server, denyut, perintah, telemetriTerkini, telemetriLog } from "./schema.js";
 import { safeEqual } from "./auth.js";
 import {
-  CATATAN_AGEN_DIAM,
-  CATATAN_TIDAK_DIAMBIL,
-  LAYANAN_URUT,
-  PERINTAH_MENUNGGU_KEDALUWARSA_MENIT,
-  PERINTAH_TERKIRIM_KEDALUWARSA_MENIT,
+    CATATAN_AGEN_DIAM,
+    CATATAN_TIDAK_DIAMBIL,
+    LAYANAN_URUT,
+    PERINTAH_MENUNGGU_KEDALUWARSA_MENIT,
+    PERINTAH_TERKIRIM_KEDALUWARSA_MENIT,
 } from "./server-shared.js";
 import { KELOMPOK_MAKS } from "./jadwal.js";
 import { jamSepi } from "./sesi-mulai.js";
 
-export { modulSiapValid, urutkanLayanan, hotspotMenyala } from "./server-shared.js";
+export { modulSiapValid } from "./server-shared.js";
 
 const ENROLL_TOKEN_TTL_MIN = 30;
 
@@ -51,14 +51,14 @@ export const INTERVAL_IDLE_SEC = 10;
 /** Inside a Tes Tulis slot's window: the lab PC stays close, so Cek Judge and the first Submit are quick. */
 export const INTERVAL_TES_TULIS_SEC = 5;
 /** How long before a Tes Tulis slot starts, and after it ends, its window counts (set-up, Cek Judge, the judge's tail). */
-export const JENDELA_TES_TULIS_AWAL_MENIT = 30;
-export const JENDELA_TES_TULIS_AKHIR_MENIT = 30;
+const JENDELA_TES_TULIS_AWAL_MENIT = 30;
+const JENDELA_TES_TULIS_AKHIR_MENIT = 30;
 /** While a Tes Tulis room is open: a Run or Submit is claimed within seconds, at any hour. */
 export const INTERVAL_UJIAN_SEC = 5;
 export const INTERVAL_SIAGA_SEC = 5;
 export const INTERVAL_TELEMETRI_SEC = 5;
 export const MODUL_TELEMETRI_PC: ReadonlySet<number> = new Set([2, 3, 4]);
-export const SIAGA_MENIT = 10;
+const SIAGA_MENIT = 10;
 const TENGGANG_LURING_SEC = 60;
 
 /**
@@ -71,32 +71,29 @@ const TENGGANG_LURING_SEC = 60;
  * anything else the idle one.
  */
 export function batasLuringDetik(denyutPada: Date | null, sesiMulaiPada: Date | null): number {
-  const cepat = denyutPada !== null && sesiMulaiPada !== null && denyutPada >= sesiMulaiPada;
-  if (cepat) return INTERVAL_AKTIF_SEC + TENGGANG_LURING_SEC;
-  return INTERVAL_IDLE_SEC + TENGGANG_LURING_SEC;
+    const cepat = denyutPada !== null && sesiMulaiPada !== null && denyutPada >= sesiMulaiPada;
+    if (cepat) return INTERVAL_AKTIF_SEC + TENGGANG_LURING_SEC;
+    return INTERVAL_IDLE_SEC + TENGGANG_LURING_SEC;
 }
 
 /**
  * Is `now` inside a Tes Tulis slot's window (its own start and end, widened by the margins above)?
  * The window follows each slot by itself: nothing is switched on or off by hand.
  */
-export function dalamJendelaTesTulis(
-  slots: ReadonlyArray<{ startsAt: Date; endsAt: Date }>,
-  now: number,
-): boolean {
-  const awal = JENDELA_TES_TULIS_AWAL_MENIT * 60_000;
-  const akhir = JENDELA_TES_TULIS_AKHIR_MENIT * 60_000;
-  return slots.some((s) => now >= s.startsAt.getTime() - awal && now <= s.endsAt.getTime() + akhir);
+export function dalamJendelaTesTulis(slots: ReadonlyArray<{ startsAt: Date; endsAt: Date }>, now: number): boolean {
+    const awal = JENDELA_TES_TULIS_AWAL_MENIT * 60_000;
+    const akhir = JENDELA_TES_TULIS_AKHIR_MENIT * 60_000;
+    return slots.some((s) => now >= s.startsAt.getTime() - awal && now <= s.endsAt.getTime() + akhir);
 }
 
 export function sha256(value: string): string {
-  return createHash("sha256").update(value).digest("hex");
+    return createHash("sha256").update(value).digest("hex");
 }
 
 /** A short, printable token — typed by hand if the enrollment command's
  *  clipboard doesn't survive an SSH session, so it stays short deliberately. */
 export function generateEnrollToken(): string {
-  return randomBytes(16).toString("base64url");
+    return randomBytes(16).toString("base64url");
 }
 
 /** The long-lived agent key. High-entropy random, so hashing with a plain
@@ -104,25 +101,25 @@ export function generateEnrollToken(): string {
  *  shortcut — there is no low-entropy human input to protect against
  *  brute-forcing offline. */
 export function generateAgentKey(): string {
-  return randomBytes(32).toString("base64url");
+    return randomBytes(32).toString("base64url");
 }
 
 export function enrollTokenExpiry(): Date {
-  return new Date(Date.now() + ENROLL_TOKEN_TTL_MIN * 60_000);
+    return new Date(Date.now() + ENROLL_TOKEN_TTL_MIN * 60_000);
 }
 
 /** Verifies a presented agent key against the stored hash for a server row,
  *  in constant time. Returns the server row if it matches, null otherwise —
  *  never throws, the same contract readSessionCookie() follows. */
 export async function verifyAgentKey(
-  serverId: number,
-  presentedKey: string,
+    serverId: number,
+    presentedKey: string,
 ): Promise<typeof server.$inferSelect | null> {
-  if (!presentedKey) return null;
-  const db = getDb();
-  const [row] = await db.select().from(server).where(eq(server.id, serverId)).limit(1);
-  if (!row || !row.agenKunciHash) return null;
-  return safeEqual(sha256(presentedKey), row.agenKunciHash) ? row : null;
+    if (!presentedKey) return null;
+    const db = getDb();
+    const [row] = await db.select().from(server).where(eq(server.id, serverId)).limit(1);
+    if (!row || !row.agenKunciHash) return null;
+    return safeEqual(sha256(presentedKey), row.agenKunciHash) ? row : null;
 }
 
 /**
@@ -132,24 +129,21 @@ export async function verifyAgentKey(
  * enrollment attempts — whichever UPDATE's WHERE clause still matches wins,
  * and it wins by clearing the fields the other one needed to match.
  */
-export async function consumeEnrollToken(
-  serverId: number,
-  presentedToken: string,
-): Promise<boolean> {
-  if (!presentedToken) return false;
-  const db = getDb();
-  const hash = sha256(presentedToken);
+export async function consumeEnrollToken(serverId: number, presentedToken: string): Promise<boolean> {
+    if (!presentedToken) return false;
+    const db = getDb();
+    const hash = sha256(presentedToken);
 
-  const [row] = await db.select().from(server).where(eq(server.id, serverId)).limit(1);
-  if (!row || !row.daftarTokenHash || !row.daftarTokenExp) return false;
-  if (!safeEqual(hash, row.daftarTokenHash)) return false;
-  if (row.daftarTokenExp.getTime() < Date.now()) return false;
+    const [row] = await db.select().from(server).where(eq(server.id, serverId)).limit(1);
+    if (!row || !row.daftarTokenHash || !row.daftarTokenExp) return false;
+    if (!safeEqual(hash, row.daftarTokenHash)) return false;
+    if (row.daftarTokenExp.getTime() < Date.now()) return false;
 
-  const result = await db
-    .update(server)
-    .set({ daftarTokenHash: null, daftarTokenExp: null, terdaftarPada: new Date() })
-    .where(and(eq(server.id, serverId), eq(server.daftarTokenHash, hash)));
-  return (result.rowCount ?? 0) > 0;
+    const result = await db
+        .update(server)
+        .set({ daftarTokenHash: null, daftarTokenExp: null, terdaftarPada: new Date() })
+        .where(and(eq(server.id, serverId), eq(server.daftarTokenHash, hash)));
+    return (result.rowCount ?? 0) > 0;
 }
 
 /**
@@ -159,50 +153,50 @@ export async function consumeEnrollToken(
  * only thing enforcing this — see agent/commands.py's mirror of this list.
  */
 export const AKSI_PERINTAH = [
-  "layanan.mulai",
-  "layanan.henti",
-  "layanan.mulai_ulang",
-  "ap.nyala",
-  "ap.mati",
-  "jam.selaraskan",
-  // P6.7: the expert diagnostics layer. Read-only on the PC (no service is
-  // started/stopped/restarted by any of these), routed through the agent's
-  // existing whitelisted-argv command channel rather than a new one, and
-  // whitelisted again on the agent side (commands.py/diagnostics.py) --
-  // same "neither side trusts the other" rule as every other action here.
-  "diag.ringkas",
-  "diag.log",
-  "diag.jaringan",
-  "diag.dmesg",
-  // Phase 9: the Ready check (opi_preflight.sh --json behind iris-diag
-  // siap). Read-only like the rest; its one argument, `modul`, is checked
-  // by modulSiapValid() here and by SIAP_MODUL in commands.py.
-  "diag.siap",
-  // Phase 9 Stage 5: the Full view (rinci.py on the PC, JSON), the system
-  // journal (unit and level from fixed lists, journalArgValid), and a
-  // request for a fresh infoSistem on the next beat. All read only.
-  "diag.rinci",
-  "diag.journal",
-  "info.segarkan",
-  // Phase 9 Stage 9: Konsol PC. Only ever queued by konsol_tiket after an
-  // approval (action.ts refuses it from "kirim"); the agent checks the
-  // relay origin and the target against its own fixed config.
-  "konsol.buka",
-  // 2026-10-07: the Updates card's buttons. pembaruan.bundel's one argument
-  // (the published bundle's sha256) is filled in by the API, never taken
-  // from the page; the PC installs only a bundle signed by CI. Both are
-  // refused while a session runs.
-  "pembaruan.bundel",
-  "pembaruan.apt",
-  // 2026-10-08 (agent protocol 5): where IRIS_IOT comes from, a router on
-  // the PC's LAN port (kabel) or the PC's own radio (wifi). One argument,
-  // `sumber`, from AP_SUMBER; the PC refuses it while the hotspot is on.
-  "ap.sumber",
+    "layanan.mulai",
+    "layanan.henti",
+    "layanan.mulai_ulang",
+    "ap.nyala",
+    "ap.mati",
+    "jam.selaraskan",
+    // P6.7: the expert diagnostics layer. Read-only on the PC (no service is
+    // started/stopped/restarted by any of these), routed through the agent's
+    // existing whitelisted-argv command channel rather than a new one, and
+    // whitelisted again on the agent side (commands.py/diagnostics.py) --
+    // same "neither side trusts the other" rule as every other action here.
+    "diag.ringkas",
+    "diag.log",
+    "diag.jaringan",
+    "diag.dmesg",
+    // Phase 9: the Ready check (opi_preflight.sh --json behind iris-diag
+    // siap). Read-only like the rest; its one argument, `modul`, is checked
+    // by modulSiapValid() here and by SIAP_MODUL in commands.py.
+    "diag.siap",
+    // Phase 9 Stage 5: the Full view (rinci.py on the PC, JSON), the system
+    // journal (unit and level from fixed lists, journalArgValid), and a
+    // request for a fresh infoSistem on the next beat. All read only.
+    "diag.rinci",
+    "diag.journal",
+    "info.segarkan",
+    // Phase 9 Stage 9: Konsol PC. Only ever queued by konsol_tiket after an
+    // approval (action.ts refuses it from "kirim"); the agent checks the
+    // relay origin and the target against its own fixed config.
+    "konsol.buka",
+    // 2026-10-07: the Updates card's buttons. pembaruan.bundel's one argument
+    // (the published bundle's sha256) is filled in by the API, never taken
+    // from the page; the PC installs only a bundle signed by CI. Both are
+    // refused while a session runs.
+    "pembaruan.bundel",
+    "pembaruan.apt",
+    // 2026-10-08 (agent protocol 5): where IRIS_IOT comes from, a router on
+    // the PC's LAN port (kabel) or the PC's own radio (wifi). One argument,
+    // `sumber`, from AP_SUMBER; the PC refuses it while the hotspot is on.
+    "ap.sumber",
 ] as const;
-export type AksiPerintah = (typeof AKSI_PERINTAH)[number];
+type AksiPerintah = (typeof AKSI_PERINTAH)[number];
 
 export function aksiValid(value: unknown): value is AksiPerintah {
-  return typeof value === "string" && (AKSI_PERINTAH as readonly string[]).includes(value);
+    return typeof value === "string" && (AKSI_PERINTAH as readonly string[]).includes(value);
 }
 
 /**
@@ -218,7 +212,7 @@ export function aksiValid(value: unknown): value is AksiPerintah {
  */
 const UNIT_DIAG_RE = /^[A-Za-z0-9@_.-]{1,64}$/;
 export function unitDiagValid(value: unknown): value is string {
-  return typeof value === "string" && UNIT_DIAG_RE.test(value);
+    return typeof value === "string" && UNIT_DIAG_RE.test(value);
 }
 
 /**
@@ -237,63 +231,24 @@ export function unitDiagValid(value: unknown): value is string {
  * the session itself from starting or ending.
  */
 export async function queueSoloServerCommand(
-  aksi: AksiPerintah,
-  dimintaOleh: string,
-  argumen?: Record<string, string>,
+    aksi: AksiPerintah,
+    dimintaOleh: string,
+    argumen?: Record<string, string>,
 ): Promise<boolean> {
-  const db = getDb();
-  const enrolled = await db
-    .select({ id: server.id })
-    .from(server)
-    .where(isNotNull(server.agenKunciHash));
+    const db = getDb();
+    const enrolled = await db.select({ id: server.id }).from(server).where(isNotNull(server.agenKunciHash));
 
-  if (enrolled.length !== 1) return false;
+    if (enrolled.length !== 1) return false;
 
-  await db
-    .insert(perintah)
-    .values({ serverId: enrolled[0].id, aksi, dimintaOleh, ...(argumen ? { argumen } : {}) });
-  return true;
+    await db.insert(perintah).values({ serverId: enrolled[0].id, aksi, dimintaOleh, ...(argumen ? { argumen } : {}) });
+    return true;
 }
 
 export const LAYANAN_DIKENAL = LAYANAN_URUT;
-export type LayananDikenal = (typeof LAYANAN_DIKENAL)[number];
+type LayananDikenal = (typeof LAYANAN_DIKENAL)[number];
 
 export function layananValid(value: unknown): value is LayananDikenal {
-  return typeof value === "string" && (LAYANAN_DIKENAL as readonly string[]).includes(value);
-}
-
-/**
- * Best-effort vendor/type guess from a MAC's OUI (the first three octets).
- * Deliberately small and explicitly NOT authoritative — every call site
- * that uses this feeds it into an adopt flow where an assistant can
- * override the guess with one tap, per the Phase 2 plan's "auto-discover,
- * then label" decision. Extend this table as real hardware is observed on
- * site rather than guessing prefixes that were never actually verified.
- */
-const OUI_ESPRESSIF = new Set([
-  "24:6F:28",
-  "30:AE:A4",
-  "3C:71:BF",
-  "8C:AA:B5",
-  "AC:67:B2",
-  "EC:FA:BC",
-  "A4:CF:12",
-  "24:0A:C4",
-]);
-
-export const JENIS_PERANGKAT = ["esp32", "pico-w", "cosmic-lora", "tidak-diketahui"] as const;
-export type JenisPerangkat = (typeof JENIS_PERANGKAT)[number];
-
-export function jenisPerangkatValid(value: unknown): value is JenisPerangkat {
-  return typeof value === "string" && (JENIS_PERANGKAT as readonly string[]).includes(value);
-}
-
-export function tebakJenisPerangkat(mac: string): { vendor: string | null; jenis: string | null } {
-  const oui = mac.toUpperCase().slice(0, 8);
-  if (OUI_ESPRESSIF.has(oui)) {
-    return { vendor: "Espressif", jenis: "esp32" };
-  }
-  return { vendor: null, jenis: null };
+    return typeof value === "string" && (LAYANAN_DIKENAL as readonly string[]).includes(value);
 }
 
 /**
@@ -305,10 +260,10 @@ export function tebakJenisPerangkat(mac: string): { vendor: string | null; jenis
  * larger backlog.
  */
 export async function pruneOldHeartbeatsOccasionally(): Promise<void> {
-  if (Math.random() >= 0.01) return;
-  const db = getDb();
-  const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60_000);
-  await db.delete(denyut).where(lt(denyut.pada, cutoff));
+    if (Math.random() >= 0.01) return;
+    const db = getDb();
+    const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60_000);
+    await db.delete(denyut).where(lt(denyut.pada, cutoff));
 }
 
 /**
@@ -318,23 +273,23 @@ export async function pruneOldHeartbeatsOccasionally(): Promise<void> {
  * "HH:MM:SS:MS" strings copied verbatim from whatever the source already
  * prints, never computed here.
  */
-export interface TelemetriMasuk {
-  modul: number;
-  kelompokNomor: number;
-  seq: number;
-  tx?: string | null;
-  rx?: string | null;
-  delayMs?: number | null;
-  rssi?: number | null;
-  snr?: number | null;
-  /** Phase 9: the reading's own values (see telemetriLog.nilai). */
-  nilai?: Record<string, unknown> | null;
-  // P6.1's agent stamps this centrally in kumpulkan_telemetri() (an ISO
-  // timestamp of when the reading was actually collected) -- optional here
-  // because an agent built before P6.1 simply never sends it, and a missing
-  // value just means telemetriLog.diukurPada stays null for that row rather
-  // than the whole heartbeat being rejected.
-  diukurPada?: string;
+interface TelemetriMasuk {
+    modul: number;
+    kelompokNomor: number;
+    seq: number;
+    tx?: string | null;
+    rx?: string | null;
+    delayMs?: number | null;
+    rssi?: number | null;
+    snr?: number | null;
+    /** Phase 9: the reading's own values (see telemetriLog.nilai). */
+    nilai?: Record<string, unknown> | null;
+    // P6.1's agent stamps this centrally in kumpulkan_telemetri() (an ISO
+    // timestamp of when the reading was actually collected) -- optional here
+    // because an agent built before P6.1 simply never sends it, and a missing
+    // value just means telemetriLog.diukurPada stays null for that row rather
+    // than the whole heartbeat being rejected.
+    diukurPada?: string;
 }
 
 const TELEMETRI_MODUL_VALID = MODUL_TELEMETRI_PC; // never Module 1: its rows come from the group PC
@@ -351,29 +306,28 @@ const numOrNull = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ?
 /** Up to 8 finite numbers under short known-shape keys; anything else is
  *  dropped (the heartbeat is untrusted input). Null when nothing is left. */
 export function nilaiOrNull(v: unknown): Record<string, number> | null {
-  if (typeof v !== "object" || v === null || Array.isArray(v)) return null;
-  const out: Record<string, number> = {};
-  for (const [k, x] of Object.entries(v).slice(0, 8)) {
-    if (/^[a-zA-Z]{1,16}$/.test(k) && typeof x === "number" && Number.isFinite(x)) out[k] = x;
-  }
-  return Object.keys(out).length ? out : null;
+    if (typeof v !== "object" || v === null || Array.isArray(v)) return null;
+    const out: Record<string, number> = {};
+    for (const [k, x] of Object.entries(v).slice(0, 8)) {
+        if (/^[a-zA-Z]{1,16}$/.test(k) && typeof x === "number" && Number.isFinite(x)) out[k] = x;
+    }
+    return Object.keys(out).length ? out : null;
 }
 
 function telemetriValid(value: unknown): value is TelemetriMasuk {
-  if (typeof value !== "object" || value === null) return false;
-  const v = value as Record<string, unknown>;
-  return (
-    typeof v.modul === "number" &&
-    TELEMETRI_MODUL_VALID.has(v.modul) &&
-    typeof v.kelompokNomor === "number" &&
-    Number.isInteger(v.kelompokNomor) &&
-    v.kelompokNomor >= 1 &&
-    v.kelompokNomor <= MAX_GRUP_ID &&
-    typeof v.seq === "number" &&
-    Number.isInteger(v.seq) &&
-    (v.diukurPada === undefined ||
-      (typeof v.diukurPada === "string" && !Number.isNaN(Date.parse(v.diukurPada))))
-  );
+    if (typeof value !== "object" || value === null) return false;
+    const v = value as Record<string, unknown>;
+    return (
+        typeof v.modul === "number" &&
+        TELEMETRI_MODUL_VALID.has(v.modul) &&
+        typeof v.kelompokNomor === "number" &&
+        Number.isInteger(v.kelompokNomor) &&
+        v.kelompokNomor >= 1 &&
+        v.kelompokNomor <= MAX_GRUP_ID &&
+        typeof v.seq === "number" &&
+        Number.isInteger(v.seq) &&
+        (v.diukurPada === undefined || (typeof v.diukurPada === "string" && !Number.isNaN(Date.parse(v.diukurPada))))
+    );
 }
 
 /**
@@ -384,95 +338,95 @@ function telemetriValid(value: unknown): value is TelemetriMasuk {
  * silently dropped rather than rejecting the whole heartbeat over it.
  */
 export function telemetriBaris(masuk: unknown) {
-  if (!Array.isArray(masuk)) return [];
-  return masuk
-    .slice(0, TELEMETRI_MAX_PER_DENYUT)
-    .filter(telemetriValid)
-    .map((item) => ({
-      modul: item.modul,
-      kelompokNomor: item.kelompokNomor,
-      seq: item.seq,
-      tx: tsOrNull(item.tx),
-      rx: tsOrNull(item.rx),
-      delayMs: intOrNull(item.delayMs),
-      rssi: intOrNull(item.rssi),
-      snr: numOrNull(item.snr),
-      nilai: nilaiOrNull(item.nilai),
-      diukurPada: item.diukurPada ? new Date(item.diukurPada) : null,
-    }));
+    if (!Array.isArray(masuk)) return [];
+    return masuk
+        .slice(0, TELEMETRI_MAX_PER_DENYUT)
+        .filter(telemetriValid)
+        .map((item) => ({
+            modul: item.modul,
+            kelompokNomor: item.kelompokNomor,
+            seq: item.seq,
+            tx: tsOrNull(item.tx),
+            rx: tsOrNull(item.rx),
+            delayMs: intOrNull(item.delayMs),
+            rssi: intOrNull(item.rssi),
+            snr: numOrNull(item.snr),
+            nilai: nilaiOrNull(item.nilai),
+            diukurPada: item.diukurPada ? new Date(item.diukurPada) : null,
+        }));
 }
 
 export async function rekamTelemetri(
-  serverId: number,
-  /** The session of each reading's group: several may run (src/lib/sesi-paralel.ts). */
-  sesiUntuk: (kelompokNomor: number) => number | null,
-  masuk: unknown,
+    serverId: number,
+    /** The session of each reading's group: several may run (src/lib/sesi-paralel.ts). */
+    sesiUntuk: (kelompokNomor: number) => number | null,
+    masuk: unknown,
 ): Promise<TelemetriTersimpan[]> {
-  const rows = telemetriBaris(masuk);
-  if (!rows.length) return [];
-  const db = getDb();
+    const rows = telemetriBaris(masuk);
+    if (!rows.length) return [];
+    const db = getDb();
 
-  const disimpan = await db
-    .insert(telemetriLog)
-    .values(rows.map((r) => ({ sesiId: sesiUntuk(r.kelompokNomor), serverId, ...r })))
-    .returning({
-      id: telemetriLog.id,
-      modul: telemetriLog.modul,
-      kelompokNomor: telemetriLog.kelompokNomor,
-      seq: telemetriLog.seq,
-      tx: telemetriLog.tx,
-      rx: telemetriLog.rx,
-      delayMs: telemetriLog.delayMs,
-      rssi: telemetriLog.rssi,
-      snr: telemetriLog.snr,
-      nilai: telemetriLog.nilai,
-      diperbaruiPada: telemetriLog.dicatatPada,
-    });
+    const disimpan = await db
+        .insert(telemetriLog)
+        .values(rows.map((r) => ({ sesiId: sesiUntuk(r.kelompokNomor), serverId, ...r })))
+        .returning({
+            id: telemetriLog.id,
+            modul: telemetriLog.modul,
+            kelompokNomor: telemetriLog.kelompokNomor,
+            seq: telemetriLog.seq,
+            tx: telemetriLog.tx,
+            rx: telemetriLog.rx,
+            delayMs: telemetriLog.delayMs,
+            rssi: telemetriLog.rssi,
+            snr: telemetriLog.snr,
+            nilai: telemetriLog.nilai,
+            diperbaruiPada: telemetriLog.dicatatPada,
+        });
 
-  // The queue arrives oldest first, so the last row per group is its newest.
-  // One statement for every group (each conflict target appears once).
-  const terbaru = new Map<string, (typeof rows)[number]>();
-  for (const r of rows) terbaru.set(`${r.modul}:${r.kelompokNomor}`, r);
-  await db
-    .insert(telemetriTerkini)
-    .values([...terbaru.values()].map(({ diukurPada: _, ...row }) => ({ serverId, ...row })))
-    .onConflictDoUpdate({
-      target: [telemetriTerkini.serverId, telemetriTerkini.modul, telemetriTerkini.kelompokNomor],
-      set: {
-        seq: sql`excluded.seq`,
-        tx: sql`excluded.tx`,
-        rx: sql`excluded.rx`,
-        delayMs: sql`excluded.delay_ms`,
-        rssi: sql`excluded.rssi`,
-        snr: sql`excluded.snr`,
-        nilai: sql`excluded.nilai`,
-        diperbaruiPada: sql`now()`,
-      },
-    });
-  return disimpan;
+    // The queue arrives oldest first, so the last row per group is its newest.
+    // One statement for every group (each conflict target appears once).
+    const terbaru = new Map<string, (typeof rows)[number]>();
+    for (const r of rows) terbaru.set(`${r.modul}:${r.kelompokNomor}`, r);
+    await db
+        .insert(telemetriTerkini)
+        .values([...terbaru.values()].map(({ diukurPada: _, ...row }) => ({ serverId, ...row })))
+        .onConflictDoUpdate({
+            target: [telemetriTerkini.serverId, telemetriTerkini.modul, telemetriTerkini.kelompokNomor],
+            set: {
+                seq: sql`excluded.seq`,
+                tx: sql`excluded.tx`,
+                rx: sql`excluded.rx`,
+                delayMs: sql`excluded.delay_ms`,
+                rssi: sql`excluded.rssi`,
+                snr: sql`excluded.snr`,
+                nilai: sql`excluded.nilai`,
+                diperbaruiPada: sql`now()`,
+            },
+        });
+    return disimpan;
 }
 
 /** A stored reading, as the Live room reads it (GET /api/session/telemetry) */
-export interface TelemetriTersimpan {
-  id: number;
-  modul: number;
-  kelompokNomor: number;
-  seq: number;
-  tx: string | null;
-  rx: string | null;
-  delayMs: number | null;
-  rssi: number | null;
-  snr: number | null;
-  nilai: Record<string, number> | null;
-  diperbaruiPada: Date;
+interface TelemetriTersimpan {
+    id: number;
+    modul: number;
+    kelompokNomor: number;
+    seq: number;
+    tx: string | null;
+    rx: string | null;
+    delayMs: number | null;
+    rssi: number | null;
+    snr: number | null;
+    nilai: Record<string, number> | null;
+    diperbaruiPada: Date;
 }
 
 /** Same probabilistic-prune pattern as pruneOldHeartbeatsOccasionally(). */
 export async function pruneOldTelemetryOccasionally(): Promise<void> {
-  if (Math.random() >= 0.01) return;
-  const db = getDb();
-  const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60_000);
-  await db.delete(telemetriLog).where(lt(telemetriLog.dicatatPada, cutoff));
+    if (Math.random() >= 0.01) return;
+    const db = getDb();
+    const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60_000);
+    await db.delete(telemetriLog).where(lt(telemetriLog.dicatatPada, cutoff));
 }
 
 /**
@@ -489,14 +443,14 @@ export async function pruneOldTelemetryOccasionally(): Promise<void> {
  * statement.
  */
 export async function claimPerintahMenunggu(
-  serverId: number,
+    serverId: number,
 ): Promise<Array<{ id: number; aksi: string; argumen: Record<string, string> | null }>> {
-  const db = getDb();
-  return db
-    .update(perintah)
-    .set({ status: "terkirim", terkirimPada: sql`now()` })
-    .where(and(eq(perintah.serverId, serverId), eq(perintah.status, "menunggu")))
-    .returning({ id: perintah.id, aksi: perintah.aksi, argumen: perintah.argumen });
+    const db = getDb();
+    return db
+        .update(perintah)
+        .set({ status: "terkirim", terkirimPada: sql`now()` })
+        .where(and(eq(perintah.serverId, serverId), eq(perintah.status, "menunggu")))
+        .returning({ id: perintah.id, aksi: perintah.aksi, argumen: perintah.argumen });
 }
 
 /**
@@ -505,14 +459,14 @@ export async function claimPerintahMenunggu(
  * follow-up press is picked up in seconds instead of a full idle interval.
  */
 export async function adaPerintahBaru(serverId: number): Promise<boolean> {
-  const db = getDb();
-  const sejak = new Date(Date.now() - SIAGA_MENIT * 60_000);
-  const rows = await db
-    .select({ id: perintah.id })
-    .from(perintah)
-    .where(and(eq(perintah.serverId, serverId), gt(perintah.dimintaPada, sejak)))
-    .limit(1);
-  return rows.length > 0;
+    const db = getDb();
+    const sejak = new Date(Date.now() - SIAGA_MENIT * 60_000);
+    const rows = await db
+        .select({ id: perintah.id })
+        .from(perintah)
+        .where(and(eq(perintah.serverId, serverId), gt(perintah.dimintaPada, sejak)))
+        .limit(1);
+    return rows.length > 0;
 }
 
 /**
@@ -526,24 +480,24 @@ export async function adaPerintahBaru(serverId: number): Promise<boolean> {
  * to wait for server A itself to come back and report on it.
  */
 export async function sweepPerintahKedaluwarsa(): Promise<void> {
-  const db = getDb();
-  const terkirimCutoff = new Date(Date.now() - PERINTAH_TERKIRIM_KEDALUWARSA_MENIT * 60_000);
-  const menungguCutoff = new Date(Date.now() - PERINTAH_MENUNGGU_KEDALUWARSA_MENIT * 60_000);
+    const db = getDb();
+    const terkirimCutoff = new Date(Date.now() - PERINTAH_TERKIRIM_KEDALUWARSA_MENIT * 60_000);
+    const menungguCutoff = new Date(Date.now() - PERINTAH_MENUNGGU_KEDALUWARSA_MENIT * 60_000);
 
-  await db
-    .update(perintah)
-    .set({ status: "kedaluwarsa", keluaran: CATATAN_AGEN_DIAM })
-    .where(
-      and(
-        eq(perintah.status, "terkirim"),
-        isNotNull(perintah.terkirimPada),
-        lt(perintah.terkirimPada, terkirimCutoff),
-      ),
-    );
-  await db
-    .update(perintah)
-    .set({ status: "kedaluwarsa", keluaran: CATATAN_TIDAK_DIAMBIL })
-    .where(and(eq(perintah.status, "menunggu"), lt(perintah.dimintaPada, menungguCutoff)));
+    await db
+        .update(perintah)
+        .set({ status: "kedaluwarsa", keluaran: CATATAN_AGEN_DIAM })
+        .where(
+            and(
+                eq(perintah.status, "terkirim"),
+                isNotNull(perintah.terkirimPada),
+                lt(perintah.terkirimPada, terkirimCutoff),
+            ),
+        );
+    await db
+        .update(perintah)
+        .set({ status: "kedaluwarsa", keluaran: CATATAN_TIDAK_DIAMBIL })
+        .where(and(eq(perintah.status, "menunggu"), lt(perintah.dimintaPada, menungguCutoff)));
 }
 
 // -----------------------------------------------------------------------
@@ -554,47 +508,45 @@ export async function sweepPerintahKedaluwarsa(): Promise<void> {
 // -----------------------------------------------------------------------
 
 export const RENTANG_DETIK = { "1h": 3600, "24h": 86400, "7d": 7 * 86400 } as const;
-export type RentangRiwayat = keyof typeof RENTANG_DETIK;
+type RentangRiwayat = keyof typeof RENTANG_DETIK;
 export const RIWAYAT_MAX_POINTS = 300;
 
 export function rentangValid(value: unknown): value is RentangRiwayat {
-  return value === "1h" || value === "24h" || value === "7d";
+    return value === "1h" || value === "24h" || value === "7d";
 }
 
 /** Evenly-spaced pick, not an average -- a spike in CPU or temperature stays
  *  visible on the chart instead of being smoothed away by a mean over the
  *  bucket, which matters more here than a perfectly uniform sample rate. */
 export function downsample<T>(rows: readonly T[], maxPoints: number): T[] {
-  if (rows.length <= maxPoints || maxPoints <= 0) return rows.slice();
-  const step = rows.length / maxPoints;
-  const out: T[] = [];
-  for (let i = 0; i < maxPoints; i++) out.push(rows[Math.floor(i * step)]);
-  return out;
+    if (rows.length <= maxPoints || maxPoints <= 0) return rows.slice();
+    const step = rows.length / maxPoints;
+    const out: T[] = [];
+    for (let i = 0; i < maxPoints; i++) out.push(rows[Math.floor(i * step)]);
+    return out;
 }
 
-export interface RebootEvent {
-  pada: string;
+interface RebootEvent {
+    pada: string;
 }
 
 /** A reboot shows up as this heartbeat's uptimeSec being LOWER than the
  *  previous one's -- uptime only ever counts up between two heartbeats of
  *  the same boot. Rows must already be ordered oldest-first. */
-export function detectReboots(
-  rows: ReadonlyArray<{ pada: string; uptimeSec: number | null }>,
-): RebootEvent[] {
-  const out: RebootEvent[] = [];
-  for (let i = 1; i < rows.length; i++) {
-    const prev = rows[i - 1].uptimeSec;
-    const cur = rows[i].uptimeSec;
-    if (prev !== null && cur !== null && cur < prev) out.push({ pada: rows[i].pada });
-  }
-  return out;
+export function detectReboots(rows: ReadonlyArray<{ pada: string; uptimeSec: number | null }>): RebootEvent[] {
+    const out: RebootEvent[] = [];
+    for (let i = 1; i < rows.length; i++) {
+        const prev = rows[i - 1].uptimeSec;
+        const cur = rows[i].uptimeSec;
+        if (prev !== null && cur !== null && cur < prev) out.push({ pada: rows[i].pada });
+    }
+    return out;
 }
 
 export interface GapEvent {
-  dari: string;
-  sampai: string;
-  detik: number;
+    dari: string;
+    sampai: string;
+    detik: number;
 }
 
 /**
@@ -616,32 +568,25 @@ const INTERVAL_MALAM_LAMA_SEC = 600;
 /** The threshold for a silence starting at `dari`: history from before the change keeps the night allowance,
  *  so an old night's 10-minute beat is not shown as an outage. */
 function ambangSejak(dari: string | Date, ambangDetik: number): number {
-  const t = new Date(dari);
-  return t.getTime() < MALAM_LAMA_SAMPAI && jamSepi(t)
-    ? Math.max(ambangDetik, INTERVAL_MALAM_LAMA_SEC + TENGGANG_LURING_SEC)
-    : ambangDetik;
+    const t = new Date(dari);
+    return t.getTime() < MALAM_LAMA_SAMPAI && jamSepi(t)
+        ? Math.max(ambangDetik, INTERVAL_MALAM_LAMA_SEC + TENGGANG_LURING_SEC)
+        : ambangDetik;
 }
 
 /** The gap between two consecutive heartbeats, or null when it is short enough to be normal. */
-export function gapAntara(
-  dari: string,
-  sampai: string,
-  ambangDetik: number = GAP_AMBANG_DETIK,
-): GapEvent | null {
-  const detik = (new Date(sampai).getTime() - new Date(dari).getTime()) / 1000;
-  return detik > ambangSejak(dari, ambangDetik) ? { dari, sampai, detik: Math.round(detik) } : null;
+export function gapAntara(dari: string, sampai: string, ambangDetik: number = GAP_AMBANG_DETIK): GapEvent | null {
+    const detik = (new Date(sampai).getTime() - new Date(dari).getTime()) / 1000;
+    return detik > ambangSejak(dari, ambangDetik) ? { dari, sampai, detik: Math.round(detik) } : null;
 }
 
-export function detectGaps(
-  rows: ReadonlyArray<{ pada: string }>,
-  ambangDetik: number = GAP_AMBANG_DETIK,
-): GapEvent[] {
-  const out: GapEvent[] = [];
-  for (let i = 1; i < rows.length; i++) {
-    const g = gapAntara(rows[i - 1].pada, rows[i].pada, ambangDetik);
-    if (g) out.push(g);
-  }
-  return out;
+export function detectGaps(rows: ReadonlyArray<{ pada: string }>, ambangDetik: number = GAP_AMBANG_DETIK): GapEvent[] {
+    const out: GapEvent[] = [];
+    for (let i = 1; i < rows.length; i++) {
+        const g = gapAntara(rows[i - 1].pada, rows[i].pada, ambangDetik);
+        if (g) out.push(g);
+    }
+    return out;
 }
 
 /** Availability % over [rentangMulai, rentangAkhir]: the whole window minus
@@ -650,51 +595,51 @@ export function detectGaps(
  *  last heartbeat), rounded to one decimal. An empty row set is 0%, not
  *  100% -- "no data" must never read as "everything was fine". */
 export function hitungKetersediaan(
-  rows: ReadonlyArray<{ pada: string }>,
-  rentangMulai: Date,
-  rentangAkhir: Date,
-  ambangDetik: number = GAP_AMBANG_DETIK,
+    rows: ReadonlyArray<{ pada: string }>,
+    rentangMulai: Date,
+    rentangAkhir: Date,
+    ambangDetik: number = GAP_AMBANG_DETIK,
 ): number {
-  return ketersediaanDari(
-    detectGaps(rows, ambangDetik),
-    rows.length ? rows[0].pada : null,
-    rows.length ? rows[rows.length - 1].pada : null,
-    rentangMulai,
-    rentangAkhir,
-    ambangDetik,
-  );
+    return ketersediaanDari(
+        detectGaps(rows, ambangDetik),
+        rows.length ? rows[0].pada : null,
+        rows.length ? rows[rows.length - 1].pada : null,
+        rentangMulai,
+        rentangAkhir,
+        ambangDetik,
+    );
 }
 
 /** The same figure from what a query can hand over without the rows: the gaps already found and the first and
  *  last heartbeat's time (null for both when there was no heartbeat in the window). */
 export function ketersediaanDari(
-  gaps: ReadonlyArray<GapEvent>,
-  pertama: string | null,
-  terakhir: string | null,
-  rentangMulai: Date,
-  rentangAkhir: Date,
-  ambangDetik: number = GAP_AMBANG_DETIK,
+    gaps: ReadonlyArray<GapEvent>,
+    pertama: string | null,
+    terakhir: string | null,
+    rentangMulai: Date,
+    rentangAkhir: Date,
+    ambangDetik: number = GAP_AMBANG_DETIK,
 ): number {
-  const totalDetik = (rentangAkhir.getTime() - rentangMulai.getTime()) / 1000;
-  if (totalDetik <= 0) return 100;
-  if (pertama === null || terakhir === null) return 0;
+    const totalDetik = (rentangAkhir.getTime() - rentangMulai.getTime()) / 1000;
+    if (totalDetik <= 0) return 100;
+    if (pertama === null || terakhir === null) return 0;
 
-  const gapDetik = gaps.reduce((sum, g) => sum + g.detik, 0);
-  const depanDetik = (new Date(pertama).getTime() - rentangMulai.getTime()) / 1000;
-  const belakangDetik = (rentangAkhir.getTime() - new Date(terakhir).getTime()) / 1000;
-  const tepiHilang =
-    (depanDetik > ambangSejak(rentangMulai, ambangDetik) ? depanDetik : 0) +
-    (belakangDetik > ambangSejak(terakhir, ambangDetik) ? belakangDetik : 0);
+    const gapDetik = gaps.reduce((sum, g) => sum + g.detik, 0);
+    const depanDetik = (new Date(pertama).getTime() - rentangMulai.getTime()) / 1000;
+    const belakangDetik = (rentangAkhir.getTime() - new Date(terakhir).getTime()) / 1000;
+    const tepiHilang =
+        (depanDetik > ambangSejak(rentangMulai, ambangDetik) ? depanDetik : 0) +
+        (belakangDetik > ambangSejak(terakhir, ambangDetik) ? belakangDetik : 0);
 
-  const tersedia = Math.max(0, totalDetik - gapDetik - tepiHilang);
-  return Math.round((tersedia / totalDetik) * 1000) / 10;
+    const tersedia = Math.max(0, totalDetik - gapDetik - tepiHilang);
+    return Math.round((tersedia / totalDetik) * 1000) / 10;
 }
 
 export interface LayananTimelineEntry {
-  layanan: string;
-  status: string;
-  dari: string;
-  sampai: string;
+    layanan: string;
+    status: string;
+    dari: string;
+    sampai: string;
 }
 
 /** One entry per (service, unbroken run of the same status), built from
@@ -702,27 +647,27 @@ export interface LayananTimelineEntry {
  *  there is no dedicated status-change log, so this reconstructs one from
  *  denyut's own history. */
 export function bangunTimelineLayanan(
-  rows: ReadonlyArray<{ pada: string; layanan: Record<string, string> | null }>,
+    rows: ReadonlyArray<{ pada: string; layanan: Record<string, string> | null }>,
 ): LayananTimelineEntry[] {
-  const out: LayananTimelineEntry[] = [];
-  const current = new Map<string, { status: string; dari: string }>();
+    const out: LayananTimelineEntry[] = [];
+    const current = new Map<string, { status: string; dari: string }>();
 
-  for (const row of rows) {
-    for (const [nama, status] of Object.entries(row.layanan ?? {})) {
-      const c = current.get(nama);
-      if (!c) {
-        current.set(nama, { status, dari: row.pada });
-      } else if (c.status !== status) {
-        out.push({ layanan: nama, status: c.status, dari: c.dari, sampai: row.pada });
-        current.set(nama, { status, dari: row.pada });
-      }
+    for (const row of rows) {
+        for (const [nama, status] of Object.entries(row.layanan ?? {})) {
+            const c = current.get(nama);
+            if (!c) {
+                current.set(nama, { status, dari: row.pada });
+            } else if (c.status !== status) {
+                out.push({ layanan: nama, status: c.status, dari: c.dari, sampai: row.pada });
+                current.set(nama, { status, dari: row.pada });
+            }
+        }
     }
-  }
-  const akhir = rows[rows.length - 1]?.pada;
-  if (akhir) {
-    for (const [nama, c] of current) {
-      out.push({ layanan: nama, status: c.status, dari: c.dari, sampai: akhir });
+    const akhir = rows[rows.length - 1]?.pada;
+    if (akhir) {
+        for (const [nama, c] of current) {
+            out.push({ layanan: nama, status: c.status, dari: c.dari, sampai: akhir });
+        }
     }
-  }
-  return out;
+    return out;
 }
