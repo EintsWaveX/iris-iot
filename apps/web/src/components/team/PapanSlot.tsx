@@ -15,14 +15,14 @@ import type { MingguSlot, StatusSlot } from "../../lib/penugasan-minggu";
 import Menu, { Baris } from "../reports/home/Menu";
 import { J, pesanJ } from "../schedule/strings";
 import type { DataJadwal, JadwalRow } from "../schedule/types";
-import { useDraf } from "../schedule/v2/draf";
-import { useJaga, type Jaga } from "../schedule/v2/fokus";
-import { JS } from "../schedule/v2/jadwalStrings";
-import { namaGrup, warna } from "../schedule/v2/Kode";
-import type { Slot } from "../schedule/v2/Minggu";
-import { hariIni, hariTanggal } from "../schedule/v2/tanggal";
-import Badge from "../v2/Badge";
-import SaveBar from "../v2/SaveBar";
+import { useDraf } from "../schedule/draf";
+import { useJaga, type Jaga } from "../schedule/fokus";
+import { JS } from "../schedule/jadwalStrings";
+import { namaGrup, warna } from "../schedule/Kode";
+import type { Slot } from "../schedule/Minggu";
+import { hariIni, hariTanggal } from "../schedule/tanggal";
+import Badge from "../ui/Badge";
+import SaveBar from "../ui/SaveBar";
 import type { Ctx } from "./data";
 import {
     dariMinggu,

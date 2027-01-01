@@ -3,7 +3,7 @@ import { FileTextIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../../../../../lib/kelas";
 import type { IvSheetResponse } from "../../../../../../lib/recruitment/iv-client";
 import Menu from "../../../../../reports/home/Menu";
-import StateView from "../../../../../v2/StateView";
+import StateView from "../../../../../ui/StateView";
 import { wib } from "../../../jadwal/bantu";
 import { IV, bi } from "../../ivStrings";
 import { LM } from "../../lembarStrings";

@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { CaretLeftIcon } from "@phosphor-icons/react";
 import { useSiaran } from "../../lib/siaran";
-import StateView from "../v2/StateView";
+import StateView from "../ui/StateView";
 import Baca from "./dokumen/Baca";
 import { muatLaporan, type Komentar, type Laporan } from "./dokumen/daftar";
 import { DS } from "./dokumen/strings";

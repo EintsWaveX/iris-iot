@@ -21,11 +21,11 @@ import type { LiveRecord } from "../../lib/live-records";
 import { tampil } from "../../lib/nomor-tampil";
 import { angka, diam, gabung, perMenit, sejak, type Baris, type Kunci } from "../../lib/serial-ws";
 import { unduhCsv } from "../../lib/csv";
-import Tabs from "../v2/Tabs";
+import Tabs from "../ui/Tabs";
 import DataModal, { type DataKind } from "./DataModal";
 import type { LogLine } from "./useSerialBoard";
 import { WS } from "./wsStrings";
-import Switch from "../v2/Switch";
+import Switch from "../ui/Switch";
 
 export interface Sumber {
     id: "b0" | "b1" | "pc";

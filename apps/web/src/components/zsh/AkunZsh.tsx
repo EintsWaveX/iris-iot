@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { EyeIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import Badge from "../v2/Badge";
-import Dialog from "../v2/Dialog";
+import Badge from "../ui/Badge";
+import Dialog from "../ui/Dialog";
 import { simpanLihat } from "./lihat";
 import UbahAsisten from "./UbahAsisten";
 import { dariPg, usePanel, waktu } from "./zsh";

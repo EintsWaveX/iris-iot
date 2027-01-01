@@ -20,8 +20,8 @@ import {
     UserCheckIcon,
     WifiHighIcon,
 } from "@phosphor-icons/react";
-import Dialog from "../v2/Dialog";
-import HoldButton from "../v2/HoldButton";
+import Dialog from "../ui/Dialog";
+import HoldButton from "../ui/HoldButton";
 import { BAND } from "./bandStrings";
 import { postJson } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";

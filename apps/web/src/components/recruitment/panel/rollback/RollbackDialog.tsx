@@ -6,8 +6,8 @@
  * members, an Asisten already made) shows in words and keeps the button off.
  */
 import { useEffect, useMemo, useState } from "react";
-import Dialog from "../../../v2/Dialog";
-import Field from "../../../v2/Field";
+import Dialog from "../../../ui/Dialog";
+import Field from "../../../ui/Field";
 import { tri } from "../../../../lib/labels";
 import type { Lang } from "../../../../lib/kelas";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
@@ -19,7 +19,7 @@ import {
     type RollbackPreview,
 } from "../../../../lib/recruitment/rollback";
 import { RB } from "./rollbackStrings";
-import Switch from "../../../v2/Switch";
+import Switch from "../../../ui/Switch";
 
 /** What the dialog shows from a preview answer, whatever the action. */
 interface Ringkasan {

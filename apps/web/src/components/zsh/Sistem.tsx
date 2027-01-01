@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowClockwiseIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import WebUpgrade, { type Jalur } from "../server/WebUpgrade";
-import Badge from "../v2/Badge";
+import Badge from "../ui/Badge";
 import { lama, ukuran, useBerkala, usePanel, waktu } from "./zsh";
 import { Paged } from "../ui/Pager";
-import Switch from "../v2/Switch";
+import Switch from "../ui/Switch";
 
 interface Tugas {
     id: string | null;

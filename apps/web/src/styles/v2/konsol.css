@@ -48,11 +48,11 @@
         @apply m-0;
     }
     .kode {
-        @apply flex gap-2;
+        @apply flex gap-2 max-tablet:gap-1.5;
     }
     .kode b {
         @apply grid place-items-center w-16 h-20 rounded-ctl bg-page border border-hairline-strong font-mono font-bold text-[3.1rem] leading-none
-                   max-desktop:w-13 max-desktop:h-16 max-desktop:text-[2.5rem] max-tablet:w-10 max-tablet:h-13 max-tablet:text-[1.9rem];
+                   max-desktop:w-13 max-desktop:h-16 max-desktop:text-[2.5rem] max-tablet:w-[min(2.5rem,9vw)] max-tablet:h-13 max-tablet:text-[1.9rem];
     }
     .hero__codeacts {
         @apply flex flex-wrap gap-2;
@@ -197,7 +197,7 @@
         @apply max-tablet:hidden;
     } /* on the phone they live in Lainnya */
     .hero__note {
-        @apply m-0 flex items-start gap-2.5 max-w-[46ch] text-[0.9rem] text-muted;
+        @apply m-0 flex items-start gap-2.5 max-w-[46ch] max-tablet:col-span-full text-[0.9rem] text-muted;
     }
     .hero__note svg {
         @apply size-4.5 flex-none mt-0.5 fill-current;
@@ -463,7 +463,7 @@
         @apply relative grid gap-1.5 pt-8;
     }
     .mk {
-        @apply absolute top-0 left-(--x) -translate-x-1/2 py-0.5 px-1.5 rounded-pill not-italic font-mono font-bold text-[0.72rem] bg-elevated border border-hairline-strong
+        @apply absolute top-0 left-(--x) -translate-x-1/2 py-0.5 px-1.5 rounded-pill not-italic font-mono font-bold text-[0.75rem] bg-elevated border border-hairline-strong
                after:absolute after:left-1/2 after:top-full after:h-3 after:w-0.5 after:-translate-x-1/2 after:bg-hairline-strong;
     }
     .mk[data-tone="ok"] {
@@ -771,7 +771,7 @@
         @apply grid grid-cols-12 gap-[3px];
     }
     .desk__fig .bcell {
-        @apply rounded-[5px] text-[0.68rem];
+        @apply rounded-[5px] text-[0.75rem];
     }
     .desk__fig .bcell svg {
         @apply size-3;
@@ -783,7 +783,7 @@
         @apply flex gap-1.5;
     }
     .seats i {
-        @apply grid place-items-center size-8 rounded-full border border-dashed border-hairline-strong font-mono not-italic text-[0.7rem] font-bold text-faint;
+        @apply grid place-items-center size-8 rounded-full border border-dashed border-hairline-strong font-mono not-italic text-[0.75rem] font-bold text-faint;
     }
     .seats i.on {
         @apply border-solid border-hairline bg-elevated text-text;

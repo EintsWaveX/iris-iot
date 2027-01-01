@@ -12,8 +12,8 @@ import {
 import { unduhXlsx } from "../../../lib/xlsx";
 import { namaAsisten } from "../../../lib/people";
 import type { Lang } from "../../../lib/kelas";
-import Badge from "../../v2/Badge";
-import FilterBar from "../../v2/FilterBar";
+import Badge from "../../ui/Badge";
+import FilterBar from "../../ui/FilterBar";
 import { l1Anggota, l1DariSistem, type NilaiLive } from "../../console/data";
 import { useBacaSesi } from "../../console/seelabs/SeelabsBaca";
 import type { SeelabsData } from "../../console/seelabs/data";
@@ -24,7 +24,7 @@ import ScorePanel from "./ScorePanel";
 import { CellGuide, useScoreActions } from "./scoreActions";
 import { SC } from "./scoreStrings";
 import { tampil } from "../../../lib/nomor-tampil";
-import Switch from "../../v2/Switch";
+import Switch from "../../ui/Switch";
 
 /** The session's scores as one XLSX: the columns v1 had (Stage 12); blanks live when the roster is there. */
 export function downloadScores(sesiId: number, data: NilaiData, groups: GroupRow[]) {

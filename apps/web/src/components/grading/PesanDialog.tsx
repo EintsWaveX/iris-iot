@@ -10,7 +10,7 @@ import { usePoll } from "../../lib/hooks";
 import type { Lang } from "../../lib/kelas";
 import { bagiWib, isoWib } from "../../lib/tp";
 import { ISI_MAKS } from "../../lib/tp-kabar";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import { waktuPanjang } from "../tp/shared";
 import { KS } from "./kabarStrings";
 import type { KabarDiKelola } from "./KabarTab";

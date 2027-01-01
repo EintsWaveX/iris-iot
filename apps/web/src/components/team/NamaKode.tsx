@@ -1,7 +1,7 @@
 /** The full name and the three-letter code, checked while it is typed. Shared by one person's sheet and Tambah Asisten. */
 import { kodeLepas, sudahPergi } from "../../lib/kode-asisten";
 import { KODE_RE } from "../../lib/recruitment/penerimaan";
-import Field from "../v2/Field";
+import Field from "../ui/Field";
 import type { Ctx, TimData } from "./data";
 
 const holders = (data: TimData, kode: string, nim: string) =>

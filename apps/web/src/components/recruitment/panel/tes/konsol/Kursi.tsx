@@ -15,7 +15,7 @@ import { roomView, seatLeft } from "../../../../../lib/recruitment/room";
 import type { ConsoleSeat, ConsoleView } from "../../../../../lib/recruitment/room-api";
 import type { LiveStatus } from "../../../../../lib/live-socket";
 import type { Hadir, Kemajuan } from "../../../../../lib/recruitment/room-client";
-import Badge from "../../../../v2/Badge";
+import Badge from "../../../../ui/Badge";
 import { RG } from "../ruang/ruangStrings";
 import { MENIT, keTile, lama, terhubung } from "./bantu";
 import { KO } from "./konsolStrings";

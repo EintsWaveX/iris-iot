@@ -28,7 +28,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import KodeSesiDialog from "./KodeSesiDialog";
 import TujuanMasukDialog from "./TujuanMasukDialog";
-import PasswordField from "./v2/PasswordField";
+import PasswordField from "./ui/PasswordField";
 import {
     dict,
     getJson,
@@ -47,9 +47,9 @@ import { namaAsisten } from "../lib/people";
 import { jamServer } from "../lib/jam";
 import { tujuanMasuk } from "../lib/signin";
 import { aturKelompokDari, tampil } from "../lib/nomor-tampil";
-import Badge from "./v2/Badge";
-import Field from "./v2/Field";
-import KodeBox from "./v2/KodeBox";
+import Badge from "./ui/Badge";
+import Field from "./ui/Field";
+import KodeBox from "./ui/KodeBox";
 import { isFail, recGet, recPost } from "../lib/recruitment/client";
 import { KODE_CAAS_DEF, rapikanKode } from "../lib/recruitment/kode-caas";
 import type { AccountResponse, EditionResponse } from "../lib/recruitment/types";

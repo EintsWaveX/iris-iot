@@ -2,14 +2,64 @@
 import { XIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../../../../lib/kelas";
 import type { ConsoleSeat, ConsoleView } from "../../../../../lib/recruitment/room-api";
-import Drawer from "../../../../v2/Drawer";
-import Tabs from "../../../../v2/Tabs";
+import Drawer from "../../../../ui/Drawer";
+import Tabs from "../../../../ui/Tabs";
 import type { Simpan } from "../../caas/useSimpan";
 import { RG } from "../ruang/ruangStrings";
-import Catatan from "./Catatan";
 import LembarKursi from "./LembarKursi";
 import Pelanggaran from "./Pelanggaran";
 import { KO } from "./konsolStrings";
+import Field from "../../../../ui/Field";
+import { pukul } from "./bantu";
+import { Paged } from "../../../../ui/Pager";
+
+/** Notes on a seat: mine, which saves itself, and what the other proctors wrote. */
+function Catatan({ lang, v, s, catatan }: { lang: Lang; v: ConsoleView; s: ConsoleSeat; catatan: Simpan }) {
+    const d = RG[lang].con.drawer,
+        k = KO[lang].lembar,
+        lain = v.notes.filter((n) => n.candidateId === s.candidateId && !n.mine);
+    return (
+        <>
+            <section>
+                <Field label={k.catatanKu} hint={`${d.notePh}. ${k.simpanSendiri}`}>
+                    <textarea
+                        rows={5}
+                        maxLength={1000}
+                        value={catatan.teks}
+                        onChange={(e) => catatan.set(e.target.value)}
+                        onBlur={() => void catatan.simpan()}
+                    />
+                </Field>
+                <p className="small" role="status">
+                    {catatan.kotor ? k.belum : catatan.teks ? k.tersimpan : ""}
+                </p>
+            </section>
+            <section>
+                <h5>{d.notes}</h5>
+                {lain.length === 0 ? (
+                    <p className="small">{k.sepi}</p>
+                ) : (
+                    <Paged items={lain} id="tes-catatan" size={5} lang={lang}>
+                        {(hal) => (
+                            <ul className="pan-baris">
+                                {hal.map((n) => (
+                                    <li key={n.authorNim}>
+                                        <span>
+                                            {n.text}
+                                            <small>
+                                                {n.authorNama} · {pukul(n.at)}
+                                            </small>
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Paged>
+                )}
+            </section>
+        </>
+    );
+}
 
 export interface LembarProps {
     lang: Lang;

@@ -14,14 +14,14 @@ import { usePoll } from "../../../lib/hooks";
 import type { Lang } from "../../../lib/kelas";
 import { BATAS_GERBANG, type AngkaGerbang, type CaraSelesai, type SetGerbang } from "../../../lib/seelabs-gerbang";
 import { jam, tanggalJamPendek } from "../../tp/shared";
-import Badge from "../../v2/Badge";
-import Confirm from "../../v2/Confirm";
-import Dialog from "../../v2/Dialog";
-import StateView from "../../v2/StateView";
-import Stepper from "../../v2/Stepper";
+import Badge from "../../ui/Badge";
+import Confirm from "../../ui/Confirm";
+import Dialog from "../../ui/Dialog";
+import StateView from "../../ui/StateView";
+import Stepper from "../../ui/Stepper";
 import { GB } from "./gerbangStrings";
 import { Paged } from "../../ui/Pager";
-import Switch from "../../v2/Switch";
+import Switch from "../../ui/Switch";
 
 interface Keadaan {
     ok: boolean;
@@ -241,7 +241,7 @@ export default function GerbangSeelabs({ lang }: { lang: Lang }) {
                                 <ol className="gate__riwayat">
                                     {hal.map((r) => (
                                         <li key={r.id}>
-                                            <span className="av size-10 text-[0.68rem] mono">{r.kode}</span>
+                                            <span className="av size-10 text-[0.75rem] mono">{r.kode}</span>
                                             <b>{r.nama}</b>
                                             <span className="mono small">
                                                 {tanggalJamPendek(r.mulai, lang)}

@@ -12,9 +12,9 @@
 import { useState, type ReactNode } from "react";
 import { DownloadSimpleIcon, FilePdfIcon } from "@phosphor-icons/react";
 import PdfViewer from "../ui/PdfViewer";
-import Badge from "../v2/Badge";
-import Drawer from "../v2/Drawer";
-import StateView from "../v2/StateView";
+import Badge from "../ui/Badge";
+import Drawer from "../ui/Drawer";
+import StateView from "../ui/StateView";
 import { useMe } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
 import { TP_MENUNGGU, TP_NOMOR, bahasaKelas, paritas, poinNomor, totalTp } from "../../lib/tp";

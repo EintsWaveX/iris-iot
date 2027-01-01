@@ -4,7 +4,7 @@
  * logged under my name); another group opens view only (?lihat=N).
  */
 import { useState } from "react";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import { href } from "../../lib/app";
 import { kelompokLabel } from "../../lib/labels";
 import type { Lang } from "../../lib/kelas";

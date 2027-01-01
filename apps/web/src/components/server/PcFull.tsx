@@ -6,8 +6,8 @@
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowClockwiseIcon, DownloadSimpleIcon, PlayIcon } from "@phosphor-icons/react";
-import Badge from "../v2/Badge";
-import StateView from "../v2/StateView";
+import Badge from "../ui/Badge";
+import StateView from "../ui/StateView";
 import Lalu from "../ui/Lalu";
 import Nil from "../ui/Nil";
 import { useTick } from "../../lib/app";

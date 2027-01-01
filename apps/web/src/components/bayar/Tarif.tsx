@@ -4,8 +4,8 @@ import { useTahanPergi } from "../../lib/belum-simpan";
 import { rupiah } from "../../lib/bayar";
 import { TELAT_MAKS } from "../../lib/hadir-mengajar";
 import type { Lang } from "../../lib/kelas";
-import { useJaga, type Jaga } from "../schedule/v2/fokus";
-import Stepper from "../v2/Stepper";
+import { useJaga, type Jaga } from "../schedule/fokus";
+import Stepper from "../ui/Stepper";
 import { kirimBayar, type BayarData } from "./data";
 import { B, pesanB } from "./strings";
 

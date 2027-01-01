@@ -5,7 +5,7 @@
  */
 import type { CSSProperties } from "react";
 import { HardDrivesIcon } from "@phosphor-icons/react";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import { CommandList, HotspotSwitch, ServiceList } from "../server/ops";
 import Lalu from "../ui/Lalu";
 import { href } from "../../lib/app";

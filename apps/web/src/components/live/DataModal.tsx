@@ -7,7 +7,7 @@
  */
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useMemo, type ReactNode } from "react";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import ZoomChart, { useZoom, type Panel, type Titik } from "../server/ZoomChart";
 import { localeOf } from "../../lib/app";
 import { unduhCsv } from "../../lib/csv";

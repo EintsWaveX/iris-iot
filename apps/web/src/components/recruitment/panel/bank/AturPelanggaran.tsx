@@ -6,7 +6,7 @@ import { STRIKE_KINDS } from "../../../../lib/recruitment/seat-lockdown";
 import { BK } from "../tes/bank/bankStrings";
 import type { Angka } from "./Atur";
 import { BW } from "./bankKata";
-import Switch from "../../../v2/Switch";
+import Switch from "../../../ui/Switch";
 
 export default function AturPelanggaran({
     lang,

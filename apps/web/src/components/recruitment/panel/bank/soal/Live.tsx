@@ -26,12 +26,12 @@ import type {
     ProblemResponse,
     ProblemSummary,
 } from "../../../../../lib/recruitment/problem-api";
-import Badge from "../../../../v2/Badge";
-import Confirm from "../../../../v2/Confirm";
-import Field from "../../../../v2/Field";
-import StateView from "../../../../v2/StateView";
-import Stepper from "../../../../v2/Stepper";
-import Tabs from "../../../../v2/Tabs";
+import Badge from "../../../../ui/Badge";
+import Confirm from "../../../../ui/Confirm";
+import Field from "../../../../ui/Field";
+import StateView from "../../../../ui/StateView";
+import Stepper from "../../../../ui/Stepper";
+import Tabs from "../../../../ui/Tabs";
 import SoalLc from "../../../livecode/SoalLc";
 import CodeBox from "../../tes/bank/CodeBox";
 import { BK } from "../../tes/bank/bankStrings";

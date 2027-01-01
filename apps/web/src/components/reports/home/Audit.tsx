@@ -5,9 +5,9 @@ import { isJenisAudit, JENIS_AUDIT, type JenisAudit } from "../../../lib/audit-j
 import { SLOT_MULAI } from "../../../lib/jadwal";
 import type { FilterLaporan } from "../../../lib/laporan";
 import { useSegar } from "../../../lib/siaran";
-import Dialog from "../../v2/Dialog";
+import Dialog from "../../ui/Dialog";
 import Pager, { useMuatHabis, usePager } from "../../ui/Pager";
-import StateView from "../../v2/StateView";
+import StateView from "../../ui/StateView";
 import { bantuAudit, kalimatAudit, type AuditKonteks, type AuditRow } from "../audit";
 import { jamWib, tanggalWib } from "../data";
 import type { Ctx } from "./umum";

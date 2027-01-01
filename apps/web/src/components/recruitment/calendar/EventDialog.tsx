@@ -15,10 +15,10 @@ import {
     type StageKey,
 } from "../../../lib/recruitment/types";
 import { cekEvent } from "../../../lib/recruitment/validate";
-import BelumDisimpan from "../../schedule/v2/BelumDisimpan";
-import Confirm from "../../v2/Confirm";
-import Dialog from "../../v2/Dialog";
-import Field from "../../v2/Field";
+import BelumDisimpan from "../../schedule/BelumDisimpan";
+import Confirm from "../../ui/Confirm";
+import Dialog from "../../ui/Dialog";
+import Field from "../../ui/Field";
 import { judulAcara, tempatAcara } from "../judul";
 import { REC } from "../recruitmentStrings";
 import { kapanAcara, rentangAcara } from "../waktu";
@@ -217,7 +217,7 @@ export default function EventDialog({
                             onChange={(e) => ubah({ title: e.target.value })}
                         />
                     </Field>
-                    <div className="grid grid-cols-2 gap-3 items-start">
+                    <div className="grid tablet:grid-cols-2 gap-3 items-start">
                         <Field label={t.acara}>
                             <select
                                 value={isi.kind}
@@ -260,7 +260,7 @@ export default function EventDialog({
                         )}
                         <p className="small">{isi.internal ? t.internalLihat : t.kandidatLihat}</p>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 items-start">
+                    <div className="grid tablet:grid-cols-2 gap-3 items-start">
                         <Field label={t.dari} error={salah === "startsOn" ? t.salahDari : undefined}>
                             <input
                                 type="date"
@@ -295,7 +295,7 @@ export default function EventDialog({
                         )}
                     </div>
                     {isi.berjam && (
-                        <div className="grid grid-cols-2 gap-3 items-start">
+                        <div className="grid tablet:grid-cols-2 gap-3 items-start">
                             <Field label={t.mulai} error={salah === "dayStart" ? t.salahJam : undefined}>
                                 <input
                                     type="time"

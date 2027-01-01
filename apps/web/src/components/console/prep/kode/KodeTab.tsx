@@ -22,10 +22,10 @@ import {
 } from "../../../../lib/kode-jurnal";
 import { modulLabel } from "../../../../lib/labels";
 import { FileDrop } from "../../../ui/Controls";
-import Badge from "../../../v2/Badge";
-import Confirm from "../../../v2/Confirm";
-import Dialog from "../../../v2/Dialog";
-import StateView from "../../../v2/StateView";
+import Badge from "../../../ui/Badge";
+import Confirm from "../../../ui/Confirm";
+import Dialog from "../../../ui/Dialog";
+import StateView from "../../../ui/StateView";
 import { kapan } from "../kapan";
 import { K } from "../kodeStrings";
 import { PS } from "../persiapanStrings";

@@ -2,9 +2,9 @@
 import { useState, type ReactNode } from "react";
 import { FileXlsIcon } from "@phosphor-icons/react";
 import { HttpError, postJson } from "../../lib/app";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import { API, type Ctx } from "./data";
-import Switch from "../v2/Switch";
+import Switch from "../ui/Switch";
 
 interface Orang {
     nim: string;

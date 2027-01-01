@@ -3,8 +3,8 @@ import { useState } from "react";
 import { TrashIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../../../../../lib/kelas";
 import { hapusParameter, idBaru, type IvParam, type IvTemplate } from "../../../../../../lib/recruitment/interview";
-import Confirm from "../../../../../v2/Confirm";
-import Field from "../../../../../v2/Field";
+import Confirm from "../../../../../ui/Confirm";
+import Field from "../../../../../ui/Field";
 import { bilang } from "../../../jadwal/bantu";
 import SetelanDialog from "../../../SetelanDialog";
 import { bi } from "../../ivStrings";
@@ -12,7 +12,7 @@ import { TP } from "../../templateStrings";
 import DwiBahasa from "../DwiBahasa";
 import { sama, tahapDari, ubahForm } from "../form";
 import { FK } from "../formKata";
-import NumberRow from "../../../../../v2/NumberRow";
+import NumberRow from "../../../../../ui/NumberRow";
 
 const KOSONG = { id: "", en: "" };
 

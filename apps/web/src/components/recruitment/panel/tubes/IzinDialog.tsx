@@ -3,7 +3,7 @@ import { useState } from "react";
 import { jamServer } from "../../../../lib/jam";
 import type { Lang } from "../../../../lib/kelas";
 import type { TubesBoardTeam } from "../../../../lib/recruitment/tubes-api";
-import Field from "../../../v2/Field";
+import Field from "../../../ui/Field";
 import SetelanDialog from "../SetelanDialog";
 import { dariIsian, keIsian, useKirim } from "./bantu";
 import { TB } from "./tubesKata";

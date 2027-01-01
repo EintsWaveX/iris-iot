@@ -7,13 +7,13 @@ import type { Lang } from "../../../lib/kelas";
 import { isFail, recPost, ubahQr } from "../../../lib/recruitment/client";
 import { bacaSheet, cekLinkQr } from "../../../lib/recruitment/qr-luar";
 import type { QrEventsResponse, QrTestResetResponse } from "../../../lib/recruitment/types";
-import Confirm from "../../v2/Confirm";
-import Dialog from "../../v2/Dialog";
-import Field from "../../v2/Field";
+import Confirm from "../../ui/Confirm";
+import Dialog from "../../ui/Dialog";
+import Field from "../../ui/Field";
 import { judulAcara } from "../judul";
 import { S2 } from "../s2Strings";
 import { qrSvg } from "../../../lib/qr";
-import Switch from "../../v2/Switch";
+import Switch from "../../ui/Switch";
 
 export default function QrAtur({
     lang,

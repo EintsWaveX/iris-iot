@@ -44,8 +44,8 @@ import "../styles/layout.css";
 import "../components/ui/Pill.css";
 import "../styles/v2/index.css";
 import { ClientRouter } from "astro:transitions";
-import PracticumHeader from "../components/v2/shell/PracticumHeader";
-import RecruitmentHeader from "../components/v2/shell/RecruitmentHeader";
+import PracticumHeader from "../components/shell/PracticumHeader";
+import RecruitmentHeader from "../components/shell/RecruitmentHeader";
 import Toast from "../components/ui/Toast";
 import SegFit from "../components/shell/SegFit";
 import TipLayer from "../components/shell/TipLayer";
@@ -63,7 +63,7 @@ interface Props {
     title: string;
     description?: string;
     lang?: Lang;
-    /** The v2 site header (components/v2/shell) is mounted here for every page; a full-screen page opts out. */
+    /** The v2 site header (components/ui/shell) is mounted here for every page; a full-screen page opts out. */
     nav?: boolean;
     /** Open Recruitment's pages: their own header, none of the practicum's (ruled 2026-10-23, RecruitmentHeader.tsx). */
     shell?: "rekrutmen";
@@ -78,6 +78,8 @@ interface Props {
     card?: string;
     /** The site footer (lab, privacy, terms); full screen views turn it off */
     footer?: boolean;
+    /** The background lies still: an exam room or the QR wall, where nothing may pull the eye or cost a frame */
+    calm?: boolean;
 }
 
 const {
@@ -90,6 +92,7 @@ const {
     noindex = false,
     card = "home",
     footer = true,
+    calm = false,
     v2 = false,
 } = Astro.props;
 
@@ -117,7 +120,7 @@ const locale = { id: "id_ID", en: "en_US" }[lang];
 ---
 
 <!doctype html>
-<html lang={langTag(lang)} data-footer={footer ? undefined : "off"}>
+<html lang={langTag(lang)} data-footer={footer ? undefined : "off"} data-calm={calm ? "yes" : undefined}>
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -157,6 +160,7 @@ const locale = { id: "id_ID", en: "en_US" }[lang];
         <ClientRouter />
     </head>
     <body class={v2 ? "v2" : undefined}>
+        <div class="backdrop" aria-hidden="true"></div>
         <a
             class="skip-link"
             href="#main"
@@ -206,6 +210,13 @@ const locale = { id: "id_ID", en: "en_US" }[lang];
             });
             window.addEventListener("popstate", (e) => {
                 if (e.state === null && location.pathname !== tampil) location.reload();
+            });
+        </script>
+        <script>
+            // The background carries on where it was after a page change: its movement counts from the first page, not this one.
+            document.addEventListener("astro:after-swap", () => {
+                for (const a of document.getAnimations())
+                    if (a instanceof CSSAnimation && a.animationName.startsWith("backdrop-")) a.startTime = 0;
             });
         </script>
         <script>

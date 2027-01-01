@@ -28,7 +28,7 @@ import {
 } from "../../lib/konsol-selesai";
 import { kelompokLabel, modulLabel } from "../../lib/labels";
 import { caraLanjut } from "../../lib/sesi-paralel";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import { AFTER } from "./afterStrings";
 import type { SesiBerjalan } from "./PilihSesi";
 import { R } from "./runStrings";

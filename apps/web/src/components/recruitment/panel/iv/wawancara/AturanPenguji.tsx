@@ -7,7 +7,7 @@ import type { IvCrewResponse } from "../../../../../lib/recruitment/iv-client";
 import { bilang } from "../../jadwal/bantu";
 import SetelanDialog from "../../SetelanDialog";
 import { WV } from "./wawancaraStrings";
-import NumberRow from "../../../../v2/NumberRow";
+import NumberRow from "../../../../ui/NumberRow";
 
 const KUNCI = ["per", "pjOut", "pjIn"] as const;
 type Isi = Record<(typeof KUNCI)[number], number>;

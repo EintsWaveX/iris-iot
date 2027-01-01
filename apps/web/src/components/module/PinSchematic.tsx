@@ -46,7 +46,7 @@ import BoardJumper from "./BoardJumper";
 import PinDialog, { jumpersDari } from "./PinDialog";
 import { PJ } from "./pinStrings";
 import Disclose from "../ui/Disclose";
-import Badge from "../v2/Badge";
+import Badge from "../ui/Badge";
 
 const VIEW_KEY = "iris-pin-view";
 

@@ -1,6 +1,6 @@
 /** One person's teaching attendance this semester: the six counts, the cuts, and what happened. */
 import type { Lang } from "../../lib/kelas";
-import Beberapa from "../v2/Beberapa";
+import Beberapa from "../ui/Beberapa";
 import { barisRiwayat, ubin, type RekapOrang } from "./hadir-orang";
 import { H } from "./hadirStrings";
 import { rupiahSingkat } from "../../lib/hadir-mengajar";

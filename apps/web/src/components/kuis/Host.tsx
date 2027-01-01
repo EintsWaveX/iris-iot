@@ -10,14 +10,14 @@ import { TIPE_SOAL, type PengaturanKuis } from "../../lib/kuis/types";
 import { qrSvg } from "../../lib/qr";
 import type { Lang } from "../../lib/kelas";
 import Fade from "../ui/Fade";
-import Confirm from "../v2/Confirm";
-import Dialog from "../v2/Dialog";
+import Confirm from "../ui/Confirm";
+import Dialog from "../ui/Dialog";
 import { bunyi, rayakan } from "./fx";
 import type { KuisTeks } from "./kuisStrings";
 import { Angka, Avatar, Cincin, DaftarPapan, Hitung, Panggung, Pilihan, useDetikSisa, useFokusFase } from "./parts";
 import type { Aku, Kuis } from "./useKuis";
 import { Paged } from "../ui/Pager";
-import Switch from "../v2/Switch";
+import Switch from "../ui/Switch";
 
 interface Props {
     v: LihatHost;

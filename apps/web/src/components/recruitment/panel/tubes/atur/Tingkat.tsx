@@ -2,7 +2,7 @@
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../../../../lib/kelas";
 import { gantiTingkat, TINGKAT_BANYAK, type AturTubes } from "../../../../../lib/recruitment/tubes-nilai";
-import Field from "../../../../v2/Field";
+import Field from "../../../../ui/Field";
 import { AT } from "./aturKata";
 import BagianDialog from "./BagianDialog";
 

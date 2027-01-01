@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Lang } from "../../lib/kelas";
 import { useTahanPergi } from "../../lib/belum-simpan";
-import { useJaga, type Jaga } from "../schedule/v2/fokus";
+import { useJaga, type Jaga } from "../schedule/fokus";
 import { E } from "./editorStrings";
 import type { Hasil } from "./tulis";
 

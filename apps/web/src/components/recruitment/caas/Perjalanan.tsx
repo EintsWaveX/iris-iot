@@ -38,12 +38,12 @@ import type {
     StageKey,
     WithdrawResponse,
 } from "../../../lib/recruitment/types";
-import Badge from "../../v2/Badge";
-import Dialog from "../../v2/Dialog";
-import HoldButton from "../../v2/HoldButton";
-import PageHeader from "../../v2/PageHeader";
-import LoadView from "../../v2/LoadView";
-import Tabs from "../../v2/Tabs";
+import Badge from "../../ui/Badge";
+import Dialog from "../../ui/Dialog";
+import HoldButton from "../../ui/HoldButton";
+import PageHeader from "../../ui/PageHeader";
+import LoadView from "../../ui/LoadView";
+import Tabs from "../../ui/Tabs";
 import { judulAcara, tempatAcara } from "../judul";
 import { MK } from "../makeupStrings";
 import { REC } from "../recruitmentStrings";

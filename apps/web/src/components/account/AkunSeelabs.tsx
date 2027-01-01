@@ -5,8 +5,8 @@ import { useTahanPergi } from "../../lib/belum-simpan";
 import { usePoll } from "../../lib/hooks";
 import type { Lang } from "../../lib/kelas";
 import { SL } from "../console/seelabs/strings";
-import { useJaga, type Jaga } from "../schedule/v2/fokus";
-import Field from "../v2/Field";
+import { useJaga, type Jaga } from "../schedule/fokus";
+import Field from "../ui/Field";
 import { A } from "./akunStrings";
 
 export default function AkunSeelabs({

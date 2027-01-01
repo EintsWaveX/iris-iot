@@ -12,10 +12,10 @@ import { isFail, recPost, useRecAttendance, useRecEdition } from "../../../lib/r
 import { eventEnded, tanggalWib } from "../../../lib/recruitment/gates";
 import type { AttendanceRow, AttendManualRequest, RecEvent } from "../../../lib/recruitment/types";
 import { unduhXlsx } from "../../../lib/xlsx";
-import Badge from "../../v2/Badge";
-import Confirm from "../../v2/Confirm";
-import LoadView from "../../v2/LoadView";
-import StateView from "../../v2/StateView";
+import Badge from "../../ui/Badge";
+import Confirm from "../../ui/Confirm";
+import LoadView from "../../ui/LoadView";
+import StateView from "../../ui/StateView";
 import { S2 } from "../s2Strings";
 import { tgl, useHariIni } from "../waktu";
 import { HD } from "./kehadiranStrings";

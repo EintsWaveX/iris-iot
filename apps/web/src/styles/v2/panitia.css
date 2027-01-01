@@ -660,7 +660,7 @@
         @apply flex flex-wrap items-start justify-between gap-x-6 gap-y-4;
     }
     .pan-cut__h > div:first-child {
-        @apply grid gap-2.5 flex-1 min-w-72;
+        @apply grid gap-2.5 flex-1 min-w-[min(18rem,100%)];
     }
     .pan-cut__h .small {
         @apply m-0 text-muted max-w-[72ch];
@@ -871,10 +871,10 @@
         @apply text-ok;
     }
     .pan-hadir {
-        @apply grid gap-5;
+        @apply grid grid-cols-[minmax(0,1fr)] gap-5;
     }
     .pan-hadir .figs {
-        @apply grid-cols-3 border-t-0 pt-0;
+        @apply grid-cols-3 border-t-0 pt-0 max-tablet:gap-x-3;
     }
     .pan-hadir .figs div {
         @apply content-between;
@@ -1495,13 +1495,13 @@
         @apply m-0 text-muted;
     }
     .pan-bank__atas {
-        @apply flex items-center justify-between gap-x-6 gap-y-3 max-desktop:flex-wrap;
+        @apply flex flex-wrap items-center justify-between gap-x-6 gap-y-3;
     }
     .pan-bank__atas > .tabs {
         @apply min-w-0;
     }
     .pan-bank__atas > .acts {
-        @apply flex-none flex-nowrap;
+        @apply flex-none flex-nowrap ml-auto;
     }
     .pan-bank .fbar11 {
         @apply mb-0;

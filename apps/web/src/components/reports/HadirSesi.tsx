@@ -9,7 +9,7 @@ import { kelasLabel, kelompokLabel, modulLabel } from "../../lib/labels";
 import type { Kelas, Lang } from "../../lib/kelas";
 import type { StatusLive } from "../../lib/hadir-mengajar";
 import { nilaiUntukTeks, teksLaporanHadir, rupiahSingkat } from "../../lib/hadir-mengajar";
-import Badge from "../v2/Badge";
+import Badge from "../ui/Badge";
 import { jamWib, tanggalWib } from "./data";
 import { H, NADA_HADIR, labelHadir } from "./hadirStrings";
 import { Orang, type Ctx } from "./home/umum";

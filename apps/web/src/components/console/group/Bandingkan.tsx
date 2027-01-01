@@ -7,7 +7,7 @@ import { berhenti } from "../../../lib/konsol-room";
 import { kelompokLabel } from "../../../lib/labels";
 import { unduhCsv } from "../../../lib/csv";
 import { tampil } from "../../../lib/nomor-tampil";
-import Dialog from "../../v2/Dialog";
+import Dialog from "../../ui/Dialog";
 import { SIDE } from "../sideStrings";
 import type { GroupRow } from "../types";
 

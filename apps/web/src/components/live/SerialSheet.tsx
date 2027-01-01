@@ -4,7 +4,7 @@ import { useDetik } from "../../lib/app";
 import { hariWib, selisihJam } from "../../lib/jam";
 import type { Lang } from "../../lib/kelas";
 import { barisPc, catatan, diam, gabung, peranDari, sejak } from "../../lib/serial-ws";
-import { useModal } from "../v2/Dialog";
+import { useModal } from "../ui/Dialog";
 import { BoardRows, useSerialAda } from "./BoardsCard";
 import { PP } from "./boardStrings";
 import { CaptureDialog } from "./Capture";

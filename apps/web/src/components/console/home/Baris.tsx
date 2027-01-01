@@ -1,7 +1,7 @@
 /** One thing that waits: what, about which session, and what to do. */
 import { useContext, type ReactNode } from "react";
 import type { Icon } from "@phosphor-icons/react";
-import { AbaiCtx, TombolAbaikan } from "../../v2/Abaikan";
+import { AbaiCtx, TombolAbaikan } from "../../ui/Abaikan";
 
 export default function Baris({
     Icon,

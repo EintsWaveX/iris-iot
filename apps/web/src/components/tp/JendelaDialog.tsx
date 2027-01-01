@@ -4,7 +4,7 @@ import { postJson } from "../../lib/app";
 import { hariIniWib } from "../../lib/jadwal";
 import type { Lang } from "../../lib/kelas";
 import { isianWib, jendelaBerikut, type PolaJendela } from "../../lib/tp";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import type { JendelaInfo } from "./shared";
 import { TPS } from "./tpStrings";
 

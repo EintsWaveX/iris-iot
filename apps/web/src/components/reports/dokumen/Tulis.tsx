@@ -35,8 +35,8 @@ import {
     type JenisBlok,
     type JenisDokumen,
 } from "../../../lib/laporan";
-import Badge from "../../v2/Badge";
-import Confirm from "../../v2/Confirm";
+import Badge from "../../ui/Badge";
+import Confirm from "../../ui/Confirm";
 import { BlokIsi } from "../blocks";
 import { jamWib, kirim, labelSesi, type Riwayat } from "../data";
 import Menu, { Baris } from "../home/Menu";

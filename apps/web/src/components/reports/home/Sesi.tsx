@@ -12,9 +12,9 @@ import {
     type KolomUrut,
     type SesiLaporan,
 } from "../../../lib/laporan";
-import Badge from "../../v2/Badge";
+import Badge from "../../ui/Badge";
 import Pager, { usePager } from "../../ui/Pager";
-import StateView from "../../v2/StateView";
+import StateView from "../../ui/StateView";
 import { jamSlot } from "../data";
 import Menu, { Baris } from "./Menu";
 import { fmt1, Kode, type Buat, type Ctx } from "./umum";
@@ -173,7 +173,7 @@ export default function Sesi({
                 <span className="small" role="status">
                     {t.match(rows.length)}
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <span className="t-label text-muted max-tablet:sr-only" id="kelompokkan11">
                         {t.groupBy}
                     </span>

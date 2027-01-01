@@ -4,8 +4,8 @@ import { dict, href } from "../../../../lib/app";
 import type { Lang } from "../../../../lib/kelas";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
 import type { AccountResetResponse } from "../../../../lib/recruitment/types";
-import Confirm from "../../../v2/Confirm";
-import Dialog from "../../../v2/Dialog";
+import Confirm from "../../../ui/Confirm";
+import Dialog from "../../../ui/Dialog";
 import { PN } from "../panelStrings";
 
 const T = dict({

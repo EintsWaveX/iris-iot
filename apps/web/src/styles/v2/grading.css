@@ -292,7 +292,7 @@
         @apply stroke-ok [stroke-linecap:round];
     }
     .donut b {
-        @apply text-[0.72rem];
+        @apply text-[0.75rem];
     }
     .donut--lg {
         @apply size-14;
@@ -409,7 +409,7 @@
         @apply flex items-center justify-between gap-2;
     }
     .so__ah .eyebrow {
-        @apply m-0 text-muted text-[0.7rem];
+        @apply m-0 text-muted text-[0.75rem];
     }
     .so__a--none p {
         @apply italic;
@@ -483,7 +483,7 @@
     }
     .gbanner p,
     .gbanner > span {
-        @apply m-0 flex-1 min-w-[16rem];
+        @apply m-0 flex-1 min-w-[min(16rem,100%)];
     }
     .gbanner p span {
         @apply text-muted;
@@ -682,10 +682,10 @@
         @apply size-4 fill-current;
     }
     .robot__suf {
-        @apply flex gap-2;
+        @apply flex flex-wrap gap-2;
     }
     .robot__suf .field {
-        @apply h-11 w-48;
+        @apply h-11 w-48 min-w-0;
     }
     .robot__suf input {
         @apply font-mono;
@@ -774,7 +774,10 @@
         @apply m-0 p-0 list-none grid gap-1.5;
     }
     .acc li {
-        @apply grid grid-cols-[48px_minmax(0,1fr)_auto_auto] items-center gap-3 py-2 px-3 rounded-ctl border border-hairline-faint bg-page;
+        @apply grid grid-cols-[48px_minmax(0,1fr)_auto_auto] items-center gap-3 py-2 px-3 rounded-ctl border border-hairline-faint bg-page max-tablet:grid-cols-[48px_minmax(0,1fr)_auto];
+    }
+    .acc li .badge {
+        @apply max-tablet:row-start-2 max-tablet:col-start-2 max-tablet:justify-self-start;
     }
     .acc li[hidden] {
         @apply hidden;

@@ -4,8 +4,8 @@
  * stops the running clock; "all" clears the sheet, every examiner's levels and the voice recording parts.
  */
 import { useState } from "react";
-import Confirm from "../../../v2/Confirm";
-import HoldButton from "../../../v2/HoldButton";
+import Confirm from "../../../ui/Confirm";
+import HoldButton from "../../../ui/HoldButton";
 import { dict } from "../../../../lib/app";
 import type { Lang } from "../../../../lib/kelas";
 import { isFail, recPost } from "../../../../lib/recruitment/client";

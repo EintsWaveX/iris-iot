@@ -4,7 +4,7 @@ import { TrashIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../../../../lib/kelas";
 import { idBaru, type Bi } from "../../../../../lib/recruitment/interview";
 import type { AturTubes } from "../../../../../lib/recruitment/tubes-nilai";
-import Confirm from "../../../../v2/Confirm";
+import Confirm from "../../../../ui/Confirm";
 import { bi } from "../../iv/ivStrings";
 import DuaIsian from "../../iv/mengajar/atur/DuaIsian";
 import { sama } from "../../iv/wawancara/form";

@@ -3,6 +3,7 @@
  * flash. An external file on purpose: the CSP allows script-src 'self'.
  *
  *   data-theme      dark | light   from iris-theme (dark, light, system, matahari)
+ *   data-bg         the background, from iris-bg (Arus unless chosen); data-bg-motion from iris-bg-motion (styles/v2/backdrop.css)
  *   data-keyhints   on when the reader asked to see shortcut keys on buttons (iris-keyhints, the "?" sheet)
  *
  * ClientRouter replaces <html>'s attributes on every navigation, so the same choices are stamped onto the incoming
@@ -74,6 +75,8 @@
         root.setAttribute("data-theme", t);
         var bar = root.querySelector('meta[name="theme-color"]');
         if (bar) bar.setAttribute("content", BAR[t]);
+        root.setAttribute("data-bg", get("iris-bg") || "current");
+        root.setAttribute("data-bg-motion", get("iris-bg-motion") || "live");
         if (get("iris-keyhints") === "on") root.setAttribute("data-keyhints", "on");
         else root.removeAttribute("data-keyhints");
     }

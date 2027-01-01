@@ -17,8 +17,8 @@ import { ubahForm, type Form } from "../form";
 import { FK } from "../formKata";
 import AturDialog from "./AturDialog";
 import ParameterDialog from "./ParameterDialog";
-import NumberRow from "../../../../../v2/NumberRow";
-import Switch from "../../../../../v2/Switch";
+import NumberRow from "../../../../../ui/NumberRow";
+import Switch from "../../../../../ui/Switch";
 import SettingsPage, { OrderedRow, RuleCard, SettingRow, useQueue } from "../../../SettingsPage";
 
 const DAFTAR = ["siap", "tugasLuar", "tugasDalam", "baChips"] as const;

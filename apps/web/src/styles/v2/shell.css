@@ -134,6 +134,10 @@
     .util {
         @apply ml-auto flex items-center gap-2.5 max-desktop:gap-1.5;
     }
+    /* The narrowest phones have no room for the clock beside a sign-in button */
+    .hdr__center:has(.btn) + .util .timer {
+        @apply max-[389px]:hidden;
+    }
     /* The lab PC's connection (recruitment, committee only); its pulse stands in app.css. A phone keeps the dot. */
     .rec-labpc {
         @apply inline-flex items-center gap-2 whitespace-nowrap text-muted font-semibold text-[0.84rem];
@@ -334,7 +338,7 @@
         @apply bg-surface-1 border-b border-hairline;
     }
     .minibar__in {
-        @apply flex items-center gap-x-4 gap-y-1 flex-wrap py-2;
+        @apply flex items-center gap-x-4 gap-y-1 flex-wrap py-2 max-tablet:grid max-tablet:grid-cols-[minmax(0,1fr)_auto] max-tablet:gap-y-0;
     }
     .minibar__in b {
         @apply t-part;
@@ -352,7 +356,7 @@
         @apply text-inherit no-underline;
     }
     .minibar__acts {
-        @apply ml-auto flex items-center gap-2;
+        @apply ml-auto flex items-center gap-2 max-tablet:col-start-2 max-tablet:row-start-1 max-tablet:row-span-2;
     }
     .minibar__acts .minibar__bell {
         @apply ml-0;
@@ -400,7 +404,7 @@
         @apply flex flex-wrap gap-x-7 gap-y-2 ml-auto max-tablet:ml-0 max-tablet:w-full max-tablet:justify-between max-tablet:gap-2 max-tablet:text-[0.85rem];
     }
     .links a {
-        @apply no-underline hover:text-text hover:underline;
+        @apply no-underline hover:text-text hover:underline max-tablet:py-1.5;
     }
     .ftr__fineline {
         @apply border-t border-hairline-faint;
@@ -412,7 +416,7 @@
         @apply font-mono;
     }
     & button.ver {
-        @apply border-0 p-0 bg-transparent cursor-pointer hover:underline;
+        @apply border-0 p-0 bg-transparent cursor-pointer hover:underline max-tablet:py-1.5;
     } /* opens Yang baru, reads as the plain line it was */
 
     /* ---------- Phone bottom bar: below 700 the six links move here ---------- */
@@ -422,7 +426,7 @@
     }
     .tabbar a,
     .tabbar button {
-        @apply relative grid place-items-center content-center gap-[3px] no-underline text-[0.72rem] text-muted border-0 bg-transparent cursor-pointer p-0;
+        @apply relative grid place-items-center content-center gap-[3px] no-underline text-[clamp(0.7rem,3.4vw,0.75rem)] text-muted border-0 bg-transparent cursor-pointer p-0;
     }
     .tabbar a[aria-current],
     .tabbar button[aria-expanded="true"] {

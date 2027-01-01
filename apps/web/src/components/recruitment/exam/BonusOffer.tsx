@@ -3,7 +3,7 @@
  * Asked at most twice (bonus.ts BONUS_ASKS): a No gets a second, gentler ask, a second No goes on to the plain hand-in.
  * The written parts and Live Coding share it; the words come from each one's own strings.
  */
-import Dialog from "../../v2/Dialog";
+import Dialog from "../../ui/Dialog";
 import type { Lang } from "../../../lib/kelas";
 import type { BonusOffer as SeatOffer } from "../../../lib/recruitment/bonus";
 

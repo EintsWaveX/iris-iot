@@ -4,14 +4,14 @@ import type { Lang } from "../../../../lib/kelas";
 import { isFail, recGet, recPost } from "../../../../lib/recruitment/client";
 import { PERAN, ubahHak, type HakConfig, type Peran } from "../../../../lib/recruitment/rights";
 import { RIGHTS_KEYS, type HakConfigResponse, type RecRights } from "../../../../lib/recruitment/types";
-import Badge from "../../../v2/Badge";
-import Confirm from "../../../v2/Confirm";
+import Badge from "../../../ui/Badge";
+import Confirm from "../../../ui/Confirm";
 import { saat } from "../../waktu";
 import { bilang } from "../jadwal/bantu";
 import { PN } from "../panelStrings";
 import { PK } from "./panitiaKata";
-import Switch from "../../../v2/Switch";
-import SaveBar from "../../../v2/SaveBar";
+import Switch from "../../../ui/Switch";
+import SaveBar from "../../../ui/SaveBar";
 
 /** The switches that wait for Simpan, in the order they were pressed: they go over whatever stands when they are saved. */
 export type DrafHak = [keyof RecRights, Peran, boolean][];

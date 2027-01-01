@@ -1,69 +1,88 @@
+import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
+
 /**
- * Press and hold to confirm (2026-10-22, the session's Akhiri): the fill
- * sweeps across while it is held, slow and linear while the person decides,
- * and snaps back fast on release. Holding Space or Enter does the same, so
- * a click or a stray Enter (the dialog's main-button key) never fires it.
+ * Press and hold to confirm: `start` arms a timer of `ms`, `stop` cancels it, and `onDone` runs only when the hold lasted.
+ * Pointer and Space or Enter both hold, so a click or a stray Enter (a dialog's main-button key) never fires it.
+ * Shared by the v1 and v2 hold buttons.
  */
-import type { ComponentType, CSSProperties } from "react";
-import type { IconProps } from "@phosphor-icons/react";
-import { pageLang } from "../../lib/app";
-import { useHold } from "./useHold";
-import "./HoldButton.css";
+function useHold(ms: number, onDone: () => void, disabled = false) {
+    const [holding, setHolding] = useState(false);
+    const timer = useRef<number | null>(null);
+    const done = useRef(onDone);
+    done.current = onDone;
 
-const TAG: Record<string, string> = { id: "Tahan", en: "Hold" };
+    const stop = () => {
+        if (timer.current !== null) window.clearTimeout(timer.current);
+        timer.current = null;
+        setHolding(false);
+    };
+    const start = () => {
+        if (disabled || timer.current !== null) return;
+        setHolding(true);
+        timer.current = window.setTimeout(() => {
+            timer.current = null;
+            setHolding(false);
+            done.current();
+        }, ms);
+    };
+    useEffect(() => stop, []);
+    useEffect(() => {
+        if (disabled) stop();
+    }, [disabled]);
 
+    const handlers = {
+        onPointerDown(e: PointerEvent<HTMLButtonElement>) {
+            if (e.button !== 0) return;
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+            start();
+        },
+        onPointerUp: stop,
+        onPointerCancel: stop,
+        onLostPointerCapture: stop,
+        onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
+            if (e.key !== " " && e.key !== "Enter") return;
+            e.preventDefault();
+            if (!e.repeat) start();
+        },
+        onKeyUp(e: KeyboardEvent<HTMLButtonElement>) {
+            if (e.key === " " || e.key === "Enter") stop();
+        },
+        onBlur: stop,
+        onContextMenu(e: { preventDefault(): void }) {
+            e.preventDefault();
+        },
+    };
+    return { holding, handlers };
+}
+
+/** An act confirmed by holding (pointer, Space or Enter) for `ms`; the fill sweeps while held (.btn--hold). Red, for what is hard to take back; `utama` for a step that is only meant to be deliberate, `biasa` for one that is easily undone. */
 export default function HoldButton({
     label,
-    onDone,
+    onHeld,
     ms = 1200,
-    tone = "danger",
-    disabled = false,
-    tint,
-    icon: Icon,
-    size = "wide",
-    title,
+    disabled,
+    utama,
+    biasa,
 }: {
     label: string;
-    onDone: () => void;
+    onHeld(): void;
     ms?: number;
-    tone?: "danger" | "primary";
     disabled?: boolean;
-    /** The mockup's look (N7.Hold): a tinted outline, an icon, the label and a small "hold" tag. */
-    tint?: "danger" | "warn" | "ok";
-    icon?: ComponentType<IconProps>;
-    /** "compact" sits inline at its own width (a control row); "wide" fills its row. */
-    size?: "wide" | "compact";
-    /** Why it is disabled, for a tooltip and screen readers (the console's guard in words). */
-    title?: string;
+    utama?: boolean;
+    biasa?: boolean;
 }) {
-    const { holding, handlers } = useHold(ms, onDone, disabled);
-
+    const { holding, handlers } = useHold(ms, onHeld, disabled);
+    const nada = utama ? " btn--hold-utama" : biasa ? " btn--hold-biasa" : "";
     return (
         <button
             type="button"
-            className={tint ? "hold hold--tint" : `btn btn--${tone} hold`}
-            data-tint={tint}
-            data-size={tint ? size : undefined}
-            data-hold={holding ? "yes" : undefined}
-            style={{ "--hold-ms": `${ms}ms` } as CSSProperties}
+            className={`btn btn--hold${nada}${holding ? " holding" : ""}`}
             disabled={disabled}
-            // data-tip, not title: the tooltip layer (shell/TipLayer.tsx) moves a title aside the first time it
-            // is hovered and never reads it again, so a reason that changed (a job that finished) kept showing.
-            // It reads data-tip fresh on every hover.
-            data-tip={title}
-            aria-label={disabled && title ? `${label}. ${title}` : undefined}
             {...handlers}
         >
-            <span className="hold__fill" aria-hidden="true" />
-            {tint ? (
-                <span className="hold__t">
-                    {Icon && <Icon size={18} aria-hidden="true" />}
-                    <span className="btn__label">{label}</span>
-                    <small>{TAG[pageLang()] ?? TAG.id}</small>
-                </span>
-            ) : (
-                <span className="btn__label">{label}</span>
-            )}
+            <i aria-hidden="true" style={ms === 1200 ? undefined : { transitionDuration: `${ms}ms` }} />
+            <span>{label}</span>
         </button>
     );
 }

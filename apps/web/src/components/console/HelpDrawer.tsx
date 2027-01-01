@@ -10,7 +10,7 @@
  */
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { CaretRightIcon, CheckCircleIcon, MagnifyingGlassIcon, WarningIcon } from "@phosphor-icons/react";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import { dict, getJson, href, jamMenit, postJson, useTick } from "../../lib/app";
 import { ringkasCek } from "../../lib/konsol-band";
 import { kelompokLabel, laluLabel } from "../../lib/labels";

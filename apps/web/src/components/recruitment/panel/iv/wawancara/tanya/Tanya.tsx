@@ -6,7 +6,7 @@ import { useMinWidth } from "../../../../../../lib/hooks";
 import type { Lang } from "../../../../../../lib/kelas";
 import { IV_PRIOS, sortByGroups, type IvPrio, type IvQuestion } from "../../../../../../lib/recruitment/interview";
 import { useUrlText } from "../../../../../../lib/recruitment/url-state";
-import StateView from "../../../../../v2/StateView";
+import StateView from "../../../../../ui/StateView";
 import { bilang } from "../../../jadwal/bantu";
 import { bi } from "../../ivStrings";
 import { unduhTemplate } from "../../templateDocx";
@@ -17,7 +17,7 @@ import { FK } from "../formKata";
 import { LB } from "../lembar/lembarKata";
 import KelompokDialog from "./KelompokDialog";
 import SoalDialog, { muncul } from "./SoalDialog";
-import OrderButtons from "../../../../../v2/OrderButtons";
+import OrderButtons from "../../../../../ui/OrderButtons";
 
 export default function Tanya({ lang, form }: { lang: Lang; form: Form }) {
     const f = form.t!,

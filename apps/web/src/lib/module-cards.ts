@@ -6,7 +6,7 @@
 import { getEntry } from "astro:content";
 import { parseBlanks } from "./blanks";
 import { getSketchSource } from "./sketches";
-import type { ModulKartu } from "../components/module/v2/KartuModul";
+import type { ModulKartu } from "../components/module/KartuModul";
 import { bahasaKonten, type Lang } from "./kelas";
 
 export async function moduleCards(lang: Lang): Promise<ModulKartu[]> {

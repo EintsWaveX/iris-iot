@@ -6,7 +6,7 @@
  */
 import { useState } from "react";
 import { ClockIcon, UserCheckIcon } from "@phosphor-icons/react";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import HadirTrack, { bayarBaris, labelStatus, type HadirSlot } from "./HadirTrack";
 import { GeserJam, UbahStatus } from "./HadirDialogs";
 import { jamMenit } from "../../lib/app";

@@ -12,8 +12,8 @@ import type { Lang } from "../../../lib/kelas";
 import { bukaAkun, isFail, recPost, useRecAkun } from "../../../lib/recruitment/client";
 import { tanggalWib } from "../../../lib/recruitment/gates";
 import type { AttendResponse } from "../../../lib/recruitment/types";
-import Field from "../../v2/Field";
-import LoadView from "../../v2/LoadView";
+import Field from "../../ui/Field";
+import LoadView from "../../ui/LoadView";
 import { CAAS } from "../caas/caasStrings";
 import { judulAcara } from "../judul";
 import { S2 } from "../s2Strings";
@@ -109,7 +109,11 @@ export default function Hadir({ lang }: { lang: Lang }) {
                     {!masuk ? (
                         <>
                             <p>{c.hadir.masuk}</p>
-                            <button type="button" className="btn btn--primary btn--lg" onClick={() => bukaAkun()}>
+                            <button
+                                type="button"
+                                className="btn btn--primary btn--lg h-auto min-h-12 whitespace-normal"
+                                onClick={() => bukaAkun()}
+                            >
                                 {t.signIn2}
                             </button>
                         </>

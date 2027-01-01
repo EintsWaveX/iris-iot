@@ -64,9 +64,9 @@ import AbsensiAsisten, { AbsensiTombol } from "./AbsensiAsisten";
 import type { HadirSlotState } from "./useHadirSlot";
 import { jamServer, selisihJam } from "../../lib/jam";
 import UbahSesi from "./UbahSesi";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import { hariTanggal, jamSisa, perpanjang, sisaDetik } from "../../lib/konsol-band";
-import Switch from "../v2/Switch";
+import Switch from "../ui/Switch";
 
 type Menu = "acc" | "deck";
 

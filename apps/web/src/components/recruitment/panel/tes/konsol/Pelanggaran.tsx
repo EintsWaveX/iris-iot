@@ -3,14 +3,14 @@ import { useState } from "react";
 import type { Lang } from "../../../../../lib/kelas";
 import { PART_KEYS, type PartKey } from "../../../../../lib/recruitment/exam-types";
 import { masihKeluar } from "../../../../../lib/recruitment/konsol";
-import Badge from "../../../../v2/Badge";
-import Dialog from "../../../../v2/Dialog";
-import Field from "../../../../v2/Field";
+import Badge from "../../../../ui/Badge";
+import Dialog from "../../../../ui/Dialog";
+import Field from "../../../../ui/Field";
 import { RG } from "../ruang/ruangStrings";
 import type { LembarProps } from "./Lembar";
 import { kirim, lama, pukul, useSatu } from "./bantu";
 import { KO } from "./konsolStrings";
-import NumberRow from "../../../../v2/NumberRow";
+import NumberRow from "../../../../ui/NumberRow";
 
 function UbahPersen({
     lang,

@@ -6,7 +6,7 @@ import { usePoll } from "../../../lib/hooks";
 import { kelasLabel, modulLabel } from "../../../lib/labels";
 import { ikhtisar, type SesiLaporan } from "../../../lib/laporan";
 import { LABEL_CHIP, type Ringkasan as Umpan } from "../../../lib/umpan-balik";
-import StateView from "../../v2/StateView";
+import StateView from "../../ui/StateView";
 import { tanggalWib } from "../data";
 import { fmt1, pct, type Ctx } from "./umum";
 

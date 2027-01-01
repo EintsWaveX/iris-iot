@@ -3,7 +3,7 @@
  * largest size. Saved as the "docs" setting; the CaAs's page, the drawer and Tambah CaAs read the same list. A new row takes a key not in the
  * list yet (a default that was removed first, then the spares of DOC_SPARE): the key is what an upload is stored under.
  */
-import { useState } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { dict } from "../../../../lib/app";
 import { useTahanPergi } from "../../../../lib/belum-simpan";
@@ -11,13 +11,58 @@ import type { Lang } from "../../../../lib/kelas";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
 import { DOCS_DEFAULT, type DocSetting } from "../../../../lib/recruitment/settings";
 import { DOC_SPARE } from "../../../../lib/recruitment/types";
-import BelumDisimpan from "../../../schedule/v2/BelumDisimpan";
-import Dialog from "../../../v2/Dialog";
-import { useRevealAdded } from "../../ui/useRevealAdded";
+import BelumDisimpan from "../../../schedule/BelumDisimpan";
+import Dialog from "../../../ui/Dialog";
 import { LACI } from "../caas/laciStrings";
-import Switch from "../../../v2/Switch";
-import NumberRow from "../../../v2/NumberRow";
-import OrderButtons from "../../../v2/OrderButtons";
+import Switch from "../../../ui/Switch";
+import NumberRow from "../../../ui/NumberRow";
+import OrderButtons from "../../../ui/OrderButtons";
+import { calmMotion } from "../../../../lib/calm-motion";
+
+/**
+ * After a "Tambah ..." button adds a row to the end of a list, take the reader
+ * to it: scroll the new row into view and put the cursor in its first field, so
+ * nobody hunts for what the button just made. The new row also fades in (the
+ * mirror of `leaveRow`), except for reduced motion. Mark each row with `data-item`,
+ * hang `ref` on the list, and call `ask()` in the button's click handler.
+ */
+function useRevealAdded(count: number) {
+    const root = useRef<HTMLElement | null>(null);
+    const asked = useRef(false);
+    const before = useRef(count);
+
+    useEffect(() => {
+        if (asked.current && count > before.current) {
+            asked.current = false;
+            const rows = root.current?.querySelectorAll<HTMLElement>("[data-item]");
+            const row = rows && rows.length ? rows[rows.length - 1] : null;
+            if (row) {
+                const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                if (!calmMotion() && typeof row.animate === "function")
+                    row.animate(
+                        [
+                            { opacity: 0, transform: "translateY(-6px)" },
+                            { opacity: 1, transform: "none" },
+                        ],
+                        { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+                    );
+                row.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+                row.querySelector<HTMLElement>("input:not([disabled]), textarea:not([disabled])")?.focus({
+                    preventScroll: true,
+                });
+            }
+        }
+        before.current = count;
+    }, [count]);
+
+    const ref = useCallback((el: HTMLElement | null) => {
+        root.current = el;
+    }, []);
+    const ask = useCallback(() => {
+        asked.current = true;
+    }, []);
+    return { ref, ask };
+}
 
 const T = dict({
     id: {

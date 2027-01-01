@@ -6,10 +6,10 @@ import { useTahanPergi } from "../../lib/belum-simpan";
 import { DIVISI, type Divisi } from "../../lib/hak";
 import type { Lang } from "../../lib/kelas";
 import { pesertaTot, TOT_PER_KELOMPOK, type AturTot } from "../../lib/tot";
-import { useJaga, type Jaga } from "../schedule/v2/fokus";
-import Badge from "../v2/Badge";
-import Confirm from "../v2/Confirm";
-import Stepper from "../v2/Stepper";
+import { useJaga, type Jaga } from "../schedule/fokus";
+import Badge from "../ui/Badge";
+import Confirm from "../ui/Confirm";
+import Stepper from "../ui/Stepper";
 import type { Akun, CTot } from "./data";
 
 const tulis = (a: AturTot) => `${a.divisi.join()}|${a.perKelompok}`;

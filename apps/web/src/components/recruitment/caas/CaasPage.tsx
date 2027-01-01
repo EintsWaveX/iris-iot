@@ -10,7 +10,7 @@ import { bukaAkun, useRecAkun, useRecCalendar, useRecEdition, useRecMe } from ".
 import { docRules } from "../../../lib/recruitment/doc-rules";
 import { useRecOrang } from "../../../lib/recruitment/latihan-client";
 import { REC } from "../recruitmentStrings";
-import StateView from "../../v2/StateView";
+import StateView from "../../ui/StateView";
 import { CAAS } from "./caasStrings";
 import KalenderOprec from "./KalenderOprec";
 import Perjalanan from "./Perjalanan";

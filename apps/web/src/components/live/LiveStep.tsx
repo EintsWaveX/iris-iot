@@ -11,7 +11,7 @@ import { kelompokLabel } from "../../lib/labels";
 import { tampil } from "../../lib/nomor-tampil";
 import { useProyektor } from "../../lib/proyektor";
 import { barisPc, catatan, peranDari } from "../../lib/serial-ws";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import BoardsCard, { useSerialAda } from "./BoardsCard";
 import { PP } from "./boardStrings";
 import { CaptureDialog, useTangkapan } from "./Capture";

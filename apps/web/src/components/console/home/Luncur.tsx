@@ -7,7 +7,7 @@ import type { Kelas, Lang } from "../../../lib/kelas";
 import { bolehMulai, lamaMaks, mulaiSendiri, type Beranda, type SlotHari } from "../../../lib/konsol-home";
 import { kelasLabel, menitLabel, modulLabel } from "../../../lib/labels";
 import { jamDariMenit, JENDELA_MAX, JENDELA_MIN, menitDariJam } from "../../../lib/sesi-mulai";
-import Stepper from "../../v2/Stepper";
+import Stepper from "../../ui/Stepper";
 import { H } from "../homeStrings";
 import type { SesiBerjalan } from "../PilihSesi";
 import type { PrepTab } from "../../../lib/persiapan";

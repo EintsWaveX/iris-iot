@@ -10,13 +10,13 @@ import { hariKonsol, slotAwal, slotBerikut, type Beranda } from "../../../lib/ko
 import { hariLabel } from "../../../lib/labels";
 import { useDirektori } from "../../../lib/people";
 import { menitDariJam } from "../../../lib/sesi-mulai";
-import PageHeader from "../../v2/PageHeader";
+import PageHeader from "../../ui/PageHeader";
 import type { SesiBerjalan } from "../PilihSesi";
 import type { PrepTab } from "../../../lib/persiapan";
 import type { Strings } from "../strings";
 import Bulanku from "./Bulanku";
 import Hari from "./Hari";
-import { TombolAbaikan, useAbaikan } from "../../v2/Abaikan";
+import { TombolAbaikan, useAbaikan } from "../../ui/Abaikan";
 import { HV } from "./homeV2Strings";
 import Luncur from "./Luncur";
 import Menunggu from "./Menunggu";

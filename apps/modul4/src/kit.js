@@ -138,7 +138,7 @@
   const Icon = H.Icon;
 
   /* ------------------------------------------------------------ primitives
-     The web's own v2 markup (apps/web/src/components/v2), so its sheets dress it. */
+     The web's own v2 markup (apps/web/src/components/ui), so its sheets dress it. */
   H.Btn = ({ kind, sm, icon, iconEnd, children, onClick, disabled, tip, pressed, type }) =>
     html`<button type=${type || "button"} class=${cls("btn", kind && "btn--" + kind, sm && "btn--small")} onClick=${onClick} disabled=${disabled} data-tip=${tip} aria-pressed=${pressed === undefined ? undefined : String(pressed)}>
       ${icon && html`<${Icon} n=${icon} />`}${tc(children)}${iconEnd && html`<${Icon} n=${iconEnd} />`}

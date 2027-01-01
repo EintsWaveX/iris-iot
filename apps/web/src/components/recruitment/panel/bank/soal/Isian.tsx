@@ -4,11 +4,11 @@ import { XIcon } from "@phosphor-icons/react";
 import type { Draft } from "../../../../../lib/recruitment/bank-draft";
 import type { BlankKey } from "../../../../../lib/recruitment/exam-types";
 import Menu, { Baris } from "../../../../reports/home/Menu";
-import Field from "../../../../v2/Field";
-import Stepper from "../../../../v2/Stepper";
+import Field from "../../../../ui/Field";
+import Stepper from "../../../../ui/Stepper";
 import { BK } from "../../tes/bank/bankStrings";
 import type { Kunci } from "./bagian";
-import Switch from "../../../../v2/Switch";
+import Switch from "../../../../ui/Switch";
 
 export default function Isian({ d, set, lang, tutup }: Kunci<"fitb">) {
     const t = BK[lang],

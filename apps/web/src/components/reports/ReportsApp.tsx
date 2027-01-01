@@ -9,7 +9,7 @@ import { FILTER_AWAL } from "../../lib/laporan";
 import { alamatTab, bacaTabLaporan, type TabLaporan } from "../../lib/laporan-tab";
 import { useDirektori } from "../../lib/people";
 import ErrorView from "../ui/ErrorView";
-import StateView from "../v2/StateView";
+import StateView from "../ui/StateView";
 import Builder from "./Builder";
 import Docs from "./Docs";
 import { buatDraf } from "./dokumen/daftar";

@@ -1,7 +1,7 @@
 /** Opens the header's Display panel: theme, background, language, clock and sound live there. */
 import { FadersHorizontalIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../lib/kelas";
-import { OPEN_DISPLAY } from "../v2/shell/DisplayRows";
+import { OPEN_DISPLAY } from "../shell/DisplayRows";
 import { A } from "./akunStrings";
 
 export default function TombolTampilan({ lang }: { lang: Lang }) {

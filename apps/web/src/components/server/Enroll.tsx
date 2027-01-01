@@ -8,8 +8,8 @@
  */
 import { useState } from "react";
 import { ArrowClockwiseIcon, CopyIcon, TerminalWindowIcon } from "@phosphor-icons/react";
-import Dialog from "../v2/Dialog";
-import Field from "../v2/Field";
+import Dialog from "../ui/Dialog";
+import Field from "../ui/Field";
 import Lalu from "../ui/Lalu";
 import { getJson, postJson } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";

@@ -6,8 +6,8 @@
  */
 import { useEffect, useState } from "react";
 import type { Lang } from "../lib/kelas";
-import Dialog from "./v2/Dialog";
-import KodeBox from "./v2/KodeBox";
+import Dialog from "./ui/Dialog";
+import KodeBox from "./ui/KodeBox";
 
 interface KodeSesiT {
     title: string;

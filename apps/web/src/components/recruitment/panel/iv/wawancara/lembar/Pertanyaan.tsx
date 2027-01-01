@@ -7,7 +7,7 @@ import { isFail } from "../../../../../../lib/recruitment/client";
 import { SHEET_TEXT_MAX, type IvQuestion } from "../../../../../../lib/recruitment/interview";
 import { fetchIvTes, type IvSheetResponse } from "../../../../../../lib/recruitment/iv-client";
 import type { TesDetail } from "../../../../../../lib/recruitment/score-api";
-import Badge from "../../../../../v2/Badge";
+import Badge from "../../../../../ui/Badge";
 import TesResult from "../../../cutting/TesResult";
 import { bilang } from "../../../jadwal/bantu";
 import { bi } from "../../ivStrings";
@@ -15,7 +15,7 @@ import { LM } from "../../lembarStrings";
 import { SAYA, tukar, type Grup, type Kartuku } from "./kartu";
 import { LB } from "./lembarKata";
 import type { LembarKu } from "./useLembar";
-import Switch from "../../../../../v2/Switch";
+import Switch from "../../../../../ui/Switch";
 
 /** The real scores, asked for by a press: only this card shows them, so the rest of the interview is not coloured by them. */
 function Nilai({ lang, d }: { lang: Lang; d: IvSheetResponse }) {

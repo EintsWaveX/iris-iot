@@ -195,7 +195,7 @@ export function SessionTrack({
                         </span>
                     </span>
                 ))}
-                <span className="tl__now" style={{ left: `${tl.nowPct}%` }}>
+                <span className="tl__now" style={{ left: `clamp(8px, ${tl.nowPct}%, 100% - 8px)` }}>
                     <b className="mono">{hhmm(kini)}</b>
                 </span>
             </div>

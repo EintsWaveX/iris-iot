@@ -8,7 +8,7 @@ import type { DocRules } from "../../../lib/recruitment/doc-rules";
 import { tanggalWib } from "../../../lib/recruitment/gates";
 import type { DocKind, DocumentResponse, MeResponse } from "../../../lib/recruitment/types";
 import { kirimBerkas } from "../../../lib/recruitment/upload";
-import Badge from "../../v2/Badge";
+import Badge from "../../ui/Badge";
 import { CP, DF } from "../candidate/candidateStrings";
 import { tgl } from "../waktu";
 import { CAAS } from "./caasStrings";

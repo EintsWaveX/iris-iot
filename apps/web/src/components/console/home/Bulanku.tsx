@@ -10,7 +10,7 @@ import { hariLabel, kelasLabel, modulLabel, nomorKlp } from "../../../lib/labels
 import { LABEL_CHIP, type Ringkasan } from "../../../lib/umpan-balik";
 import { useBayar } from "../../bayar/data";
 import { kursiLabel } from "../../ui/PillGanti";
-import Badge from "../../v2/Badge";
+import Badge from "../../ui/Badge";
 import { HV } from "./homeV2Strings";
 
 /** "Desember" for "2026-12". */

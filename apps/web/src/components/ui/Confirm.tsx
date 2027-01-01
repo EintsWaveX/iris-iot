@@ -1,80 +1,44 @@
-/**
- * The app's confirm dialog (Phase 8), replacing window.confirm and the old
- * vanilla Modal#modal-konfirmasi. Controlled like Dialog: the caller owns
- * `open`. While `onConfirm` runs the confirm button shows a spinner and both
- * buttons are disabled; the dialog closes itself when it resolves true (or
- * undefined) and stays open on false so the caller can show an error.
- */
-import { useState, type ReactNode } from "react";
-import Dialog from "./Dialog";
-import { tri } from "../../lib/labels";
 import type { Lang } from "../../lib/kelas";
+import Dialog from "./Dialog";
 
-export default function Confirm({
-    open,
-    onOpenChange,
-    title,
-    body,
-    confirmLabel,
-    cancelLabel,
-    tone = "danger",
-    onConfirm,
-    lang = "id",
-    children,
-}: {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
+/** One question before something that is hard to take back: what happens, no, and yes under its own verb. */
+export default function Confirm(props: {
     title: string;
-    body?: string;
-    confirmLabel: string;
-    cancelLabel?: string;
-    tone?: "danger" | "primary";
-    onConfirm: () => Promise<boolean | void> | boolean | void;
-    lang?: Lang;
-    children?: ReactNode;
+    body: string;
+    no: string;
+    yes: string;
+    danger?: boolean;
+    busy?: boolean;
+    onYes(): void;
+    onNo(): void;
+    lang: Lang;
 }) {
-    const [busy, setBusy] = useState(false);
-    async function go() {
-        setBusy(true);
-        try {
-            const r = await onConfirm();
-            if (r !== false) onOpenChange(false);
-        } finally {
-            setBusy(false);
-        }
-    }
+    const { busy } = props;
     return (
         <Dialog
-            open={open}
-            onOpenChange={(o) => !busy && onOpenChange(o)}
-            title={title}
-            description={body}
-            size="sm"
-            lang={lang}
+            open
+            onClose={props.onNo}
+            title={props.title}
+            sub={props.body}
+            lang={props.lang}
             actions={
                 <>
-                    <button
-                        type="button"
-                        className="btn btn--ghost"
-                        disabled={busy}
-                        onClick={() => onOpenChange(false)}
-                    >
-                        {cancelLabel ?? tri(lang, "Batal", "Cancel")}
+                    <button type="button" className="btn dlg__left" onClick={props.onNo}>
+                        {props.no}
                     </button>
                     <button
                         type="button"
-                        className={`btn ${tone === "danger" ? "btn--danger" : "btn--primary"}`}
-                        data-loading={busy ? "yes" : undefined}
+                        className={`btn ${props.danger ? "btn--danger" : "btn--primary"}`}
                         disabled={busy}
-                        onClick={() => void go()}
+                        aria-busy={busy || undefined}
+                        onClick={props.onYes}
                     >
-                        <span className="btn__label">{confirmLabel}</span>
-                        <span className="btn__spinner" aria-hidden="true" />
+                        {props.yes}
                     </button>
                 </>
             }
         >
-            {children}
+            {null}
         </Dialog>
     );
 }

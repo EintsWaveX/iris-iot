@@ -21,7 +21,7 @@ import type { Lang } from "../../../lib/kelas";
 import { AnswerSaver, isAnswered, type SaveState } from "../../../lib/recruitment/seat-answers";
 import type { PartView, TestView } from "../../../lib/recruitment/seat-types";
 import { declinesLeft, type BonusOffer as SeatOffer } from "../../../lib/recruitment/bonus";
-import StateView from "../../v2/StateView";
+import StateView from "../../ui/StateView";
 import { QuestionCard } from "./render";
 import { Kepala, Simpan, Tutup, Waktu } from "./Frame";
 import { KolomSoal, KumpulDialog, type Nomor } from "./RunnerParts";

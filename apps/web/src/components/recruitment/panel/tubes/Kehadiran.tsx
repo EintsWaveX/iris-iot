@@ -2,7 +2,7 @@
 import type { Lang } from "../../../../lib/kelas";
 import type { TubesGiliran, TubesGiliranJawab } from "../../../../lib/recruitment/tubes-api";
 import { HADIR, type Hadir } from "../../../../lib/recruitment/tubes-nilai";
-import Badge from "../../../v2/Badge";
+import Badge from "../../../ui/Badge";
 import { useKirim } from "./bantu";
 import { ML } from "./malamKata";
 

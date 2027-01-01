@@ -1,7 +1,7 @@
 /** One text in Indonesian and English, side by side in a `.pan-soaliv`. */
 import type { Lang } from "../../../../../../lib/kelas";
 import type { Bi } from "../../../../../../lib/recruitment/interview";
-import Field from "../../../../../v2/Field";
+import Field from "../../../../../ui/Field";
 import { FK } from "../../wawancara/formKata";
 
 export default function DuaIsian({

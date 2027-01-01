@@ -10,15 +10,15 @@ import { bahasaKonten, type BahasaKonten, type Lang } from "../../lib/kelas";
 import { BATAS_TEKS, cekSoal, isiBank, MAKS_SOAL } from "../../lib/kuis/bank";
 import { usePoll } from "../../lib/hooks";
 import { TIPE_SOAL, type SoalKuis, type TipeSoal } from "../../lib/kuis/types";
-import { useJaga, type Jaga } from "../schedule/v2/fokus";
+import { useJaga, type Jaga } from "../schedule/fokus";
 import { waktuPanjang } from "../tp/shared";
 import { TPS } from "../tp/tpStrings";
-import Field from "../v2/Field";
-import StateView from "../v2/StateView";
+import Field from "../ui/Field";
+import StateView from "../ui/StateView";
 import Bentrok from "./Bentrok";
 import { KT } from "./kelolaStrings";
-import LoadView from "../v2/LoadView";
-import SaveBar from "../v2/SaveBar";
+import LoadView from "../ui/LoadView";
+import SaveBar from "../ui/SaveBar";
 import { Paged } from "../ui/Pager";
 
 interface Bank {

@@ -1,7 +1,7 @@
 /** Somebody saved the same bank first: load theirs, or save mine over it. */
 import type { Lang } from "../../lib/kelas";
 import { TPS } from "../tp/tpStrings";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 
 export default function Bentrok({
     lang,

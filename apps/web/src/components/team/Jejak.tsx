@@ -3,7 +3,7 @@ import { getJson, jamMenit } from "../../lib/app";
 import { STATUS_ORANG, type StatusOrang } from "../../lib/hak";
 import { usePoll } from "../../lib/hooks";
 import { statusOrangLabel } from "../../lib/labels";
-import Beberapa from "../v2/Beberapa";
+import Beberapa from "../ui/Beberapa";
 import { API, namaJabatan, tglWib, type Ctx } from "./data";
 
 interface Baris {

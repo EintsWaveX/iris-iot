@@ -11,17 +11,74 @@ import type { CandidateRow, RecRights } from "../../../lib/recruitment/types";
 import { useUrlState, useUrlText } from "../../../lib/recruitment/url-state";
 import { unduhXlsx } from "../../../lib/xlsx";
 import Menu, { Baris } from "../../reports/home/Menu";
-import Pager, { NOUN, usePager } from "../../ui/Pager";
-import Badge from "../../v2/Badge";
-import StateView from "../../v2/StateView";
+import Pager, { NOUN, usePager, Paged } from "../../ui/Pager";
+import Badge from "../../ui/Badge";
+import StateView from "../../ui/StateView";
 import { REC } from "../recruitmentStrings";
 import CaasLaci from "./caas/CaasLaci";
 import FormCaas from "./caas/FormCaas";
 import AturBerkas from "./kandidat/AturBerkas";
 import { antreOf, HENTI, KS, NADA, URUT, type Antre } from "./kandidat/kandidatStrings";
-import ProdiHitung from "./kandidat/ProdiHitung";
 import { NS } from "./nextStrings";
 import { PN } from "./panelStrings";
+import Dialog from "../../ui/Dialog";
+
+/** The SUMMARY tab of the committee's sheet, kept live: who applied per prodi and where they stand. */
+function ProdiHitung({ lang, rows, onClose }: { lang: Lang; rows: CandidateRow[]; onClose(): void }) {
+    const k = KS[lang],
+        nama = PN[lang].tambah.prodiNama;
+    const prodi = [
+        ...new Set(["te", "tt", "tb", ...rows.flatMap((c) => c.prodi ?? [])]),
+        ...(rows.some((c) => !c.prodi) ? [null] : []),
+    ];
+    const isi = (di: CandidateRow[]) => {
+        const n = (...a: Antre[]) => di.filter((c) => a.includes(antreOf(c))).length;
+        return [
+            di.length,
+            n("menunggu"),
+            n("revisi"),
+            n("disetujui", "aktif"),
+            di.filter((c) => c.potensiCut).length,
+            n("berhenti", "mundur"),
+        ];
+    };
+    const sel = (x: number[]) => x.map((v, i) => <td key={i}>{v}</td>);
+    return (
+        <Dialog open size="wide" onClose={onClose} title={k.byProdi} sub={k.prodiSub} lang={lang}>
+            <Paged items={prodi} id="prodi" size={10} lang={lang}>
+                {(hal) => (
+                    <div className="tw11 pan-prodi" tabIndex={0} role="region" aria-label={k.byProdi}>
+                        <table>
+                            <thead>
+                                <tr>
+                                    {k.prodiCols.map((h) => (
+                                        <th key={h} scope="col">
+                                            {h}
+                                        </th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {hal.map((p) => (
+                                    <tr key={p}>
+                                        <th scope="row">{p ? (nama[p] ?? p.toUpperCase()) : k.prodiNone}</th>
+                                        {sel(isi(rows.filter((c) => c.prodi === p)))}
+                                    </tr>
+                                ))}
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th scope="row">{k.total}</th>
+                                    {sel(isi(rows))}
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                )}
+            </Paged>
+        </Dialog>
+    );
+}
 
 const SARING = ["semua", "ikut", "henti", ...URUT, "potensi"] as const;
 type Saring = (typeof SARING)[number];

@@ -59,7 +59,7 @@
 
 .kodemasuk[data-blok="yes"] .kodemasuk__k {
     color: var(--text-muted);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
 }
 
 .kodemasuk[data-blok="yes"] .kodemasuk__v {

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { Lang } from "../../../../lib/kelas";
 import type { RekapGrupTb } from "../../../../lib/recruitment/tubes-api";
-import Field from "../../../v2/Field";
+import Field from "../../../ui/Field";
 import { bilang } from "../jadwal/bantu";
 import SetelanDialog from "../SetelanDialog";
 import { useKirim } from "./bantu";

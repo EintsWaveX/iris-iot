@@ -10,8 +10,8 @@ import { sama, tahapDari, ubahForm } from "../../wawancara/form";
 import { FK } from "../../wawancara/formKata";
 import { AK } from "./aturKata";
 import DuaIsian from "./DuaIsian";
-import Switch from "../../../../../v2/Switch";
-import NumberRow from "../../../../../v2/NumberRow";
+import Switch from "../../../../../ui/Switch";
+import NumberRow from "../../../../../ui/NumberRow";
 
 const KOSONG = { id: "", en: "" };
 const setengah = (x?: Bi) => !!x && !x.id.trim() !== !x.en.trim();

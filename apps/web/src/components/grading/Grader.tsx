@@ -23,9 +23,9 @@ import {
 } from "@phosphor-icons/react";
 import PdfViewer from "../ui/PdfViewer";
 import { gantiLabel } from "../ui/PillGanti";
-import Badge from "../v2/Badge";
-import { useModal } from "../v2/Dialog";
-import StateView from "../v2/StateView";
+import Badge from "../ui/Badge";
+import { useModal } from "../ui/Dialog";
+import StateView from "../ui/StateView";
 import PerpanjangDialog from "./PerpanjangDialog";
 import HistoryDialog from "./HistoryDialog";
 import PesanDialog from "./PesanDialog";
@@ -42,7 +42,7 @@ import { memberBadge } from "./derive";
 import { PEN } from "./penilaianStrings";
 import type { DetailPraktikan, GrupDinilai } from "./types";
 import "../console/console.css";
-import Switch from "../v2/Switch";
+import Switch from "../ui/Switch";
 
 type Skor = Record<number, { skor: number | null; catatan: string | null }>;
 

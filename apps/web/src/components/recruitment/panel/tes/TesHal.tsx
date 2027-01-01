@@ -4,7 +4,7 @@ import type { Lang } from "../../../../lib/kelas";
 import { bukaBagian, PANEL_TAB_EVENT } from "../../../../lib/recruitment/panel-tab";
 import { useRecRooms } from "../../../../lib/recruitment/room-client";
 import type { RecEvent } from "../../../../lib/recruitment/types";
-import LoadView from "../../../v2/LoadView";
+import LoadView from "../../../ui/LoadView";
 import Malam from "./malam/Malam";
 import RuangHal from "./malam/RuangHal";
 import { TS } from "./tesStrings";

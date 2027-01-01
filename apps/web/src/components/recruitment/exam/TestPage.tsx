@@ -26,15 +26,88 @@ import { seatPhase, type SeatPhase } from "../../../lib/recruitment/seat-state";
 import type { TestView } from "../../../lib/recruitment/seat-types";
 import CheckIn from "./CheckIn";
 import { useLockdown } from "./lockdown/useLockdown";
-import { useUnstick } from "./lockdown/useUnstick";
 import { Tutup, Waktu } from "./Frame";
 import Runner from "./Runner";
 import { Finished, Lobby, NotOpen, Notice } from "./Screens";
 import LccPage from "../livecode/LccPage";
-import Watermark from "./Watermark";
 import { ackWarning, toast as seatToast } from "./seatApi";
 import { ViolationWarning } from "./ViolationWarning";
 import { TS } from "./testStrings";
+import type { CSSProperties } from "react";
+import { laporKlien } from "../../../scripts/lapor-galat";
+import { OPEN_MODAL_SELECTOR, nextUnstick } from "../../../lib/recruitment/unstick";
+
+/**
+ * Watches the exam page for a click lock nobody owns and clears it (10 Nov 2026). See
+ * lib/recruitment/unstick.ts for the why and the rule. Checks once a second while mounted; clearing
+ * is reported once to the audit log (`galat_klien`) so we learn whether it ever fires.
+ */
+const CHECK_MS = 1000;
+
+function useUnstick(): void {
+    useEffect(() => {
+        let streak = 0;
+        const id = setInterval(() => {
+            const r = nextUnstick(streak, {
+                bodyPointerEvents: document.body.style.pointerEvents,
+                modalsOpen: document.querySelectorAll(OPEN_MODAL_SELECTOR).length,
+            });
+            streak = r.streak;
+            if (!r.clear) return;
+            document.body.style.pointerEvents = "";
+            laporKlien("exam: cleared an orphaned body pointer-events lock");
+        }, CHECK_MS);
+        return () => clearInterval(id);
+    }, []);
+}
+
+/**
+ * A faint mark with the candidate's NIM and first name over the whole exam page (4 Nov 2026).
+ * It cannot stop a screenshot or a photo of the screen; it makes one traceable to the seat it came
+ * from. It never takes a click (pointer-events none) and stays readable-neutral on the dark and the
+ * light theme (mid grey, low opacity).
+ *
+ * Since 7 Nov 2026 the lines drift along their own slant, one up, the next down, the next up again.
+ * Two layers do it, so the cost stays at two nodes and two compositor layers however big the screen
+ * is: layer A holds lines 1, 3, 5... and slides up, layer B holds lines 2, 4, 6... (half a row
+ * lower, half a tile over) and slides down. Each layer is one background image, a tile that repeats
+ * in both directions, so the slide loops without a seam after exactly one tile width. Under reduced
+ * motion the lines stand still.
+ */
+/** One repeat of the text along a line, and the distance between two lines (the CSS reads the same two) */
+const TILE_W = 380;
+const ROW_H = 120;
+
+const esc = (s: string) =>
+    s.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+function Watermark({ text }: { text: string }) {
+    // The tile holds one line of text and one empty line, so a layer's own lines sit two rows apart
+    // and the other layer's lines fall in between.
+    const url = useMemo(() => {
+        const svg =
+            `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE_W}" height="${ROW_H * 2}">` +
+            `<text x="${TILE_W / 2}" y="${ROW_H / 2}" text-anchor="middle" dominant-baseline="middle" ` +
+            `font-family="Inter, Arial, sans-serif" font-size="15" font-weight="600" ` +
+            `fill="rgb(128,128,128)" fill-opacity="0.2">${esc(text)}</text></svg>`;
+        return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
+    }, [text]);
+    return (
+        <div className="v2">
+            <div
+                className="tes-tanda"
+                aria-hidden="true"
+
+                style={{ "--wm-w": `${TILE_W}px`, "--wm-h": `${ROW_H}px` } as CSSProperties}
+            >
+                <div>
+                    <i style={{ backgroundImage: url }} />
+                    <i style={{ backgroundImage: url }} />
+                </div>
+            </div>
+        </div>
+    );
+}
 
 type Fetched = { tv: TestView } | { err: string };
 

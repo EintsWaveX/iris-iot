@@ -21,10 +21,10 @@ import type { Lang } from "../../lib/kelas";
 import { kelompokLabel, modulLabel, slotLabel } from "../../lib/labels";
 import { tampil } from "../../lib/nomor-tampil";
 import { kartuModul, umpanDi } from "../../lib/praktikum-riwayat";
-import type { Praktikum } from "../dashboard/v2/jenis";
-import Badge from "../v2/Badge";
-import PageHeader from "../v2/PageHeader";
-import LoadView from "../v2/LoadView";
+import type { Praktikum } from "../dashboard/jenis";
+import Badge from "../ui/Badge";
+import PageHeader from "../ui/PageHeader";
+import LoadView from "../ui/LoadView";
 import { A } from "./akunStrings";
 import TombolTampilan from "./TombolTampilan";
 

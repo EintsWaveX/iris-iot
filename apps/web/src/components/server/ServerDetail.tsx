@@ -5,10 +5,10 @@
  */
 import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
-import Badge from "../v2/Badge";
-import LoadView from "../v2/LoadView";
-import StateView from "../v2/StateView";
-import Tabs from "../v2/Tabs";
+import Badge from "../ui/Badge";
+import LoadView from "../ui/LoadView";
+import StateView from "../ui/StateView";
+import Tabs from "../ui/Tabs";
 import Lalu from "../ui/Lalu";
 import { getJson, href, HttpError, localeOf, useTick } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";

@@ -11,11 +11,11 @@ import {
 } from "../../../../../../lib/recruitment/interview";
 import { isFail, recPost } from "../../../../../../lib/recruitment/client";
 import type { IvSheetResponse } from "../../../../../../lib/recruitment/iv-client";
-import Badge from "../../../../../v2/Badge";
-import Confirm from "../../../../../v2/Confirm";
-import Dialog from "../../../../../v2/Dialog";
-import Field from "../../../../../v2/Field";
-import Stepper from "../../../../../v2/Stepper";
+import Badge from "../../../../../ui/Badge";
+import Confirm from "../../../../../ui/Confirm";
+import Dialog from "../../../../../ui/Dialog";
+import Field from "../../../../../ui/Field";
+import Stepper from "../../../../../ui/Stepper";
 import { tgl } from "../../../../waktu";
 import { bilang } from "../../../jadwal/bantu";
 import { IV, kasusText } from "../../ivStrings";

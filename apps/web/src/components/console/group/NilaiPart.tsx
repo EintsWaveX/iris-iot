@@ -5,7 +5,7 @@ import { HandCoinsIcon } from "@phosphor-icons/react";
 import { jamMenit } from "../../../lib/app";
 import { canEditGroup, emptyLeft } from "../../../lib/score-entry";
 import { namaAsisten } from "../../../lib/people";
-import Field from "../../v2/Field";
+import Field from "../../ui/Field";
 import { BacaDetail, kirimState, SlChip } from "../../grading/nilai/GroupHead";
 import { CellGuide, useScoreActions } from "../../grading/nilai/scoreActions";
 import ScoreCell from "../../grading/nilai/ScoreCell";
@@ -21,7 +21,7 @@ import { SIDE } from "../sideStrings";
 import { S } from "../strings";
 import { Lead, type GroupPageProps } from "./GroupPage";
 import IsiSekaligus from "./IsiSekaligus";
-import Switch from "../../v2/Switch";
+import Switch from "../../ui/Switch";
 
 export default function NilaiPart(p: GroupPageProps & { mine: boolean; riwayat: Pasangan[] }) {
     const { lang, sesi, g, groups, owner, asisten, me, nilai, seelabs } = p;

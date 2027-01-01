@@ -8,7 +8,7 @@ import type { RecEvent } from "../../../lib/recruitment/types";
 import Kehadiran from "../qr/Kehadiran";
 import { HD } from "../qr/kehadiranStrings";
 import SetelanDialog from "./SetelanDialog";
-import NumberRow from "../../v2/NumberRow";
+import NumberRow from "../../ui/NumberRow";
 
 function Aturan({
     lang,

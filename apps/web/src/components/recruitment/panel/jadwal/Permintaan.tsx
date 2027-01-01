@@ -6,9 +6,9 @@ import { isFail, recPost, type RecFail } from "../../../../lib/recruitment/clien
 import { seatsLeft } from "../../../../lib/recruitment/slots";
 import type { BoardRequest } from "../../../../lib/recruitment/types";
 import Pager, { NOUN, usePager } from "../../../ui/Pager";
-import Badge from "../../../v2/Badge";
-import Field from "../../../v2/Field";
-import StateView from "../../../v2/StateView";
+import Badge from "../../../ui/Badge";
+import Field from "../../../ui/Field";
+import StateView from "../../../ui/StateView";
 import { saat } from "../../waktu";
 import SetelanDialog from "../SetelanDialog";
 import { bilang, depan, hariSingkat, type TabProps } from "./bantu";

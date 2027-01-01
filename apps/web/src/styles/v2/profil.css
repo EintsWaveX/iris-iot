@@ -62,7 +62,7 @@
         @apply bg-surface-1;
     }
     .prof-orang {
-        @apply m-0 p-0 list-none grid gap-5 grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] max-tablet:grid-cols-2 max-tablet:gap-4;
+        @apply m-0 p-0 list-none grid gap-5 grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] max-tablet:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] max-tablet:gap-4;
     }
     .prof-orang li {
         @apply grid content-start gap-2.5 min-w-0;

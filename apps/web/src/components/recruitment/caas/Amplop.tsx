@@ -29,9 +29,9 @@ import type {
     StageKey,
     RecEvent,
 } from "../../../lib/recruitment/types";
-import Badge from "../../v2/Badge";
-import Dialog from "../../v2/Dialog";
-import HoldButton from "../../v2/HoldButton";
+import Badge from "../../ui/Badge";
+import Dialog from "../../ui/Dialog";
+import HoldButton from "../../ui/HoldButton";
 import { judulAcara, tempatAcara } from "../judul";
 import { burst, chime, makeShooter } from "../reveal/fx";
 import { S2 } from "../s2Strings";

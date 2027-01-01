@@ -3,7 +3,7 @@ import { useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../../../../lib/kelas";
 import { KRITERIA_MAX, RENCANA_MAX, type AturTubes } from "../../../../../lib/recruitment/tubes-nilai";
-import Stepper from "../../../../v2/Stepper";
+import Stepper from "../../../../ui/Stepper";
 import { bi } from "../../iv/ivStrings";
 import DwiBahasa, { tukar } from "../../iv/wawancara/DwiBahasa";
 import { LT } from "../lembar/lembarKata";
@@ -11,7 +11,7 @@ import { AT } from "./aturKata";
 import BagianDialog, { ubahTubes, type Atur } from "./BagianDialog";
 import { KriteriaDialog, RubrikDialog } from "./Rubrik";
 import Tingkat from "./Tingkat";
-import NumberRow from "../../../../v2/NumberRow";
+import NumberRow from "../../../../ui/NumberRow";
 import SettingsPage, { OrderedRow, RuleCard, SettingRow, useQueue } from "../../SettingsPage";
 
 const RUBRIK = ["pemahaman", "pengerjaan", "bonus"] as const;

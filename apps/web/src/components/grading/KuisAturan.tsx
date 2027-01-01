@@ -6,10 +6,10 @@ import { TIPE_SOAL } from "../../lib/kuis/types";
 import { localeOf, postJson } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
 import { TPS } from "../tp/tpStrings";
-import Dialog from "../v2/Dialog";
-import Stepper from "../v2/Stepper";
+import Dialog from "../ui/Dialog";
+import Stepper from "../ui/Stepper";
 import { PT } from "./pengaturanStrings";
-import Switch from "../v2/Switch";
+import Switch from "../ui/Switch";
 
 export default function KuisAturan({
     lang,

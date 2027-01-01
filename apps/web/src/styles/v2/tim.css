@@ -121,7 +121,7 @@
         @apply flex flex-wrap items-center justify-between gap-3;
     }
     .papan__bar .pick11 b {
-        @apply max-w-none;
+        @apply max-w-full;
     }
     .papan .atur__pool > .small {
         @apply desktop:min-h-[4.1rem];

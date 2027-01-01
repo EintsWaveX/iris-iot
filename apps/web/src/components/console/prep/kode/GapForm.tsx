@@ -3,10 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { XIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../../../lib/kelas";
 import { BAHASA_KODE, kanonikCelah, type BahasaKode, type Celah, type Masalah } from "../../../../lib/kode-jurnal";
-import Field from "../../../v2/Field";
-import Stepper from "../../../v2/Stepper";
+import Field from "../../../ui/Field";
+import Stepper from "../../../ui/Stepper";
 import { K } from "../kodeStrings";
-import Switch from "../../../v2/Switch";
+import Switch from "../../../ui/Switch";
 
 const LABEL = { id: "ID", en: "EN" } as const;
 const BANTUAN = [

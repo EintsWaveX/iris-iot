@@ -3,11 +3,11 @@ import { useState } from "react";
 import type { Lang } from "../../../../lib/kelas";
 import { isFail, ubahSetelan } from "../../../../lib/recruitment/client";
 import { PLOTTING_BATAS, PLOTTING_DEFAULT, type PlottingSetting } from "../../../../lib/recruitment/slots";
-import Field from "../../../v2/Field";
+import Field from "../../../ui/Field";
 import SetelanDialog from "../SetelanDialog";
 import { bilang } from "./bantu";
 import { PL } from "./plotStrings";
-import NumberRow from "../../../v2/NumberRow";
+import NumberRow from "../../../ui/NumberRow";
 
 const sama = (a: PlottingSetting, b: PlottingSetting) =>
     (Object.keys(PLOTTING_DEFAULT) as (keyof PlottingSetting)[]).every((k) => a[k] === b[k]);

@@ -8,12 +8,25 @@ import type { Lang } from "../../../lib/kelas";
 import { modulLabel } from "../../../lib/labels";
 import { useDirektori } from "../../../lib/people";
 import { modulDariUrl } from "../../grading/halaman";
-import { BAWAAN } from "../../module/bawaan";
-import Field from "../../v2/Field";
-import LoadView from "../../v2/LoadView";
+import Field from "../../ui/Field";
+import LoadView from "../../ui/LoadView";
 import { kapan } from "./kapan";
 import { TS } from "./tabStrings";
 import { useBolehJadwal } from "./TanpaHak";
+import id1 from "../../../content/modules/id/1.json";
+import id2 from "../../../content/modules/id/2.json";
+import id3 from "../../../content/modules/id/3.json";
+import id4 from "../../../content/modules/id/4.json";
+import en1 from "../../../content/modules/en/1.json";
+import en2 from "../../../content/modules/en/2.json";
+import en3 from "../../../content/modules/en/3.json";
+import en4 from "../../../content/modules/en/4.json";
+
+/** The modules' own summaries, per language: what shows until the lab writes its own (modul_brief). */
+const BAWAAN: Record<"id" | "en", Record<number, { ringkasan: string[] }>> = {
+    id: { 1: id1, 2: id2, 3: id3, 4: id4 },
+    en: { 1: en1, 2: en2, 3: en3, 4: en4 },
+};
 
 interface Row {
     modul: number;

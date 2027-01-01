@@ -1,8 +1,8 @@
 /** What the CaAs has to fix, in a note they read on their page. */
 import { useState } from "react";
 import type { Lang } from "../../../../lib/kelas";
-import Dialog from "../../../v2/Dialog";
-import Field from "../../../v2/Field";
+import Dialog from "../../../ui/Dialog";
+import Field from "../../../ui/Field";
 import { LACI } from "./laciStrings";
 
 export default function MintaPerbaikan({

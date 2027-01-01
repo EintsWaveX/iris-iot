@@ -4,8 +4,8 @@
  */
 import { useEffect, useState } from "react";
 import { ArrowClockwiseIcon, FileTextIcon, PlayIcon, StopIcon } from "@phosphor-icons/react";
-import Badge from "../v2/Badge";
-import Confirm from "../v2/Confirm";
+import Badge from "../ui/Badge";
+import Confirm from "../ui/Confirm";
 import { useMe } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
 import { catatanBatal, hotspotMenyala, urutkanLayanan } from "../../lib/server-shared";

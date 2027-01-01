@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { ListChecksIcon } from "@phosphor-icons/react";
 import ErrorView from "../ui/ErrorView";
-import StateView from "../v2/StateView";
+import StateView from "../ui/StateView";
 import { href, useMe } from "../../lib/app";
 import { istimewaKonsol } from "../../lib/konsol";
 import type { Lang } from "../../lib/kelas";

@@ -12,12 +12,12 @@ import {
 } from "@phosphor-icons/react";
 import { useMe } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
-import { useTanyaPergi } from "../schedule/v2/BelumDisimpan";
+import { useTanyaPergi } from "../schedule/BelumDisimpan";
 import ErrorView from "../ui/ErrorView";
-import Badge from "../v2/Badge";
-import PageHeader from "../v2/PageHeader";
-import LoadView from "../v2/LoadView";
-import Tabs from "../v2/Tabs";
+import Badge from "../ui/Badge";
+import PageHeader from "../ui/PageHeader";
+import LoadView from "../ui/LoadView";
+import Tabs from "../ui/Tabs";
 import { useTot, type CTot } from "./data";
 import Peserta from "./Peserta";
 import Riwayat from "./Riwayat";

@@ -12,6 +12,8 @@ const DOCUMENT_LEVEL = [
     // the theme's holo colours are custom properties on the root (holo.css)
     // scroll lock under a v2 dialog (html:has(dialog.dlg:modal)) and room above the phone tab bar (html:has(.tabbar)) as well
     /^(:root|html)(\[[^\]]+\]|:(is|has)\([^)]*\))*( body(:has\([^)]*\))?(::before|::after)?)?$/,
+    // the background is the page's, v2 or not (backdrop.css)
+    /^(html(\[[^\]]+\]|:is\([^)]*\))* )?\.backdrop(::before|::after)?$/,
     /^body\.has-drawer$/,
     // printing the Tubes recap leaves nothing else on the paper, the page frame outside .v2 included (panitia.css)
     /^body:has\(\.pan-tbrekap\) :not\(:has\(\.pan-tbrekap\), \.pan-tbrekap, \.pan-tbrekap \*\)$/,

@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
-import Dialog from "../../v2/Dialog";
+import Dialog from "../../ui/Dialog";
 import type { Lang } from "../../../lib/kelas";
 import type { PartKey } from "../../../lib/recruitment/exam-types";
 import type { PendingWarning, SeatViolationView } from "../../../lib/recruitment/seat-types";

@@ -4,8 +4,8 @@ import { WarningIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../../../lib/kelas";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
 import type { CandidateDetailResponse, RecRights } from "../../../../lib/recruitment/types";
-import Confirm from "../../../v2/Confirm";
-import Field from "../../../v2/Field";
+import Confirm from "../../../ui/Confirm";
+import Field from "../../../ui/Field";
 import { PN } from "../panelStrings";
 import Bentrok from "./Bentrok";
 import FormCaas from "./FormCaas";
@@ -13,7 +13,7 @@ import KembaliTahap from "./KembaliTahap";
 import KodeCaas from "./KodeCaas";
 import { LACI } from "./laciStrings";
 import type { Simpan } from "./useSimpan";
-import Switch from "../../../v2/Switch";
+import Switch from "../../../ui/Switch";
 
 export default function LaciRincian({
     lang,

@@ -6,7 +6,7 @@ import { CaretDownIcon, FlagIcon, SparkleIcon } from "@phosphor-icons/react";
 import type { PartKey, Phase1Part } from "../../../lib/recruitment/exam-types";
 import type { Lang } from "../../../lib/kelas";
 import type { PlanPart } from "../../../lib/recruitment/seat-types";
-import Dialog from "../../v2/Dialog";
+import Dialog from "../../ui/Dialog";
 import { TS } from "./testStrings";
 
 /** One question of the part, as the grid shows it. */

@@ -4,7 +4,7 @@ import { freshId, type Draft } from "../../../../../lib/recruitment/bank-draft";
 import type { Item } from "../../../../../lib/recruitment/exam-types";
 import { BK } from "../../tes/bank/bankStrings";
 import { ganti, idnya, Opsi, type Kunci } from "./bagian";
-import Switch from "../../../../v2/Switch";
+import Switch from "../../../../ui/Switch";
 
 export default function Pilihan({ d, set, lang, tetap, tutup }: Kunci<"single" | "multi">) {
     const t = BK[lang],

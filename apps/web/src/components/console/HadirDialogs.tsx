@@ -6,15 +6,15 @@
  * band's Absensi Asisten sheet and in Persiapan, so their caller puts them inside a `.v2`.
  */
 import { useEffect, useState } from "react";
-import Dialog from "../v2/Dialog";
-import Stepper from "../v2/Stepper";
+import Dialog from "../ui/Dialog";
+import Stepper from "../ui/Stepper";
 import type { Lang } from "../../lib/kelas";
 import { POTONGAN_AWAL, TELAT_MAKS, hitungHadir, potonganHadir } from "../../lib/hadir-mengajar";
 import type { Potongan, StatusLive } from "../../lib/hadir-mengajar";
 import type { Strings } from "./strings";
 import { bayarBaris, labelStatus, type BarisHadir } from "./HadirTrack";
 import { rupiahSingkat } from "../../lib/hadir-mengajar";
-import Switch from "../v2/Switch";
+import Switch from "../ui/Switch";
 
 const dua = (n: number) => String(n).padStart(2, "0");
 const keMenit = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));

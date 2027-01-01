@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { LockSimpleIcon } from "@phosphor-icons/react";
 import { meChanged, postJson } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
-import PasswordField from "../v2/PasswordField";
+import PasswordField from "../ui/PasswordField";
 import { A } from "./akunStrings";
 
 type Isian = "lama" | "baru" | "ulang";

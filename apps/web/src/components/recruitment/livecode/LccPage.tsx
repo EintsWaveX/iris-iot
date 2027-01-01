@@ -21,8 +21,8 @@ import type { LccSelf, LccSendReply, LccSub } from "../../../lib/recruitment/lcc
 import { AnswerSaver, type SaveState } from "../../../lib/recruitment/seat-answers";
 import type { SeatPhase } from "../../../lib/recruitment/seat-state";
 import type { TestView } from "../../../lib/recruitment/seat-types";
-import Dialog from "../../v2/Dialog";
-import StateView from "../../v2/StateView";
+import Dialog from "../../ui/Dialog";
+import StateView from "../../ui/StateView";
 import BonusOffer from "../exam/BonusOffer";
 import { readDeclines, writeDeclines } from "../exam/bonusDecline";
 import { Kepala, Simpan, Tutup, Waktu } from "../exam/Frame";

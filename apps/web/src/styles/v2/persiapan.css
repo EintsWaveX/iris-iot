@@ -119,12 +119,12 @@
         @apply text-text;
     }
     .rg {
-        @apply grid content-start gap-2 p-4 rounded-card border border-hairline bg-surface-1 transition-[border-color,opacity] duration-150;
+        @apply grid grid-cols-[minmax(0,1fr)] content-start gap-2 p-4 rounded-card border border-hairline bg-surface-1 transition-[border-color,opacity] duration-150;
     }
     .rg[data-over] {
         @apply border-accent;
     }
-    .rg[data-off] :is(.rg__list, .grp, .rg__head > b) {
+    .rg[data-off] :is(.rg__list, .grp, .rg__head b) {
         @apply opacity-55;
     }
     .rg__head {
@@ -133,11 +133,11 @@
     .rg__head .grp {
         @apply font-semibold whitespace-nowrap;
     }
+    .rg__head .badge {
+        @apply whitespace-nowrap;
+    }
     .rg__head b {
         @apply font-display truncate;
-    }
-    .rg__n {
-        @apply ml-auto;
     }
     .rg__list {
         @apply m-0 p-0 list-none grid gap-1.5;

@@ -12,7 +12,7 @@ import type {
     SeatResponse,
     SeatRow,
 } from "../../../../lib/recruitment/types";
-import Confirm from "../../../v2/Confirm";
+import Confirm from "../../../ui/Confirm";
 import { bilang } from "../jadwal/bantu";
 import { PN } from "../panelStrings";
 import { PK, type Kotak } from "./panitiaKata";

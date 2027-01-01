@@ -14,7 +14,7 @@ import { tunggu, type Beranda, type Tunggu } from "../../../lib/konsol-home";
 import { sebutKelompok } from "../../../lib/konsol-selesai";
 import { modulLabel } from "../../../lib/labels";
 import { kunciTunggu } from "../../../lib/abaikan";
-import { AbaiCtx, AbaikanSemua, LihatDiabaikan, useAbaikan } from "../../v2/Abaikan";
+import { AbaiCtx, AbaikanSemua, LihatDiabaikan, useAbaikan } from "../../ui/Abaikan";
 import Pager, { usePager } from "../../ui/Pager";
 import HelpRows, { kunciBantuan, useBantuan } from "../HelpCard";
 import RobotRows, { useRobotSaya } from "../seelabs/RobotInbox";

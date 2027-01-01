@@ -10,8 +10,8 @@
  * is left as it is (POST /api/session/hadir { aksi: "tambah" }).
  */
 import { useEffect, useMemo, useState } from "react";
-import Dialog from "../v2/Dialog";
-import Field from "../v2/Field";
+import Dialog from "../ui/Dialog";
+import Field from "../ui/Field";
 import { dict, getJson, postJson } from "../../lib/app";
 import { kelompokLabel } from "../../lib/labels";
 import type { Lang } from "../../lib/kelas";

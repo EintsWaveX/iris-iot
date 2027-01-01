@@ -6,7 +6,7 @@
  * sent. A closed module can't be picked, except in a TOT session.
  */
 import { useEffect, useState } from "react";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import { dict, getJson, MODUL_NAMA, postJson } from "../../lib/app";
 import { useSegar } from "../../lib/siaran";
 import { kelasLabel, modulLabel } from "../../lib/labels";
