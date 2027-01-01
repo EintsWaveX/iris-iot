@@ -2131,7 +2131,7 @@
         @apply mb-5 break-inside-avoid;
     }
     .pan-lmsoal {
-        @apply m-0 p-0 list-none grid gap-1;
+        @apply m-0 p-0 list-none grid gap-1 [overflow-wrap:anywhere];
     }
     .pan-lmsoal label {
         @apply flex items-start gap-3 py-1.5 min-h-11 leading-normal cursor-pointer;

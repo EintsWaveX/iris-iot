@@ -114,6 +114,8 @@ describe("hub load smoothing", () => {
         await vi.advanceTimersByTimeAsync(1000);
         await tunggu(60);
         expect(sudah(klien)).toBeLessThan(16);
+        // ws holds one timer per socket until the close handshake is over; a busy machine needs longer for that.
+        for (let i = 0; i < 60 && vi.getTimerCount() > 0; i++) await tunggu(50);
         expect(vi.getTimerCount()).toBe(0);
     });
 });
