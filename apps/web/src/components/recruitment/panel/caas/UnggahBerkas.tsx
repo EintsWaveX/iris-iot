@@ -6,7 +6,7 @@ import { isFail, recPost } from "../../../../lib/recruitment/client";
 import type { DocRules } from "../../../../lib/recruitment/doc-rules";
 import type { DocKind, DocumentResponse } from "../../../../lib/recruitment/types";
 import { kirimBerkas } from "../../../../lib/recruitment/upload";
-import Confirm from "../../../v2/Confirm";
+import Confirm from "../../../ui/Confirm";
 import { CP } from "../../candidate/candidateStrings";
 import { LACI } from "./laciStrings";
 

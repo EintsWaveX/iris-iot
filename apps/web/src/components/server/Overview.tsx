@@ -8,9 +8,9 @@ import {
     PlugsIcon,
     WaveformIcon,
 } from "@phosphor-icons/react";
-import Badge from "../v2/Badge";
-import Confirm from "../v2/Confirm";
-import StateView from "../v2/StateView";
+import Badge from "../ui/Badge";
+import Confirm from "../ui/Confirm";
+import StateView from "../ui/StateView";
 import Lalu from "../ui/Lalu";
 import { getJson, jamMenit, tanggalPanjang } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";

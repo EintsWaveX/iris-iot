@@ -19,11 +19,11 @@ import {
     type WordSide,
 } from "../../../../lib/recruitment/settings";
 import type { CutStage } from "../../../../lib/recruitment/types";
-import Field from "../../../v2/Field";
-import Tabs from "../../../v2/Tabs";
+import Field from "../../../ui/Field";
+import Tabs from "../../../ui/Tabs";
 import { S2 } from "../../s2Strings";
 import SetelanDialog from "../SetelanDialog";
-import NumberRow from "../../../v2/NumberRow";
+import NumberRow from "../../../ui/NumberRow";
 
 const T = {
     id: {

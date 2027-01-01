@@ -10,7 +10,7 @@ import { hariLabel, kelasLabel, kelompokLabel, modulLabel, slotLabel } from "../
 import type { Blok } from "../../lib/laporan";
 import type { Kelas } from "../../lib/kelas";
 import { NILAI_KOMPONEN, type NilaiKomponen } from "../../lib/nilai-komponen";
-import Badge from "../v2/Badge";
+import Badge from "../ui/Badge";
 import { jamSlot, jamWib, tanggalWib } from "./data";
 import { DS } from "./dokumen/strings";
 import { Kode, type Ctx } from "./home/umum";

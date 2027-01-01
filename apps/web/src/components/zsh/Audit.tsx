@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
-import Badge from "../v2/Badge";
+import Badge from "../ui/Badge";
 import { dariPg, useBerkala, usePanel, waktu, type BarisAudit } from "./zsh";
 import Pager, { useMuatHabis, usePager } from "../ui/Pager";
 

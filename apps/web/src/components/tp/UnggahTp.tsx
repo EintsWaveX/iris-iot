@@ -26,8 +26,8 @@ import {
 } from "@phosphor-icons/react";
 import { FileDrop } from "../ui/Controls";
 import PdfViewer from "../ui/PdfViewer";
-import Confirm from "../v2/Confirm";
-import Drawer from "../v2/Drawer";
+import Confirm from "../ui/Confirm";
+import Drawer from "../ui/Drawer";
 import type { Lang } from "../../lib/kelas";
 import {
     GagalUnggah,

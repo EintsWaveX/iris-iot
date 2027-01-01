@@ -5,14 +5,56 @@ import type { ImportItem, ImportResponse } from "../../../../lib/recruitment/ban
 import { isFail, recPost } from "../../../../lib/recruitment/client";
 import { FileDrop } from "../../../ui/Controls";
 import { NOUN, Paged } from "../../../ui/Pager";
-import Badge from "../../../v2/Badge";
-import Dialog from "../../../v2/Dialog";
-import Field from "../../../v2/Field";
-import { SAMPLE_MD } from "../tes/bank/bankSample";
+import Badge from "../../../ui/Badge";
+import Dialog from "../../../ui/Dialog";
+import Field from "../../../ui/Field";
 import { BK } from "../tes/bank/bankStrings";
 import { SAMPLE_PROBLEM_MD } from "../tes/bank/problemSample";
 import { PR } from "../tes/bank/problemStrings";
 import { BW } from "./bankKata";
+
+/** The small sample file Impor offers: one question of two formats, in the syntax the dry run reads. */
+const SAMPLE_MD = `---
+part: logika
+lang: cpp
+format: single
+title: Contoh pilihan tunggal
+status: draft
+---
+Berapa angka yang tercetak di Serial Monitor?
+
+\`\`\`cpp
+int a = 3;
+int b = a * 2 + 1;
+Serial.println(b);
+\`\`\`
+
+- [ ] 6
+- [x] 7
+- [ ] 9
+- [ ] 3
+
+---
+part: fitb
+lang: cpp
+format: fitb
+title: Contoh isi celah
+status: draft
+blanks:
+  1: { accept: ["OUTPUT"] }
+  2: { accept: ["HIGH", "1"] }
+---
+Lengkapi sketsa yang menyalakan LED.
+
+\`\`\`cpp
+void setup() {
+  pinMode(2, __(1)__);
+  digitalWrite(2, __(2)__);
+}
+
+void loop() {}
+\`\`\`
+`;
 
 const MAKS = 2_500_000;
 const NADA = { create: "ok", update: "accent", same: "muted", error: "danger" } as const;

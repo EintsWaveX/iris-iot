@@ -8,8 +8,8 @@
  * Its look is v2's: whoever shows it stands inside `.v2`.
  */
 import { useEffect, useRef, useState } from "react";
-import Badge from "../../../v2/Badge";
-import Field from "../../../v2/Field";
+import Badge from "../../../ui/Badge";
+import Field from "../../../ui/Field";
 import type { Lang } from "../../../../lib/kelas";
 import { useTahanPergi } from "../../../../lib/belum-simpan";
 import { isFail, isFinal, recPost } from "../../../../lib/recruitment/client";

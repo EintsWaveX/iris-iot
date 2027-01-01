@@ -1,13 +1,8 @@
-/**
- * A password field with a show/hide toggle and, for new passwords, a
- * strength meter (Phase 8). Shared by the login dialog's set-password stage
- * and the /account page.
- */
-import { useId, useState } from "react";
+import { useState } from "react";
 import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
-import "./PasswordField.css";
 import type { Lang } from "../../lib/kelas";
 import { dict } from "../../lib/app";
+import Field from "./Field";
 
 export const SANDI_T = dict({
     id: {
@@ -33,78 +28,63 @@ export function kekuatanSandi(pw: string): number {
     return Math.min(4, Math.floor(s));
 }
 
-export default function PasswordField({
-    label,
-    value,
-    onChange,
-    autoComplete,
-    meter = false,
-    hint,
-    error,
-    lang = "id",
-    autoFocus,
-}: {
-    label: string;
+type Isian = {
     value: string;
-    onChange: (v: string) => void;
+    onChange(v: string): void;
     autoComplete: "current-password" | "new-password";
-    meter?: boolean;
-    hint?: string;
-    error?: string;
-    lang?: Lang;
+    /** How strong a new password is. */ meter?: boolean;
     autoFocus?: boolean;
-}) {
-    const [shown, setShown] = useState(false);
-    const id = useId();
+    lang?: Lang;
+};
+
+/** The control itself: Field hands it the id and the aria attributes. */
+function Sandi({ value, onChange, meter, lang = "id", ...input }: Isian) {
+    const [tampak, setTampak] = useState(false);
     const t = SANDI_T[lang];
-    const level = kekuatanSandi(value);
+    const kuat = kekuatanSandi(value);
     return (
-        <div className="field" data-invalid={error ? "yes" : undefined}>
-            <label className="field__label" htmlFor={id}>
-                {label}
-            </label>
-            <span className="pwfield">
+        <>
+            <span className="sandi">
                 <input
-                    id={id}
-                    type={shown ? "text" : "password"}
-                    className="field__input pwfield__input"
+                    {...input}
+                    type={tampak ? "text" : "password"}
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
-                    autoComplete={autoComplete}
-                    autoFocus={autoFocus}
-                    aria-invalid={error ? true : undefined}
-                    aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
                 />
                 <button
                     type="button"
-                    className="pwfield__toggle"
-                    aria-label={shown ? t.hide : t.show}
-                    aria-pressed={shown}
-                    onClick={() => setShown((s) => !s)}
+                    className="sandi__mata"
+                    aria-label={tampak ? t.hide : t.show}
+                    aria-pressed={tampak}
+                    onClick={() => setTampak(!tampak)}
                 >
-                    {shown ? <EyeSlashIcon size={18} aria-hidden="true" /> : <EyeIcon size={18} aria-hidden="true" />}
+                    {tampak ? <EyeSlashIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
                 </button>
             </span>
-            {meter && value.length > 0 && (
-                <span className="pwfield__meter" data-level={level} aria-live="polite">
-                    <span className="pwfield__bars" aria-hidden="true">
+            {meter && value && (
+                <span className="sandi__kuat" data-level={kuat} aria-live="polite">
+                    <span aria-hidden="true">
                         {[1, 2, 3, 4].map((i) => (
-                            <i key={i} data-on={level >= i ? "yes" : undefined} />
+                            <i key={i} data-on={kuat >= i ? "yes" : undefined} />
                         ))}
                     </span>
-                    <span className="pwfield__level">{t.levels[level]}</span>
+                    <span className="small">{t.levels[kuat]}</span>
                 </span>
             )}
-            {hint && !error && (
-                <p className="field__hint" id={`${id}-hint`}>
-                    {hint}
-                </p>
-            )}
-            {error && (
-                <p className="field__error" id={`${id}-err`} role="alert">
-                    {error}
-                </p>
-            )}
-        </div>
+        </>
+    );
+}
+
+/** A password with a show button and, for a new one, how strong it is. */
+export default function PasswordField({
+    label,
+    hint,
+    error,
+    ...isian
+}: Isian & { label: string; hint?: string; error?: string }) {
+    return (
+        <Field label={label} hint={error ? undefined : hint} error={error}>
+            <Sandi {...isian} />
+        </Field>
     );
 }

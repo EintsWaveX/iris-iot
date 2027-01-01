@@ -8,8 +8,8 @@ import { buatPdfTp, namaBerkasTp, unduhPdfTp, type TpPdfIsi } from "../../lib/tp
 import type { PaketData } from "../tp/shared";
 import { TPS } from "../tp/tpStrings";
 import PdfViewer from "../ui/PdfViewer";
-import Badge from "../v2/Badge";
-import Dialog from "../v2/Dialog";
+import Badge from "../ui/Badge";
+import Dialog from "../ui/Dialog";
 
 export default function SoalAkhir(p: {
     lang: Lang;

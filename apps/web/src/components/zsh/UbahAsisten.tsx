@@ -2,10 +2,10 @@
 import { useEffect, useState } from "react";
 import { DIVISI, KATEGORI, STATUS_ORANG, divisiKepala, isKategori } from "../../lib/hak";
 import { kategoriLabel, statusOrangLabel } from "../../lib/labels";
-import Dialog from "../v2/Dialog";
-import Field from "../v2/Field";
+import Dialog from "../ui/Dialog";
+import Field from "../ui/Field";
 import { usePanel } from "./zsh";
-import Switch from "../v2/Switch";
+import Switch from "../ui/Switch";
 
 interface Tempat {
     status: string;

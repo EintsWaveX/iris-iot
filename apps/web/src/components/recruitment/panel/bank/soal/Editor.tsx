@@ -39,11 +39,11 @@ import {
     type Phase1Part,
     type Value,
 } from "../../../../../lib/recruitment/exam-types";
-import Confirm from "../../../../v2/Confirm";
-import Dialog from "../../../../v2/Dialog";
-import Field from "../../../../v2/Field";
-import StateView from "../../../../v2/StateView";
-import Stepper from "../../../../v2/Stepper";
+import Confirm from "../../../../ui/Confirm";
+import Dialog from "../../../../ui/Dialog";
+import Field from "../../../../ui/Field";
+import StateView from "../../../../ui/StateView";
+import Stepper from "../../../../ui/Stepper";
 import { QuestionCard } from "../../../exam/render";
 import { saat } from "../../../waktu";
 import CodeBox from "../../tes/bank/CodeBox";

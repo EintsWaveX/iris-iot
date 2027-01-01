@@ -16,9 +16,9 @@ import {
 import { href, tanggalPanjang } from "../../lib/app";
 import { cocok, isiTampilan, terapkan, type FilterLaporan, type SesiLaporan } from "../../lib/laporan";
 import { TAB_LAPORAN, type TabLaporan } from "../../lib/laporan-tab";
-import PageHeader from "../v2/PageHeader";
-import StateView from "../v2/StateView";
-import Tabs from "../v2/Tabs";
+import PageHeader from "../ui/PageHeader";
+import StateView from "../ui/StateView";
+import Tabs from "../ui/Tabs";
 import DataSemester, { DataSemesterBanner, label, useRetensi } from "./DataSemester";
 import { ekspor, type Format } from "./data";
 import Asisten from "./home/Asisten";

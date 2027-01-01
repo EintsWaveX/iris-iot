@@ -11,7 +11,7 @@ import { bisaGeser } from "../../../lib/recruitment/calendar";
 import { isFail, recPost, type RecFail } from "../../../lib/recruitment/client";
 import { STAGES, type EventResponse, type EventSaveRequest, type RecEvent } from "../../../lib/recruitment/types";
 import { geserBulan } from "../../../lib/tp-kalender";
-import Confirm from "../../v2/Confirm";
+import Confirm from "../../ui/Confirm";
 import { AC } from "../calendar/acaraStrings";
 import Bulan, { warnaAcara } from "../calendar/Bulan";
 import EventDialog from "../calendar/EventDialog";

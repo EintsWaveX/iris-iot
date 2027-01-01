@@ -41,7 +41,7 @@ import Room, { BlankHeads, type Desk } from "./Room";
 import BlankCompare from "./BlankCompare";
 import TambahPraktikan from "./TambahPraktikan";
 import { ROOM } from "./roomStrings";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import { jamServer, selisihJam } from "../../lib/jam";
 import { emptyLeft } from "../../lib/score-entry";
 import { deskSays, roomOf, type Lens } from "../../lib/konsol-room";

@@ -3,7 +3,7 @@
  * p-states "offline"). Code answers typed meanwhile stay on the page and
  * are sent when the connection returns (BlankFile listens for "online").
  */
-import RailRow from "../v2/shell/RailRow";
+import RailRow from "./RailRow";
 import { useEffect, useState } from "react";
 import { WifiSlashIcon } from "@phosphor-icons/react";
 import { dict } from "../../lib/app";

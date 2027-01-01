@@ -20,7 +20,7 @@ import type { SaveState } from "../../../lib/recruitment/seat-answers";
 import type { TestView } from "../../../lib/recruitment/seat-types";
 import { tanggalWib } from "../../../lib/recruitment/gates";
 import { focusBack } from "../../ui/focusBack";
-import { LANGS } from "../../v2/shell/DisplayRows";
+import { LANGS } from "../../shell/DisplayRows";
 import { TS } from "./testStrings";
 
 const jamWib = (ms: number) => tanggalWib(new Date(ms)).jam;

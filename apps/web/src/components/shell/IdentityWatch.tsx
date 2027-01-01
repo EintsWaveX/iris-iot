@@ -13,7 +13,7 @@
  * around, and not a student of another slot (2026-10-07).
  */
 import { useEffect, useRef, useState } from "react";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import { dengarAkunLain, dict, getJson, meChanged, type Me, type SesiNow } from "../../lib/app";
 import { dengar } from "../../lib/siaran";
 import type { Lang } from "../../lib/kelas";

@@ -4,7 +4,7 @@
  */
 import type { Lang } from "../../../../lib/kelas";
 import type { TesDetail } from "../../../../lib/recruitment/score-api";
-import Badge from "../../../v2/Badge";
+import Badge from "../../../ui/Badge";
 import { PN } from "../tes/penilaian/penilaianStrings";
 import { CW } from "./cutWhyStrings";
 

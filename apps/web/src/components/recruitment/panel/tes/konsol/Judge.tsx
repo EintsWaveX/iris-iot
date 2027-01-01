@@ -7,10 +7,10 @@ import { isFail, recGet, useRecSettings } from "../../../../../lib/recruitment/c
 import type { LccRoom, LccRoomSeat } from "../../../../../lib/recruitment/lcc-api";
 import { PENILAIAN_DEFAULT, type PenilaianSetting } from "../../../../../lib/recruitment/penilaian";
 import Pager, { NOUN, usePager } from "../../../../ui/Pager";
-import Badge from "../../../../v2/Badge";
-import Confirm from "../../../../v2/Confirm";
-import LoadView from "../../../../v2/LoadView";
-import StateView from "../../../../v2/StateView";
+import Badge from "../../../../ui/Badge";
+import Confirm from "../../../../ui/Confirm";
+import LoadView from "../../../../ui/LoadView";
+import StateView from "../../../../ui/StateView";
 import { TS } from "../tesStrings";
 import { kabar, kirim, useSatu } from "./bantu";
 import { KO } from "./konsolStrings";

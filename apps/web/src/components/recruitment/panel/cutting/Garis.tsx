@@ -3,10 +3,10 @@ import type { PointerEvent } from "react";
 import type { Lang } from "../../../../lib/kelas";
 import { batangLolos } from "../../../../lib/recruitment/cutting";
 import type { CutRowView } from "../../../../lib/recruitment/types";
-import Stepper from "../../../v2/Stepper";
+import Stepper from "../../../ui/Stepper";
 import { S2 } from "../../s2Strings";
 import { CS } from "./cutStrings";
-import Switch from "../../../v2/Switch";
+import Switch from "../../../ui/Switch";
 
 export interface Aturan {
     mode: "top" | "min";

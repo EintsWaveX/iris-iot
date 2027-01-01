@@ -2,8 +2,8 @@
 import { useState } from "react";
 import type { Lang } from "../../../../../../lib/kelas";
 import type { IvNilaiResponse, IvNilaiRow } from "../../../../../../lib/recruitment/iv-client";
-import Drawer from "../../../../../v2/Drawer";
-import StateView from "../../../../../v2/StateView";
+import Drawer from "../../../../../ui/Drawer";
+import StateView from "../../../../../ui/StateView";
 import { hariSingkat, bilang, wib } from "../../../jadwal/bantu";
 import AudioEvidence from "../../AudioEvidence";
 import CatatanKhusus from "../../CatatanKhusus";

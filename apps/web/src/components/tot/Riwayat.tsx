@@ -3,8 +3,8 @@ import { useState } from "react";
 import { href, tanggalPanjang } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
 import { modulLabel } from "../../lib/labels";
-import Badge from "../v2/Badge";
-import Confirm from "../v2/Confirm";
+import Badge from "../ui/Badge";
+import Confirm from "../ui/Confirm";
 import type { CTot } from "./data";
 import { Paged } from "../ui/Pager";
 

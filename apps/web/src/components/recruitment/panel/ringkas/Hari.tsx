@@ -16,10 +16,29 @@ import {
 import { bukaBagian } from "../../../../lib/recruitment/panel-tab";
 import type { RecEvent, StageKey } from "../../../../lib/recruitment/types";
 import { judulAcara, tempatAcara } from "../../judul";
-import AttendanceDrawer from "../../qr/AttendanceDrawer";
 import { REC } from "../../recruitmentStrings";
-import { jamAcara, saat, tgl, wibMs } from "../../waktu";
+import { jamAcara, saat, tgl, wibMs, kapanAcara } from "../../waktu";
 import { LK } from "./langkahKata";
+import Drawer from "../../../ui/Drawer";
+import { S2 } from "../../s2Strings";
+import Kehadiran from "../../qr/Kehadiran";
+
+/** Kehadiran of the event that runs now, beside Ringkasan. */
+function AttendanceDrawer({ lang, event, onClose }: { lang: Lang; event: RecEvent; onClose: () => void }) {
+    return (
+        <div className="v2">
+            <Drawer
+                open
+                onClose={onClose}
+                lang={lang}
+                title={S2[lang].attend.title(judulAcara(event, lang))}
+                sub={[kapanAcara(event, lang), event.place].filter(Boolean).join(" · ")}
+            >
+                <Kehadiran lang={lang} event={event} />
+            </Drawer>
+        </div>
+    );
+}
 
 const p2 = (n: number) => String(n).padStart(2, "0");
 

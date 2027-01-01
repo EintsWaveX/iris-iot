@@ -6,7 +6,7 @@ import { jamServer } from "../../../lib/jam";
 import type { Lang } from "../../../lib/kelas";
 import type { Beranda } from "../../../lib/konsol-home";
 import { kirim } from "../../server/data";
-import StateView from "../../v2/StateView";
+import StateView from "../../ui/StateView";
 import { kapan } from "./kapan";
 import { TS } from "./tabStrings";
 

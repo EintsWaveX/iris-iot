@@ -2,7 +2,7 @@
 import type { Lang } from "../../../../../../lib/kelas";
 import type { IvGroup } from "../../../../../../lib/recruitment/interview";
 import { berlaku } from "../../../../../../lib/recruitment/mengajar";
-import Badge from "../../../../../v2/Badge";
+import Badge from "../../../../../ui/Badge";
 import { bi } from "../../ivStrings";
 import { LM } from "../../lembarStrings";
 import type { LembarKu } from "../../wawancara/lembar/useLembar";

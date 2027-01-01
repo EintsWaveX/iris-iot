@@ -17,19 +17,19 @@ import Kehadiran from "../reports/Kehadiran";
 import { useHadirOrang } from "../reports/hadir-orang";
 import { H } from "../reports/hadirStrings";
 import { J } from "../schedule/strings";
-import BelumDisimpan from "../schedule/v2/BelumDisimpan";
-import Badge from "../v2/Badge";
-import Confirm from "../v2/Confirm";
-import Dialog from "../v2/Dialog";
-import Field from "../v2/Field";
-import { LencanaOrang, PeranBadge, StatusBadge } from "../v2/Lencana";
+import BelumDisimpan from "../schedule/BelumDisimpan";
+import Badge from "../ui/Badge";
+import Confirm from "../ui/Confirm";
+import Dialog from "../ui/Dialog";
+import Field from "../ui/Field";
+import { LencanaOrang, PeranBadge, StatusBadge } from "../ui/Lencana";
 import { kategoriOf, kirim, tglWib, type Ctx, type OrangTim } from "./data";
 import Hapus from "./Hapus";
 import Jejak from "./Jejak";
 import NamaKode, { namaKodeSah } from "./NamaKode";
 import PilihJabatan, { pemegangLain } from "./PilihJabatan";
 import { drafOrang, gabungOrang, kirimanOrang, setelHak } from "./orang-draf";
-import Switch from "../v2/Switch";
+import Switch from "../ui/Switch";
 
 export default function OrangSheet({
     p,

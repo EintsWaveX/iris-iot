@@ -5,7 +5,7 @@ import { jamServer } from "../../lib/jam";
 import type { Lang } from "../../lib/kelas";
 import { modulLabel } from "../../lib/labels";
 import type { KeadaanJendela } from "../../lib/tp";
-import Badge from "../v2/Badge";
+import Badge from "../ui/Badge";
 import { WinTrack, judulJendela, waktuPanjang, type JendelaInfo } from "./shared";
 import { TPS } from "./tpStrings";
 

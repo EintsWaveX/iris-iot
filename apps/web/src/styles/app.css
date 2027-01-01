@@ -4,14 +4,6 @@
    islands sit outside Astro's scoped CSS. Built only from kosmik tokens.
    ========================================================================= */
 
-/* Phase 9: type scales with the screen. Everything is sized in rem, so the
-   root sets it: 100% (the browser's own size, 16px by default) from about
-   1280px wide, easing down to 87.5% (14px) on a 360px phone. Percentages
-   keep a reader's own browser font size in charge. */
-html {
-    font-size: clamp(87.5%, 82.5% + 0.21vw, 100%);
-}
-
 /* Phase 9 final pass: the page grid of the signed-off mockup (styles.css
    .page and .nav): a 64px nav, page sides 14 / 24 / 36px and top 18 / 30 /
    36px at under 640 / 640 to 1279 / 1280 and up, containers 820 / 1240 /
@@ -262,7 +254,7 @@ body > .page-main {
 
 .label-caps {
     color: var(--text-faint);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: var(--tracking-eyebrow);
     text-transform: uppercase;
@@ -388,7 +380,7 @@ samp {
     display: inline-flex;
     flex: none;
     font-family: var(--font-mono);
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 700;
     height: 36px;
     justify-content: center;

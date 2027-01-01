@@ -1,14 +1,13 @@
 /** The part Tubes of the panel: the groups, their topics, what they hand in, and their presentation. One job per tab. */
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { Lang } from "../../../../lib/kelas";
 import type { TubesBoard } from "../../../../lib/recruitment/tubes-api";
 import { useTubesBoard, useTubesGiliran, useTubesRekap } from "../../../../lib/recruitment/tubes-client";
 import { useUrlState, useUrlText } from "../../../../lib/recruitment/url-state";
-import LoadView, { type Waited } from "../../../v2/LoadView";
-import Tabs from "../../../v2/Tabs";
+import LoadView, { type Waited } from "../../../ui/LoadView";
+import Tabs from "../../../ui/Tabs";
 import { REC } from "../../recruitmentStrings";
 import { wib } from "../jadwal/bantu";
-import { useGrupTerbuka } from "./alamat";
 import Aturan from "./atur/Aturan";
 import { useAtur } from "./atur/BagianDialog";
 import Pertanyaan from "./atur/Pertanyaan";
@@ -22,6 +21,40 @@ import Presentasi, { type HalGiliran } from "./Presentasi";
 import Rekap from "./Rekap";
 import Topik from "./Topik";
 import { TB } from "./tubesKata";
+import { PANEL_TAB_EVENT } from "../../../../lib/recruitment/panel-tab";
+
+/** A page inside Tubes that belongs to one group (its description, a sheet), kept in the panel's address so Back closes it. */
+/** The state is null on purpose: Astro's router then leaves Back to us. */
+function useGrupTerbuka(
+    kunci: "grup" | "lembar",
+): [number | null, (id: number | null, oleh?: string) => void, string | null] {
+    const q = (k: string) => (typeof location === "undefined" ? null : new URLSearchParams(location.search).get(k));
+    const baca = () => {
+        const n = Number(q(kunci));
+        return Number.isInteger(n) && n > 0 ? n : null;
+    };
+    const [kini, setKini] = useState(baca);
+    useEffect(() => {
+        const on = () => setKini(baca());
+        window.addEventListener(PANEL_TAB_EVENT, on);
+        window.addEventListener("popstate", on);
+        return () => {
+            window.removeEventListener(PANEL_TAB_EVENT, on);
+            window.removeEventListener("popstate", on);
+        };
+    }, []);
+    const buka = (id: number | null, oleh?: string) => {
+        const u = new URL(location.href);
+        if (id) u.searchParams.set(kunci, String(id));
+        else u.searchParams.delete(kunci);
+        // Whose sheet, when it is not the reader's own.
+        if (kunci === "lembar" && oleh) u.searchParams.set("oleh", oleh);
+        else if (kunci === "lembar") u.searchParams.delete("oleh");
+        if (u.href !== location.href) history.pushState(null, "", u);
+        window.dispatchEvent(new Event(PANEL_TAB_EVENT));
+    };
+    return [kini, buka, q("oleh")];
+}
 
 const BAGIAN = ["kelompok", "topik", "kumpul", "plotting", "presentasi", "rekap", "pertanyaan", "aturan"] as const;
 type Bagian = (typeof BAGIAN)[number];

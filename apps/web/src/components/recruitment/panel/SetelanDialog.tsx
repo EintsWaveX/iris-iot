@@ -2,8 +2,8 @@
 import { useState, type ReactNode } from "react";
 import { useTahanPergi } from "../../../lib/belum-simpan";
 import type { Lang } from "../../../lib/kelas";
-import BelumDisimpan from "../../schedule/v2/BelumDisimpan";
-import Dialog from "../../v2/Dialog";
+import BelumDisimpan from "../../schedule/BelumDisimpan";
+import Dialog from "../../ui/Dialog";
 
 const T = {
     id: {

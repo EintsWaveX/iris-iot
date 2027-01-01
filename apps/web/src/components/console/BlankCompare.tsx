@@ -5,7 +5,7 @@ import { jamMenit } from "../../lib/app";
 import { kelompokLabel } from "../../lib/labels";
 import { tampil } from "../../lib/nomor-tampil";
 import type { Lang } from "../../lib/kelas";
-import Badge from "../v2/Badge";
+import Badge from "../ui/Badge";
 import { cellOf, type Kolom, type Matriks } from "./RunBoard";
 import { ROOM } from "./roomStrings";
 import type { GroupRow } from "./types";

@@ -15,14 +15,14 @@ import { usePoll } from "../../../lib/hooks";
 import type { Lang } from "../../../lib/kelas";
 import { sandiBawaanSeelabs, segelSandi, sidikKunci } from "../../../lib/seelabs-segel";
 import { A } from "../../account/akunStrings";
-import Badge from "../../v2/Badge";
-import Confirm from "../../v2/Confirm";
-import Dialog from "../../v2/Dialog";
-import Field from "../../v2/Field";
-import PasswordField from "../../v2/PasswordField";
+import Badge from "../../ui/Badge";
+import Confirm from "../../ui/Confirm";
+import Dialog from "../../ui/Dialog";
+import Field from "../../ui/Field";
+import PasswordField from "../../ui/PasswordField";
 import { RB } from "./robotStrings";
 import Sidik from "./Sidik";
-import Switch from "../../v2/Switch";
+import Switch from "../../ui/Switch";
 
 interface TugasRingkas {
     id: number;

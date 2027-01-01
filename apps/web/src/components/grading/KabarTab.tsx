@@ -22,13 +22,13 @@ import {
     type TeksKabar,
 } from "../../lib/tp-kabar";
 import { waktuPanjang } from "../tp/shared";
-import Beberapa from "../v2/Beberapa";
-import Confirm from "../v2/Confirm";
-import Field from "../v2/Field";
+import Beberapa from "../ui/Beberapa";
+import Confirm from "../ui/Confirm";
+import Field from "../ui/Field";
 import { KS } from "./kabarStrings";
 import { KT } from "./kelolaStrings";
-import LoadView from "../v2/LoadView";
-import Switch from "../v2/Switch";
+import LoadView from "../ui/LoadView";
+import Switch from "../ui/Switch";
 
 /** A notice as Kelola TP lists it: who posted it, and a message's Praktikan. */
 export type KabarDiKelola = KabarSimpan & {

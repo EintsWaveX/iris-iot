@@ -7,9 +7,9 @@ import { DIVISI, isPencipta, KATEGORI, STATUS_ORANG, TIER, type StatusOrang, typ
 import { jabatanLabel, kategoriLabel, statusOrangLabel, tierLabel } from "../../lib/labels";
 import { potonganDari, type BayarData } from "../bayar/data";
 import Menu, { Baris } from "../reports/home/Menu";
-import Badge from "../v2/Badge";
-import { KodeOnline, LencanaOrang, PeranBadge, StatusBadge } from "../v2/Lencana";
-import StateView from "../v2/StateView";
+import Badge from "../ui/Badge";
+import { KodeOnline, LencanaOrang, PeranBadge, StatusBadge } from "../ui/Lencana";
+import StateView from "../ui/StateView";
 import { kategoriOf, kirim, namaJabatan, tglWib, type Ctx, type OrangTim, type Serah } from "./data";
 import OrangSheet from "./OrangSheet";
 import { Paged } from "../ui/Pager";

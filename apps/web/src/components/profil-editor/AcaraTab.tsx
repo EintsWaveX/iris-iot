@@ -19,9 +19,9 @@ import {
     type ProfilData,
     type TeksTiga,
 } from "../../lib/profil";
-import Confirm from "../v2/Confirm";
-import Field from "../v2/Field";
-import StateView from "../v2/StateView";
+import Confirm from "../ui/Confirm";
+import Field from "../ui/Field";
+import StateView from "../ui/StateView";
 import { useForm } from "./draf";
 import { E } from "./editorStrings";
 import { BARU, Daftar, PilihFoto, FormSaveBar, TEKS_KOSONG, Tri, usePilihan, type TabProps } from "./fields";

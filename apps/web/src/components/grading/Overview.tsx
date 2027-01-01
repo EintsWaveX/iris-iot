@@ -11,7 +11,7 @@ import type { Lang } from "../../lib/kelas";
 import { modulLabel } from "../../lib/labels";
 import type { JendelaTp } from "../../lib/tp";
 import { templatKabar } from "../../lib/tp-kabar";
-import Badge from "../v2/Badge";
+import Badge from "../ui/Badge";
 import Lalu from "../ui/Lalu";
 import { waktuPanjang } from "../tp/shared";
 import { TPS } from "../tp/tpStrings";

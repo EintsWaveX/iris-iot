@@ -9,7 +9,7 @@ import { postJson } from "../../lib/app";
 import { jamServer } from "../../lib/jam";
 import type { Lang } from "../../lib/kelas";
 import { isianWib, isoWib } from "../../lib/tp";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import { TPS } from "../tp/tpStrings";
 import { extensionPresets } from "./derive";
 import { PEN } from "./penilaianStrings";

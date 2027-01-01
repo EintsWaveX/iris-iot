@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { EyeIcon } from "@phosphor-icons/react";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import { dict, type Me } from "../../lib/app";
 import { PRESET_PERAN, type PresetPeran } from "../../lib/hak";
 import type { Lang } from "../../lib/kelas";

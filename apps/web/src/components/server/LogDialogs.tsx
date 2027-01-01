@@ -5,10 +5,10 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
-import Badge from "../v2/Badge";
-import Confirm from "../v2/Confirm";
-import Dialog from "../v2/Dialog";
-import StateView from "../v2/StateView";
+import Badge from "../ui/Badge";
+import Confirm from "../ui/Confirm";
+import Dialog from "../ui/Dialog";
+import StateView from "../ui/StateView";
 import Lalu from "../ui/Lalu";
 import { getJson, HttpError, localeOf, postJson } from "../../lib/app";
 import { unduhCsv } from "../../lib/csv";

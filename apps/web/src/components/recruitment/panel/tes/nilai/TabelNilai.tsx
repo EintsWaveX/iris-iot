@@ -9,8 +9,8 @@ import type { ScoreRow } from "../../../../../lib/recruitment/score-api";
 import { useUrlText } from "../../../../../lib/recruitment/url-state";
 import Menu, { Baris } from "../../../../reports/home/Menu";
 import Pager, { NOUN, usePager } from "../../../../ui/Pager";
-import Badge from "../../../../v2/Badge";
-import StateView from "../../../../v2/StateView";
+import Badge from "../../../../ui/Badge";
+import StateView from "../../../../ui/StateView";
 import { PN } from "../penilaian/penilaianStrings";
 
 const BAGIAN = ["logika", "fitb", "kodingan"] as const;

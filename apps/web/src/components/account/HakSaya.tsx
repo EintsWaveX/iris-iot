@@ -6,8 +6,8 @@ import type { Lang } from "../../lib/kelas";
 import { hakLabel } from "../../lib/labels";
 import { useDirektori } from "../../lib/people";
 import { tglWib } from "../team/data";
-import Badge from "../v2/Badge";
-import Beberapa from "../v2/Beberapa";
+import Badge from "../ui/Badge";
+import Beberapa from "../ui/Beberapa";
 import { A } from "./akunStrings";
 
 type Jejak = Parameters<typeof perubahanHak>[0][number];

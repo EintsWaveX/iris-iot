@@ -11,10 +11,10 @@ import { WarningIcon } from "@phosphor-icons/react";
 import { dict, getJson, jamMenit, postJson, tanggalPanjang } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
 import type { Lang } from "../../lib/kelas";
-import Badge from "../v2/Badge";
-import Dialog from "../v2/Dialog";
-import Field from "../v2/Field";
-import StateView from "../v2/StateView";
+import Badge from "../ui/Badge";
+import Dialog from "../ui/Dialog";
+import Field from "../ui/Field";
+import StateView from "../ui/StateView";
 import { tanggalWib } from "./data";
 import { Paged } from "../ui/Pager";
 

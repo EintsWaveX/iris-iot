@@ -7,7 +7,7 @@ import { PRAKTIKUM_SEELABS } from "../../lib/seelabs-robot";
 import { useSiaran } from "../../lib/siaran";
 import { BC } from "../console/seelabs/bacaStrings";
 import { Paged } from "../ui/Pager";
-import Badge from "../v2/Badge";
+import Badge from "../ui/Badge";
 import type { BayarData } from "./data";
 import { B } from "./strings";
 

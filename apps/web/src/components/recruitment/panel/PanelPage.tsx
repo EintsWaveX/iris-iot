@@ -13,23 +13,119 @@ import {
     useRecCandidates,
     useRecCommittee,
     useRecEdition,
+    isFail,
+    recPost,
+    leaf,
+    recGet,
 } from "../../../lib/recruitment/client";
 import { useAlamat, type Alamat, type PanelTab } from "../../../lib/recruitment/panel-tab";
 import { LATIHAN_YEAR_GESER } from "../../../lib/recruitment/latihan";
 import { rel } from "../../../lib/recruitment/rel";
 import { useRecRooms } from "../../../lib/recruitment/room-client";
-import { useRecPnState } from "../../../lib/recruitment/pn-client";
-import Confirm from "../../v2/Confirm";
-import PageHeader from "../../v2/PageHeader";
-import LoadView from "../../v2/LoadView";
-import StateView from "../../v2/StateView";
+import Confirm from "../../ui/Confirm";
+import PageHeader from "../../ui/PageHeader";
+import LoadView from "../../ui/LoadView";
+import StateView from "../../ui/StateView";
 import { useHariIni } from "../waktu";
 import { REC } from "../recruitmentStrings";
 import Rel from "./Rel";
 import TahapHal, { TAHAP_KE } from "./TahapHal";
 import Ringkas from "./ringkas/Ringkas";
-import TampilOprec from "./TampilOprec";
 import { PN } from "./panelStrings";
+import { CaretDownIcon } from "@phosphor-icons/react";
+import Dialog from "../../ui/Dialog";
+import { usePoll } from "../../../lib/hooks";
+
+/** The browser side of Penerimaan (api/_lib/recruitment-s5.ts). */
+interface PnClose {
+    closed: boolean;
+    closedAt: string | null;
+    closedBy: string | null;
+    closeAt: string | null;
+    keepUntil: string | null;
+    closeDays: number;
+    autoClose: boolean;
+}
+
+/** Only whether the edition is closed, for the read-only banner on every tab. */
+function useRecPnState(enabled = true) {
+    return usePoll(
+        // A sign-in that ran out keeps the banner as it stands.
+        () => leaf(recGet<{ ok: true; canConfirm: boolean; close: PnClose }>("pn-state"), true),
+        300_000,
+        enabled,
+        ["recpn", "recedition"],
+        1_000,
+    );
+}
+
+/** "Oprec tampil" in the panel's head: whether visitors, praktikan and candidates see recruitment at all, whatever the calendar says. Everyone of the Panitia sees the state; the Ketua and full rights change it. POST visibility. */
+function TampilOprec({
+    lang,
+    hidden,
+    canHide,
+    onChanged,
+}: {
+    lang: Lang;
+    hidden: boolean;
+    canHide: boolean;
+    onChanged(): void;
+}) {
+    const t = PN[lang].tampil;
+    const [buka, setBuka] = useState(false);
+    const [sibuk, setSibuk] = useState(false);
+    async function ubah() {
+        setSibuk(true);
+        const r = await recPost<{ ok: true; hidden: boolean }>("visibility", { hidden: !hidden });
+        setSibuk(false);
+        if (isFail(r)) return window.Toast?.show(r.kode === "latihan_tidak_bisa" ? t.latihan : t.gagal, "danger");
+        setBuka(false);
+        window.Toast?.show(hidden ? t.sudahTampil : t.sudahSembunyi, "ok");
+        onChanged();
+    }
+    return (
+        <>
+            <button
+                type="button"
+                className="pan-tampil"
+                data-tampil={hidden ? "off" : "on"}
+                aria-haspopup="dialog"
+                onClick={() => setBuka(true)}
+            >
+                <i aria-hidden="true" />
+                {hidden ? t.off : t.on}
+                <CaretDownIcon aria-hidden="true" />
+            </button>
+            <Dialog
+                open={buka}
+                onClose={() => setBuka(false)}
+                title={hidden ? t.judulOff : t.judulOn}
+                lang={lang}
+                actions={
+                    <>
+                        <button type="button" className="btn dlg__left" onClick={() => setBuka(false)}>
+                            {t.tutup}
+                        </button>
+                        {canHide && (
+                            <button
+                                type="button"
+                                className={`btn ${hidden ? "btn--primary" : "btn--danger"}`}
+                                disabled={sibuk}
+                                aria-busy={sibuk || undefined}
+                                onClick={() => void ubah()}
+                            >
+                                {hidden ? t.tampilkan : t.sembunyikan}
+                            </button>
+                        )}
+                    </>
+                }
+            >
+                <p>{hidden ? t.isiOff : t.isiOn}</p>
+                <p className="small">{canHide ? (hidden ? t.akibatTampil : t.akibatSembunyi) : t.siapa}</p>
+            </Dialog>
+        </>
+    );
+}
 
 /** Each part loads when it is opened. Ringkasan stays in the main file: it is where the panel opens. */
 const Kandidat = lazy(() => import("./Kandidat"));

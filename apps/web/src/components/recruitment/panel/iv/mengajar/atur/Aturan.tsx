@@ -4,8 +4,8 @@ import { PlusIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../../../../../lib/kelas";
 import { idBaru, IV_DEFAULT, PARAMS_MAX, type IvParam } from "../../../../../../lib/recruitment/interview";
 import type { VarianSetting } from "../../../../../../lib/recruitment/mengajar";
-import Field from "../../../../../v2/Field";
-import Stepper from "../../../../../v2/Stepper";
+import Field from "../../../../../ui/Field";
+import Stepper from "../../../../../ui/Stepper";
 import { bi } from "../../ivStrings";
 import { TP } from "../../templateStrings";
 import AturDialog from "../../wawancara/aturan/AturDialog";
@@ -15,10 +15,79 @@ import { ubahForm, type Form } from "../../wawancara/form";
 import { FK } from "../../wawancara/formKata";
 import { AK } from "./aturKata";
 import DuaIsian from "./DuaIsian";
-import VarianDialog from "./VarianDialog";
-import NumberRow from "../../../../../v2/NumberRow";
-import Switch from "../../../../../v2/Switch";
+import NumberRow from "../../../../../ui/NumberRow";
+import Switch from "../../../../../ui/Switch";
 import SettingsPage, { OrderedRow, RuleCard, SettingRow, useQueue } from "../../../SettingsPage";
+import { isFail, ubahSetelan } from "../../../../../../lib/recruitment/client";
+import { VARIAN_MAX } from "../../../../../../lib/recruitment/mengajar";
+import { bilang } from "../../../jadwal/bantu";
+import SetelanDialog from "../../../SetelanDialog";
+import { LK } from "../lembar/lembarKata";
+
+/** What is different in the code of each variant letter: an answer key, kept apart from the form. */
+const BASI = new Error("basi");
+
+function VarianDialog({
+    lang,
+    huruf,
+    isi: mula,
+    segar,
+    tutup,
+}: {
+    lang: Lang;
+    huruf: string;
+    isi: VarianSetting["isi"];
+    segar(): void;
+    tutup(): void;
+}) {
+    const t = FK[lang],
+        a = AK[lang],
+        [awal] = useState(mula),
+        [isi, setIsi] = useState(mula);
+    const beda = [...huruf].filter((h) => (isi[h] ?? "").trim() !== (awal[h] ?? ""));
+    async function kirim() {
+        try {
+            const r = await ubahSetelan("varian", (kini) => {
+                const lama = kini?.isi ?? {};
+                // Another letter of a colleague stays; the same one is theirs.
+                if (beda.some((h) => (lama[h] ?? "") !== (awal[h] ?? ""))) throw BASI;
+                return { isi: { ...lama, ...Object.fromEntries(beda.map((h) => [h, isi[h] ?? ""])) } };
+            });
+            if (isFail(r)) return false;
+        } catch (e) {
+            if (e === BASI) return t.basi;
+            throw e;
+        }
+        segar();
+        bilang(t.disimpan);
+        return true;
+    }
+    return (
+        <SetelanDialog
+            lang={lang}
+            title={a.isiVarian}
+            sub={a.isiVarianSub}
+            size="wide"
+            kotor={beda.length > 0}
+            kirim={kirim}
+            onClose={tutup}
+        >
+            <div className="pan-soaliv pan-mgkode">
+                {[...huruf].map((h) => (
+                    <Field key={h} label={`${LK[lang].varian} ${h}`}>
+                        <textarea
+                            rows={4}
+                            maxLength={VARIAN_MAX}
+                            spellCheck={false}
+                            value={isi[h] ?? ""}
+                            onChange={(e) => setIsi({ ...isi, [h]: e.target.value })}
+                        />
+                    </Field>
+                ))}
+            </div>
+        </SetelanDialog>
+    );
+}
 
 const M = "mengajar";
 const KOSONG = { id: "", en: "" };

@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { HandHeartIcon, HandWavingIcon } from "@phosphor-icons/react";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import { dict, getJson, postJson, tanggalPanjang } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
 import { SESI_CAP_MENIT, SLOT_MULAI } from "../../lib/jadwal";

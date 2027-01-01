@@ -8,8 +8,8 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowClockwiseIcon, CheckCircleIcon, MinusCircleIcon, WarningIcon } from "@phosphor-icons/react";
-import Dialog from "../v2/Dialog";
-import Field from "../v2/Field";
+import Dialog from "../ui/Dialog";
+import Field from "../ui/Field";
 import { dict, href, postJson } from "../../lib/app";
 import { ALASAN_PAKSA_MIN, type CekMulai } from "../../lib/siap-mulai";
 import type { Lang } from "../../lib/kelas";

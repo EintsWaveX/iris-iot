@@ -22,7 +22,7 @@ const SEKALI: Record<string, string> = {
     "components/live/useUploadBoard.ts":
         "an upload the person starts: it polls its own build until that ends, no topic involved",
     "components/shell/IdentityWatch.tsx": "asks who is signed in on focus and after a refusal",
-    "components/v2/Abaikan.tsx": "what I put aside, changed by nobody but me",
+    "components/ui/Abaikan.tsx": "what I put aside, changed by nobody but me",
     "components/KodeSesiDialog.tsx": "the session code check, typed by the person",
     "components/console/StartCheck.tsx": "the readiness check runs when Start is pressed",
     "components/console/Console.tsx": "asks once how a session ended, when the live data loses it",
@@ -58,7 +58,7 @@ const SEKALI: Record<string, string> = {
 const TIMER_BOLEH: Record<string, string> = {
     "lib/siaran.ts": "the 60 s safety net and the 30 s net while the socket is down",
     "lib/hooks.ts": "usePoll's own interval, held to 60 s by the test below",
-    "components/v2/shell/PracticumHeader.tsx": "an Asisten's presence stamp, once a minute while in view",
+    "components/shell/PracticumHeader.tsx": "an Asisten's presence stamp, once a minute while in view",
     "lib/aliran-ruang.ts": "useCadangan, the poll that stands in only while a room is down",
     "components/recruitment/livecode/LccPage.tsx":
         "a 2.5 s net while a Run Sample or Submit waits at the judge; the relay's judge message normally comes first",

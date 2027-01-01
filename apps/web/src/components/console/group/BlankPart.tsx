@@ -6,11 +6,11 @@ import { getJson, href, jamMenit } from "../../../lib/app";
 import { useAliranAtauTopik } from "../../../lib/aliran-ruang";
 import type { Say } from "../../../lib/konsol-room";
 import { dengar } from "../../../lib/siaran";
-import Badge from "../../v2/Badge";
+import Badge from "../../ui/Badge";
 import { ROOM } from "../roomStrings";
 import { SIDE } from "../sideStrings";
 import { Lead, type GroupPageProps } from "./GroupPage";
-import Switch from "../../v2/Switch";
+import Switch from "../../ui/Switch";
 
 interface Blank {
     nomor: number;

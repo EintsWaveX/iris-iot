@@ -5,8 +5,8 @@
  */
 import { useEffect, useState, type FormEvent } from "react";
 import { CaretRightIcon, PlayIcon, TrashIcon } from "@phosphor-icons/react";
-import Dialog from "../v2/Dialog";
-import Field from "../v2/Field";
+import Dialog from "../ui/Dialog";
+import Field from "../ui/Field";
 import Lalu from "../ui/Lalu";
 import { durasiLabel, nil } from "../../lib/labels";
 import type { Lang } from "../../lib/kelas";

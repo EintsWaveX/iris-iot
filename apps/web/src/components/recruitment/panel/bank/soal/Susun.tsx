@@ -7,7 +7,7 @@ import type { CodeLang, Item } from "../../../../../lib/recruitment/exam-types";
 import { HlLine } from "../../../exam/render/text";
 import { BK } from "../../tes/bank/bankStrings";
 import { ganti, Hapus, idnya, type Kunci } from "./bagian";
-import OrderButtons from "../../../../v2/OrderButtons";
+import OrderButtons from "../../../../ui/OrderButtons";
 
 function Urut({
     lang,

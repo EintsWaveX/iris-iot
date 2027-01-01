@@ -541,11 +541,6 @@
         @apply flex items-center gap-3 py-2 border-b border-hairline-faint;
         padding-inline: clamp(16px, 3.4vw, 56px);
     }
-    @media (max-width: 699px) and (max-height: 720px) {
-        .kz-app:has(.kz-main[data-fase="soal"]) .kz-me {
-            @apply hidden;
-        } /* the room goes to the answers */
-    }
     .kz-me > b {
         @apply truncate;
     }
@@ -596,6 +591,27 @@
     } /* a long answer takes its own height, not everybody's */
     .kz-ops--hp .kz-op {
         @apply cursor-pointer min-h-14 py-2 text-[clamp(1.1rem,1.5vw,1.6rem)] active:scale-[0.98];
+    }
+    @media (max-width: 699px) and (max-height: 720px) {
+        /* a question and its four answers fit without scrolling: the room goes to the answers */
+        .kz-app:has(.kz-main[data-fase="soal"]) .kz-me {
+            @apply hidden;
+        }
+        .kz-play--hp .kz-qh {
+            @apply py-2;
+        }
+        .kz-play--hp .kz-qh h1 {
+            @apply text-[1rem];
+        }
+        .kz-play--hp .kz-qh .small {
+            @apply mt-0.5;
+        }
+        .kz-ops--hp {
+            @apply gap-2;
+        }
+        .kz-ops--hp .kz-op {
+            @apply py-1.5 px-3 text-[1rem] leading-tight;
+        }
     }
     .kz-res {
         @apply flex-1 grid gap-5 py-6 content-center w-full max-w-xl mx-auto;

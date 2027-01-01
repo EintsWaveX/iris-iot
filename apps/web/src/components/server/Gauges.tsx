@@ -5,8 +5,8 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { ChartLineIcon } from "@phosphor-icons/react";
-import Dialog from "../v2/Dialog";
-import StateView from "../v2/StateView";
+import Dialog from "../ui/Dialog";
+import StateView from "../ui/StateView";
 import Nil from "../ui/Nil";
 import { getJson, localeOf, titikDua } from "../../lib/app";
 import { useSegar } from "../../lib/siaran";

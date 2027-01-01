@@ -13,8 +13,8 @@ import {
 import { jamServer } from "../../lib/jam";
 import type { Lang } from "../../lib/kelas";
 import type { BoardRole } from "../../lib/serial-lines";
-import Badge from "../v2/Badge";
-import Dialog from "../v2/Dialog";
+import Badge from "../ui/Badge";
+import Dialog from "../ui/Dialog";
 import { PP } from "./boardStrings";
 import { LV } from "./liveStrings";
 import UploadSheet from "./UploadSheet";

@@ -5,7 +5,7 @@ import type { Lang } from "../../../../../lib/kelas";
 import { LIST_MAX, type Bi } from "../../../../../lib/recruitment/interview";
 import { bi } from "../ivStrings";
 import { FK } from "./formKata";
-import OrderButtons from "../../../../v2/OrderButtons";
+import OrderButtons from "../../../../ui/OrderButtons";
 
 const teks = (x: Bi | { label: Bi }): Bi => ("label" in x ? x.label : x);
 export const tukar = <T,>(a: readonly T[], i: number, j: number): T[] =>

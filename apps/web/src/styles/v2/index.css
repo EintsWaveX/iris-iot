@@ -2,6 +2,7 @@
    shared by many components or waits to move (DECISIONS 61). Preflight stays off. */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
+@import "./backdrop.css";
 @import "./shell.css";
 @import "./primitives.css";
 @import "./drawer.css";

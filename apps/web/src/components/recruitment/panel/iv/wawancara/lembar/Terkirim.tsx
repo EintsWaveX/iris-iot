@@ -4,7 +4,7 @@ import { CheckCircleIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../../../../../lib/kelas";
 import { sheetScore } from "../../../../../../lib/recruitment/interview";
 import type { IvMineSlot } from "../../../../../../lib/recruitment/iv-client";
-import Field from "../../../../../v2/Field";
+import Field from "../../../../../ui/Field";
 import { tgl } from "../../../../waktu";
 import { bilang, depan, wib } from "../../../jadwal/bantu";
 import { PN } from "../../penilaianStrings";

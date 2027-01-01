@@ -16,8 +16,8 @@ import { uploadFile, validateUploadValues, type UploadValues } from "../../lib/l
 import { tampil } from "../../lib/nomor-tampil";
 import type { BoardRole } from "../../lib/serial-lines";
 import { tahap, type Tahap } from "../../lib/upload-tahap";
-import Dialog, { CLOSE } from "../v2/Dialog";
-import Field from "../v2/Field";
+import Dialog, { CLOSE } from "../ui/Dialog";
+import Field from "../ui/Field";
 import { PP } from "./boardStrings";
 import { LV } from "./liveStrings";
 import type { Boards, Papan } from "./useBoards";

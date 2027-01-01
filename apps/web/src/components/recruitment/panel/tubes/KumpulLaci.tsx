@@ -6,7 +6,7 @@ import { isFail } from "../../../../lib/recruitment/client";
 import type { TubesPart } from "../../../../lib/recruitment/tubes";
 import type { TubesBoard, TubesBoardTeam, TubesFileView } from "../../../../lib/recruitment/tubes-api";
 import { bacaFileTubes } from "../../../../lib/recruitment/tubes-client";
-import Drawer from "../../../v2/Drawer";
+import Drawer from "../../../ui/Drawer";
 import { bilang } from "../jadwal/bantu";
 import { kapan, pesanTb, useKirim } from "./bantu";
 import IzinDialog from "./IzinDialog";

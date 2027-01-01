@@ -15,7 +15,7 @@ import type { Lang } from "../../lib/kelas";
 import { kelompokLabel } from "../../lib/labels";
 import { kunciGrup, sisaGrup } from "../../lib/abaikan";
 import type { LupaSaya, NilaiSaya, TahapNilai } from "../../lib/lupa-nilai";
-import { TombolAbaikan, useAbaikan } from "../v2/Abaikan";
+import { TombolAbaikan, useAbaikan } from "../ui/Abaikan";
 import { N } from "./nilaiStrings";
 
 export interface NilaiData {

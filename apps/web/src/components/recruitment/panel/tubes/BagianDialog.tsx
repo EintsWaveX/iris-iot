@@ -5,14 +5,14 @@ import type { Lang } from "../../../../lib/kelas";
 import { isFail, ubahSetelan } from "../../../../lib/recruitment/client";
 import { TUBES_DEFAULT, TUBES_MAX_MB, type TubesPart, type TubesSetting } from "../../../../lib/recruitment/tubes";
 import type { TubesBoard } from "../../../../lib/recruitment/tubes-api";
-import Field from "../../../v2/Field";
+import Field from "../../../ui/Field";
 import { sama } from "../iv/wawancara/form";
 import SetelanDialog from "../SetelanDialog";
 import { pesanTb } from "./bantu";
 import { namaBagian } from "./Kumpul";
 import { TB } from "./tubesKata";
-import Switch from "../../../v2/Switch";
-import NumberRow from "../../../v2/NumberRow";
+import Switch from "../../../ui/Switch";
+import NumberRow from "../../../ui/NumberRow";
 
 const BASI = new Error("basi"),
     MAKS = 6;

@@ -42,8 +42,9 @@
     }
 
     /* Card: one framed group of content. */
+    /* The column never grows past the card, however long a name in it is. */
     .card {
-        @apply grid content-start gap-4 p-5 rounded-card border border-hairline bg-surface-1 max-tablet:p-4;
+        @apply grid auto-cols-[minmax(0,1fr)] content-start gap-4 p-5 rounded-card border border-hairline bg-surface-1 max-tablet:p-4;
     }
 
     /* Toast: one line of feedback near the bottom, above the phone tab bar; a few stack, the newest last (Toast.tsx). */

@@ -3,7 +3,7 @@
  * what comes next and what happens today, what else waits, and how many CaAs are still in at each stage.
  */
 import { useState } from "react";
-import { LihatDiabaikan, TombolAbaikan, useAbaikan } from "../../../v2/Abaikan";
+import { LihatDiabaikan, TombolAbaikan, useAbaikan } from "../../../ui/Abaikan";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { jamServer } from "../../../../lib/jam";
 import type { Lang } from "../../../../lib/kelas";

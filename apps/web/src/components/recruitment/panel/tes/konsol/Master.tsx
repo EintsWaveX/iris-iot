@@ -3,7 +3,7 @@ import { useState } from "react";
 import { SlidersHorizontalIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../../../../lib/kelas";
 import type { ConsoleView } from "../../../../../lib/recruitment/room-api";
-import Confirm from "../../../../v2/Confirm";
+import Confirm from "../../../../ui/Confirm";
 import { RG } from "../ruang/ruangStrings";
 import AturanKonsol from "./AturanKonsol";
 import { kirim } from "./bantu";

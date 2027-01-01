@@ -9,7 +9,7 @@ import {
     TrashIcon,
 } from "@phosphor-icons/react";
 import { unduhCsv } from "../../lib/csv";
-import Tabs from "../v2/Tabs";
+import Tabs from "../ui/Tabs";
 import PohonTabel, { type Tabel } from "./PohonTabel";
 import Sql from "./Sql";
 import { susunUbahan, type Baris, type Kolom, type Suntingan, type Ubahan } from "./tabel";

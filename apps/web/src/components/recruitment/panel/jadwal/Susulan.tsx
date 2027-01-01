@@ -9,12 +9,12 @@ import { ANSWER_VIA, NOTE_MIN, type AnswerVia, type MakeupStage } from "../../..
 import type { MakeupListResponse, MakeupRow, useMakeupList } from "../../../../lib/recruitment/makeup-client";
 import { bukaBagian } from "../../../../lib/recruitment/panel-tab";
 import Pager, { NOUN, usePager } from "../../../ui/Pager";
-import Badge from "../../../v2/Badge";
-import Confirm from "../../../v2/Confirm";
-import Dialog from "../../../v2/Dialog";
-import Field from "../../../v2/Field";
-import LoadView from "../../../v2/LoadView";
-import StateView from "../../../v2/StateView";
+import Badge from "../../../ui/Badge";
+import Confirm from "../../../ui/Confirm";
+import Dialog from "../../../ui/Dialog";
+import Field from "../../../ui/Field";
+import LoadView from "../../../ui/LoadView";
+import StateView from "../../../ui/StateView";
 import { MK } from "../../makeupStrings";
 import { saat, tgl } from "../../waktu";
 import SetelanDialog from "../SetelanDialog";

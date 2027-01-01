@@ -6,18 +6,74 @@ import { useIvNilai, type IvNilaiResponse, type IvNilaiRow } from "../../../../.
 import { useUrlState, useUrlText } from "../../../../../../lib/recruitment/url-state";
 import { unduhXlsx } from "../../../../../../lib/xlsx";
 import Pager, { NOUN, usePager } from "../../../../../ui/Pager";
-import Badge from "../../../../../v2/Badge";
-import LoadView from "../../../../../v2/LoadView";
-import StateView from "../../../../../v2/StateView";
+import Badge from "../../../../../ui/Badge";
+import LoadView from "../../../../../ui/LoadView";
+import StateView from "../../../../../ui/StateView";
 import { CK } from "../../catatanStrings";
 import { ED, fmtEdit } from "../../editedStrings";
 import { IV } from "../../ivStrings";
 import { PN } from "../../penilaianStrings";
 import { absen, menunggu, satu, Tanda, tempat } from "./bantu";
-import Lembarku from "./Lembarku";
 import { NV } from "./nilaiKata";
 import Rinci from "./Rinci";
 import type { ResultsProps } from "../../TahapIv";
+import type { IvLembarkuRow } from "../../../../../../lib/recruitment/iv-client";
+
+/** An examiner without the Penilaian right: the sheets they sent themselves, and whether the partner has sent too. */
+function Lembarku({ lang, rows, buka }: { lang: Lang; rows: IvLembarkuRow[]; buka(id: number): void }) {
+    const p = PN[lang],
+        m = p.mine,
+        pg = usePager(rows, { id: "lembarku", size: 20 });
+    if (!rows.length)
+        return (
+            <div className="pan-kosong">
+                <StateView kind="empty" title={m.title} body={m.empty} />
+            </div>
+        );
+    return (
+        <>
+            <p className="small">{m.body}</p>
+            <div className="tw11">
+                <table className="tbl t11 pan-tbl">
+                    <thead>
+                        <tr>
+                            <th>{NV[lang].caas}</th>
+                            <th className="num">{m.cols.sheet}</th>
+                            <th>{m.cols.verdict}</th>
+                            <th>{m.cols.partner}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {pg.rows.map((r) => (
+                            <tr key={r.id}>
+                                <td className="who">
+                                    <button type="button" className="row11" onClick={() => buka(r.id)}>
+                                        <b>{r.nama}</b>
+                                        <span className="small">{tempat(r, lang)}</span>
+                                    </button>
+                                </td>
+                                <td className="total num">
+                                    <b>{r.score}</b>
+                                </td>
+                                <td className="status">
+                                    {r.verdict && (
+                                        <Badge
+                                            tone={({ lolos: "ok", ragu: "warn", cut: "danger" } as const)[r.verdict]}
+                                        >
+                                            {IV(lang).nilai.verdict[r.verdict]}
+                                        </Badge>
+                                    )}
+                                </td>
+                                <td>{r.others.length ? m.sent(r.others.join(", ")) : m.none}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            <Pager pg={pg} noun={NOUN[lang].baris} lang={lang} />
+        </>
+    );
+}
 
 const SARING = ["semua", "belum", "selisih", "ragu", "flag", "absen"] as const;
 const COCOK: Record<(typeof SARING)[number], (r: IvNilaiRow) => boolean> = {

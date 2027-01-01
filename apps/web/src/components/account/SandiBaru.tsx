@@ -2,8 +2,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { dict, postJson } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
-import PasswordField from "../v2/PasswordField";
-import StateView from "../v2/StateView";
+import PasswordField from "../ui/PasswordField";
+import StateView from "../ui/StateView";
 import { A } from "./akunStrings";
 
 const S = dict({

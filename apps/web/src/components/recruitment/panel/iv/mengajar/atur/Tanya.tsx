@@ -12,7 +12,7 @@ import {
 } from "../../../../../../lib/recruitment/interview";
 import type { Ajar, IsiModul } from "../../../../../../lib/recruitment/mengajar";
 import { useUrlText } from "../../../../../../lib/recruitment/url-state";
-import StateView from "../../../../../v2/StateView";
+import StateView from "../../../../../ui/StateView";
 import { bilang } from "../../../jadwal/bantu";
 import { bi } from "../../ivStrings";
 import { unduhTemplate } from "../../templateDocx";
@@ -27,7 +27,7 @@ import { LK } from "../lembar/lembarKata";
 import { AK } from "./aturKata";
 import GrupDialog from "./GrupDialog";
 import IsiDialog from "./IsiDialog";
-import OrderButtons from "../../../../../v2/OrderButtons";
+import OrderButtons from "../../../../../ui/OrderButtons";
 
 const M = "mengajar";
 type Modul = Ajar["modul"][number];

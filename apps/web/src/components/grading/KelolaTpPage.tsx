@@ -8,12 +8,12 @@ import { ArrowLeftIcon, GameControllerIcon, GearSixIcon, MegaphoneIcon, PencilSi
 import { href, useMe } from "../../lib/app";
 import { useTahanPergi } from "../../lib/belum-simpan";
 import type { Lang } from "../../lib/kelas";
-import { useTanyaPergi } from "../schedule/v2/BelumDisimpan";
+import { useTanyaPergi } from "../schedule/BelumDisimpan";
 import { TPS } from "../tp/tpStrings";
 import ErrorView from "../ui/ErrorView";
-import PageHeader from "../v2/PageHeader";
-import StateView from "../v2/StateView";
-import Tabs from "../v2/Tabs";
+import PageHeader from "../ui/PageHeader";
+import StateView from "../ui/StateView";
+import Tabs from "../ui/Tabs";
 import { modulDariUrl, semesterKini } from "./halaman";
 import KabarTab, { type IsianKabar } from "./KabarTab";
 import { KS } from "./kabarStrings";

@@ -2,8 +2,8 @@
 import { useMe } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
 import ErrorView from "../ui/ErrorView";
-import Jadwal from "./v2/Jadwal";
-import { JS } from "./v2/jadwalStrings";
+import Jadwal from "./Jadwal";
+import { JS } from "./jadwalStrings";
 
 export default function SchedulePage({ lang }: { lang: Lang }) {
     const me = useMe();

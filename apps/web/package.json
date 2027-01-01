@@ -51,7 +51,6 @@
     "@xterm/xterm": "^6.0.0",
     "astro": "^7.3.3",
     "canvas-confetti": "1.9.3",
-    "cmdk": "^1.1.1",
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.2",
     "esptool-js": "0.7.1",
@@ -66,7 +65,6 @@
     "react-dom": "^19.3.0",
     "read-excel-file": "^9.3.10",
     "spark-md5": "3.0.2",
-    "swiper": "12.1.2",
     "write-excel-file": "^2.3.10",
     "ws": "^8.21.3",
     "yaml": "^2.9.1"

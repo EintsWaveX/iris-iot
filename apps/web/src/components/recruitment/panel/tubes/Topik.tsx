@@ -3,17 +3,17 @@ import { useState } from "react";
 import { DiceFiveIcon, PlusIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../../../lib/kelas";
 import type { TubesBoard, TubesBoardTopic } from "../../../../lib/recruitment/tubes-api";
-import Confirm from "../../../v2/Confirm";
-import Drawer from "../../../v2/Drawer";
-import Field from "../../../v2/Field";
-import StateView from "../../../v2/StateView";
+import Confirm from "../../../ui/Confirm";
+import Drawer from "../../../ui/Drawer";
+import Field from "../../../ui/Field";
+import StateView from "../../../ui/StateView";
 import TechmeetRundown from "../../TechmeetRundown";
 import SetelanDialog from "../SetelanDialog";
 import { useKirim, type HalTubes } from "./bantu";
 import Roda from "./Roda";
 import { TB } from "./tubesKata";
 import { Paged } from "../../../ui/Pager";
-import NumberRow from "../../../v2/NumberRow";
+import NumberRow from "../../../ui/NumberRow";
 
 export default function Topik({ lang, b, refresh, rinci, bukaRinci }: HalTubes) {
     const w = TB[lang],

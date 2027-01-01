@@ -6,7 +6,7 @@ import { SESI_CAP_MENIT } from "../../../lib/jadwal";
 import type { Kelas, Lang } from "../../../lib/kelas";
 import type { Beranda } from "../../../lib/konsol-home";
 import { kelompokLabel, modulLabel } from "../../../lib/labels";
-import Dialog from "../../v2/Dialog";
+import Dialog from "../../ui/Dialog";
 import { batalSusulan, BS } from "../batalSusulan";
 import type { SesiBerjalan } from "../PilihSesi";
 import type { Strings } from "../strings";

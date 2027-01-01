@@ -147,7 +147,7 @@
         @apply text-muted tabular-nums max-tablet:text-[0.74rem];
     }
     .src {
-        @apply inline-block w-[10.5ch] py-px rounded-[6px] border text-center font-body font-bold text-[0.72rem] text-text max-tablet:hidden;
+        @apply inline-block w-[10.5ch] py-px rounded-[6px] border text-center font-body font-bold text-[0.75rem] text-text max-tablet:hidden;
     }
     .src--b0 {
         @apply border-accent;

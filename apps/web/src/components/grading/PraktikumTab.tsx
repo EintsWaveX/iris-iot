@@ -6,7 +6,7 @@
  */
 import { useMemo, useState } from "react";
 import { CheckCircleIcon, LockSimpleIcon } from "@phosphor-icons/react";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import ScoreTable, { downloadScores } from "./nilai/ScoreTable";
 import { SC } from "./nilai/scoreStrings";
 import { canEditGroup } from "../../lib/score-entry";
@@ -18,8 +18,8 @@ import { useAssignment, useNilaiLive } from "../console/data";
 import { useSeelabs } from "../console/seelabs/data";
 import type { AsistenRef } from "../console/types";
 import { TPS } from "../tp/tpStrings";
-import Badge from "../v2/Badge";
-import StateView from "../v2/StateView";
+import Badge from "../ui/Badge";
+import StateView from "../ui/StateView";
 import { filterHistory, historyTally, type HistoryFilter, type HistoryTallyKey } from "./derive";
 import { PEN } from "./penilaianStrings";
 import type { SesiNilai } from "./types";

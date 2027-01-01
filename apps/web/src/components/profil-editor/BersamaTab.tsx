@@ -2,10 +2,10 @@
 import { useState } from "react";
 import { ImageIcon } from "@phosphor-icons/react";
 import { TEKS_MAKS, bahasaKosong, tahunValid, type Foto, type FotoBersama, type ProfilData } from "../../lib/profil";
-import { hariIni } from "../schedule/v2/tanggal";
-import Confirm from "../v2/Confirm";
-import Field from "../v2/Field";
-import StateView from "../v2/StateView";
+import { hariIni } from "../schedule/tanggal";
+import Confirm from "../ui/Confirm";
+import Field from "../ui/Field";
+import StateView from "../ui/StateView";
 import { useForm } from "./draf";
 import { E } from "./editorStrings";
 import { BARU, Daftar, Gambar, PilihFoto, FormSaveBar, TEKS_KOSONG, Tri, usePilihan, type TabProps } from "./fields";

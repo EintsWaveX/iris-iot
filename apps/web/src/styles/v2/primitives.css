@@ -113,6 +113,13 @@
     .seg {
         @apply inline-flex items-stretch h-11 p-[3px] gap-0.5 rounded-ctl bg-surface-2 border border-hairline w-auto;
     }
+    /* No room for one row (SegFit.tsx measures): two options a row, or one. */
+    .seg[data-cols] {
+        @apply grid grid-cols-[repeat(var(--seg-cols,2),minmax(0,1fr))] h-auto w-full;
+    }
+    .seg[data-cols] button {
+        @apply min-h-9;
+    }
     /* v1's global .seg (styles/app.css) still loads: its width, button height and sweep ring would leak in (DECISIONS 42) */
     .seg button {
         @apply min-h-0;
@@ -434,7 +441,7 @@
 
     /* ---------- an Asisten's or Praktikan's initials; the confirmation an action leaves in place of its button ---------- */
     .av {
-        @apply size-10 grid place-items-center rounded-full border-2 border-hairline-strong bg-surface-2 font-mono font-bold text-[0.72rem];
+        @apply size-10 grid place-items-center rounded-full border-2 border-hairline-strong bg-surface-2 font-mono font-bold text-[0.75rem];
     }
     .fixline {
         @apply inline-flex items-center gap-2 py-1.5 px-3 rounded-ctl text-ok font-semibold text-[0.88rem];

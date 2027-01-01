@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useReducer, useRef, useState } from "react";
 import { CrosshairIcon } from "@phosphor-icons/react";
 import { jamDetik } from "../../lib/app";
-import Badge from "../v2/Badge";
-import Tabs from "../v2/Tabs";
+import Badge from "../ui/Badge";
+import Tabs from "../ui/Tabs";
 import { bacaJalur, catatPesan, dengarRekam, panggilan, pesan, samarkan, type Pesan } from "./rekam";
 import { bilangan, ukuran, usePanel } from "./zsh";
 import { Paged } from "../ui/Pager";

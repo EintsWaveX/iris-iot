@@ -6,7 +6,7 @@ import { isFail, recPost } from "../../../lib/recruitment/client";
 import { tanggalWib } from "../../../lib/recruitment/gates";
 import { seatsLeft, slotTerkunci } from "../../../lib/recruitment/slots";
 import type { CandidateSlotsStage, SlotSeat } from "../../../lib/recruitment/types";
-import Dialog from "../../v2/Dialog";
+import Dialog from "../../ui/Dialog";
 import { REC } from "../recruitmentStrings";
 import { S2 } from "../s2Strings";
 import { tgl } from "../waktu";

@@ -4,7 +4,7 @@ import { HttpError, postJson } from "../../../lib/app";
 import type { Lang } from "../../../lib/kelas";
 import { modulLabel } from "../../../lib/labels";
 import { bolehParalel } from "../../../lib/sesi-paralel";
-import Dialog from "../../v2/Dialog";
+import Dialog from "../../ui/Dialog";
 import type { SesiBerjalan } from "../PilihSesi";
 import StartCheck, { type BelumSiap } from "../StartCheck";
 import { pesan, type Strings } from "../strings";

@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { Lang } from "../../../../../lib/kelas";
 import { isFail } from "../../../../../lib/recruitment/client";
 import type { ConsoleView } from "../../../../../lib/recruitment/room-api";
-import Field from "../../../../v2/Field";
+import Field from "../../../../ui/Field";
 import SetelanDialog from "../../SetelanDialog";
 import { TS } from "../tesStrings";
 import PilihOrang from "./PilihOrang";

@@ -16,10 +16,10 @@ import {
     XIcon,
 } from "@phosphor-icons/react";
 import { SITE_HOSTS } from "../../lib/hosts";
-import Badge from "../v2/Badge";
-import Dialog from "../v2/Dialog";
-import HoldButton from "../v2/HoldButton";
-import Tabs from "../v2/Tabs";
+import Badge from "../ui/Badge";
+import Dialog from "../ui/Dialog";
+import HoldButton from "../ui/HoldButton";
+import Tabs from "../ui/Tabs";
 import AkunZsh from "./AkunZsh";
 import BasisData from "./BasisData";
 import Inspeksi from "./Inspeksi";

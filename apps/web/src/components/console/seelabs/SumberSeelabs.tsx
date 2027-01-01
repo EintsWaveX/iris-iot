@@ -4,7 +4,7 @@
  *  job log. */
 import { useState } from "react";
 import { kunciBaca } from "../../../lib/abaikan";
-import { LihatDiabaikan, TombolAbaikan, useAbaikan } from "../../v2/Abaikan";
+import { LihatDiabaikan, TombolAbaikan, useAbaikan } from "../../ui/Abaikan";
 import {
     ArrowClockwiseIcon,
     CalendarCheckIcon,
@@ -22,15 +22,15 @@ import { PRAKTIKUM_SEELABS, sufiksSah } from "../../../lib/seelabs-robot";
 import { PEN } from "../../grading/penilaianStrings";
 import { hariJam, jam, tanggalJamPendek } from "../../tp/shared";
 import { TPS } from "../../tp/tpStrings";
-import Badge from "../../v2/Badge";
-import Confirm from "../../v2/Confirm";
-import StateView from "../../v2/StateView";
+import Badge from "../../ui/Badge";
+import Confirm from "../../ui/Confirm";
+import StateView from "../../ui/StateView";
 import { BC } from "./bacaStrings";
 import { kapanRobot } from "./SeelabsRobotCard";
 import Sidik from "./Sidik";
 import { RB } from "./robotStrings";
 import { Paged } from "../../ui/Pager";
-import Switch from "../../v2/Switch";
+import Switch from "../../ui/Switch";
 
 interface Tugas {
     id: number;
@@ -451,7 +451,7 @@ export default function SumberSeelabs({ lang }: { lang: Lang }) {
                                 <ul className="acc">
                                     {hal.map((a) => (
                                         <li key={a.nim} data-on={a.status === "aktif" ? "1" : "0"}>
-                                            <span className="av size-10 text-[0.68rem] mono">{a.kode}</span>
+                                            <span className="av size-10 text-[0.75rem] mono">{a.kode}</span>
                                             <span className="grid">
                                                 <b>{a.nama}</b>
                                                 {a.galat && <span className="small">{t.err[a.galat] ?? a.galat}</span>}

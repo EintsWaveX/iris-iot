@@ -28,13 +28,13 @@ import {
     type Phase1Part,
 } from "../../../../lib/recruitment/exam-types";
 import { useUrlState } from "../../../../lib/recruitment/url-state";
-import Stepper from "../../../v2/Stepper";
+import Stepper from "../../../ui/Stepper";
 import { BK } from "../tes/bank/bankStrings";
 import { PR } from "../tes/bank/problemStrings";
 import AturPelanggaran from "./AturPelanggaran";
 import { BW } from "./bankKata";
-import Switch from "../../../v2/Switch";
-import SaveBar from "../../../v2/SaveBar";
+import Switch from "../../../ui/Switch";
+import SaveBar from "../../../ui/SaveBar";
 
 /** A number with its buttons, or once the settings are locked only the number. `nama` is what a screen reader hears. */
 export type Angka = (

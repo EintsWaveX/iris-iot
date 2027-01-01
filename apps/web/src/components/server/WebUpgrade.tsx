@@ -10,9 +10,9 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
-import Badge from "../v2/Badge";
+import Badge from "../ui/Badge";
 import { VERSION } from "../../lib/versi";
-import HoldButton from "../v2/HoldButton";
+import HoldButton from "../ui/HoldButton";
 import { dict, titikDua } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";
 import { samaSha } from "../../../deploy/upgrade-lib.mjs";

@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 /**
- * The page's ground and the reader's display choices: one plain ground in the theme's colour, no background drawing and
- * no blur anywhere (owner, 31 Dec 2026), and a theme that is on <html> before the first paint.
+ * The page's ground and the reader's display choices: the theme and the background are on <html> before the first paint,
+ * the background moves without painting anything again, and nothing blurs what is behind it.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { setTheme } from "../prefs";
+import { setBackground, setBackgroundMotion, setTheme } from "../prefs";
 
 // vitest runs from apps/web; under jsdom import.meta.url is not a file address
 const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
@@ -45,6 +45,23 @@ describe("the theme", () => {
 
     it("comes from a script whose address changes with its content, so no browser keeps last week's", () => {
         expect(read("src/layouts/Base.astro")).toMatch(/\/theme-init\.js\?v=\$\{createHash/);
+    });
+});
+
+describe("the background", () => {
+    it("is Arus and moves unless chosen otherwise, and changes at once", () => {
+        themeAt("dark");
+        const html = document.documentElement.dataset;
+        expect([html.bg, html.bgMotion]).toEqual(["current", "live"]);
+        setBackground("grid");
+        setBackgroundMotion("still");
+        expect([html.bg, html.bgMotion]).toEqual(["grid", "still"]);
+    });
+
+    it("moves by transform only: a moving background-position or mask paints the whole screen again every frame", () => {
+        const frames = read("src/styles/v2/backdrop.css").match(/@keyframes [\s\S]*?\n\}/g) ?? [];
+        expect(frames.length).toBeGreaterThan(0);
+        for (const f of frames) expect(f.match(/[\w-]+(?=: )/g)).toEqual(["transform"]);
     });
 });
 

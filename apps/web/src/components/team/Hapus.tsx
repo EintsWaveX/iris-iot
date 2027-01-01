@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { postJson } from "../../lib/app";
 import { sudahPergi } from "../../lib/kode-asisten";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import { API, kirim, type Ctx, type OrangTim } from "./data";
 
 export default function Hapus({

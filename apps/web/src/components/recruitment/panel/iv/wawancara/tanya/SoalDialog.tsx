@@ -14,15 +14,15 @@ import {
     type IvQuestion,
     type IvTemplate,
 } from "../../../../../../lib/recruitment/interview";
-import Field from "../../../../../v2/Field";
+import Field from "../../../../../ui/Field";
 import { bilang } from "../../../jadwal/bantu";
 import SetelanDialog from "../../../SetelanDialog";
 import { bi } from "../../ivStrings";
 import { TP } from "../../templateStrings";
 import { sama, tahapDari, ubahForm } from "../form";
 import { FK } from "../formKata";
-import Switch from "../../../../../v2/Switch";
-import NumberRow from "../../../../../v2/NumberRow";
+import Switch from "../../../../../ui/Switch";
+import NumberRow from "../../../../../ui/NumberRow";
 
 export const muncul = (lang: Lang): Record<IvOnly, string> => ({
     fm: TP[lang].q.fm,

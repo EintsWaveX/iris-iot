@@ -34,9 +34,9 @@ import type {
 import { useUrlState, useUrlText } from "../../../../lib/recruitment/url-state";
 import Menu, { Baris } from "../../../reports/home/Menu";
 import Pager, { NOUN, usePager } from "../../../ui/Pager";
-import Badge from "../../../v2/Badge";
-import LoadView from "../../../v2/LoadView";
-import StateView from "../../../v2/StateView";
+import Badge from "../../../ui/Badge";
+import LoadView from "../../../ui/LoadView";
+import StateView from "../../../ui/StateView";
 import { S2 } from "../../s2Strings";
 import { tgl } from "../../waktu";
 import CaasLaci from "../caas/CaasLaci";

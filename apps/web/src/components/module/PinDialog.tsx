@@ -16,10 +16,10 @@
  */
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { ArrowCounterClockwiseIcon, WarningIcon } from "@phosphor-icons/react";
-import Badge from "../v2/Badge";
-import Confirm from "../v2/Confirm";
-import Dialog from "../v2/Dialog";
-import HoldButton from "../v2/HoldButton";
+import Badge from "../ui/Badge";
+import Confirm from "../ui/Confirm";
+import Dialog from "../ui/Dialog";
+import HoldButton from "../ui/HoldButton";
 import { postJson, useMe } from "../../lib/app";
 import { modulLabel } from "../../lib/labels";
 import {

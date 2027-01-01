@@ -9,7 +9,7 @@ import { useTampil } from "../../lib/proyektor";
 import { useSiaran } from "../../lib/siaran";
 import { kapan } from "../console/prep/kapan";
 import SlidesDialog, { useSlides } from "../shell/SlidesDialog";
-import Badge from "../v2/Badge";
+import Badge from "../ui/Badge";
 import { M } from "./moduleStrings";
 
 interface BriefRow {

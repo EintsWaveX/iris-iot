@@ -18,12 +18,12 @@ import { deskSays, lensCounts, roomOf, type Cell, type DeskFacts, type Lens } fr
 import { kelompokLabel } from "../../lib/labels";
 import { tampil } from "../../lib/nomor-tampil";
 import type { Lang } from "../../lib/kelas";
-import Tabs from "../v2/Tabs";
+import Tabs from "../ui/Tabs";
 import { jamDetik } from "../../lib/app";
 import { cellOf, type Kolom, type Matriks } from "./RunBoard";
 import { ROOM } from "./roomStrings";
 import type { GroupRow } from "./types";
-import Switch from "../v2/Switch";
+import Switch from "../ui/Switch";
 
 export interface Desk {
     g: GroupRow;

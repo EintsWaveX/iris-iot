@@ -26,12 +26,12 @@ import {
     UsersIcon,
     WarningIcon,
 } from "@phosphor-icons/react";
-import Badge from "../../v2/Badge";
-import Confirm from "../../v2/Confirm";
-import Dialog from "../../v2/Dialog";
-import Field from "../../v2/Field";
-import PasswordField from "../../v2/PasswordField";
-import StateView from "../../v2/StateView";
+import Badge from "../../ui/Badge";
+import Confirm from "../../ui/Confirm";
+import Dialog from "../../ui/Dialog";
+import Field from "../../ui/Field";
+import PasswordField from "../../ui/PasswordField";
+import StateView from "../../ui/StateView";
 import { href, tanggalPanjang, useMe, useTick } from "../../../lib/app";
 import type { Lang } from "../../../lib/kelas";
 import { DIAM_MENIT, KONSOL_BUKA, type KonsolTarget } from "../../../lib/konsol";

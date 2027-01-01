@@ -22,7 +22,7 @@ import { tiketDariAlamat } from "../../lib/kuis";
 import { setSound, usePrefs } from "../../lib/prefs";
 import Menu from "../reports/home/Menu";
 import Fade from "../ui/Fade";
-import DisplayRows, { LANGS } from "../v2/shell/DisplayRows";
+import DisplayRows, { LANGS } from "../shell/DisplayRows";
 import { bunyi } from "./fx";
 import HostLayar from "./Host";
 import { K, type KuisTeks } from "./kuisStrings";

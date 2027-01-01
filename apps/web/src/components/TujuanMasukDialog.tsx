@@ -4,7 +4,7 @@
  * and counts as no attendance. Picking an option acts; there is nothing to confirm.
  */
 import type { Lang } from "../lib/kelas";
-import Dialog from "./v2/Dialog";
+import Dialog from "./ui/Dialog";
 
 interface TujuanMasukT {
     title: string;

@@ -4,7 +4,7 @@
  * What is typed here saves itself; closing, or going to the next CaAs, first waits for it. When a save fails the drawer stays and says so.
  */
 import { useEffect, useRef, useState } from "react";
-import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, CaretRightIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
 import { useTahanPergi } from "../../../../lib/belum-simpan";
 import type { Lang } from "../../../../lib/kelas";
 import { isFail, recPost, useRecCandidate, type RecFail } from "../../../../lib/recruitment/client";
@@ -19,15 +19,16 @@ import type {
     RecRights,
     ReviewRequestS2,
     ReviewResponse,
+    CandidateDetailResponse,
 } from "../../../../lib/recruitment/types";
-import BelumDisimpan from "../../../schedule/v2/BelumDisimpan";
-import Badge from "../../../v2/Badge";
-import Drawer from "../../../v2/Drawer";
-import StateView from "../../../v2/StateView";
-import Tabs from "../../../v2/Tabs";
+import BelumDisimpan from "../../../schedule/BelumDisimpan";
+import Badge from "../../../ui/Badge";
+import Drawer from "../../../ui/Drawer";
+import StateView from "../../../ui/StateView";
+import Tabs from "../../../ui/Tabs";
 import { REC } from "../../recruitmentStrings";
 import { S2 } from "../../s2Strings";
-import { saat } from "../../waktu";
+import { saat, tgl } from "../../waktu";
 import { CS } from "../cutting/cutStrings";
 import { NADA_USUL, Pilihan } from "../cutting/CutTabel";
 import { CW } from "../cutting/cutWhyStrings";
@@ -35,11 +36,45 @@ import LaciCutting, { type CutLaci } from "../cutting/LaciCutting";
 import { antreOf, KS, NADA } from "../kandidat/kandidatStrings";
 import LaciBerkas from "./LaciBerkas";
 import LaciRincian from "./LaciRincian";
-import LaciRiwayat from "./LaciRiwayat";
 import MintaPerbaikan from "./MintaPerbaikan";
 import { LACI } from "./laciStrings";
 import { useUnggah } from "./UnggahBerkas";
 import { useSimpan } from "./useSimpan";
+import { Paged } from "../../../ui/Pager";
+
+/** The drawer's Tahapan: what happened to this CaAs so far, oldest first. A result stands here only once it was announced. */
+function LaciRiwayat({ lang, d }: { lang: Lang; d: CandidateDetailResponse }) {
+    const t = LACI[lang].riwayat;
+    return (
+        <>
+            <Paged items={d.riwayat} id="caas-riwayat" size={10} lang={lang}>
+                {(hal) => (
+                    <ol className="pan-riwayat">
+                        {hal.map((x, i) => {
+                            const buruk = x.apa === "alpa" || x.apa === "gagal",
+                                apa = x.judul ?? (x.stage ? REC[lang].stage[x.stage] : "");
+                            return (
+                                <li key={i} data-buruk={buruk ? "" : undefined}>
+                                    <i aria-hidden="true">{buruk ? <XIcon /> : <CheckIcon />}</i>
+                                    <div>
+                                        <b>{t[x.apa](apa)}</b>
+                                        {/* An absence is known by its day only. */}
+                                        <span className="small">
+                                            {[x.at.length > 10 ? saat(x.at, lang) : tgl(x.at, lang), x.by]
+                                                .filter(Boolean)
+                                                .join(" · ")}
+                                        </span>
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ol>
+                )}
+            </Paged>
+            <p className="small">{t.bantu}</p>
+        </>
+    );
+}
 
 type Bagian = "cutting" | "berkas" | "rincian" | "tahapan";
 const angka = (n: number | null, lang: Lang) => (n === null ? "" : String(n).replace(".", lang === "id" ? "," : "."));

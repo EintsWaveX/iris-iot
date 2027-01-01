@@ -6,8 +6,8 @@ import { href } from "../../../lib/app";
 import { isFail, recPost } from "../../../lib/recruitment/client";
 import { tanggalWib } from "../../../lib/recruitment/gates";
 import type { PnAkhir } from "../../../lib/recruitment/terima-api";
-import Dialog from "../../v2/Dialog";
-import Field from "../../v2/Field";
+import Dialog from "../../ui/Dialog";
+import Field from "../../ui/Field";
 import { tgl } from "../waktu";
 import { CAAS } from "./caasStrings";
 

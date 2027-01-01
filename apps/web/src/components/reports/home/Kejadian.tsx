@@ -5,7 +5,7 @@ import { href } from "../../../lib/app";
 import { modulLabel } from "../../../lib/labels";
 import { kejadianAsisten, type Kejadian as BarisKejadian, type SesiLaporan } from "../../../lib/laporan";
 import Pager, { useMuatHabis, usePager } from "../../ui/Pager";
-import StateView from "../../v2/StateView";
+import StateView from "../../ui/StateView";
 import { jamWib, kalimatKejadian, labelSesi } from "../data";
 import { AddIncident, IncidentList, useKejadian } from "../Incidents";
 import type { Buat, Ctx } from "./umum";

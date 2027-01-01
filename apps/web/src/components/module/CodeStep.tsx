@@ -19,7 +19,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { EyeIcon } from "@phosphor-icons/react";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import PinSchematic, { type PinData } from "./PinSchematic";
 import BlankFile, { KODE_PROGRES, type BerkasEntry, type CodeMode } from "./BlankFile";
 import { useMinWidth } from "../../lib/hooks";
@@ -32,7 +32,7 @@ import { usePinGrup } from "../../lib/pin-grup";
 import { usePin } from "./usePin";
 import type { Lang } from "../../lib/kelas";
 import { C } from "./codeStrings";
-import Switch from "../v2/Switch";
+import Switch from "../ui/Switch";
 
 const LEBAR_KEY = "iris-code-lebar";
 

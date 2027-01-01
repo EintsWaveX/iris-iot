@@ -12,7 +12,7 @@
  * tab is in the background and the browser allows it, a system
  * notification goes out too; the banner offers to turn those on.
  */
-import RailRow from "../v2/shell/RailRow";
+import RailRow from "./RailRow";
 import { useEffect, useRef, useState } from "react";
 import { ChatCircleTextIcon, PersonSimpleRunIcon, PlugsIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { dict, getJson, href, postJson, type Me } from "../../lib/app";

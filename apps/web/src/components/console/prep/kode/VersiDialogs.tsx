@@ -2,9 +2,9 @@
 import { useState } from "react";
 import type { Lang } from "../../../../lib/kelas";
 import type { KodeBerkas } from "../../../../lib/kode-jurnal";
-import Badge from "../../../v2/Badge";
-import Dialog from "../../../v2/Dialog";
-import Field from "../../../v2/Field";
+import Badge from "../../../ui/Badge";
+import Dialog from "../../../ui/Dialog";
+import Field from "../../../ui/Field";
 import { kapan } from "../kapan";
 import { K } from "../kodeStrings";
 import { PS } from "../persiapanStrings";

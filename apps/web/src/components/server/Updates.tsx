@@ -5,8 +5,8 @@
  */
 import { useState } from "react";
 import { ArrowsClockwiseIcon, DownloadSimpleIcon, TerminalWindowIcon } from "@phosphor-icons/react";
-import Badge from "../v2/Badge";
-import Confirm from "../v2/Confirm";
+import Badge from "../ui/Badge";
+import Confirm from "../ui/Confirm";
 import Lalu from "../ui/Lalu";
 import { useTick } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";

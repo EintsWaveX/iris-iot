@@ -5,7 +5,7 @@ import type { Lang } from "../../lib/kelas";
 import type { Catat, Part } from "../../lib/konsol-tugas";
 import { kelompokLabel } from "../../lib/labels";
 import { tampil } from "../../lib/nomor-tampil";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import { SIDE } from "./sideStrings";
 import { Paged } from "../ui/Pager";
 

@@ -5,7 +5,7 @@ import { isFail, ubahSetelan } from "../../../../../lib/recruitment/client";
 import { PENILAIAN_BATAS, PENILAIAN_DEFAULT, type PenilaianSetting } from "../../../../../lib/recruitment/penilaian";
 import SetelanDialog from "../../SetelanDialog";
 import { PN } from "../penilaian/penilaianStrings";
-import NumberRow from "../../../../v2/NumberRow";
+import NumberRow from "../../../../ui/NumberRow";
 
 const KUNCI = Object.keys(PENILAIAN_DEFAULT) as (keyof PenilaianSetting)[];
 

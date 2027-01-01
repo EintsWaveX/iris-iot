@@ -11,8 +11,8 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { CameraIcon, CopySimpleIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
-import Dialog from "../v2/Dialog";
-import Tabs from "../v2/Tabs";
+import Dialog from "../ui/Dialog";
+import Tabs from "../ui/Tabs";
 import { getJson, postJson } from "../../lib/app";
 import { tampil } from "../../lib/nomor-tampil";
 import { useSiaran } from "../../lib/siaran";

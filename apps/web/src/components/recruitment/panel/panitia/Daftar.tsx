@@ -12,9 +12,9 @@ import {
 } from "../../../../lib/recruitment/pendaftaran";
 import type { AccountCodesResponse, SettingsResponse } from "../../../../lib/recruitment/types";
 import type { RecFail } from "../../../../lib/recruitment/client";
-import Field from "../../../v2/Field";
-import Stepper from "../../../v2/Stepper";
-import SaveBar from "../../../v2/SaveBar";
+import Field from "../../../ui/Field";
+import Stepper from "../../../ui/Stepper";
+import SaveBar from "../../../ui/SaveBar";
 import { bilang } from "../jadwal/bantu";
 import { PK } from "./panitiaKata";
 

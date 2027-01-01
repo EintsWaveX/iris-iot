@@ -20,8 +20,8 @@ import type { KeadaanHunt, Penghargaan, PeristiwaRingkas } from "../../lib/perbu
 import { bukaKuis, tautanKuis } from "../../lib/kuis";
 import { salinTeks } from "../console/seelabs/data";
 import { useWifiDiketik } from "../live/useUploadSettings";
-import Badge from "../v2/Badge";
-import StateView from "../v2/StateView";
+import Badge from "../ui/Badge";
+import StateView from "../ui/StateView";
 import { H } from "./huntStrings";
 import { Paged } from "../ui/Pager";
 

@@ -2,7 +2,7 @@
 import { HandshakeIcon } from "@phosphor-icons/react";
 import { DIVISI, KATEGORI, divisiKepala, isKategori } from "../../lib/hak";
 import { kategoriLabel } from "../../lib/labels";
-import Field from "../v2/Field";
+import Field from "../ui/Field";
 import { namaJabatan, tglWib, type Ctx, type Pemegang, type TimData } from "./data";
 
 /** Who else holds this head role now; only a handover moves it. */

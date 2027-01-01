@@ -1,7 +1,6 @@
 # Konsol PC relay
 
-A Cloudflare Worker with one Durable Object room per approved PC console
-(Phase 9 Stage 9). The browser and the PC's bridge both dial in over WSS
+A Cloudflare Worker with one Durable Object room per approved PC console. The browser and the PC's bridge both dial in over WSS
 with a 60-second, single-use ticket that the IRIS API signs; the room pairs
 them and passes their frames through. It stores no frames and no
 transcript. See the header of `src/index.ts` for the protocol.
@@ -26,11 +25,10 @@ give the API `KONSOL_RELAY_URL=ws://127.0.0.1:8788` plus the same
    of at least 32 characters (never commit it).
 3. `npx wrangler deploy`. Note the URL it prints,
    `https://iris-konsol.<subdomain>.workers.dev`.
-4. In the Vercel project (apps/web), set `KONSOL_RELAY_URL` to that origin
-   with `wss://` and `KONSOL_RELAY_SECRET` to the same secret.
-5. Add the exact `wss://iris-konsol.<subdomain>.workers.dev` origin to
-   `connect-src` in `apps/web/vercel.json`. Without it the browser's CSP
-   blocks the console.
+4. On the lab PC, set `KONSOL_RELAY_URL` to that origin with `wss://` and `KONSOL_RELAY_SECRET` to the same secret in
+   `/etc/iris-web/env`, then restart the site.
+5. Add the exact `wss://iris-konsol.<subdomain>.workers.dev` origin to `connect-src` in `apps/web/vercel.json` (the
+   server reads its headers from there). Without it the browser blocks the console.
 6. On the PC, rerun the agent installer with the relay it may dial:
    `sudo ./agent/install.sh --konsol-relay wss://iris-konsol.<subdomain>.workers.dev`
    (IRIS ASO `pc/`). It installs `konsol_bridge.py`,

@@ -4,7 +4,7 @@ import { localeOf } from "../../../../lib/app";
 import type { Lang } from "../../../../lib/kelas";
 import type { Reason, ReasonKey } from "../../../../lib/recruitment/cutting";
 import { PROPOSALS, type CutRowView, type CutStage, type Proposal } from "../../../../lib/recruitment/types";
-import Badge from "../../../v2/Badge";
+import Badge from "../../../ui/Badge";
 import { S2 } from "../../s2Strings";
 import { TUBES } from "../../tubes/tubesStrings";
 import { CK } from "../iv/catatanStrings";

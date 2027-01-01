@@ -5,17 +5,17 @@ import { isFail, recPost, ubahSetelan } from "../../../../lib/recruitment/client
 import { ACCEPT_DEFAULT, KEEP_MAX, type AcceptSetting, type KeepUnit } from "../../../../lib/recruitment/settings";
 import { simpanSampai } from "../../../../lib/recruitment/penerimaan";
 import type { PnListResponse } from "../../../../lib/recruitment/terima-api";
-import Confirm from "../../../v2/Confirm";
-import Dialog from "../../../v2/Dialog";
-import Field from "../../../v2/Field";
-import HoldButton from "../../../v2/HoldButton";
-import Stepper from "../../../v2/Stepper";
+import Confirm from "../../../ui/Confirm";
+import Dialog from "../../../ui/Dialog";
+import Field from "../../../ui/Field";
+import HoldButton from "../../../ui/HoldButton";
+import Stepper from "../../../ui/Stepper";
 import { tgl } from "../../waktu";
 import { bilang, wib } from "../jadwal/bantu";
 import SetelanDialog from "../SetelanDialog";
 import { jamWib, pesanPn, useKirim, type HalPn } from "./bantu";
 import { TK } from "./terimaKata";
-import Switch from "../../../v2/Switch";
+import Switch from "../../../ui/Switch";
 
 /** The period and its unit are one row. */
 type Kunci = Exclude<keyof AcceptSetting, "keepUnit">;

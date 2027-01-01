@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { ListChecksIcon } from "@phosphor-icons/react";
-import Badge from "../v2/Badge";
+import Badge from "../ui/Badge";
 import Lalu from "../ui/Lalu";
 import { href, MODUL_NAMA } from "../../lib/app";
 import { modulLabel } from "../../lib/labels";

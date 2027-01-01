@@ -26,8 +26,8 @@ import type { Lang } from "../../../lib/kelas";
 import { hariLabel, kelompokLabel } from "../../../lib/labels";
 import { acak, isi, jumlah, kursiKosong, masuk, pindah, taruh, type Anggota, type Grup } from "../../../lib/persiapan";
 import DragLayer from "../../ui/DragLayer";
-import Dialog from "../../v2/Dialog";
-import Stepper from "../../v2/Stepper";
+import Dialog from "../../ui/Dialog";
+import Stepper from "../../ui/Stepper";
 import { P } from "../prepStrings";
 import { SL } from "../seelabs/strings";
 import { PS } from "./persiapanStrings";
@@ -35,8 +35,8 @@ import KlpDialog from "./KlpDialog";
 import RosterPool from "./RosterPool";
 import Seret from "./Seret";
 import type { Praktikan, Roster as Rosternya, Target } from "./useRoster";
-import Switch from "../../v2/Switch";
-import SaveBar from "../../v2/SaveBar";
+import Switch from "../../ui/Switch";
+import SaveBar from "../../ui/SaveBar";
 
 const warna = (n: number) => ({ "--g": `var(--group-${((n - 1) % 5) + 1})` }) as CSSProperties;
 
@@ -375,15 +375,21 @@ function Kelompok({
             aria-label={kelompokLabel(g.nomor, lang)}
         >
             <header className="rg__head">
-                <span className="grp">
-                    <i />
-                    {kelompokLabel(g.nomor, lang)}
-                </span>
-                <b>{KELOMPOK_NAMA[g.nomor]}</b>
-                {g.klp && <span className="badge badge--muted">{SL[lang].klpChip(g.klp)}</span>}
-                <span className="mono small rg__n">
-                    {g.members.length}/{per}
-                </span>
+                <div className="grid gap-1.5 min-w-0 mr-auto">
+                    <div className="flex items-center gap-2.5">
+                        <span className="grp">
+                            <i />
+                            {kelompokLabel(g.nomor, lang)}
+                        </span>
+                        <b>{KELOMPOK_NAMA[g.nomor]}</b>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                        {g.klp && <span className="badge badge--muted">{SL[lang].klpChip(g.klp)}</span>}
+                        <span className="mono small rg__n">
+                            {g.members.length}/{per}
+                        </span>
+                    </div>
+                </div>
                 {slot && (
                     <Switch checked={g.aktif} disabled={kunci} onChange={onAktif}>
                         <span className="sr">{`${p.groupOn}: ${kelompokLabel(g.nomor, lang)}`}</span>

@@ -15,9 +15,9 @@ import {
     useRecRoomLog,
     useRuangLangsung,
 } from "../../../../../lib/recruitment/room-client";
-import Badge from "../../../../v2/Badge";
-import Confirm from "../../../../v2/Confirm";
-import StateView from "../../../../v2/StateView";
+import Badge from "../../../../ui/Badge";
+import Confirm from "../../../../ui/Confirm";
+import StateView from "../../../../ui/StateView";
 import { tgl } from "../../../waktu";
 import Judge from "../konsol/Judge";
 import Konsol from "../konsol/Konsol";

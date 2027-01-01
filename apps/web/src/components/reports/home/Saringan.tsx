@@ -12,7 +12,7 @@ import {
     terapkan,
     type FilterLaporan,
 } from "../../../lib/laporan";
-import Field from "../../v2/Field";
+import Field from "../../ui/Field";
 import Menu, { Baris } from "./Menu";
 import type { Ctx } from "./umum";
 

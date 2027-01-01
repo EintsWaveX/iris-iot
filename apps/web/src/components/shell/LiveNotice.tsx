@@ -5,7 +5,7 @@
  * data every 30 s and keeps reconnecting; it goes away once live again.
  * A short grace period keeps it from flashing on every page load.
  */
-import RailRow from "../v2/shell/RailRow";
+import RailRow from "./RailRow";
 import { useEffect, useState } from "react";
 import { ArrowClockwiseIcon, CloudSlashIcon, WifiSlashIcon } from "@phosphor-icons/react";
 import { dict } from "../../lib/app";

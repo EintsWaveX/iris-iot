@@ -4,8 +4,8 @@ import { CheckCircleIcon, QuestionIcon, WarningIcon, XCircleIcon } from "@phosph
 import type { Lang } from "../../../../../../lib/kelas";
 import { SHEET_TEXT_MAX } from "../../../../../../lib/recruitment/interview";
 import { isFail, recPost } from "../../../../../../lib/recruitment/client";
-import Badge from "../../../../../v2/Badge";
-import Confirm from "../../../../../v2/Confirm";
+import Badge from "../../../../../ui/Badge";
+import Confirm from "../../../../../ui/Confirm";
 import { RB } from "../../../rollback/rollbackStrings";
 import { bilang } from "../../../jadwal/bantu";
 import CatatanKhusus from "../../CatatanKhusus";

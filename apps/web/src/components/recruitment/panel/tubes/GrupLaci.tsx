@@ -8,16 +8,16 @@ import type {
     TubesBoardMember,
     TubesBoardTeam,
 } from "../../../../lib/recruitment/tubes-api";
-import Confirm from "../../../v2/Confirm";
-import Drawer from "../../../v2/Drawer";
-import Field from "../../../v2/Field";
+import Confirm from "../../../ui/Confirm";
+import Drawer from "../../../ui/Drawer";
+import Field from "../../../ui/Field";
 import { depan } from "../jadwal/bantu";
 import SetelanDialog from "../SetelanDialog";
 import { useKirim } from "./bantu";
 import { Ukuran } from "./Kelompok";
 import { TB } from "./tubesKata";
-import Switch from "../../../v2/Switch";
-import NumberRow from "../../../v2/NumberRow";
+import Switch from "../../../ui/Switch";
+import NumberRow from "../../../ui/NumberRow";
 
 export default function GrupLaci({
     lang,

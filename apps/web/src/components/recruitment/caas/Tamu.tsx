@@ -6,7 +6,7 @@ import { bukaAkun } from "../../../lib/recruitment/client";
 import type { DocRules } from "../../../lib/recruitment/doc-rules";
 import { gateClosesAt, gateOpen, tanggalWib } from "../../../lib/recruitment/gates";
 import type { RecEvent } from "../../../lib/recruitment/types";
-import Badge from "../../v2/Badge";
+import Badge from "../../ui/Badge";
 import { REC } from "../recruitmentStrings";
 import { tgl } from "../waktu";
 import { CAAS } from "./caasStrings";

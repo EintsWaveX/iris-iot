@@ -1,72 +1,55 @@
-# Astro Starter Kit: Minimal
+# IRIS web
 
-```sh
-npm create astro@latest -- --template minimal
-```
+The site and its API. Pages are built once as plain files (Astro), the parts that react are React, and a Node server
+serves both together with the API. The data is in PostgreSQL.
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Folders
 
-## 🚀 Project Structure
+| Folder                 | What is in it                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `src/pages`            | One file per address. `/schedule` is `src/pages/schedule.astro`; `en/` is the same page in English                  |
+| `src/components`       | One folder per feature: `console` (running a session), `grading`, `schedule`, `team`, `reports`, `recruitment`, ... |
+| `src/components/ui`    | The shared parts: dialog, tabs, dropdown, table pages, fields. **Look here before you make one**                    |
+| `src/components/shell` | The header, menus, bottom bar and the notices that appear on every page                                             |
+| `src/lib`              | Logic without a screen, used by pages and API alike. Rules about dates, scores and rights live here, with tests     |
+| `src/lib/schema.ts`    | Every table of the database                                                                                         |
+| `src/styles`           | `theme.css` and `palette.css` are the colours and sizes; `v2/` has one sheet per feature                            |
+| [`api`](api)           | The API. The file name is the address                                                                               |
+| [`server`](server)     | The Node server that answers every request                                                                          |
+| [`deploy`](deploy)     | How it is installed, updated and backed up on the lab PC                                                            |
+| `drizzle`              | The database changes, applied by hand in order: see [`MIGRATIONS.md`](MIGRATIONS.md)                                |
+| `scripts`              | Small tools that are run by hand                                                                                    |
 
-Inside of your Astro project, you'll see the following folders and files:
+## Commands
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
+| Command                                | What it does                                                                                        |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `npm run build`                        | Builds the pages into `dist/`                                                                       |
+| `npm run server`                       | Starts the site on <http://localhost:8787>. Needs `DATABASE_URL`; see `deploy/iris-web.env.example` |
+| `npm test`                             | The unit tests. `npx vitest run name` runs the files with that name                                 |
+| `npm run check`                        | Types: pages, API and tests                                                                         |
+| `npm run lint`, `npm run format:check` | Style. `npx prettier --write <file>` fixes the format                                               |
+| `npm run db:generate`                  | Writes the next file in `drizzle/` after a change in `schema.ts`                                    |
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## How one click travels
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+1. A component calls `postJson("/api/session/mulai", {...})` (`src/lib/app.ts`).
+2. `server/app.ts` finds `api/session/[aksi].ts`; `aksi` is `mulai`.
+3. The handler checks who asks and what they may do (`src/lib/hak.ts`), then reads or writes through Drizzle.
+4. It answers `{ ok: true, ... }` or `{ ok: false, kode, pesan }`. `pesan` is what the person reads.
+5. Everybody who has the same page open hears of it over a socket (`src/lib/siaran.ts`) and loads again.
 
-Any static assets, like images, can be placed in the `public/` directory.
+## Where do I change...
 
-## 🧞 Commands
+| ...                                      | Look in                                                                                      |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------- |
+| a text on the screen                     | `strings.ts` or `...Strings.ts` in the feature's folder: Indonesian and English side by side |
+| who may do something                     | `src/lib/hak.ts`, and `api/_lib/recruitment-hak.ts` for recruitment                          |
+| the shape of every dialog, tab or button | `src/components/ui` and `src/styles/v2/primitives.css`                                       |
+| the version number and "Yang baru"       | `src/lib/versi.ts`                                                                           |
+| redirects and security headers           | `vercel.json`. The name is old; `server/rules.ts` reads it                                   |
 
-All commands are run from the root of the project, from a terminal:
+## Checks on the live site
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## Deploying
-
-The site runs on the PC Server (a Node process, `npm run server`, behind a
-Cloudflare tunnel). Merging to `main` does not change it: the Upgrade button
-on the Server page, or `deploy/deploy.sh` on the PC, builds and restarts it
-(see `deploy/DEPLOY.md`).
-
-`npm run check` also typechecks `api/` under the stricter module rules in
-`tsconfig.api.json`, so an import the server would reject fails locally and in
-CI first.
-
-## Production checks and backups
-
-- **Smoke test.** `node scripts/rehearse.mjs` checks the live site read-only
-  (pages, headers, API, the relay's live updates). It runs on its own every
-  morning at 05:30 WIB (`.github/workflows/smoke.yml`) and can be run by hand.
-- **TOT rehearsal.** `IRIS_NIM=... IRIS_PW=... node scripts/rehearse.mjs --tot`
-  switches Mode TOT on, starts a TOT session, signs dummies in with the
-  session code, ends it, switches TOT off and clears the TOT history. Add
-  `--load 30 --menit 3` for 30 dummy Praktikan at once. Refused during class
-  hours (06:00 to 21:00 WIB, Monday to Saturday) or while a session runs,
-  unless `--force`. Credentials come from the environment only.
-- **Backups.** The PC runs a nightly `pg_dump`, encrypted with age and
-  uploaded to the R2 bucket `iris-backups` (30 days kept); see
-  `deploy/DEPLOY.md` section 2c. The private key is
-  `~/.iris-backup/age-key.txt` on the maintainer's PC (keep a copy in a
-  password manager: without it the backups can't be read).
-  `deploy/restore-drill.sh` proves a backup restores into a scratch database.
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+`node scripts/rehearse.mjs` looks at the live site without changing anything; `.github/workflows/smoke.yml` runs it every
+morning. Backups and how to restore one are in `deploy/DEPLOY.md`, section 2c.

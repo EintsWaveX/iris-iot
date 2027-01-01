@@ -27,7 +27,7 @@ import {
 } from "../../lib/hadir-mengajar";
 import type { StatusLive } from "../../lib/hadir-mengajar";
 import type { Lang } from "../../lib/kelas";
-import Badge from "../v2/Badge";
+import Badge from "../ui/Badge";
 import Popover from "../ui/Popover";
 import NilaiBanner, { type NilaiData } from "./NilaiBanner";
 import { T } from "./hadirStrings";

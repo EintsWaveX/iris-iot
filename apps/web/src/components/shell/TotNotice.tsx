@@ -4,7 +4,7 @@
  * the Mode TOT page (/tot). useTotAktif keeps the state for the nav's TOT
  * chip and this banner, refreshed on the `tot` live update.
  */
-import RailRow from "../v2/shell/RailRow";
+import RailRow from "./RailRow";
 import { useCallback, useEffect, useState } from "react";
 import { ChalkboardTeacherIcon } from "@phosphor-icons/react";
 import { dict, getJson, href } from "../../lib/app";

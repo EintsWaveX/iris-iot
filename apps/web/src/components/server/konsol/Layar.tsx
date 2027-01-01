@@ -24,8 +24,8 @@ import {
     KeyboardIcon,
 } from "@phosphor-icons/react";
 import type { KonsolTarget } from "../../../lib/konsol";
-import Badge from "../../v2/Badge";
-import Dialog from "../../v2/Dialog";
+import Badge from "../../ui/Badge";
+import Dialog from "../../ui/Dialog";
 import type { Lang } from "../../../lib/kelas";
 import type { KStrings } from "./strings";
 import { Tool } from "./Terminal";

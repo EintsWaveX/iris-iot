@@ -3,8 +3,8 @@ import { useState } from "react";
 import { FadersHorizontalIcon } from "@phosphor-icons/react";
 import { saveLangPref } from "../../lib/hooks";
 import { langOfPath, pathForLang, type Lang } from "../../lib/kelas";
-import Dialog from "../v2/Dialog";
-import DisplayRows from "../v2/shell/DisplayRows";
+import Dialog from "../ui/Dialog";
+import DisplayRows from "../shell/DisplayRows";
 import { BUKA_LAGI } from "./zsh";
 
 export default function TampilanSitus({

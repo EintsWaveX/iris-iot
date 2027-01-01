@@ -1,7 +1,7 @@
 /** The TP step for an asisten: the window and how far the class is, the questions with their keys, each class, and where the files are. */
 import { useMemo, useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
-import StateView from "../v2/StateView";
+import StateView from "../ui/StateView";
 import { getJson, href } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
 import type { Lang } from "../../lib/kelas";
@@ -12,7 +12,7 @@ import JendelaDialog from "./JendelaDialog";
 import Soal from "./Soal";
 import { kunciDari, soalDari, ukuran, usePaket, waktuPanjang, type JendelaInfo } from "./shared";
 import { TPS } from "./tpStrings";
-import Switch from "../v2/Switch";
+import Switch from "../ui/Switch";
 
 interface ModulTp {
     ok: boolean;

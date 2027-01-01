@@ -14,10 +14,10 @@ import {
 import { buangGambar, pasangGambar, tambahVarian, type DrafTp } from "../../lib/tp-editor";
 import { TeksTp } from "../tp/shared";
 import { TPS } from "../tp/tpStrings";
-import Badge from "../v2/Badge";
-import Field from "../v2/Field";
+import Badge from "../ui/Badge";
+import Field from "../ui/Field";
 import { KT } from "./kelolaStrings";
-import Switch from "../v2/Switch";
+import Switch from "../ui/Switch";
 
 const HURUF = "abcdefgh";
 const GAMBAR_MAKS = 6;

@@ -8,7 +8,7 @@
  * one in the reader's content language comes first.
  */
 import { useState } from "react";
-import Dialog from "../v2/Dialog";
+import Dialog from "../ui/Dialog";
 import PdfViewer from "../ui/PdfViewer";
 import { dict } from "../../lib/app";
 import type { Lang } from "../../lib/kelas";

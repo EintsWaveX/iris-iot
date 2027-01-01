@@ -6,16 +6,16 @@ import type { Lang } from "../../../lib/kelas";
 import { modulLabel } from "../../../lib/labels";
 import { useDirektori } from "../../../lib/people";
 import { riwayatTerbuka } from "../../../lib/riwayat";
-import Badge from "../../v2/Badge";
-import Confirm from "../../v2/Confirm";
-import StateView from "../../v2/StateView";
+import Badge from "../../ui/Badge";
+import Confirm from "../../ui/Confirm";
+import StateView from "../../ui/StateView";
 import { P } from "../prepStrings";
 import { useAkses } from "../SessionBar";
 import { kapan } from "./kapan";
 import { PS } from "./persiapanStrings";
 import { RW, TS } from "./tabStrings";
 import { useBolehJadwal } from "./TanpaHak";
-import Switch from "../../v2/Switch";
+import Switch from "../../ui/Switch";
 
 const MODUL = [1, 2, 3, 4];
 

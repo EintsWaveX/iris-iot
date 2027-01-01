@@ -19,13 +19,13 @@ import {
     type ProfilData,
 } from "../../lib/profil";
 import { P } from "../home/profil/profilStrings";
-import Confirm from "../v2/Confirm";
+import Confirm from "../ui/Confirm";
 import { useForm } from "./draf";
 import { E } from "./editorStrings";
 import { Daftar, Gambar, PilihFoto, FormSaveBar, Tri, type TabProps } from "./fields";
 import { tulis } from "./tulis";
 import { Paged } from "../ui/Pager";
-import Switch from "../v2/Switch";
+import Switch from "../ui/Switch";
 
 function Anggota({ lang, list, inti, muat }: { lang: Lang; list: OrangProfil[]; inti: boolean; muat: () => void }) {
     const t = E[lang];

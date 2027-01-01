@@ -3,7 +3,7 @@ import { useState } from "react";
 import { TrashIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../../../../../lib/kelas";
 import type { IsiModul } from "../../../../../../lib/recruitment/mengajar";
-import Field from "../../../../../v2/Field";
+import Field from "../../../../../ui/Field";
 import SetelanDialog from "../../../SetelanDialog";
 import { sama } from "../../wawancara/form";
 import { FK } from "../../wawancara/formKata";

@@ -20,10 +20,10 @@ import {
 import type { LatihanMode } from "../../lib/recruitment/latihan";
 import { STAGES, type StageKey } from "../../lib/recruitment/types";
 import Menu, { Baris } from "../reports/home/Menu";
-import Badge from "../v2/Badge";
-import Confirm from "../v2/Confirm";
-import Dialog from "../v2/Dialog";
-import Field from "../v2/Field";
+import Badge from "../ui/Badge";
+import Confirm from "../ui/Confirm";
+import Dialog from "../ui/Dialog";
+import Field from "../ui/Field";
 import { REC } from "./recruitmentStrings";
 import { LAT } from "./latihanStrings";
 

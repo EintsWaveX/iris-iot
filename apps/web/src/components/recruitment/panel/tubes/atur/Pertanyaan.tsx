@@ -5,7 +5,7 @@ import { unduhDocx, type DocxLine } from "../../../../../lib/docx-min";
 import type { Lang } from "../../../../../lib/kelas";
 import { idBaru, IV_PRIOS } from "../../../../../lib/recruitment/interview";
 import { BANK_MAX, type AturTubes, type TanyaTb } from "../../../../../lib/recruitment/tubes-nilai";
-import StateView from "../../../../v2/StateView";
+import StateView from "../../../../ui/StateView";
 import { bi } from "../../iv/ivStrings";
 import DuaIsian from "../../iv/mengajar/atur/DuaIsian";
 import { tukar } from "../../iv/wawancara/DwiBahasa";
@@ -16,7 +16,7 @@ import { bilang } from "../../jadwal/bantu";
 import { LT } from "../lembar/lembarKata";
 import { AT } from "./aturKata";
 import BagianDialog, { ubahTubes, type Atur } from "./BagianDialog";
-import OrderButtons from "../../../../v2/OrderButtons";
+import OrderButtons from "../../../../ui/OrderButtons";
 
 type Bagian = "a" | "b";
 const BAGIAN = ["a", "b"] as const;

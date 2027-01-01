@@ -7,7 +7,7 @@ import { CheckIcon, CopyIcon, SparkleIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../../lib/kelas";
 import type { CProblemText, CSample } from "../../../lib/recruitment/c-problem";
 import type { Tier } from "../../../lib/recruitment/exam-types";
-import Badge from "../../v2/Badge";
+import Badge from "../../ui/Badge";
 import { Md } from "../exam/render/text";
 import { LCC } from "./lccStrings";
 

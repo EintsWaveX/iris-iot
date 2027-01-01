@@ -12,9 +12,9 @@ import {
     TANYA_GRUP_MAX,
     type DeskripsiTb,
 } from "../../../../lib/recruitment/tubes-nilai";
-import Badge from "../../../v2/Badge";
-import Field from "../../../v2/Field";
-import StateView from "../../../v2/StateView";
+import Badge from "../../../ui/Badge";
+import Field from "../../../ui/Field";
+import StateView from "../../../ui/StateView";
 import { LM } from "../iv/lembarStrings";
 import { bi } from "../iv/ivStrings";
 import { wib } from "../jadwal/bantu";

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { CalendarPlusIcon } from "@phosphor-icons/react";
 import { useSusulanBaru } from "../SusulanBaru";
 import type { Lang } from "../../../lib/kelas";
-import Dialog from "../../v2/Dialog";
+import Dialog from "../../ui/Dialog";
 import { batalSusulan, BS } from "../batalSusulan";
 import { HV } from "../home/homeV2Strings";
 import { P } from "../prepStrings";

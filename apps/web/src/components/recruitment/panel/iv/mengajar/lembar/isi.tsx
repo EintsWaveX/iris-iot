@@ -1,6 +1,6 @@
 /** One answer of the shared sheet: how it is written, and the box it is written in. */
 import { SHEET_TEXT_MAX } from "../../../../../../lib/recruitment/interview";
-import Field from "../../../../../v2/Field";
+import Field from "../../../../../ui/Field";
 import type { LembarKu } from "../../wawancara/lembar/useLembar";
 
 export const jawab = (s: LembarKu, kunci: string, v: string, teks = false) =>

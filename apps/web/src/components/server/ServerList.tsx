@@ -1,10 +1,10 @@
 /** The PCs as a rack: one wide row each, with who and where, two live figures over their day, and its services side by side. */
 import { useState, type MouseEvent } from "react";
 import { PlugsIcon, PlusIcon } from "@phosphor-icons/react";
-import Badge from "../v2/Badge";
-import PageHeader from "../v2/PageHeader";
-import LoadView from "../v2/LoadView";
-import StateView from "../v2/StateView";
+import Badge from "../ui/Badge";
+import PageHeader from "../ui/PageHeader";
+import LoadView from "../ui/LoadView";
+import StateView from "../ui/StateView";
 import Lalu from "../ui/Lalu";
 import { getJson, useTick } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
