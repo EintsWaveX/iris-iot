@@ -7,8 +7,8 @@
  * is made here from the published code and the canonical answers (the Live room
  * assumes the blanks are right, and a browser never sees the answers or the
  * template: only the build's image leaves), the values go in through
- * literalC(), and the PC's build service (apps/../pc/agent/iris_build.py in the
- * IRIS ASO repo) makes the image. A MicroPython file (Module 3) needs no build:
+ * literalC(), and the PC's build service (agent/iris_build.py in
+ * iris-iot-server) makes the image. A MicroPython file (Module 3) needs no build:
  * its text comes straight back.
  *
  * The password is used for the build and never stored or logged here. The

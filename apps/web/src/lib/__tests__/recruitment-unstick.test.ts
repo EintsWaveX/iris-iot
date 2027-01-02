@@ -2,7 +2,12 @@
  * The exam page's guard against a click lock nobody owns (lib/recruitment/unstick.ts).
  */
 import { describe, expect, it } from "vitest";
-import { OPEN_MODAL_SELECTOR, UNSTICK_NEEDED, looksOrphaned, nextUnstick } from "../recruitment/unstick";
+import {
+    OPEN_MODAL_SELECTOR,
+    UNSTICK_NEEDED,
+    looksOrphaned,
+    nextUnstick,
+} from "../../components/recruitment/exam/TestPage";
 
 const orphan = { bodyPointerEvents: "none", modalsOpen: 0 };
 

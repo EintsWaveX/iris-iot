@@ -12,9 +12,9 @@ cutover and are gone; where they still appear below, it is history.
 `server/supervisor.ts` starts several workers (`server/main.ts`, section 8a); each one is a Node process that serves
 `dist/` (the built site) and the `api/` handlers,
 applying `vercel.json`'s redirects, rewrites and headers itself (`server/rules.ts`), so the site answers
-as it does on Vercel. It listens on `127.0.0.1:8787` only; `cloudflared` is the way in.
+as it always has. It listens on `127.0.0.1:8787` only; `cloudflared` is the way in.
 `GET /api/sehat` answers the host, the build and the number of background jobs (`?db=1` also checks
-Neon, 503 when it does not answer).
+the database, 503 when it does not answer).
 
 Check any copy of the site against the live one (read-only): `node scripts/parity.mjs https://irisiotlab.com <url>`.
 It compares every page, redirect, rewrite and header; the last run against the local server was 150 paths, 0 differences.
@@ -765,7 +765,7 @@ sudo systemd-run --pipe --wait -q -p User=iris-web -p EnvironmentFile=/etc/iris-
   /opt/node24/bin/node /opt/iris-web/apps/web/deploy/zsh-job.mjs peran      # "ok"
 ```
 
-A column that holds a secret goes into `src/lib/zsh-hidden-columns.ts` and that file first; a test fails until somebody decides.
+A column that holds a secret goes into `api/_lib/zsh/database.ts` and that file first; a test fails until somebody decides.
 
 **Restoring.** Pulihkan stops the site, makes a fresh backup, puts the chosen one back in one transaction and starts the site
 again, also when something fails on the way; count on a few minutes. It leaves ZSH's own two tables and the list of people who

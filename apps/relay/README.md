@@ -31,6 +31,6 @@ give the API `KONSOL_RELAY_URL=ws://127.0.0.1:8788` plus the same
    server reads its headers from there). Without it the browser blocks the console.
 6. On the PC, rerun the agent installer with the relay it may dial:
    `sudo ./agent/install.sh --konsol-relay wss://iris-konsol.<subdomain>.workers.dev`
-   (IRIS ASO `pc/`). It installs `konsol_bridge.py`,
+   (`iris-iot-server`). It installs `konsol_bridge.py`,
    `iris-konsol@.service` and the exact sudoers lines. The bridge only dials
    out, so no port opens on the PC.

@@ -1,9 +1,32 @@
 /** The picked blank's card, and the notes under a blank's line: its state, who filled it and the help it has earned. */
 import { jamMenit } from "../../lib/app";
 import { SALAH_UNTUK_BANTUAN, SALAH_UNTUK_BANTUAN1, SALAH_UNTUK_JAWABAN } from "../../lib/module/journal-code";
-import KodeTeks from "../ui/KodeTeks";
 import { C } from "./codeStrings";
 import type { BlankState, CodeMode } from "./useBlankAnswers";
+import { useMemo } from "react";
+import { pecahKode } from "../../lib/module/inline-code";
+
+/**
+ * A sentence with its code in the code editor's font (lib/module/inline-code.ts):
+ * "getService() mencari layanan ... GROUP_ID ...".
+ */
+
+function KodeTeks({ teks }: { teks: string }) {
+    const potongan = useMemo(() => pecahKode(teks), [teks]);
+    return (
+        <>
+            {potongan.map((p, i) =>
+                p.kode ? (
+                    <code key={i} className="kode-inline">
+                        {p.teks}
+                    </code>
+                ) : (
+                    p.teks
+                ),
+            )}
+        </>
+    );
+}
 
 /** What an Asisten sees around a blank (kunci's `bantu`). */
 export interface Bantu {

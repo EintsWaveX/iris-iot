@@ -115,6 +115,9 @@
     .fld input {
         @apply h-11 py-0;
     }
+    .fld select {
+        @apply w-full;
+    }
     /* a .field inside it (a search, a password with its eye) already draws the box */
     .fld .field {
         @apply h-11;

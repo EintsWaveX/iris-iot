@@ -10,13 +10,15 @@ Live: <https://irisiotlab.com>
 | Folder | What it is | Runs on |
 |---|---|---|
 | [`apps/web`](apps/web) | The site and its API. Nearly everything is here. | The lab PC |
-| [`apps/modul4`](apps/modul4) | The LoRa hunt of Module 4: score board and game server | The lab PC |
 | [`apps/relay`](apps/relay) | Connects a browser to the lab PC's screen, and carries large uploads | Cloudflare Worker |
 | [`apps/ws`](apps/ws) | Lets the boards of Modules 2 and 3 reach the lab PC over the internet | Cloudflare Worker |
 | [`packages/kosmik`](packages/kosmik) | Colours, fonts and spacing that the apps share | Built into the apps |
 | [`apps/games`](apps/games) | The old Arena bracket. Not used any more; the live quiz is part of `apps/web` | Nowhere |
 
 **[`FLOWS.md`](FLOWS.md) draws how it all works together:** the system, the pages, a session, homework, recruitment, a release.
+
+Private repositories hold the rest: `iris-iot-server` (the lab PC: agent, set-up, servers of Modules 2 and 3),
+`iris-iot-modul4` (the LoRa hunt) and `iris-iot-aso` (journals, sketches, answer keys).
 
 Each folder has its own README. There is no shared `package.json`: install inside the app you work on.
 
@@ -29,6 +31,8 @@ npm test           # the unit tests
 npm run check      # types
 npm run lint
 ```
+
+To see and try the whole site with made-up people, on your own computer: [`rig/README.md`](rig/README.md).
 
 ## From a change to the live site
 

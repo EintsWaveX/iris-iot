@@ -1,22 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { langForKelas, resolveLang, pathForLang, isKelas } from "../language";
 import { bagiKelompok, bolehIsiNilai, jumlahPegangan } from "../schedule/assignment";
 import { buildJadwal, parseGrid, hariDariTanggal, semesterDariTanggal } from "../schedule/parser";
 import { validasiUmpanBalik, ringkas, sejakBulanLalu } from "../session/feedback";
-import { langkahBerikutnya } from "../module/next-step";
+import { langkahBerikutnya } from "../../components/dashboard/Berjalan";
 import { SESI_CAP_MENIT } from "../schedule/timetable";
 
-describe("session cap stays in sync with the Module 4 hunt server", () => {
-    it("SESI_DURASI_SEC in apps/modul4/server.py equals SESI_CAP_MENIT", () => {
-        const src = readFileSync(fileURLToPath(new URL("../../../../modul4/server.py", import.meta.url)), "utf-8");
-        const m = src.match(/^SESI_DURASI_SEC = (\d+) \* 60/m);
-        expect(m).not.toBeNull();
-        expect(Number(m![1])).toBe(SESI_CAP_MENIT);
-        expect(SESI_CAP_MENIT).toBe(150);
-    });
-});
+// The hunt server holds the same number; its repository (iris-iot-modul4, tools/uji_web.py) compares the two.
+it("a session runs 150 minutes at most", () => expect(SESI_CAP_MENIT).toBe(150));
 
 describe("kelas and language", () => {
     it("maps class type to its default language", () => {

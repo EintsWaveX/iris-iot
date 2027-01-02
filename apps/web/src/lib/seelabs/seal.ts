@@ -10,7 +10,7 @@
  */
 
 /** The Laboran's default SeeLabs password: the NIM followed by the suffix
- *  set in Sumber SeeLabs (1715 unless changed). */
+ *  set in Sumber SeeLabs (the lab's usual one unless changed). */
 export const sandiBawaanSeelabs = (nim: string, sufiks: string) => nim + sufiks;
 
 function dariBase64(b64: string): Uint8Array<ArrayBuffer> {

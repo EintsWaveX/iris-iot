@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { clockTime, dayKey } from "../clock-text";
+import { clockTime, dayKey } from "../../components/shell/NavClock";
 import { localeOf, tanggalPanjang } from "../app";
 import type { Lang } from "../language";
 

@@ -31,10 +31,10 @@ flowchart TB
     end
 
     subgraph pc [The lab PC]
-        agent["PC agent<br>iris-iot-aso"]
+        agent["PC agent<br>iris-iot-server"]
         web["Web: pages, API, sockets<br>apps/web"]
-        hunt["Module 4 hunt<br>apps/modul4"]
-        kits["Module 2 and 3 servers<br>iris-iot-aso"]
+        hunt["Module 4 hunt<br>iris-iot-modul4"]
+        kits["Module 2 and 3 servers<br>iris-iot-server"]
         db[(PostgreSQL)]
     end
 

@@ -70,7 +70,7 @@ function runsOf(seqs: number[]): number[] {
     });
 }
 
-/** The scoreboard's own defaults (apps/modul4/server.py RSSI_AT_1M, PATH_LOSS_N and
+/** The scoreboard's own defaults (iris-iot-modul4/server.py RSSI_AT_1M, PATH_LOSS_N and
  *  MAX_RANGE_M): RSSI at 1 m, path-loss exponent for open ground, the farthest it reports. */
 const RSSI_1M = -40;
 const PATH_LOSS_N = 2;

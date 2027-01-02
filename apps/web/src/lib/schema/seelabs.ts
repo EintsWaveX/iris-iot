@@ -66,7 +66,7 @@ export const seelabsAkses = pgTable("seelabs_akses", {
     status: text("status", { enum: ["menunggu_uji", "aktif", "ditolak", "kunci_lain"] })
         .notNull()
         .default("menunggu_uji"),
-    /** Laboran's default (NIM+1715) or the Asisten's own; never the value. */
+    /** Laboran's default or the Asisten's own; never the value. */
     bawaan: boolean("bawaan").notNull().default(true),
     galat: text("galat"),
     /** The Input Jaga slots last sent, so the daily check only signs in on a change. */

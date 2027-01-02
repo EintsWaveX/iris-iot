@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import * as schema from "../../../../src/lib/schema";
-import { HANYA_BACA, TERSEMBUNYI } from "../../../../src/lib/zsh-hidden-columns";
+import { HANYA_BACA, TERSEMBUNYI } from "../database";
 import { balikan, sqlUbah, urusanBasis, type Ubahan } from "../database";
 
 const semuaKolom = (Object.values(schema) as unknown[])

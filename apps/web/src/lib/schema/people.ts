@@ -28,7 +28,7 @@ export const asisten = pgTable("asisten", {
     divisiId: text("divisi_id").notNull(),
     divisiEn: text("divisi_en").notNull(),
     // Null until the assistant completes the first-login set-password flow,
-    // during which they still authenticate on the derived nim+"1715" scheme
+    // during which they still authenticate on the starting password
     // (see auth.ts's header comment). Once set, this hash is the ONLY thing
     // checked for that assistant -- the derived scheme stops working for them
     // entirely, which is the point of moving off it.

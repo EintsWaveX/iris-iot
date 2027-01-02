@@ -324,7 +324,7 @@ export function bacaRinci(keluaran: string | null | undefined): Rinci | null {
     };
 }
 
-/** The bundle SHAs the agent reports as agenVersi ("<IRIS ASO> / <iris-iot>",
+/** The bundle SHAs the agent reports as agenVersi ("<iris-iot-server> / <iris-iot-modul4>",
  *  in BUNDLE.txt order, each maybe followed by " (dirty)"). */
 export function bacaBundel(agenVersi: string | null | undefined): {
     aso: string | null;

@@ -51,8 +51,8 @@ type HasilPasang =
 
 // ===== Constants =====
 
-/** The public half of BUNDEL_KUNCI_TANDA; the same file as IRIS ASO's
- *  pc/agent/bundel.pub, which the PC checks against. */
+/** The public half of BUNDEL_KUNCI_TANDA; the same file as
+ *  iris-iot-server's agent/bundel.pub, which the PC checks against. */
 export const BUNDEL_PUB = `-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEAFQ2KYNT9tPyJC52+GY5cGnNESAHH00MiEqvMb4xXhdM=
 -----END PUBLIC KEY-----`;

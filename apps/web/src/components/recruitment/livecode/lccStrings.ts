@@ -53,7 +53,6 @@ export const LCC = dict({
             taking: "Menyiapkan soal bonus",
             added: () => "Soal bonus ditambahkan di daftar soal.",
             fail: "Soal bonus belum bisa diambil. Coba lagi.",
-            late: "Sisa waktumu sudah kurang dari batas untuk bonus.",
             bar: (p: number) =>
                 `Soal Bonus: bernilai ${p === 50 ? "setengah" : p === 100 ? "sama dengan" : `${p}%`} soal biasa. Kosong atau gagal tidak mengurangi.`,
         },
@@ -75,6 +74,7 @@ export const LCC = dict({
         copy: "Salin",
         copied: "Tersalin",
         file: "program.c",
+        leave: "Tekan Esc lalu Tab untuk keluar dari editor.",
         toolchain: "C · gcc",
         reset: "Mulai dari Awal",
         resetDone: "Kode dikembalikan ke kerangka awal.",
@@ -165,7 +165,6 @@ export const LCC = dict({
             taking: "Getting the bonus problems ready",
             added: () => "Bonus problems were added to the problem list.",
             fail: "The bonus problems could not be taken. Try again.",
-            late: "Your time left is now under the limit for the bonus.",
             bar: (p) =>
                 `Bonus Problem: worth ${p === 50 ? "half" : p === 100 ? "as much as" : `${p}% of`} a normal one. Blank or failing takes nothing away.`,
         },
@@ -187,6 +186,7 @@ export const LCC = dict({
         copy: "Copy",
         copied: "Copied",
         file: "program.c",
+        leave: "Press Esc, then Tab, to leave the editor.",
         toolchain: "C · gcc",
         reset: "Start Over",
         resetDone: "The code is back to the starting template.",

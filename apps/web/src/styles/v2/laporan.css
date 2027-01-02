@@ -63,9 +63,6 @@
     .menu11__i + .menu11__form {
         @apply mt-1.5 border-t border-hairline-faint;
     }
-    .fld select {
-        @apply w-full;
-    }
 
     .tbar11 {
         @apply flex flex-wrap items-center justify-between gap-3 mb-4;
