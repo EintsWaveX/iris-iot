@@ -110,7 +110,7 @@
     .zsh__body {
         @apply flex-1 min-h-0 grid grid-cols-[13rem_minmax(0,1fr)];
     }
-    /* Narrow or low: the nine tabs as one row of icons, the open one with its name. Nothing scrolls out of sight. */
+    /* Narrow or low: the tabs as one row of icons, the open one with its name. Nothing scrolls out of sight. */
     @container zsh (width < 700px) or (height < 420px) {
         .zsh__body {
             @apply grid-cols-1 grid-rows-[auto_minmax(0,1fr)];
@@ -348,9 +348,6 @@
         @apply m-0 p-3 rounded-ctl bg-surface-2 font-mono text-[0.85rem] whitespace-pre-wrap break-all max-h-72 overflow-auto;
     }
 
-    .zsh__ins {
-        @apply grid gap-3;
-    }
     .zsh__kv {
         @apply grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 gap-y-1.5 m-0;
     }
@@ -416,33 +413,6 @@
         @apply flex-none;
     }
 
-    .zsh__term {
-        @apply grid grid-cols-[minmax(0,1fr)] gap-0 rounded-card border border-hairline bg-[#05070d] text-[#dbe7ff] p-4 min-h-60 overflow-y-auto content-start;
-    }
-    .zsh__main:has(> .zsh__term) {
-        @apply content-stretch auto-rows-auto overflow-hidden;
-    }
-    .zsh__term ol {
-        @apply m-0 p-0 grid gap-1 whitespace-pre-wrap break-words;
-    }
-    .zsh__term .muted {
-        color: var(--hex-8fa5c2);
-    }
-    .zsh__term .err {
-        color: var(--hex-ffb8c1);
-    }
-    .zsh__termin {
-        @apply flex items-center gap-2 mt-2;
-    }
-    .zsh__termin span {
-        @apply shrink-0;
-        color: var(--hex-85ffd5);
-    }
-    .zsh__termin input {
-        font: inherit;
-        @apply flex-1 min-w-0 border-0 bg-transparent outline-none;
-        color: inherit;
-    }
     .zsh__gatecard {
         @apply grid gap-4 w-full max-w-md;
     }
@@ -503,16 +473,4 @@
     .zsh__steps li[data-done]:first-child > svg {
         @apply text-ok;
     }
-}
-/* On the page underneath, which may not be a v2 one. */
-.zsh-hover {
-    outline: 2px dashed var(--accent) !important;
-    outline-offset: 2px;
-}
-.zsh-picked {
-    outline: 2px solid var(--danger) !important;
-    outline-offset: 2px;
-}
-body.zsh-picking > :not(:has(.zsh)) * {
-    cursor: crosshair;
 }

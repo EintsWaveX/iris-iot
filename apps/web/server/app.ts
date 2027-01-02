@@ -65,6 +65,8 @@ interface OpsiApp {
     muat?: (rute: Rute) => Promise<ApiHandler>;
     /** Ran by /api/sehat?db=1; it rejects when the database does not answer. */
     periksaDb?: () => Promise<void>;
+    /** Ran by /api/sehat?jaga=1: a late backup or a full disk, for the alert outside this PC. */
+    guards?: () => Promise<Record<string, boolean>>;
     /** Reads an uploaded file for /f/<id>/<name>; null when there is none. */
     bacaBerkas?: BacaBerkas;
     /** The same without the bytes, for a 304 or a HEAD; falls back to bacaBerkas. */
@@ -407,6 +409,7 @@ export async function buatApp(opsi: OpsiApp): Promise<{ server: http.Server; rut
                     }
                     return tak(res, 200, { ...badan, ...hasil });
                 }
+                if (url.searchParams.get("jaga") === "1" && opsi.guards) badan.jaga = await opsi.guards();
                 if (url.searchParams.get("db") === "1" && opsi.periksaDb) {
                     try {
                         await Promise.race([

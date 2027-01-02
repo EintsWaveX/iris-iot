@@ -239,7 +239,7 @@ export default function WebUpgrade({ lang, jalur = JALUR_SERVER }: { lang: Lang;
     const kabar = running ? `${st.step}${poll.errors > 0 ? ` · ${t.reconnecting}` : ""}` : st?.message;
 
     return (
-        <section className="card web10" aria-labelledby="web-h">
+        <section className="card web10 @container" aria-labelledby="web-h">
             <div className="card__head">
                 <div>
                     <h2 id="web-h">{t.title}</h2>
@@ -259,7 +259,7 @@ export default function WebUpgrade({ lang, jalur = JALUR_SERVER }: { lang: Lang;
                             {kabar}
                         </p>
                     )}
-                    <div className="grid gap-8 desktop:grid-cols-2 desktop:gap-12">
+                    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 @min-[760px]:grid-cols-2 @min-[760px]:gap-12">
                         <div className="web10__col">
                             <h3 className="h3">{t.checkTitle}</h3>
                             <p className="web10__v">

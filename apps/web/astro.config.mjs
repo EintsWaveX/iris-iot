@@ -27,7 +27,6 @@ export default defineConfig({
                 "@radix-ui/react-dialog",
                 "@radix-ui/react-popover",
                 "@radix-ui/react-toggle-group",
-                "@radix-ui/react-tooltip",
                 "date-fns",
                 "@phosphor-icons/react",
                 "react-day-picker",

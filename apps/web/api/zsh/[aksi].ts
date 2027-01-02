@@ -70,7 +70,6 @@ import {
 import { bacaKeadaanSitus } from "../_lib/zsh/site.js";
 import { readHealth } from "../../server/health.js";
 import { runningMaintenance } from "../../src/lib/site-state.js";
-import { BANTUAN, uraiPerintah } from "../_lib/zsh/terminal.js";
 
 interface Konteks {
     req: ApiRequest;
@@ -375,45 +374,6 @@ const AKSI: Record<string, Aksi> = {
     },
 };
 
-/** One typed line becomes one of the actions above, with that action's own locks. */
-async function terminal(k: Konteks): Promise<{ aksi: string; isi: Record<string, unknown> } | string> {
-    const c = uraiPerintah(teks(k.isi.teks, 5000));
-    if ("galat" in c)
-        return c.galat === "hanya_select" ? "db q hanya menerima SELECT" : "perintah tidak dikenal, ketik help";
-    switch (c.p) {
-        case "help":
-            return BANTUAN;
-        case "db tables":
-            return (await daftarTabel(k.basis)).map((t) => t.nama).join("  ");
-        case "db q": {
-            const r = await tanya(k.basis, c.sql, 100);
-            const isi = [r.kolom, ...r.baris.map((b) => b.map((x) => (x ?? "NULL").slice(0, 80)))];
-            return `${isi.map((b) => b.join(" | ")).join("\n")}\n(${r.baris.length}${r.lebih ? "+" : ""} baris, ${r.ms} ms)`;
-        }
-        case "user find": {
-            const { akun } = await daftarAkun(k.basis, null, c.cari);
-            return akun.map((a) => [a.kode ?? a.nim, a.nama, a.peran, a.status].join("  ")).join("\n") || "tidak ada";
-        }
-        case "log tail":
-            return (
-                (await catatanServer())
-                    .slice(0, 15)
-                    .reverse()
-                    .map((b) => `${new Date(b.pada).toISOString().slice(11, 19)}Z ${b.tingkat} ${b.isi}`)
-                    .join("\n") || "kosong"
-            );
-        case "user reset": {
-            const [a] = await getDb().select({ nim: asisten.nim }).from(asisten).where(eq(asisten.kode, c.kode));
-            if (!a) return `tidak ada Asisten ${c.kode}`;
-            return { aksi: "akun-sandi", isi: { nim: a.nim } };
-        }
-        case "flag":
-            return { aksi: "saklar", isi: { nama: c.nama, nyala: c.nyala } };
-        case "backup now":
-            return { aksi: "cadang", isi: {} };
-    }
-}
-
 let akses: ReturnType<typeof buatPemeriksaAkses> | undefined;
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
@@ -446,13 +406,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         sesi,
     };
     try {
-        if (nama === "terminal") {
-            if (!lewat("baca")) return;
-            const h = await terminal(k);
-            if (typeof h === "string") return void res.status(200).json({ ok: true, teks: h });
-            nama = h.aksi;
-            k.isi = h.isi;
-        }
         const a = Object.hasOwn(AKSI, nama) ? AKSI[nama] : undefined;
         // The locks first: which actions exist is nobody else's business.
         if (!lewat(a?.perlu ?? "baca")) return;

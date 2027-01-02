@@ -139,8 +139,9 @@ export interface CodeList {
         nama: string;
         kode: string;
         wanted: CodeWish[];
-        /** A Pencipta: nobody else gives them a code they did not ask for */
+        /** Only what they asked for can be given: a Pencipta. Nothing at all can to whoever looks (`mine`). */
         fixed: boolean;
+        mine: boolean;
     }[];
 }
 

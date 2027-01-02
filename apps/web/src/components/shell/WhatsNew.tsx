@@ -14,7 +14,7 @@ const T = dict({
         title: `Yang baru di v${VERSION}`,
         notes: [
             "Tambah Praktikan langsung memilih kelompok yang sedang dibuka, dan halaman server bilang kalau PC lab belum menjawab.",
-            "Asisten bisa meminta kode baru selama waktunya dibuka, dan panitia yang memutuskan.",
+            "Asisten bisa meminta kode baru selama waktunya dibuka, dan panitia lain yang memutuskan, bukan pemintanya sendiri.",
             "Pilihan, kotak centang, tanggal dan jam kini tampil seragam dan lebih mudah ditekan.",
             "Jawaban yang diketik saat internet putus dikirim lagi sendiri begitu tersambung.",
             "Dua orang yang menyimpan di saat yang sama tidak lagi saling menimpa: yang kedua diberi tahu.",
@@ -28,7 +28,7 @@ const T = dict({
         title: `What's new in v${VERSION}`,
         notes: [
             "Adding a student starts at the group you have open, and the server page says when the lab PC isn't answering.",
-            "Assistants can ask for a new code while the window is open, and the committee decides.",
+            "Assistants can ask for a new code while the window is open, and someone else on the committee decides, never the one who asks.",
             "Dropdowns, checkboxes, dates and times now look the same everywhere and are easier to press.",
             "An answer typed while the internet was down is sent again by itself once it is back.",
             "Two people who save in the same moment no longer overwrite each other: the second is told.",

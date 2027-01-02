@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
     CheckCircleIcon,
-    CrosshairIcon,
     DatabaseIcon,
     EyeIcon,
     GearSixIcon,
@@ -11,7 +10,6 @@ import {
     ScrollIcon,
     ShieldStarIcon,
     SquaresFourIcon,
-    TerminalWindowIcon,
     UsersIcon,
     WarningCircleIcon,
     WrenchIcon,
@@ -24,7 +22,6 @@ import HoldButton from "../ui/HoldButton";
 import Tabs from "../ui/Tabs";
 import AkunZsh from "./AkunZsh";
 import BasisData from "./BasisData";
-import Inspeksi from "./Inspeksi";
 import Kesehatan from "./Kesehatan";
 import { hapusLihat, sedangLihat } from "./lihat";
 import LogZsh from "./LogZsh";
@@ -32,7 +29,6 @@ import Memuat from "./Memuat";
 import Ringkas from "./Ringkas";
 import Sistem from "./Sistem";
 import Situs from "./Situs";
-import Terminal from "./Terminal";
 import TampilanSitus from "./TampilanSitus";
 import { useLetak } from "./useLetak";
 import { kirim, PanelZsh as Konteks, pesanZsh, type Isi, type Jawaban, type Panel, type Tanya } from "./zsh";
@@ -41,12 +37,10 @@ const TAB = [
     { id: "z-ringkas", label: "Ringkas", icon: <SquaresFourIcon aria-hidden="true" /> },
     { id: "z-situs", label: "Situs", icon: <GlobeIcon aria-hidden="true" /> },
     { id: "z-db", label: "Basis Data", icon: <DatabaseIcon aria-hidden="true" /> },
-    { id: "z-inspeksi", label: "Inspeksi", icon: <CrosshairIcon aria-hidden="true" /> },
     { id: "z-akun", label: "Akun", icon: <UsersIcon aria-hidden="true" /> },
     { id: "z-log", label: "Log", icon: <ScrollIcon aria-hidden="true" /> },
     { id: "z-kesehatan", label: "Kesehatan", icon: <HeartbeatIcon aria-hidden="true" /> },
     { id: "z-sistem", label: "Sistem", icon: <GearSixIcon aria-hidden="true" /> },
-    { id: "z-terminal", label: "Terminal", icon: <TerminalWindowIcon aria-hidden="true" /> },
 ];
 const PRODUKSI = SITE_HOSTS.some((h) => h === location.host);
 const DIAM_MS = 15 * 60_000;
@@ -68,7 +62,6 @@ export default function PanelZsh({
     const [buka, setBuka] = useState(awal);
     const [keadaan, setKeadaan] = useState<Keadaan>("tanya");
     const [tab, setTab] = useState("z-ringkas");
-    const [memilih, setMemilih] = useState(false);
     const [rawat, setRawat] = useState(false);
     const [lihat, setLihat] = useState(sedangLihat);
     const [habis, setHabis] = useState(0);
@@ -81,7 +74,7 @@ export default function PanelZsh({
     } | null>(null);
     const panel = useRef<HTMLElement>(null);
     const tombol = useRef<HTMLButtonElement>(null);
-    const letak = useLetak(panel, buka, memilih);
+    const letak = useLetak(panel, buka);
     const kontak = useRef(0);
     const pernah = useRef(false);
 
@@ -202,7 +195,7 @@ export default function PanelZsh({
     function tombolPanel(e: KeyboardEvent) {
         sentuh();
         // Something open inside (a date's month, a dialog) takes the key for itself.
-        if (e.key === "Escape" && !memilih && !e.defaultPrevented && !(e.target as Element).closest("dialog")) tutup();
+        if (e.key === "Escape" && !e.defaultPrevented && !(e.target as Element).closest("dialog")) tutup();
     }
     async function kunci() {
         setKeadaan("terkunci");
@@ -327,17 +320,10 @@ export default function PanelZsh({
                             {tab === "z-ringkas" && <Ringkas />}
                             {tab === "z-situs" && <Situs />}
                             {tab === "z-db" && <BasisData />}
-                            {tab === "z-inspeksi" && (
-                                <Inspeksi
-                                    onPilih={setMemilih}
-                                    onDapat={() => letak.mode === "penuh" && letak.atur("bawah")}
-                                />
-                            )}
                             {tab === "z-akun" && <AkunZsh />}
                             {tab === "z-log" && <LogZsh />}
                             {tab === "z-kesehatan" && <Kesehatan />}
                             {tab === "z-sistem" && <Sistem />}
-                            {tab === "z-terminal" && <Terminal />}
                         </div>
                     </div>
                 )}

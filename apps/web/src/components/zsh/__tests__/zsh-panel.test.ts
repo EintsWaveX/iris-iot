@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { bacaJalur, samarkan, samarkanAlamat } from "../rekam";
 import { nilaiSel, sqlMenulis, susunUbahan, type Kolom } from "../tabel";
 import { dariPg, lama, pesanZsh, ukuran } from "../zsh";
 
@@ -57,27 +56,6 @@ describe("which way a statement goes", () => {
         "read: %s",
         (q) => expect(sqlMenulis(q)).toBe(false),
     );
-});
-
-describe("what Inspeksi keeps", () => {
-    it("masks keys, passwords and codes", () => {
-        const t = samarkan(
-            '{"nim":"1","password":"rahasia","kodeSesi": "ABC1","token":"a\\"b","n":[{"kunci":123}],"nama":"Ani"}',
-        );
-        expect(t).not.toMatch(/rahasia|ABC1|a\\"b|123/);
-        expect(t).toContain('"nama":"Ani"');
-        expect(samarkanAlamat("/api/x?hari=2&token=abc&kode=12")).toBe("/api/x?hari=2&token=••••&kode=••••");
-    });
-    it("reads a value by its path and runs nothing", () => {
-        const akar = { document: { title: "IRIS", f: () => 1 }, a: [{ b: 2 }] };
-        expect([
-            bacaJalur("document.title", akar),
-            bacaJalur("a[0].b", akar),
-            bacaJalur("document.f", akar),
-            bacaJalur("x.y.z", akar),
-        ]).toEqual(["IRIS", "2", "(fungsi)", "undefined"]);
-        for (const j of ["alert(1)", "a=1", "a[b]", "`${1}`", ""]) expect(() => bacaJalur(j, akar)).toThrow();
-    });
 });
 
 describe("words", () => {

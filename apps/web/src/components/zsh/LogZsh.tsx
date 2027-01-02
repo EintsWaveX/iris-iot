@@ -2,7 +2,6 @@ import { useState } from "react";
 import { PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import { jamDetik } from "../../lib/app";
 import Audit from "./Audit";
-import { Tingkat } from "./Inspeksi";
 import { useBerkala, usePanel } from "./zsh";
 
 interface BarisLog {
@@ -10,6 +9,8 @@ interface BarisLog {
     tingkat: "info" | "warn" | "error";
     isi: string;
 }
+
+const TINGKAT = { semua: "Semua", warn: "Peringatan", error: "Galat" };
 
 export default function LogZsh() {
     const { z } = usePanel();
@@ -27,7 +28,18 @@ export default function LogZsh() {
                 <div className="card__head">
                     <h2>Log Server</h2>
                     <div className="acts">
-                        <Tingkat nilai={tingkat} onUbah={setTingkat} />
+                        <div className="seg" role="group" aria-label="Tingkat">
+                            {Object.entries(TINGKAT).map(([id, nama]) => (
+                                <button
+                                    key={id}
+                                    type="button"
+                                    aria-pressed={tingkat === id}
+                                    onClick={() => setTingkat(id)}
+                                >
+                                    {nama}
+                                </button>
+                            ))}
+                        </div>
                         <button type="button" className="btn" aria-pressed={jeda} onClick={() => setJeda(!jeda)}>
                             {jeda ? <PlayIcon aria-hidden="true" /> : <PauseIcon aria-hidden="true" />}
                             {jeda ? "Lanjut" : "Jeda"}

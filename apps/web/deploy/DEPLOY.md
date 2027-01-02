@@ -205,6 +205,19 @@ row counts, the audit sequence) and deletes everything it made: `bash restore-dr
 Run it on a machine that has the key, not on the PC. First run on 9 Nov 2026 with the 02:01 backup: restored with
 no errors, 119 tables, 261 indexes, 132 foreign keys, 14,336 audit rows. Run it again before deleting Neon.
 
+### Who is told when something fails
+
+Two watchers outside the PC, since a PC that is off tells nobody:
+
+| Watcher                                           | Sees                                                                                                            | Tells                                                      |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| GitHub, `.github/workflows/smoke.yml`, every hour | the site or its database does not answer, last night's backup is missing (30 hours), the disk is over 90 % full | an email to whoever last changed the schedule in that file |
+| Cloudflare, Tunnel Health Alert                   | the tunnel loses its connections: the PC is off or has no internet                                              | an email to the address given there                        |
+
+GitHub may start a check late, by hours at times, so it is for backups and the disk; Cloudflare's is for an outage. Turn it on once:
+Cloudflare dashboard, Alerts, Platform Notifications, Create a Notification, Tunnel Health Alert, tunnel `iris-pc`, email.
+The same facts, with numbers, are in ZSH (Ringkas and Sistem). What GitHub asks: `/api/sehat?db=1&jaga=1`.
+
 ## 2d. The Module 4 quiz game (games.irisiotlab.com)
 
 The Kahoot-style Tes Awal quiz for Module 4 runs inside this same server (`server/kuis.ts`, a WebSocket at

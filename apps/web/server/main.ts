@@ -38,6 +38,7 @@ import { pasangPenyiar, pasangPenyiarRuang } from "../api/_lib/shared/broadcast-
 import { jamLabBilaPerlu } from "../api/_lib/session/lab-clock.js";
 import { pantauScan } from "../api/_lib/recruitment/attendance-qr.js";
 import { akhiri, catatDenyut, catatTutup, keadaanGerbang } from "../api/_lib/seelabs/gate-turns.js";
+import { guards } from "../api/_lib/zsh/machine.js";
 import { buatGerbang, huluDari } from "./gerbang/gerbang.js";
 import { buatHubRuang } from "./hub/ruang.js";
 import { setelanZsh } from "../api/_lib/zsh/gate.js";
@@ -113,6 +114,7 @@ const { server, rute } = await buatApp({
     periksaDb: async () => {
         await getDb().execute(sql`select 1`);
     },
+    guards: () => guards(),
     bacaBerkas,
     cekBerkas,
     siarkan: (t) => hub.publish(t),

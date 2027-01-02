@@ -53,7 +53,7 @@ beforeEach(() => {
 });
 
 describe("code-decide", () => {
-    it("gives a Pencipta nothing they did not ask for, unless it is their own hand", async () => {
+    it("gives a Pencipta nothing they did not ask for", async () => {
         target(["pencipta"]);
         expect(await decide({ nim: "1", dari: "AAA", wanted: [], code: "ZED" })).toEqual([403, "tanpa_hak"]);
         asked("ZOE,ZAK");
@@ -64,7 +64,14 @@ describe("code-decide", () => {
         expect(changeCode).not.toHaveBeenCalled();
         expect(writes).toEqual([]);
         expect((await decide({ nim: "1", dari: "AAA", wanted: ["ZOE", "ZAK"], code: "ZAK" }))[0]).toBe(200);
-        expect((await decide({ nim: "1", dari: "AAA", wanted: ["ZOE", "ZAK"], code: "ZED" }, "1"))[0]).toBe(200);
+    });
+    it("lets nobody decide on their own code: not give, set or refuse", async () => {
+        target(["pencipta"], "admin");
+        asked("ZOE");
+        const mine = { nim: "1", dari: "AAA", wanted: ["ZOE"] };
+        for (const answer of [{ code: "ZOE" }, { code: "ZED" }, { reason: "no" }])
+            expect(await decide({ ...mine, ...answer }, "1")).toEqual([403, "kode_sendiri"]);
+        expect(writes).toEqual([]);
     });
     it("sets a fixed code for anybody else, an Admin too, and says it was not one they asked for", async () => {
         target([], "admin");

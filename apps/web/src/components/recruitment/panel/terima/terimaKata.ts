@@ -30,6 +30,7 @@ export const TK = dict({
             kosong: "Semua akun sudah dibuat.",
             edisi_ditutup: "Edisi ini sudah ditutup.",
             tanpa_hak: "Kursimu tidak bisa mengubah Penerimaan.",
+            kode_sendiri: "Kodemu sendiri diputuskan Panitia lain.",
             lain: "Belum tersimpan. Coba lagi.",
         } as Record<string, string>,
         tinjau: {
@@ -150,6 +151,7 @@ export const TK = dict({
             diberi: (nama: string, kode: string) => `Kode ${nama} sekarang ${kode}.`,
             daftar: "Permintaan Kode",
             daftarIsi: "Tekan kode untuk memberikannya.",
+            sendiri: "Menunggu keputusan Panitia lain",
             sekarang: (peran: string, kode: string) => `${peran}, sekarang ${kode}`,
             beri: (nama: string, kode: string) => `Beri ${nama} kode ${kode}`,
             tolak: "Tolak",
@@ -323,6 +325,7 @@ export const TK = dict({
             kosong: "All accounts are made already.",
             edisi_ditutup: "This edition is closed.",
             tanpa_hak: "Your seat cannot change Acceptance.",
+            kode_sendiri: "Your own code is decided by someone else on the committee.",
             lain: "Not saved. Try again.",
         } as Record<string, string>,
         tinjau: {
@@ -443,6 +446,7 @@ export const TK = dict({
             diberi: (nama: string, kode: string) => `${nama}'s code is now ${kode}.`,
             daftar: "Code Requests",
             daftarIsi: "Press a code to give it.",
+            sendiri: "Waiting for someone else on the committee",
             sekarang: (peran: string, kode: string) => `${peran}, now ${kode}`,
             beri: (nama: string, kode: string) => `Give ${nama} the code ${kode}`,
             tolak: "Refuse",
