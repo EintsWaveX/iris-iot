@@ -1,6 +1,6 @@
 /** The TP's numbered questions. `mine` marks the others as not theirs; `kunci` puts the key under each one. */
-import type { Lang } from "../../lib/kelas";
-import { TP_NOMOR, poinNomor, sasaranNomor, type SoalTampil } from "../../lib/tp";
+import type { Lang } from "../../lib/language";
+import { TP_NOMOR, poinNomor, sasaranNomor, type SoalTampil } from "../../lib/tp/tp";
 import { TeksTp, type KunciTp } from "./shared";
 import { TPS } from "./tpStrings";
 

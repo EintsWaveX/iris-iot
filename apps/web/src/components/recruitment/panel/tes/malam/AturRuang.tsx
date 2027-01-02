@@ -1,8 +1,8 @@
 /** Atur Ruang: the room's name, its proctors and, in a practice room, who takes the test. One save, with only what was changed here. */
 import { useState } from "react";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import { isFail } from "../../../../../lib/recruitment/client";
-import type { ConsoleView } from "../../../../../lib/recruitment/room-api";
+import type { ConsoleView } from "../../../../../lib/recruitment/exam/room-api";
 import Field from "../../../../ui/Field";
 import SetelanDialog from "../../SetelanDialog";
 import { TS } from "../tesStrings";

@@ -1,9 +1,9 @@
 /** The pieces the key editors share: one answer with its mark, and the line that says a key is closed. */
 import type { ReactNode } from "react";
 import { LockSimpleIcon, TrashIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../lib/kelas";
-import type { Draft } from "../../../../../lib/recruitment/bank-draft";
-import type { Item } from "../../../../../lib/recruitment/exam-types";
+import type { Lang } from "../../../../../lib/language";
+import type { Draft } from "../../../../../lib/recruitment/exam/bank-draft";
+import type { Item } from "../../../../../lib/recruitment/exam/types";
 
 export type Dari<F extends Draft["format"]> = Extract<Draft, { format: F }>;
 export interface Kunci<F extends Draft["format"]> {

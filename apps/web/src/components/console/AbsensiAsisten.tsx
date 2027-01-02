@@ -1,5 +1,5 @@
 /**
- * Absensi Asisten (mockup 04 d-asisten): the band's button (a dot per expected Asisten, lit once they came, and
+ * Absensi Asisten: the band's button (a dot per expected Asisten, lit once they came, and
  * "n/m") and its side sheet: the counts, the slot's clock as zones, one row per Asisten with the PJ's Tandai Hadir and
  * Ubah, the volunteers' offers, the take-overs to judge, and the PJ with Geser Jam Sesi. Renders inside the band's
  * `.v2`; the data is Console's useHadirSlot.
@@ -10,8 +10,8 @@ import Dialog from "../ui/Dialog";
 import HadirTrack, { bayarBaris, labelStatus, type HadirSlot } from "./HadirTrack";
 import { GeserJam, UbahStatus } from "./HadirDialogs";
 import { jamMenit } from "../../lib/app";
-import type { StatusLive } from "../../lib/hadir-mengajar";
-import type { Lang } from "../../lib/kelas";
+import type { StatusLive } from "../../lib/team/teaching-attendance";
+import type { Lang } from "../../lib/language";
 import type { Strings } from "./strings";
 import type { HadirSlotState, Mengajar } from "./useHadirSlot";
 import { BAND } from "./bandStrings";

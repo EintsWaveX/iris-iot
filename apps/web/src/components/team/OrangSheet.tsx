@@ -5,11 +5,11 @@
  */
 import { useState } from "react";
 import { CheckCircleIcon, ProhibitIcon } from "@phosphor-icons/react";
-import { jumlahkan, rupiah } from "../../lib/bayar";
-import { useTahanPergi } from "../../lib/belum-simpan";
-import { HAK, STATUS_ORANG, bolehResetSandi, hakDasar, hakPenuh, isPencipta } from "../../lib/hak";
-import { SLOT_MULAI } from "../../lib/jadwal";
-import { kodeKembali, sudahPergi } from "../../lib/kode-asisten";
+import { jumlahkan, rupiah } from "../../lib/team/payments";
+import { useTahanPergi } from "../../lib/unsaved";
+import { HAK, STATUS_ORANG, bolehResetSandi, hakDasar, hakPenuh, isPencipta } from "../../lib/rights";
+import { SLOT_MULAI } from "../../lib/schedule/timetable";
+import { kodeKembali, sudahPergi } from "../../lib/team/assistant-code";
 import { hakLabel, hariLabel, jabatanLabel, kategoriLabel, kelasLabel, statusOrangLabel } from "../../lib/labels";
 import { potonganDari, type BayarData } from "../bayar/data";
 import { B } from "../bayar/strings";

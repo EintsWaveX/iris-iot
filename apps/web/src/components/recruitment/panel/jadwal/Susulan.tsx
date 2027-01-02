@@ -1,12 +1,12 @@
 /**
- * Susulan of a stage: who missed their evening, where each stands in the offer (the server works it out, src/lib/recruitment/makeup.ts),
+ * Susulan of a stage: who missed their evening, where each stands in the offer (the server works it out, src/lib/recruitment/interview/makeup.ts),
  * and what the committee does: offer, write down an answer that came by chat, seat them on the Susulan day, or take it back.
  */
 import { useState } from "react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
-import { ANSWER_VIA, NOTE_MIN, type AnswerVia, type MakeupStage } from "../../../../lib/recruitment/makeup";
-import type { MakeupListResponse, MakeupRow, useMakeupList } from "../../../../lib/recruitment/makeup-client";
+import { ANSWER_VIA, NOTE_MIN, type AnswerVia, type MakeupStage } from "../../../../lib/recruitment/interview/makeup";
+import type { MakeupListResponse, MakeupRow, useMakeupList } from "../../../../lib/recruitment/interview/makeup-client";
 import { bukaBagian } from "../../../../lib/recruitment/panel-tab";
 import Pager, { NOUN, usePager } from "../../../ui/Pager";
 import Badge from "../../../ui/Badge";

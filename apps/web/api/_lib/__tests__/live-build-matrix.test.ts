@@ -6,9 +6,9 @@
  * can do on any machine.
  */
 import { describe, expect, it } from "vitest";
-import { kodeBawaan } from "../kode-aktif";
-import { rakitSketch } from "../live-build";
-import { literalC, uploadFile, type UploadFile } from "../../../src/lib/live-build";
+import { kodeBawaan } from "../module/active-code";
+import { rakitSketch } from "../module/live-upload";
+import { literalC, uploadFile, type UploadFile } from "../../../src/lib/live/upload-build";
 
 const ROLES: [number, string][] = [
     [1, "central"],

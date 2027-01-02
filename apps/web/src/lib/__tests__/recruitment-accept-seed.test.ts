@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ACCEPT_SEED, EVENT_SEED, PICK_SEED, acceptSeedSql } from "../recruitment/seed";
-import { revealAtFor } from "../recruitment/cutting";
+import { revealAtFor } from "../recruitment/admission/cutting";
 
 describe("ACCEPT_SEED", () => {
     it("is the Ketua's Penerimaan and its own final Pengumuman on the Reveal gate", () => {

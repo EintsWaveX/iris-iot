@@ -1,8 +1,8 @@
 /** A CaAs called for an Asisten: a banner on every console until somebody says they are going. */
 import { HandWavingIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../lib/kelas";
-import { panggilanTerbuka } from "../../../../../lib/recruitment/konsol";
-import type { ConsoleView, RoomLogLine } from "../../../../../lib/recruitment/room-api";
+import type { Lang } from "../../../../../lib/language";
+import { panggilanTerbuka } from "../../../../../lib/recruitment/exam/console";
+import type { ConsoleView, RoomLogLine } from "../../../../../lib/recruitment/exam/room-api";
 import { kirim, lama } from "./bantu";
 import { KO } from "./konsolStrings";
 

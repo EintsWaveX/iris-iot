@@ -1,7 +1,7 @@
 /** Picking Asisten: a search field over a list where a press picks or drops somebody. */
 import { useState } from "react";
 import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import { TS } from "../tesStrings";
 import type { Orang } from "./bantu";
 

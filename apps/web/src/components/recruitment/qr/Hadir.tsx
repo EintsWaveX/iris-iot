@@ -1,5 +1,5 @@
 /**
- * /recruitment/hadir, where a phone lands after scanning the wall (mockup 13, Catat Kehadiran): it sends the token in
+ * /recruitment/hadir, where a phone lands after scanning the wall: it sends the token in
  * the address, or the code typed from the screen, and says what the server answered. The token stays in the address
  * until an answer came, so a lost connection or a sign-in in between does not lose the scan. A token lives about
  * twenty seconds: after a slow sign-in the answer is "berganti", and the code on the screen is typed instead.
@@ -7,8 +7,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import { href } from "../../../lib/app";
-import { jamServer } from "../../../lib/jam";
-import type { Lang } from "../../../lib/kelas";
+import { jamServer } from "../../../lib/clock";
+import type { Lang } from "../../../lib/language";
 import { bukaAkun, isFail, recPost, useRecAkun } from "../../../lib/recruitment/client";
 import { tanggalWib } from "../../../lib/recruitment/gates";
 import type { AttendResponse } from "../../../lib/recruitment/types";
@@ -25,7 +25,7 @@ const ambilToken = () => new URLSearchParams(location.search).get("t");
 export default function Hadir({ lang }: { lang: Lang }) {
     const t = S2[lang].qr;
     const c = CAAS[lang];
-    // The scan counts for the CaAs's own account, never for a practicum sign-in (2026-10-24).
+    // The scan counts for the CaAs's own account, never for a practicum sign-in.
     const akun = useRecAkun();
     const [putus, setPutus] = useState(false);
     const masuk = !!akun.data?.account && !putus;

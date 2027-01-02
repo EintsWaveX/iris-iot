@@ -6,7 +6,7 @@ beforeAll(() => {
 
 const { createKuisTiket, readKuisTiket, createSessionCookie, readSessionCookie, KUIS_TIKET_DETIK } =
     await import("../auth");
-const { pakaiTiket, lupakanTiket } = await import("../../../api/_lib/kuis-tiket");
+const { pakaiTiket, lupakanTiket } = await import("../../../api/_lib/quiz/ticket");
 
 const orang = {
     role: "praktikan" as const,

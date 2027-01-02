@@ -1,5 +1,5 @@
 /** A colleague wrote something else in this box meanwhile: whose text stays is chosen here, nothing is written over. */
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { LACI } from "./laciStrings";
 import type { Simpan } from "./useSimpan";
 

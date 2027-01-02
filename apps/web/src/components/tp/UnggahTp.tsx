@@ -1,9 +1,8 @@
 /**
- * The TP upload, inside the module's TP step (2026-10-21: TP is handed in
- * only in IRIS). Three steps: pick and order the pages (photos of the
+ * The TP upload, inside the module's TP step. Three steps: pick and order the pages (photos of the
  * paper, the camera on a phone, or a scanned PDF; drag or arrows to order,
  * rotate), check the PDF IRIS built, then send it with real progress.
- * The sending itself is src/lib/tp-unggah.ts.
+ * The sending itself is src/lib/tp/upload.ts.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
@@ -24,11 +23,11 @@ import {
     FilePdfIcon,
     XIcon,
 } from "@phosphor-icons/react";
-import { FileDrop } from "../ui/Controls";
+import FileDrop from "../ui/FileDrop";
 import PdfViewer from "../ui/PdfViewer";
 import Confirm from "../ui/Confirm";
 import Drawer from "../ui/Drawer";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import {
     GagalUnggah,
     HALAMAN_MAKS,
@@ -42,7 +41,7 @@ import {
     type Halaman,
     type Sudut,
     type Tahap,
-} from "../../lib/tp-unggah";
+} from "../../lib/tp/upload";
 import { TPS } from "./tpStrings";
 import { ukuran, waktuPanjang } from "./shared";
 

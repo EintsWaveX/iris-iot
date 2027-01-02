@@ -1,7 +1,7 @@
 // The exam's relay rooms (EXAM-ENGINE 6): starts `wrangler dev` (local
 // workerd, no Cloudflare login needed) and walks one room through an evening.
 // Tickets are signed here with node:crypto, independently of
-// src/lib/tanda.ts, so the format is checked from both sides.
+// src/lib/live/tickets.ts, so the format is checked from both sides.
 //
 //   node test/uji-ujian.mjs      (reads KONSOL_RELAY_SECRET from .dev.vars;
 //                                 UJI_PORT picks another port than 8788)

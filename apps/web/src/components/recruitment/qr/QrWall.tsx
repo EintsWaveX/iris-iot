@@ -9,8 +9,8 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { qrSvg } from "../../../lib/qr";
 import { GearSixIcon, XIcon } from "@phosphor-icons/react";
 import { href, useTick } from "../../../lib/app";
-import { selisihJam } from "../../../lib/jam";
-import type { Lang } from "../../../lib/kelas";
+import { selisihJam } from "../../../lib/clock";
+import type { Lang } from "../../../lib/language";
 import {
     isFail,
     recGet,
@@ -21,9 +21,10 @@ import {
     useRecQrRecent,
 } from "../../../lib/recruitment/client";
 import { eventLive, tanggalWib } from "../../../lib/recruitment/gates";
-import { useLatihanMode, useRecOrang } from "../../../lib/recruitment/latihan-client";
+import { useLatihanMode, useRecOrang } from "../../../lib/recruitment/practice-client";
 import { GRACE_MS, PERIOD_MS } from "../../../lib/recruitment/qr";
 import type { QrTokenResponse } from "../../../lib/recruitment/types";
+import ErrorView from "../../ui/ErrorView";
 import LoadView from "../../ui/LoadView";
 import StateView from "../../ui/StateView";
 import { judulAcara, tempatAcara } from "../judul";
@@ -182,10 +183,12 @@ export default function QrWall({ lang }: { lang: Lang }) {
     const keluar = !!edisi.data && edisi.data.viewer !== "asisten" && edisi.data.viewer !== "panitia";
     if (me === null || (me && (me.role !== "asisten" || keluar)))
         return layar(
-            <StateView
-                kind="forbidden"
-                title={t.signIn}
-                action={
+            <ErrorView
+                code={me ? 403 : 401}
+                lang={lang}
+                role={me?.role ?? null}
+                todo={t.signIn}
+                actions={
                     <a className="btn btn--primary" href={href(lang, "/login?next=/recruitment/qr")}>
                         {t.signInBtn}
                     </a>
@@ -253,7 +256,7 @@ export default function QrWall({ lang }: { lang: Lang }) {
                         </div>
                     )}
                     {token && (
-                        <span className="rkq__sisa" aria-hidden="true">
+                        <span className="progress rkq__sisa h-1.5" aria-hidden="true">
                             <i
                                 key={token.token}
                                 style={{

@@ -4,7 +4,8 @@
  * null (the card still shows, with a note to ask).
  */
 import { describe, expect, it } from "vitest";
-import { kondisiKhusus, tandaiEdit } from "../_lib/recruitment-s4";
+import { kondisiKhusus } from "../_lib/recruitment/interview-sheet";
+import { tandaiEdit } from "../_lib/recruitment/interview-common";
 
 describe("kondisiKhusus", () => {
     it("angkatan 24 is asked only when they take the IoT course", () => {

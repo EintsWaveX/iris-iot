@@ -1,5 +1,5 @@
 /**
- * The element in full screen, if any (2026-10-06). The browser shows only
+ * The element in full screen, if any. The browser shows only
  * that element and what is inside it, so a dialog, tooltip, menu or toast
  * portalled to <body> vanishes while Konsol PC is full screen. Layers
  * portal here instead whenever something is full screen.

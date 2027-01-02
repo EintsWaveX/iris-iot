@@ -2,8 +2,8 @@
  * One CaAs's Tes Tulis in full: the total, each part, every question and the Live Coding problems. Panitia only: the CaAs never sees any
  * of it, in any form.
  */
-import type { Lang } from "../../../../lib/kelas";
-import type { TesDetail } from "../../../../lib/recruitment/score-api";
+import type { Lang } from "../../../../lib/language";
+import type { TesDetail } from "../../../../lib/recruitment/exam/score-api";
 import Badge from "../../../ui/Badge";
 import { PN } from "../tes/penilaian/penilaianStrings";
 import { CW } from "./cutWhyStrings";

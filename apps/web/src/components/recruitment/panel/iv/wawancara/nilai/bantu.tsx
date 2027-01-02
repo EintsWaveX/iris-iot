@@ -1,7 +1,7 @@
 /** What the scores' table and its drawer both say about one CaAs. */
 import { localeOf } from "../../../../../../lib/app";
-import type { Lang } from "../../../../../../lib/kelas";
-import type { IvNilaiRow } from "../../../../../../lib/recruitment/iv-client";
+import type { Lang } from "../../../../../../lib/language";
+import type { IvNilaiRow } from "../../../../../../lib/recruitment/interview/client";
 import Badge from "../../../../../ui/Badge";
 import { hariSingkat, wib } from "../../../jadwal/bantu";
 import { CK } from "../../catatanStrings";

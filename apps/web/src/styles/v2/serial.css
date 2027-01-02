@@ -1,4 +1,4 @@
-/* IRIS web v2: the Serial workspace (docs/design/v2/SERIAL.md). One look for every serial view: the Konsol's mirror and the module's Live step.
+/* IRIS web v2: the Serial workspace. One look for every serial view: the Konsol's mirror and the module's Live step.
    From 1100 px the log stands beside Alur Pesan and Bacaan; below that the three are tabs. Chips are coloured by role, never by group. */
 .v2 {
     .ws {
@@ -27,7 +27,7 @@
         @apply min-w-0 max-tablet:basis-[calc(100%-4rem)];
     }
     .ws__id h2 {
-        @apply m-0 flex items-center gap-3 font-display font-bold text-[1.5rem]/[1.2] max-tablet:text-[1.2rem];
+        @apply flex items-center gap-3 font-display font-bold text-[1.5rem]/[1.2] max-tablet:text-[1.2rem];
     }
     .ws__id .grp i {
         @apply size-3;
@@ -59,7 +59,7 @@
     }
     .ws__fig {
         font: inherit;
-        @apply inline-flex items-baseline gap-0 p-0 border-0 bg-transparent text-text cursor-pointer rounded-[6px];
+        @apply inline-flex items-baseline gap-0 border-0 bg-transparent text-text cursor-pointer rounded-[6px];
     }
     .ws__figs dd small {
         @apply ml-1;
@@ -92,7 +92,7 @@
         @apply flex-none min-h-auto;
     } /* panels keep their height; the column scrolls */
     .ws__h {
-        @apply m-0 flex items-baseline justify-between gap-3 font-display font-bold text-[1.05rem];
+        @apply flex items-baseline justify-between gap-3 font-display font-bold text-[1.05rem];
     }
     .ws__h .small {
         @apply m-0 font-body font-normal;
@@ -128,7 +128,7 @@
 
     /* The log: time, source, message. Numbers bold, errors tinted, a silence said in words */
     .slog {
-        @apply m-0 p-0 list-none h-full overflow-y-auto overscroll-contain py-2 font-mono text-[0.82rem] leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus;
+        @apply p-0 h-full overflow-y-auto overscroll-contain py-2 font-mono text-[0.82rem] leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus;
     }
     .slog li {
         @apply grid grid-cols-[auto_auto_minmax(0,1fr)] items-baseline gap-3 py-0.5 px-3 max-tablet:grid-cols-[auto_minmax(0,1fr)] max-tablet:gap-x-2;
@@ -193,7 +193,7 @@
     }
 
     .ws__boards {
-        @apply m-0 p-0 list-none grid gap-2 grid-cols-2 max-tablet:grid-cols-1;
+        @apply grid gap-2 grid-cols-2 max-tablet:grid-cols-1;
     }
     .ws__board {
         @apply grid grid-cols-[10px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-3 px-3.5 rounded-ctl border border-hairline bg-page;
@@ -228,7 +228,7 @@
 
     /* Alur Pesan: each delay as a bar beside the slowest; a lost message says so */
     .ws__flow {
-        @apply m-0 p-0 list-none grid gap-1.5;
+        @apply grid gap-1.5;
     }
     .ws__flow li {
         @apply grid grid-cols-[52px_minmax(0,1fr)_64px] items-center gap-3 text-[0.85rem];
@@ -236,16 +236,10 @@
     .ws__flow li > b {
         @apply text-right;
     }
-    .fbar {
-        @apply h-2 rounded-pill bg-surface-2 overflow-hidden;
-    }
-    .fbar i {
-        @apply block h-full w-(--w) rounded-pill bg-accent;
-    }
     .ws__flow li[data-kind="err"] > b {
         @apply text-danger;
     }
-    .ws__flow li[data-kind="err"] .fbar {
+    .ws__flow li[data-kind="err"] .progress {
         @apply bg-danger-soft;
     }
 
@@ -261,9 +255,47 @@
     .ttab tr:last-child td {
         @apply border-b-0;
     }
+    /* The journal's tables are white paper in both themes, as printed (live/Capture.tsx) */
+    .paper {
+        @apply p-3.5 overflow-x-auto rounded-ctl bg-[var(--hex-fbfaf6)] text-[color:var(--hex-15171c)] shadow-[0_1px_0_rgb(var(--rgb-0-0-0)/0.08),0_10px_30px_rgb(var(--rgb-0-0-0)/0.18)];
+    }
+    .jtable {
+        @apply w-full min-w-[560px] border-collapse text-[0.875rem]/[1.4];
+    }
+    .jtable--dist {
+        @apply min-w-[520px];
+    }
+    .jtable :is(th, td) {
+        @apply py-[7px] px-2 border border-[color:var(--hex-3b3f48)] text-center align-middle;
+    }
+    .jtable th {
+        @apply bg-[var(--hex-e7ebf2)] font-bold;
+    }
+    .jtable th :is(span, small) {
+        @apply block;
+    }
+    .jtable th small {
+        @apply text-[0.6875rem] text-[color:var(--hex-3b3f48)];
+    }
+    .jtable td.mono {
+        @apply text-[0.8125rem] leading-[normal];
+    }
+    .jtable tfoot td {
+        @apply bg-[var(--hex-f1f3f7)] font-bold first:text-right;
+    }
     .dlg .paper input.jin[inputmode] {
-        @apply h-9 w-[72px] p-0 rounded-[6px] bg-[var(--hex-ffffff)] text-[color:var(--hex-15171c)] border-dashed border-[color:var(--hex-3b3f48)] text-center;
-    } /* the journal is paper in both themes */
+        @apply w-[72px] h-9 p-0 rounded-[6px] border-dashed border-[color:var(--hex-3b3f48)] bg-[var(--hex-ffffff)] text-[color:var(--hex-15171c)] text-[16px] text-center;
+    }
+    .jyn {
+        @apply inline-flex overflow-hidden rounded-[6px] border border-[color:var(--hex-3b3f48)];
+    }
+    .jyn button {
+        @apply min-w-13 min-h-[34px] border-0 bg-[var(--hex-ffffff)] text-[color:var(--hex-15171c)] font-semibold text-[0.8125rem] cursor-pointer
+               not-first:border-l not-first:border-[color:var(--hex-3b3f48)] aria-pressed:bg-[var(--hex-15171c)] aria-pressed:text-[color:var(--hex-ffffff)];
+    }
+    :is(.jin, .jyn button):focus-visible {
+        @apply outline-2 outline-offset-2 outline-[var(--hex-2f5bd3)];
+    }
     .capmark {
         @apply flex flex-wrap items-center justify-between gap-3;
     }
@@ -277,7 +309,7 @@
         @apply m-0;
     }
     .dslow {
-        @apply m-0 my-2 p-0 list-none grid gap-1.5;
+        @apply m-0 my-2 grid gap-1.5;
     }
     .dslow li {
         @apply flex items-baseline gap-3;
@@ -309,7 +341,7 @@
         @apply flex flex-wrap items-center gap-3;
     }
     .pp__head h2 {
-        @apply m-0 font-display font-bold text-[1.25rem];
+        @apply font-display font-bold text-[1.25rem];
     }
     .pp__head .btn {
         @apply ml-auto;
@@ -327,14 +359,14 @@
         @apply tablet:col-start-3;
     }
     .pp__none {
-        @apply m-0 flex items-start gap-3 py-3 px-4 rounded-ctl text-text;
+        @apply flex items-start gap-3 py-3 px-4 rounded-ctl text-text;
         background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
     }
     .pp__none svg {
         @apply size-5 flex-none mt-0.5 fill-warn;
     }
     .howto {
-        @apply m-0 p-0 list-none grid gap-3 [counter-reset:cara];
+        @apply grid gap-3 [counter-reset:cara];
     }
     .howto li {
         @apply grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 [counter-increment:cara] before:content-[counter(cara)] before:grid before:place-items-center before:size-7 before:rounded-full before:bg-surface-2 before:font-bold;
@@ -351,7 +383,7 @@
         @apply h-11 pr-1;
     }
     .upsteps {
-        @apply m-0 p-0 list-none grid gap-1;
+        @apply grid gap-1;
     }
     .upsteps li {
         @apply grid grid-cols-[28px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-2 px-3 rounded-ctl text-muted;
@@ -382,13 +414,7 @@
     .upsteps li[data-s="fail"] .upsteps__n {
         @apply border-danger bg-danger;
     }
-    .upbar {
-        @apply col-start-2 h-2 rounded-pill bg-surface-2 overflow-hidden;
-    }
-    .upbar i {
-        @apply block h-full rounded-pill bg-accent transition-[width] duration-200;
-    }
-    .upsteps li[data-s="fail"] .upbar i {
+    .upsteps li[data-s="fail"] .progress i {
         @apply bg-danger;
     }
     .upfail {

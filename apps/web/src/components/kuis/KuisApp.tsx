@@ -17,8 +17,8 @@ import {
 } from "@phosphor-icons/react";
 import { useMe, useSessionNow } from "../../lib/app";
 import { readLangPref, saveLangPref } from "../../lib/hooks";
-import { bahasaKonten, langTag, resolveLang, type Lang } from "../../lib/kelas";
-import { tiketDariAlamat } from "../../lib/kuis";
+import { bahasaKonten, langTag, resolveLang, type Lang } from "../../lib/language";
+import { tiketDariAlamat } from "../../lib/quiz/links";
 import { setSound, usePrefs } from "../../lib/prefs";
 import Menu from "../reports/home/Menu";
 import Fade from "../ui/Fade";

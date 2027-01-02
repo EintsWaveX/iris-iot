@@ -1,12 +1,12 @@
 /** A praktikan's band under the hero: their running session and the way into it, or their four modules while none runs. */
 import { getJson, href, KELOMPOK_NAMA, MODUL_NAMA, useSessionNow, type Me } from "../../lib/app";
-import { useAliranAtauTopik } from "../../lib/aliran-ruang";
+import { useAliranAtauTopik } from "../../lib/live/session-room";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { kelompokLabel, modulLabel } from "../../lib/labels";
-import { tampil } from "../../lib/nomor-tampil";
+import { tampil } from "../../lib/session/group-number";
 import { openSignIn } from "../../lib/signin";
-import { panggilan } from "../../lib/tot";
+import { panggilan } from "../../lib/session/tot";
 import { DS } from "../dashboard/dashStrings";
 import type { Hasil, Praktikum } from "../dashboard/jenis";
 import Jejak from "../dashboard/Jejak";

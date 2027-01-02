@@ -1,13 +1,13 @@
 /** My week, my pay this month and what the students said: seen by this person only. */
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { getJson, href, localeOf, tanggalPanjang } from "../../../lib/app";
-import { rupiahSingkat } from "../../../lib/hadir-mengajar";
+import { rupiahSingkat } from "../../../lib/team/teaching-attendance";
 import { usePoll } from "../../../lib/hooks";
-import { SLOT_MULAI } from "../../../lib/jadwal";
-import type { Lang } from "../../../lib/kelas";
-import { bulanSaya, type Beranda } from "../../../lib/konsol-home";
+import { SLOT_MULAI } from "../../../lib/schedule/timetable";
+import type { Lang } from "../../../lib/language";
+import { bulanSaya, type Beranda } from "../../../lib/console/home";
 import { hariLabel, kelasLabel, modulLabel, nomorKlp } from "../../../lib/labels";
-import { LABEL_CHIP, type Ringkasan } from "../../../lib/umpan-balik";
+import { LABEL_CHIP, type Ringkasan } from "../../../lib/session/feedback";
 import { useBayar } from "../../bayar/data";
 import { kursiLabel } from "../../ui/PillGanti";
 import Badge from "../../ui/Badge";

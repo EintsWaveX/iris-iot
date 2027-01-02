@@ -12,8 +12,8 @@ import {
     tiketRuang,
     topikUnik,
 } from "../../scripts/fanout-lib.mjs";
-import { cekTiketAliran } from "../../src/lib/aliran.js";
-import { cekTiketUjian } from "../../src/lib/recruitment/room-relay.js";
+import { cekTiketAliran } from "../../src/lib/live/session-stream.js";
+import { cekTiketUjian } from "../../src/lib/recruitment/exam/room-relay.js";
 import { buatHubRuang } from "../hub/ruang.js";
 import type { RuangFanout } from "../../scripts/fanout-lib.mjs";
 import { buatPengarah } from "../upgrade.js";

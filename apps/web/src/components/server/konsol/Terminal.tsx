@@ -1,5 +1,5 @@
 /**
- * Konsol PC's terminal (mockup v-console "term"): xterm.js on the relay.
+ * Konsol PC's terminal: xterm.js on the relay.
  * Keystrokes go out as binary frames, the PC's output comes back as binary,
  * and the size goes out as {"t":"r",c,r} whenever the pane changes. The bar
  * has the font size, Copy (the selection), Paste and Full Screen. Only the

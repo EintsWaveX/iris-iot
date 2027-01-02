@@ -1,5 +1,5 @@
 /**
- * Turns a burst of calls into few (10 Nov 2026). The first call after a quiet
+ * Turns a burst of calls into few. The first call after a quiet
  * spell runs at once, so a lone message is as quick as before; calls that come
  * while the window is open are folded into ONE run when it closes (so the
  * latest message is never lost), and that run opens the next window. A steady

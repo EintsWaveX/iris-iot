@@ -1,11 +1,11 @@
 /** Hari Ini outside a session: the TP leads, then the session that ended today; what comes next stands beside them. */
 import { getJson, href, MODUL_NAMA } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import { jamServer } from "../../lib/jam";
-import { hariIniWib } from "../../lib/jadwal";
-import type { Lang } from "../../lib/kelas";
+import { jamServer } from "../../lib/clock";
+import { hariIniWib } from "../../lib/schedule/timetable";
+import type { Lang } from "../../lib/language";
 import { modulLabel } from "../../lib/labels";
-import type { Acara } from "../../lib/tp-kalender";
+import type { Acara } from "../../lib/tp/calendar";
 import { KAL } from "../tp/kalenderStrings";
 import { tanggalPanjang, type TpSaya } from "../tp/shared";
 import { modulKartu } from "../tp/TpDash";

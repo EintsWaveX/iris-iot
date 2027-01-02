@@ -7,14 +7,16 @@
  */
 import { localeOf } from "../../../../lib/app";
 import { isFail } from "../../../../lib/recruitment/client";
-import { fetchIvSheet, type IvNilaiResponse, type IvNilaiRow } from "../../../../lib/recruitment/iv-client";
-import type { IvStage } from "../../../../lib/recruitment/interview";
-import { buatPdfLembar, namaBerkasLembar, type LembarPdfIsi } from "../../../../lib/recruitment/iv-lembar-pdf";
-import type { Lang } from "../../../../lib/kelas";
-import { ringkasAjar, type RekapRow } from "../../../../lib/recruitment/mengajar";
+import { fetchIvSheet, type IvNilaiResponse, type IvNilaiRow } from "../../../../lib/recruitment/interview/client";
+import type { IvStage } from "../../../../lib/recruitment/interview/interview";
+import { buatPdfLembar } from "../../../../lib/recruitment/interview/sheet-pdf";
+import { namaBerkasLembar, type LembarPdfIsi } from "../../../../lib/recruitment/interview/sheet-pdf-words";
+import type { Lang } from "../../../../lib/language";
+import { ringkasAjar, type RekapRow } from "../../../../lib/recruitment/interview/teaching";
 import { CK } from "./catatanStrings";
 import { fmtEdit } from "./editedStrings";
 import { IV, bi } from "./ivStrings";
+import { simpanBlob } from "../../../../lib/save-file";
 
 const wib = (iso: string, lang: "id" | "en", o: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(localeOf(lang), { timeZone: "Asia/Jakarta", ...o }).format(new Date(iso));
@@ -143,14 +145,7 @@ export async function unduhLembarPdf(
 
 async function simpan(isi: LembarPdfIsi) {
     const bytes = await buatPdfLembar(isi);
-    const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = namaBerkasLembar(isi);
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    simpanBlob(namaBerkasLembar(isi), new Blob([bytes as BlobPart], { type: "application/pdf" }));
 }
 
 /** The paper of one sent sheet of Mengajar; `hasil` is what its form calls the result. False when it could not be read. */

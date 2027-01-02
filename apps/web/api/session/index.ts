@@ -10,10 +10,10 @@
  *     Preparation or by "Siapkan Sesi Berikutnya" (status terjadwal)
  *   { jenis: "tot", modul, kelas?, durasiMenit?, butuhAp? }
  *   Any of these may add `paksa: "<reason>"` to start past the lab check.
- *     a TOT session (2026-10-05): today, now, the six division groups of
- *     dummy Praktikan Mode TOT put in the live roster (src/lib/tot.ts)
+ *     a TOT session: today, now, the six division groups of
+ *     dummy Praktikan Mode TOT put in the live roster (src/lib/session/tot.ts)
  *
- * Phase 9 rules (src/lib/sesi-mulai.ts holds the shared ones):
+ * The rules (src/lib/session/start-rules.ts holds the shared ones):
  * - A scheduled slot starts only today, inside its start window: from the
  *   slot's own jadwal.jendela_mulai_menit (else the general default in
  *   pengaturan) before the slot, until 150 minutes after it. Anyone on the
@@ -24,49 +24,49 @@
  *   starts only while it is on (same "pair" right as a susulan). It may use
  *   a closed module, and copies no roster: the live one already holds the
  *   dummies, so it is only snapshotted.
- * - The lab check (src/lib/siap-mulai.ts): the PC online, the module's
+ * - The lab check (src/lib/session/start-check.ts): the PC online, the module's
  *   service running and, for Module 4, the hotspot on or queued. Any of
  *   those failing answers `belum_siap` with the checks, and `paksa` (a
  *   reason, 5+ characters) starts anyway; the reason goes to the audit
  *   log and the session's events.
- * - A closed module can't be started; modules are opened in Preparation.
- *   (Before Phase 9 a start opened its module and the ones below; that
- *   undid an Asisten who had closed one on purpose.)
+ * - A closed module can't be started; modules are opened in Preparation. Starting
+ *   opens none: an Asisten may have closed one on purpose.
  * - The session runs for durasiMenit (30 to 150, default 150, and never
  *   past the next slot's automatic start that day) with jumlahKelompok
  *   groups (1 to 10; default the slot's own count).
  * - The slot's roster (or the draft's) becomes the live roster inside the
- *   start transaction and is snapshotted (api/_lib/roster.ts).
- * - Phase 18: starting a slot you teach checks you in for it.
+ *   start transaction and is snapshotted (api/_lib/session/roster.ts).
+ * - Starting a slot you teach checks you in for it.
  *
  * The class type and the one-assistant-per-group prefill still come from
- * the schedule (api/_lib/phase8.ts's siapkanSesiDariJadwal). Starting a
+ * the schedule (api/_lib/session/assignment.ts's siapkanSesiDariJadwal). Starting a
  * session ends whichever one was running, stamping its real end time.
- * `butuhAp` (Module 4 only) marks a session that runs the hunt; since
- * 2026-10-08 the hotspot itself waits for the Asisten's Mulai Perburuan
- * (api/_lib/perburuan-sesi.ts), and a replaced Module 4 session closes its
- * hunt so the hotspot goes off. The start itself is api/_lib/mulai-sesi.ts,
+ * `butuhAp` (Module 4 only) marks a session that runs the hunt;
+ * the hotspot itself waits for the Asisten's Mulai Perburuan
+ * (api/_lib/hunt/hunt-switch.ts), and a replaced Module 4 session closes its
+ * hunt so the hotspot goes off. The start itself is api/_lib/session/start.ts,
  * shared with the lab clock's automatic start.
  */
-import { diSlotMinggu } from "../_lib/penugasan-api.js";
-import type { ApiRequest, ApiResponse } from "../_lib/http.js";
-import { requireMethod, jsonBody, noStore, tolak } from "../_lib/http.js";
-import { requireRole } from "../_lib/session.js";
-import { muatOrang } from "../_lib/hak.js";
-import { getDb } from "../../src/lib/db.js";
-import { sesi } from "../../src/lib/schema.js";
-import { hariIniWib, slotToMulai } from "../../src/lib/jadwal.js";
-import { bacaDurasi, menitSekarangWib } from "../../src/lib/sesi-mulai.js";
-import { boleh, bolehPenuh } from "../../src/lib/hak.js";
+// ===== Imports =====
+
 import { eq } from "drizzle-orm";
 import { writeAudit } from "../../src/lib/auth.js";
-import { isKelas } from "../../src/lib/kelas.js";
-import { denganSiaran } from "../_lib/siaran.js";
-import { mulaiSesi } from "../_lib/mulai-sesi.js";
-import { masuk } from "../_lib/hadir-mengajar.js";
+import { getDb } from "../../src/lib/db.js";
+import { isKelas } from "../../src/lib/language.js";
+import { boleh, bolehPenuh } from "../../src/lib/rights.js";
+import { hariIniWib, slotToMulai } from "../../src/lib/schedule/timetable.js";
+import { sesi } from "../../src/lib/schema.js";
+import { bacaDurasi, menitSekarangWib } from "../../src/lib/session/start-rules.js";
+import { diSlotMinggu } from "../_lib/schedule/week.js";
+import { mulaiSesi } from "../_lib/session/start.js";
+import { denganSiaran } from "../_lib/shared/broadcast.js";
+import { jsonBody, noStore, requireMethod, tolak, type ApiRequest, type ApiResponse } from "../_lib/shared/http.js";
+import { muatOrang } from "../_lib/shared/rights.js";
+import { requireRole } from "../_lib/shared/session.js";
+import { masuk } from "../_lib/team/teaching-attendance.js";
+import { DATE_RE, TIME_RE } from "../../src/lib/guards.js";
 
-const TANGGAL_RE = /^\d{4}-\d{2}-\d{2}$/;
-const JAM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+// ===== Handlers =====
 
 async function handler(req: ApiRequest, res: ApiResponse) {
     noStore(res);
@@ -107,8 +107,8 @@ async function handler(req: ApiRequest, res: ApiResponse) {
             : "";
 
     if (
-        !TANGGAL_RE.test(tanggal) ||
-        !JAM_RE.test(mulai) ||
+        !DATE_RE.test(tanggal) ||
+        !TIME_RE.test(mulai) ||
         ![1, 2, 3, 4].includes(modul) ||
         (!susulan && !tot && (slot === null || ![1, 2, 3, 4].includes(slot))) ||
         (butuhAp && modul !== 4) ||
@@ -156,7 +156,7 @@ async function handler(req: ApiRequest, res: ApiResponse) {
             return res.status(status).json({ ok: false, kode: r.kode, ...(r.extra ?? {}) });
         }
 
-        // Phase 18: starting the slot you teach is arriving for it. Best
+        // Starting the slot you teach is arriving for it. Best
         // effort: the session already started.
         const h = r.hadir;
         if (h && h.diharapkan.has(session.nim) && !h.izin.has(session.nim)) {
@@ -186,5 +186,5 @@ async function handler(req: ApiRequest, res: ApiResponse) {
     }
 }
 
-// A successful write tells every open page what changed (_lib/siaran.ts).
+// A successful write tells every open page what changed (_lib/shared/broadcast.ts).
 export default denganSiaran("session", handler);

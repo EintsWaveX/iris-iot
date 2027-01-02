@@ -84,23 +84,23 @@ vi.mock("../../src/lib/db", () => {
     };
     return { getDb: () => db };
 });
-vi.mock("../_lib/siaran", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
+vi.mock("../_lib/shared/broadcast", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
 vi.mock("../../src/lib/auth", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     writeAudit: async (_nim: string, aksi: string, isi: unknown) => void audit.push({ aksi, isi }),
 }));
-vi.mock("../_lib/tp-simpan", async (orig) => ({
+vi.mock("../_lib/tp/storage", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     simpanSiap: () => true,
     tiketUnggah: async (o: { kunci: string }) => ({ url: `https://relay.test/put?k=${o.kunci}` }),
 }));
-vi.mock("../_lib/recruitment-unggah", async (orig) => ({
+vi.mock("../_lib/recruitment/uploads", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     periksaBerkas: async () => "ok",
 }));
 
 const { default: handler } = await import("../recruitment/[aksi]");
-const { buatTiketRek } = await import("../_lib/recruitment-unggah");
+const { buatTiketRek } = await import("../_lib/recruitment/uploads");
 
 const NIM = "102022500001";
 const EDISI = { id: 1, year: 2026, title: "Open Recruitment Asisten IRIS 2026", status: "live" };

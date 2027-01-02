@@ -1,17 +1,34 @@
 /** One group's submission: every part to open or download, and the permission to send late. */
 import { useState } from "react";
 import { ArrowSquareOutIcon, DownloadSimpleIcon, PlayIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail } from "../../../../lib/recruitment/client";
-import type { TubesPart } from "../../../../lib/recruitment/tubes";
-import type { TubesBoard, TubesBoardTeam, TubesFileView } from "../../../../lib/recruitment/tubes-api";
-import { bacaFileTubes } from "../../../../lib/recruitment/tubes-client";
+import type { SubmissionStatus, TubesPart } from "../../../../lib/recruitment/tubes/tubes";
+import type { TubesBoard, TubesBoardTeam, TubesFileView } from "../../../../lib/recruitment/tubes/api";
+import { bacaFileTubes } from "../../../../lib/recruitment/tubes/client";
+import Badge from "../../../ui/Badge";
 import Drawer from "../../../ui/Drawer";
 import { bilang } from "../jadwal/bantu";
 import { kapan, pesanTb, useKirim } from "./bantu";
 import IzinDialog from "./IzinDialog";
-import { besar, namaBagian, Status } from "./Kumpul";
+import { namaBagian } from "./BagianDialog";
 import { TB } from "./tubesKata";
+
+export const NADA = {
+    complete: "ok",
+    partial: "warn",
+    none: "muted",
+    late: "danger",
+    over: "accent",
+} as const;
+
+/** "2,0 MB" */
+export const besar = (byte: number, lang: Lang) =>
+    `${(byte / 1048576).toLocaleString(lang === "id" ? "id-ID" : "en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`;
+
+export const Status = ({ lang, s }: { lang: Lang; s: SubmissionStatus }) => (
+    <Badge tone={NADA[s]}>{TB[lang].kumpul.st[s]}</Badge>
+);
 
 export default function KumpulLaci({
     lang,

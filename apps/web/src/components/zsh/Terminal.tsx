@@ -32,7 +32,7 @@ export default function Terminal() {
         const tulis = (b: Baris) => setBaris((d) => [...d, b].slice(-500));
         tulis({ isi: `zsh@iris:~$ ${teks}` });
         setSibuk(true);
-        const r: Jawaban<{ teks?: string; tautan?: string; id?: string }> = await z("terminal", { teks }, true);
+        const r: Jawaban<{ teks?: string; tautan?: string; id?: string }> = await z("terminal", { teks, diam: true });
         setSibuk(false);
         if (!r.ok) tulis({ isi: pesanZsh(r), nada: "err" });
         else

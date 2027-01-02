@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { CalendarBlankIcon, QrCodeIcon } from "@phosphor-icons/react";
 import { href, useTick } from "../../../../lib/app";
-import { jamServer } from "../../../../lib/jam";
-import type { Lang } from "../../../../lib/kelas";
-import { revealAtFor } from "../../../../lib/recruitment/cutting";
+import { jamServer } from "../../../../lib/clock";
+import type { Lang } from "../../../../lib/language";
+import { revealAtFor } from "../../../../lib/recruitment/admission/cutting";
 import {
     eventHadir,
     eventLive,

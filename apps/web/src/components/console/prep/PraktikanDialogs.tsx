@@ -2,10 +2,10 @@
 import { useMemo, useState } from "react";
 import { FileXlsIcon } from "@phosphor-icons/react";
 import { KELOMPOK_NAMA, postJson } from "../../../lib/app";
-import type { Kelas, Lang } from "../../../lib/kelas";
+import type { Kelas, Lang } from "../../../lib/language";
 import { kelasLabel, kelompokLabel } from "../../../lib/labels";
-import type { Anggota, Grup } from "../../../lib/persiapan";
-import { bacaSheet, bacaTempel, cekBaris, salahNim, type Baris } from "../../../lib/praktikan-baris";
+import type { Anggota, Grup } from "../../../lib/session/preparation";
+import { bacaSheet, bacaTempel, cekBaris, salahNim, type Baris } from "../../../lib/session/student-rows";
 import Badge from "../../ui/Badge";
 import Dialog from "../../ui/Dialog";
 import Field from "../../ui/Field";

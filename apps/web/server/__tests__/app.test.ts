@@ -4,10 +4,10 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { ApiHandler } from "../../api/_lib/http.js";
+import type { ApiHandler } from "../../api/_lib/shared/http.js";
 import { BATAS_BADAN, buatApp, uraiBadan } from "../app.js";
 import type { VercelConfig } from "../rules.js";
-import { konteksSesi } from "../../src/lib/sesi-konteks.js";
+import { konteksSesi } from "../../src/lib/session/context.js";
 
 const AKAR = resolve(__dirname, "..", "..");
 const config: VercelConfig = JSON.parse(readFileSync(join(AKAR, "vercel.json"), "utf8"));

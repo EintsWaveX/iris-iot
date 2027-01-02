@@ -1,11 +1,11 @@
 /** What Laporan's home tabs share: their words and people, the table a tab exports, and small pieces of a row. */
 import type { MutableRefObject } from "react";
 import { localeOf } from "../../../lib/app";
-import type { Lang } from "../../../lib/kelas";
-import { hariIniWib } from "../../../lib/jadwal";
-import { jamServer, useLewat } from "../../../lib/jam";
-import { geserTanggal } from "../../../lib/laporan";
-import type { Direktori } from "../../../lib/people";
+import type { Lang } from "../../../lib/language";
+import { hariIniWib } from "../../../lib/schedule/timetable";
+import { jamServer, useLewat } from "../../../lib/clock";
+import { geserTanggal } from "../../../lib/reports/reports";
+import type { Direktori } from "../../../lib/team/people";
 import type { Tx } from "../strings";
 import { L } from "./strings";
 

@@ -11,7 +11,7 @@ const kosong = (): unknown => {
     return p;
 };
 vi.mock("../../src/lib/db", () => ({ getDb: () => ({ select: () => kosong() }) }));
-vi.mock("../_lib/siaran", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
+vi.mock("../_lib/shared/broadcast", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
 vi.mock("../../src/lib/auth", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     readSessionCookie: () => ({ nim: "101022300001", role: "praktikan", sesiId: 8 }),
@@ -24,7 +24,7 @@ const sesi = (id: number, modul: number) => ({
     slot: 2,
     mulaiPada: new Date("2026-12-01T02:31:00Z"),
 });
-vi.mock("../../src/lib/sesi", async (orig) => ({
+vi.mock("../../src/lib/session/sessions", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     currentSesi: async () => sesi(9, 1),
     sesiModul4: async () => sesi(8, 4),

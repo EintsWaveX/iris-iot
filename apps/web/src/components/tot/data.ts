@@ -1,8 +1,8 @@
 /** Mode TOT's one read (/api/session/tot?detail=1) and its actions; the three tabs share both. */
 import { getJson, HttpError, postJson } from "../../lib/app";
-import type { Divisi } from "../../lib/hak";
+import type { Divisi } from "../../lib/rights";
 import { usePoll } from "../../lib/hooks";
-import type { AturTot } from "../../lib/tot";
+import type { AturTot } from "../../lib/session/tot";
 import { TOT_BERUBAH } from "../shell/TotNotice";
 import type { Tx } from "./totStrings";
 

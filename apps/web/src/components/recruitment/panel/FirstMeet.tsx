@@ -1,6 +1,6 @@
-/** First Meet's part of the panel (mockup 14): who came, and from when they may sign in. It has no result, so no Cutting. */
+/** First Meet's part of the panel: who came, and from when they may sign in. It has no result, so no Cutting. */
 import { useState } from "react";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { AKHIR_MENIT } from "../../../lib/recruitment/gates";
 import { isFail, ubahSetelan, useRecSettings } from "../../../lib/recruitment/client";
 import { HADIR_MENIT } from "../../../lib/recruitment/settings";

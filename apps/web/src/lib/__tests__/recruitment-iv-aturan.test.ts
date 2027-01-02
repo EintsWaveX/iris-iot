@@ -1,6 +1,6 @@
 /** The parts of the interview template that came with v2: the lists the examiners see, and taking a parameter out. */
 import { describe, expect, it } from "vitest";
-import { checkTemplate, hapusParameter, idBaru, IV_DEFAULT, type IvTemplate } from "../recruitment/interview";
+import { checkTemplate, hapusParameter, idBaru, IV_DEFAULT, type IvTemplate } from "../recruitment/interview/interview";
 
 const bawaan = IV_DEFAULT.wawancara;
 const salin = (x: Partial<Record<keyof IvTemplate, unknown>> = {}) =>

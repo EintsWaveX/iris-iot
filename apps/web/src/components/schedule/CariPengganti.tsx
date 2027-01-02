@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { MegaphoneIcon } from "@phosphor-icons/react";
 import { postJson } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
-import { orangTanggal, type MingguSlot } from "../../lib/penugasan-minggu";
+import type { Lang } from "../../lib/language";
+import { orangTanggal, type MingguSlot } from "../../lib/schedule/week";
 import Dialog from "../ui/Dialog";
 import { J, pesanJ } from "./strings";
 import type { OrangJadwal } from "./types";

@@ -1,18 +1,18 @@
 /**
- * One application PDF to R2 (prompt 03), the way lib/tp-unggah.ts sends a TP:
+ * One application PDF to R2, the way lib/tp/upload.ts sends a TP:
  * ticket (POST ticket) → PUT the bytes with progress → hand the ticket to
  * apply (a new candidate) or document (a re-upload). This file does the first
  * two; the caller keeps the returned ticket. With `untuk` (a candidate id)
- * it is the Panitia uploading for that candidate (Tambah CaAs, 2026-10-25):
+ * it is the Panitia uploading for that candidate (Tambah CaAs):
  * the ticket comes from candidate-ticket and goes to candidate-document.
  *
  * The browser checks what it can before sending (PDF magic bytes, 5 MB), so
  * a wrong file says so inside its own slot without a round trip; the server
  * and the relay check it all again.
  */
-import { sha256Hex } from "../tp-r2";
 import { putFile } from "../put-file";
-import { recPost, isFail } from "./client";
+import { sha256Hex, PDF_AWAL } from "../tp/r2";
+import { isFail, recPost } from "./client";
 import { DOC_MAX_BYTES, type DocKind, type TicketResponse } from "./types";
 
 type UploadFail =
@@ -29,8 +29,6 @@ type UploadFail =
 
 type UploadResult =
     { ok: true; sama: true } | { ok: true; sama: false; tiket: string } | { ok: false; kode: UploadFail };
-
-const PDF_AWAL = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
 
 /** The quick local check; null when the file may go. */
 async function periksaLokal(file: File, batas: number = DOC_MAX_BYTES): Promise<UploadFail | null> {

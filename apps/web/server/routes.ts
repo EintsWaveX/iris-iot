@@ -50,16 +50,28 @@ export function petaRute(akar: string): Rute[] {
     return out;
 }
 
+/** The parts of an API path; empty ones (a double or last slash) do not count. */
+export const segmenApi = (path: string): string[] =>
+    path
+        .replace(/^\/api\/?/, "")
+        .split("/")
+        .filter((s) => s !== "");
+
+export function dekode(segmen: string): string {
+    try {
+        return decodeURIComponent(segmen);
+    } catch {
+        return segmen;
+    }
+}
+
 /** The route that answers a path like `/api/auth/student`, with its dynamic parts. */
 export function cocokkanRute(
     rute: readonly Rute[],
     path: string,
 ): { rute: Rute; param: Record<string, string> } | null {
     if (!path.startsWith("/api")) return null;
-    const bagian = path
-        .replace(/^\/api\/?/, "")
-        .split("/")
-        .filter((s) => s !== "");
+    const bagian = segmenApi(path);
     let terbaik: { rute: Rute; param: Record<string, string>; dinamis: number } | null = null;
     for (const r of rute) {
         if (r.segmen.length !== bagian.length) continue;
@@ -74,13 +86,7 @@ export function cocokkanRute(
                     break;
                 }
             } else {
-                let nilai = bagian[i];
-                try {
-                    nilai = decodeURIComponent(nilai);
-                } catch {
-                    /* keep it raw */
-                }
-                param[s.param] = nilai;
+                param[s.param] = dekode(bagian[i]);
                 dinamis++;
             }
         }

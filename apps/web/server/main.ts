@@ -26,24 +26,25 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
-import { bacaBerkas, cekBerkas } from "../api/_lib/berkas.js";
-import { pasangBersama, terimaBersama } from "../api/_lib/bersama.js";
-import { jumlahLatar, tungguLatar } from "../api/_lib/tunggu.js";
-import { batalkanCacheLokal, pasangSebarBatal } from "../src/lib/cache-tunggal.js";
-import { cacheSesiBerjalan } from "../src/lib/sesi.js";
+import { bacaBerkas, cekBerkas } from "../api/_lib/shared/files.js";
+import { pasangBersama, terimaBersama } from "../api/_lib/shared/workers.js";
+import { jumlahLatar, tungguLatar } from "../api/_lib/shared/after-response.js";
+import { batalkanCacheLokal, pasangSebarBatal } from "../src/lib/single-cache.js";
+import { cacheSesiBerjalan } from "../src/lib/session/sessions.js";
 import { getDb, statusKolam } from "../src/lib/db.js";
 import { buatApp } from "./app.js";
 import { pantauJeda } from "./jeda.js";
-import { pasangPenyiar, pasangPenyiarRuang } from "../api/_lib/penyiar.js";
-import { jamLabBilaPerlu } from "../api/_lib/jam-lab.js";
-import { pantauScan } from "../api/_lib/recruitment-attendance.js";
-import { akhiri, catatDenyut, catatTutup, keadaanGerbang } from "../api/_lib/seelabs-giliran.js";
+import { pasangPenyiar, pasangPenyiarRuang } from "../api/_lib/shared/broadcast-bridge.js";
+import { jamLabBilaPerlu } from "../api/_lib/session/lab-clock.js";
+import { pantauScan } from "../api/_lib/recruitment/attendance-qr.js";
+import { akhiri, catatDenyut, catatTutup, keadaanGerbang } from "../api/_lib/seelabs/gate-turns.js";
 import { buatGerbang, huluDari } from "./gerbang/gerbang.js";
 import { buatHubRuang } from "./hub/ruang.js";
-import { setelanZsh } from "../api/_lib/zsh-gerbang.js";
-import { buatJaga } from "./zsh-jaga.js";
-import { bacaKeadaanSitus, sesiZshUntukJaga } from "../api/_lib/zsh-situs.js";
-import { pasangServer } from "../api/_lib/zsh-server.js";
+import { setelanZsh } from "../api/_lib/zsh/gate.js";
+import { buatJaga, type Online } from "./zsh-jaga.js";
+import { recordHealth } from "./health.js";
+import { bacaKeadaanSitus, sesiZshUntukJaga } from "../api/_lib/zsh/site.js";
+import { pasangServer } from "../api/_lib/zsh/server.js";
 import { buatHubSiaran } from "./hub/siaran.js";
 import { mulaiJamLab } from "./jam.js";
 import { JALUR_WS, pasangKuis, type PasangKuis } from "./kuis.js";
@@ -91,14 +92,18 @@ let genSaya = Number(process.env.IRIS_KLASTER_GEN ?? 1);
 cacheSesiBerjalan.atur(Number(process.env.IRIS_SESI_CACHE_MS ?? 1000));
 
 pasangLog();
-const semuaPekerja = async (apa: ApaTanya) =>
-    bus ? await bus.tanyaSemua(apa) : [apa === "log" ? catatanLog() : mentah()];
-pasangServer({
-    log: async () => (await semuaPekerja("log")).flat() as BarisLog[],
-    metrik: async () => ringkasDari((await semuaPekerja("metrik")) as Mentah[], 10_000),
-});
 const jaga = buatJaga({ baca: bacaKeadaanSitus, zsh: sesiZshUntukJaga });
 await jaga.mulai();
+/** This process's own answer to what ZSH asks of all of them. */
+const jawabSendiri = (apa: ApaTanya) =>
+    apa === "log" ? catatanLog() : apa === "online" ? jaga.online() : apa === "metrik" ? mentah() : null;
+const semuaPekerja = async (apa: ApaTanya) => (bus ? await bus.tanyaSemua(apa) : [jawabSendiri(apa)]);
+const semuaMetrik = async () => (await semuaPekerja("metrik")).filter(Boolean) as Mentah[];
+pasangServer({
+    log: async () => (await semuaPekerja("log")).flat() as BarisLog[],
+    metrik: async () => ringkasDari(await semuaMetrik(), 10_000),
+    online: async () => (await semuaPekerja("online")).flat().filter(Boolean) as Online[],
+});
 
 const { server, rute } = await buatApp({
     akar,
@@ -162,6 +167,7 @@ daftarkanSoket("ruang", ruang.jumlah);
 let kuis: PasangKuis | null = null;
 let kuisNaik: Penangan | null = null;
 let hentiJam: () => void = () => {};
+let hentiKesehatan: () => void = () => {};
 
 function mulaiPimpinan(): void {
     if (kuis) return;
@@ -175,6 +181,7 @@ function mulaiPimpinan(): void {
     kuis = pasangKuis(server, konteksKuisDb(), { pengarah: penangkap });
     // The lab clock: sessions start and end on time with no page open. IRIS_JAM_LAB=0 leaves it to the Worker's cron.
     hentiJam = process.env.IRIS_JAM_LAB === "0" ? () => {} : mulaiJamLab({ jalankan: () => jamLabBilaPerlu(getDb()) });
+    if (setelanZsh(process.env)) hentiKesehatan = recordHealth(semuaMetrik);
     if (bus) console.warn(`[server] worker ${idSaya} leads`);
 }
 
@@ -183,6 +190,7 @@ async function hentiPimpinan(): Promise<void> {
     pantauScan.hentikan();
     hentiJam();
     hentiJam = () => {};
+    hentiKesehatan();
     const k = kuis;
     kuis = null;
     kuisNaik = null;
@@ -242,8 +250,8 @@ if (bus) {
             pantauScan.diminta(kunci, isi as Parameters<typeof pantauScan.diminta>[1]),
         henti: () => void henti("supervisor"),
         tanya: (apa: ApaTanya) => {
-            if (apa === "metrik") return mentah();
-            if (apa === "log") return catatanLog();
+            const sendiri = jawabSendiri(apa);
+            if (sendiri) return sendiri;
             if (apa === "ulang") {
                 ulang();
                 return true;

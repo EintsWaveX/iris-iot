@@ -3,7 +3,7 @@
 export default function Sidik({ nilai, className = "" }: { nilai: string; className?: string }) {
     const kelompok = nilai.split(":");
     return (
-        <span className={`mono slr-fp ${className}`.trim()}>
+        <span className={`mono [overflow-wrap:normal] [word-break:normal] ${className}`.trim()}>
             {kelompok.map((k, i) => (
                 <span key={i}>
                     {k}

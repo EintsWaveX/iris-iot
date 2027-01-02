@@ -6,11 +6,11 @@
 import { useMemo, useRef, useState } from "react";
 import { ArrowCounterClockwiseIcon, FileTextIcon, PencilSimpleIcon, WarningIcon } from "@phosphor-icons/react";
 import { postJson, useMe } from "../../lib/app";
-import { useTahanPergi } from "../../lib/belum-simpan";
-import { jamServer } from "../../lib/jam";
-import type { Lang } from "../../lib/kelas";
-import { acakPilih, KODE_VARIAN, nomorBeda, type BahasaTp } from "../../lib/tp";
-import { BATAS_SIMPAN, buangVarian, kosongPertama, sama, type DrafTp } from "../../lib/tp-editor";
+import { useTahanPergi } from "../../lib/unsaved";
+import { jamServer } from "../../lib/clock";
+import type { Lang } from "../../lib/language";
+import { acakPilih, KODE_VARIAN, nomorBeda, type BahasaTp } from "../../lib/tp/tp";
+import { BATAS_SIMPAN, buangVarian, kosongPertama, sama, type DrafTp } from "../../lib/tp/editor";
 import { ModulPick } from "../console/home/Luncur";
 import { useJaga, type Jaga } from "../schedule/fokus";
 import { usePaket, waktuPanjang, type PaketData } from "../tp/shared";

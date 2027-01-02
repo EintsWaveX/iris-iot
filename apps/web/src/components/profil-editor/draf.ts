@@ -1,7 +1,7 @@
 /** A form's draft on live data: what I typed stays, what I left alone follows a colleague's save. */
 import { useEffect, useRef, useState } from "react";
-import type { Lang } from "../../lib/kelas";
-import { useTahanPergi } from "../../lib/belum-simpan";
+import type { Lang } from "../../lib/language";
+import { useTahanPergi } from "../../lib/unsaved";
 import { useJaga, type Jaga } from "../schedule/fokus";
 import { E } from "./editorStrings";
 import type { Hasil } from "./tulis";

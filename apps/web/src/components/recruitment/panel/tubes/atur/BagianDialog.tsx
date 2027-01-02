@@ -1,15 +1,14 @@
 /** One part of Tubes' rules in a dialog: saved by itself, and refused when somebody else changed the same part meanwhile. */
 import { useState, type ReactNode } from "react";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import { useRecSettings } from "../../../../../lib/recruitment/client";
 import type { SettingMap } from "../../../../../lib/recruitment/settings";
-import { checkTubes, TUBES_DEFAULT } from "../../../../../lib/recruitment/tubes";
-import { TUBES_NILAI } from "../../../../../lib/recruitment/tubes-bawaan";
-import { cekTubesNilai } from "../../../../../lib/recruitment/tubes-nilai";
+import { checkTubes, TUBES_DEFAULT } from "../../../../../lib/recruitment/tubes/tubes";
+import { TUBES_NILAI } from "../../../../../lib/recruitment/tubes/defaults";
+import { cekTubesNilai } from "../../../../../lib/recruitment/tubes/scores";
 import { sama, ubahBagian, type Hasil } from "../../iv/wawancara/form";
 import { FK } from "../../iv/wawancara/formKata";
-import { bilang } from "../../jadwal/bantu";
-import SetelanDialog from "../../SetelanDialog";
+import SetelanDialog, { hasilUbah } from "../../SetelanDialog";
 
 type Kunci = "tubesNilai" | "tim";
 type Cek = { [K in Kunci]: { bawaan: SettingMap[K]; cek(v: SettingMap[K]): unknown } };
@@ -85,11 +84,7 @@ export default function BagianDialog<K extends Kunci, I>({
         const galat = salah?.(isi) ?? (ATUR[kunci].cek(pasang(kini, isi)) ? undefined : t.dua);
         if (galat) return galat;
         const r = await ubahTubes(kunci, (k) => (sama(ambil(k), dulu) ? pasang(k, isi) : null));
-        if (r === "ok") {
-            segar();
-            bilang(t.disimpan);
-        }
-        return r === "ok" || (r === "basi" ? t.basi : false);
+        return hasilUbah(r, t, segar);
     }
     return (
         <SetelanDialog

@@ -1,6 +1,6 @@
 ---
 /**
- * /modules/[n] (and /en/): one module (page 08, mockup 08-modul-3).
+ * /modules/[n] (and /en/): one module.
  * The head is static: back to all modules, title and topic, and links to
  * the modules on either side. Everything below it depends on who is looking, so it is one
  * island (module/ModuleSteps.tsx), mounted client:only so the first render
@@ -12,10 +12,9 @@ import Base from "../layouts/Base.astro";
 import ModuleSteps from "../components/module/ModuleSteps";
 import { en } from "../i18n/en";
 import { id } from "../i18n/id";
-import { getSketchSource } from "../lib/sketches";
-import { parseBlanks } from "../lib/blanks";
-import "../components/module/module.css";
-import { bahasaKonten, type Lang } from "../lib/kelas";
+import { getSketchSource } from "../lib/module/sketches";
+import { parseBlanks } from "../lib/module/blanks";
+import { bahasaKonten, type Lang } from "../lib/language";
 import { modulLabel } from "../lib/labels";
 import { href, MODUL_NAMA } from "../lib/app";
 

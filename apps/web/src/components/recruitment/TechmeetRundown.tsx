@@ -1,7 +1,7 @@
 /** The steps of the Techmeet with their hours: a CaAs reads it on the page of Tubes, Panitia beside the topics. */
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { tanggalWib } from "../../lib/recruitment/gates";
-import { techmeetRundown } from "../../lib/recruitment/tubes";
+import { techmeetRundown } from "../../lib/recruitment/tubes/tubes";
 import { TUBES } from "./tubes/tubesStrings";
 
 const jam = (d: Date) => tanggalWib(d).jam;

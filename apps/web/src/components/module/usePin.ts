@@ -6,9 +6,9 @@
  */
 import { useEffect, useState } from "react";
 import { getJson } from "../../lib/app";
-import { useSiaran } from "../../lib/siaran";
-import type { BarisPin } from "../../lib/pin-kode";
-import type { PapanId } from "../../lib/papan";
+import { useSiaran } from "../../lib/live/broadcast";
+import type { BarisPin } from "../../lib/module/pin-code";
+import type { PapanId } from "../../lib/module/boards";
 
 interface PinData {
     /** Saved rows per module, null = the bundled table */

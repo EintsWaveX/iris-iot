@@ -1,5 +1,4 @@
-/* IRIS web v2: the Konsol (/session, mockup 04). Ported from docs/design/v2/console.css. Every rule sits under .v2
-   (DECISIONS 42). Page 04a: the band (hero, timeline, actions, mini bar) and the dialogs it opens. Page 04b: the room, the blank heads and the comparison. */
+/* IRIS web v2: the Konsol. Every rule sits under .v2. The band (hero, timeline, actions, mini bar) and the dialogs it opens. The room, the blank heads and the comparison. */
 
 .v2 {
     .hero {
@@ -12,7 +11,7 @@
         @apply min-w-0 grid gap-1.5 justify-items-start max-desktop:col-span-full;
     }
     .hero__state {
-        @apply m-0 inline-flex items-center gap-2 t-label text-ok;
+        @apply inline-flex items-center gap-2 t-label text-ok;
     }
     .hero__state i {
         @apply size-2 rounded-full bg-ok;
@@ -24,10 +23,10 @@
         @apply bg-faint;
     }
     .hero__id h1 {
-        @apply m-0 font-display font-bold text-[1.9rem]/[1.15] tracking-[-0.015em] max-tablet:text-[1.45rem];
+        @apply font-display font-bold text-[1.9rem]/[1.15] tracking-[-0.015em] max-tablet:text-[1.45rem];
     }
     .hero__meta {
-        @apply m-0 text-muted;
+        @apply text-muted;
     }
     .hero__codes {
         @apply inline-flex flex-wrap gap-1 ml-2 align-middle;
@@ -68,7 +67,7 @@
         @apply col-span-2 grid justify-items-end gap-2 text-right max-tablet:col-span-full max-tablet:justify-items-start max-tablet:text-left;
     }
     .hero__done-t {
-        @apply m-0 text-[1.25rem];
+        @apply text-[1.25rem];
     }
     .hero__done-t b {
         @apply text-warn;
@@ -93,7 +92,7 @@
         @apply w-[min(760px,calc(100vw-24px))];
     }
     .kode-big {
-        @apply m-0 flex justify-center gap-[2vmin];
+        @apply flex justify-center gap-[2vmin];
     }
     .kode-big span {
         @apply grid place-items-center w-[min(150px,20vw)] aspect-[3/4] rounded-card border-2 border-hairline-strong bg-page font-mono font-bold text-[min(7rem,16vw)] leading-none;
@@ -158,7 +157,7 @@
         @apply whitespace-nowrap max-wide:hidden;
     }
 
-    /* Shared bits the mockup's console.css carries (not yet in the primitives) */
+    /* Shared bits that are not in the primitives */
     .btn__n {
         @apply font-mono text-[0.8rem] font-bold py-px px-1.5 rounded-pill text-warn bg-warn-soft;
     }
@@ -197,7 +196,7 @@
         @apply max-tablet:hidden;
     } /* on the phone they live in Lainnya */
     .hero__note {
-        @apply m-0 flex items-start gap-2.5 max-w-[46ch] max-tablet:col-span-full text-[0.9rem] text-muted;
+        @apply flex items-start gap-2.5 max-w-[46ch] max-tablet:col-span-full text-[0.9rem] text-muted;
     }
     .hero__note svg {
         @apply size-4.5 flex-none mt-0.5 fill-current;
@@ -211,7 +210,7 @@
         @apply w-[min(400px,calc(100vw-16px))] max-h-[min(640px,var(--radix-popover-content-available-height,640px))] overflow-y-auto p-2 rounded-card bg-elevated border border-hairline shadow-panel;
     }
     .more__h {
-        @apply m-0 pt-3 pb-1 px-2.5 t-label text-muted first:pt-1;
+        @apply pt-3 pb-1 px-2.5 t-label text-muted first:pt-1;
     }
     .mrow {
         font: inherit;
@@ -263,7 +262,7 @@
         @apply justify-self-start px-2;
     }
     .access {
-        @apply m-0 p-0 list-none grid gap-1.5;
+        @apply grid gap-1.5;
     }
     .access li {
         @apply grid grid-cols-[72px_1fr_auto] items-center gap-3 py-2 px-3 rounded-ctl border border-hairline;
@@ -284,10 +283,6 @@
     }
     .pick label {
         @apply flex items-center gap-3 min-h-11 py-2 px-3 rounded-ctl border border-hairline cursor-pointer has-checked:border-accent has-checked:bg-accent-soft;
-    }
-    .pick input {
-        @apply appearance-none size-5 m-0 flex-none rounded-full border-2 border-hairline-strong bg-page cursor-pointer transition-colors duration-150
-                       checked:border-accent checked:bg-[radial-gradient(circle,var(--accent)_38%,transparent_42%)] focus-visible:outline-2 focus-visible:outline-focus;
     }
 
     /* Umumkan */
@@ -328,7 +323,7 @@
         @apply size-4.5 fill-current flex-none;
     }
     .checks {
-        @apply m-0 p-0 list-none flex flex-wrap gap-2;
+        @apply flex flex-wrap gap-2;
     }
     .checks li {
         @apply inline-flex items-center gap-2 py-1.5 px-3 rounded-pill border border-hairline text-[0.9rem];
@@ -344,9 +339,6 @@
     }
     .checks li.ok svg {
         @apply fill-ok;
-    }
-    .guides {
-        @apply m-0 p-0 list-none;
     }
     .guide-q {
         font: inherit;
@@ -379,13 +371,6 @@
     }
     .guide__a .fixline {
         @apply mb-3.5 ml-[26px];
-    }
-    .fixline {
-        @apply inline-flex items-center gap-2 py-1.5 px-3 rounded-ctl text-ok font-semibold text-[0.88rem];
-        background: linear-gradient(var(--ok-soft), var(--ok-soft)), var(--bg);
-    }
-    .fixline svg {
-        @apply size-4 flex-none fill-current;
     }
 
     /* Server: the summary (groups that stopped sending open their group), the health figures */
@@ -473,7 +458,7 @@
         @apply border-warn text-warn after:bg-warn;
     }
     .asis {
-        @apply m-0 p-0 list-none grid gap-2;
+        @apply grid gap-2;
     }
     .asis li {
         @apply grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 px-3.5 rounded-card border border-hairline bg-surface-1;
@@ -536,7 +521,7 @@
         @apply flex flex-wrap items-center gap-3;
     }
 
-    /* ---------- Task 8: mini bar, Perpanjang, Akhiri, offline band, session strip (mockup console.css) ---------- */
+    /* ---------- Task 8: mini bar, Perpanjang, Akhiri, offline band, session strip  ---------- */
     /* Once the band scrolls away: code, time and help stay under the header. Hidden means hidden (not a layer parked under the header). */
     .mini {
         @apply fixed inset-x-0 top-16 z-8 bg-surface-1 border-b border-hairline invisible -translate-y-full transition-[translate,visibility] duration-200 max-tablet:hidden;
@@ -585,11 +570,11 @@
         @apply text-muted font-semibold;
     }
     .chipbtn {
-        @apply min-h-0 min-w-0 aria-pressed:text-text h-9 px-3.5 rounded-pill border border-hairline-strong bg-surface-1 text-text font-semibold text-[0.88rem] cursor-pointer
+        @apply h-9 px-3.5 rounded-pill border border-hairline-strong bg-surface-1 text-text font-semibold text-[0.88rem] cursor-pointer
                     transition-[background-color,border-color] duration-150 hover:bg-surface-2 aria-pressed:bg-accent-soft aria-pressed:border-accent;
-    } /* the min and pressed-text resets: v1 console.css has its own .chipbtn */
+    }
     .ext__end {
-        @apply m-0 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[1.05rem];
+        @apply flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[1.05rem];
     }
     .ext__end b {
         @apply text-[1.35rem];
@@ -604,12 +589,6 @@
     /* ---------- Akhiri Sesi: a progress line and one card per open item; settled cards go quiet and move last ---------- */
     .endsum {
         @apply flex items-center gap-4;
-    }
-    .endsum__bar {
-        @apply flex-1 h-2 rounded-pill bg-surface-2 overflow-hidden;
-    }
-    .endsum__bar i {
-        @apply block h-full w-(--w) bg-ok rounded-pill transition-[width] duration-300;
     }
     .endsum b {
         @apply whitespace-nowrap;
@@ -655,7 +634,7 @@
     }
     .sesis {
         @apply self-stretch w-full flex flex-wrap items-center gap-3 py-3;
-    } /* .console is a flex column: without the stretch, .wrap centres a shrunk strip */
+    } /* in the Konsol's flex column .wrap would centre a shrunk strip */
     .sesis .seg {
         @apply max-w-full overflow-x-auto whitespace-nowrap;
     }
@@ -705,19 +684,19 @@
     .room__mine {
         @apply text-[0.92rem];
     }
-
-    /* The plan: the front of P313, then the desks. Three across when there is room, two when the group page takes the right side. */
     .plan__klp {
         @apply m-0;
     }
+
+    /* The plan: the front of P313, then the desks. Three across when there is room, two when the group page takes the right side. */
     .plan__front {
-        @apply m-0 flex items-baseline justify-center gap-3 py-2 rounded-ctl border border-dashed border-hairline-strong text-muted;
+        @apply flex items-baseline justify-center gap-3 py-2 rounded-ctl border border-dashed border-hairline-strong text-muted;
     }
     .plan__front > span:first-child {
         @apply t-label;
     }
     .plan {
-        @apply m-0 p-0 list-none grid grid-cols-1 gap-3 @min-[30rem]:grid-cols-2 @min-[48rem]:grid-cols-3 @min-[48rem]:gap-4;
+        @apply list-none grid grid-cols-1 gap-3 @min-[30rem]:grid-cols-2 @min-[48rem]:grid-cols-3 @min-[48rem]:gap-4;
     }
     .desk {
         @apply relative min-w-0;
@@ -826,7 +805,7 @@
         @apply text-accent-ink;
     }
     .kwarn {
-        @apply m-0 flex items-center gap-2 text-warn text-[0.88rem];
+        @apply flex items-center gap-2 text-warn text-[0.88rem];
     }
     .kwarn svg {
         @apply size-4.5 fill-warn flex-none;
@@ -862,11 +841,7 @@
         @apply flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-hairline;
     }
     .key {
-        @apply m-0 text-warn text-[0.88rem];
-    }
-
-    .blk {
-        @apply m-0 p-0 list-none;
+        @apply text-warn text-[0.88rem];
     }
     .blk li {
         @apply grid gap-2 py-3 border-t border-hairline-faint first:border-t-0;

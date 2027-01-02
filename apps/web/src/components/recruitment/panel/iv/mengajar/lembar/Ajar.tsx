@@ -1,9 +1,9 @@
 /** The first part of the sheet: the plan, notes with the time of the clock, a score per row of the form with its explanation. */
 import { useState, type FormEvent } from "react";
 import { CheckCircleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../../lib/kelas";
-import { SHEET_CONCL_MAX, SHEET_DRAFT_MAX, type IvParam } from "../../../../../../lib/recruitment/interview";
-import { catatanAjar } from "../../../../../../lib/recruitment/mengajar";
+import type { Lang } from "../../../../../../lib/language";
+import { SHEET_CONCL_MAX, SHEET_DRAFT_MAX, type IvParam } from "../../../../../../lib/recruitment/interview/interview";
+import { catatanAjar } from "../../../../../../lib/recruitment/interview/teaching";
 import { bi } from "../../ivStrings";
 import type { LembarKu } from "../../wawancara/lembar/useLembar";
 import Isian, { jawab } from "./isi";

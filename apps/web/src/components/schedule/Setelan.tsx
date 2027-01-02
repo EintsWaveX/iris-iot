@@ -1,9 +1,9 @@
-/** Pengaturan Jadwal: how early a session may start, and the bounds a slot's own asisten stay inside. */
+/** Pengaturan Jadwal: how early a session may start, the bounds a slot's own asisten stay inside, and when a silent board counts as stopped. */
 import { useState } from "react";
 import { postJson } from "../../lib/app";
-import { useTahanPergi } from "../../lib/belum-simpan";
-import type { Lang } from "../../lib/kelas";
-import { JENDELA_MAX, JENDELA_MIN } from "../../lib/sesi-mulai";
+import { useTahanPergi } from "../../lib/unsaved";
+import type { Lang } from "../../lib/language";
+import { JENDELA_MAX, JENDELA_MIN, SILENCE_MAX } from "../../lib/session/start-rules";
 import Dialog from "../ui/Dialog";
 import { J, pesanJ } from "./strings";
 import type { PengaturanJendela } from "./types";
@@ -92,6 +92,16 @@ export default function Setelan({
                     />
                 ))}
                 <p className="small">{t.setHint}</p>
+                <NumberRow
+                    lang={lang}
+                    name={v.silence}
+                    hint={v.silenceHint}
+                    value={d.silence}
+                    min={1}
+                    max={SILENCE_MAX}
+                    fmt={t.minutes}
+                    onChange={(silence) => setD({ ...d, silence })}
+                />
             </Dialog>
             {tanya && (
                 <BelumDisimpan

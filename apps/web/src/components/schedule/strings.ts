@@ -1,4 +1,4 @@
-/** The Schedule's words (Phase 9 Stage 4, mockups s-week, s-slot, s-import).
+/** The Schedule's words.
  *  No dashes in copy. The sheet's own block names stay as the sheet writes
  *  them. */
 import { dict } from "../../lib/app";

@@ -1,5 +1,4 @@
-/** Payments and uang kas words (Phase 9 Stage 6, mockups t-pay, a-account,
- *  c-home). No dashes; title case for headers and buttons. */
+/** Payments and uang kas words. No dashes; title case for headers and buttons. */
 import { dict } from "../../lib/app";
 
 /** A semester starts in its key's year; the even one is the second half of the year before ("2027-genap" is 2026/2027). */
@@ -114,7 +113,7 @@ export const B = dict({
         // errors
         fail: "Data pembayaran tidak bisa dimuat.",
         retry: "Coba Lagi",
-        // Phase 18: attendance cuts
+        // Attendance cuts
         cutTitle: "Potongan Telat",
         cutsHead: "Potongan Kehadiran",
         sessionN: (n: number | null) => (n === null ? "Susulan" : `Sesi ${n}`),

@@ -8,7 +8,6 @@
  *   iris-bg-motion  live | still            whether the background moves (live)
  *   iris-clock      auto | on | off         the clock in the navigation
  *   iris-keys       on | off                keyboard shortcuts (the "?" sheet)
- *   iris-keyhints   on | off                shortcut keys shown on buttons (off)
  *   iris-sound      on | off                sound, for now the envelope's chime (on)
  *
  * A change fires "iris-prefs" on window so open islands follow along.
@@ -67,12 +66,7 @@ export const setShortcuts = (on: boolean) => write("iris-keys", on ? "on" : "off
 export function shortcutsOn(): boolean {
     return read("iris-keys") !== "off";
 }
-export const setKeyHints = (on: boolean) => write("iris-keyhints", on ? "on" : "off");
 
-/** Shortcut keys on buttons (`data-key`) are hidden unless asked for. */
-export function keyHintsOn(): boolean {
-    return read("iris-keyhints") === "on";
-}
 export const setSound = (on: boolean) => write("iris-sound", on ? "on" : "off");
 
 /** Sound is on unless the reader turned it off (the envelope's speaker button writes the same key). */

@@ -1,4 +1,4 @@
-/** The v2 shell's words (mockup 01-shell), in the three languages. UI strings stay Indonesian-first as the mockups have them. */
+/** The v2 shell's words, in the three languages. UI strings stay Indonesian-first. */
 import { dict } from "../../lib/app";
 import { kelompokLabel } from "../../lib/labels";
 

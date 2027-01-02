@@ -1,4 +1,4 @@
-/** The Konsol's band after a session (mockup 04 selesai, diakhiri-lain): when and how it ended, resuming it, and the four steps left. */
+/** The Konsol's band after a session: when and how it ended, resuming it, and the four steps left. */
 import { useState, type CSSProperties } from "react";
 import {
     ArrowLeftIcon,
@@ -15,9 +15,9 @@ import {
 import * as RadixPopover from "@radix-ui/react-popover";
 import { getJson, href, HttpError, jamMenit, postJson } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import { jamServer } from "../../lib/jam";
-import type { Lang } from "../../lib/kelas";
-import { hariTanggal } from "../../lib/konsol-band";
+import { jamServer } from "../../lib/clock";
+import type { Lang } from "../../lib/language";
+import { hariTanggal } from "../../lib/console/band";
 import {
     lanjutSampai,
     langkahSelesai,
@@ -25,15 +25,15 @@ import {
     belumDikirim,
     type AksiSelesai,
     type SelesaiFacts,
-} from "../../lib/konsol-selesai";
+} from "../../lib/console/after-session";
 import { kelompokLabel, modulLabel } from "../../lib/labels";
-import { caraLanjut } from "../../lib/sesi-paralel";
+import { caraLanjut } from "../../lib/session/parallel";
 import Dialog from "../ui/Dialog";
 import { AFTER } from "./afterStrings";
 import type { SesiBerjalan } from "./PilihSesi";
 import { R } from "./runStrings";
 import { kirimSeelabs } from "./seelabs/data";
-import { MoreRow } from "./SessionBar";
+import { MoreRow } from "./ModuleAccess";
 import { pesan, type Strings } from "./strings";
 import type { SesiSelesai } from "./types";
 

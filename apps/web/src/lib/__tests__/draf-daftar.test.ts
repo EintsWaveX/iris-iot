@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gabungDaftar, gabungModul } from "../slot-draf";
+import { gabungDaftar, gabungModul } from "../schedule/slot-draft";
 
 describe("gabungDaftar: a colleague saved the slot I am arranging", () => {
     it("keeps my seat and takes theirs", () => {

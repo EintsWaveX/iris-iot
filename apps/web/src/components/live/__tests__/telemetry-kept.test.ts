@@ -6,10 +6,10 @@ import { expect, it, vi } from "vitest";
 
 const baris = [{ id: 1, seq: 1, tx: null, rx: null, delayMs: 40, rssi: null, snr: null, nilai: null }];
 let kirim = baris;
-vi.mock("../../../lib/telemetry-live", () => ({
+vi.mock("../../../lib/live/telemetry-live", () => ({
     fetchLiveReadings: async () => ({ readings: kirim, lastId: 1 }),
 }));
-vi.mock("../../../lib/aliran-ruang", () => ({
+vi.mock("../../../lib/live/session-room", () => ({
     useAliran: () => "live",
     useLihat: () => {},
     useCadangan: () => {},

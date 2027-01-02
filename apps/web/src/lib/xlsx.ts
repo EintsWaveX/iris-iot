@@ -1,4 +1,4 @@
-/** XLSX downloads (Phase 9 Stage 6), the sibling of csv.ts: a header row in
+/** XLSX downloads, the sibling of csv.ts: a header row in
  *  bold, then the rows, written in the browser. The writer is loaded only
  *  when someone actually exports. */
 import type { Cell, SheetData } from "write-excel-file";

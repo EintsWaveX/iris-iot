@@ -1,13 +1,13 @@
 /**
- * Buka POV Praktikan (mockup 04 d-pov; v1's Lihat Sebagai Praktikan and Proyektor in one): pick a group and open the
+ * Buka POV Praktikan (v1's Lihat Sebagai Praktikan and Proyektor in one): pick a group and open the
  * Praktikan page in a new tab. A group I hold opens in Projector mode (?proyektor=N: ports, captures and answers work,
  * logged under my name); another group opens view only (?lihat=N).
  */
 import { useState } from "react";
-import Dialog from "../ui/Dialog";
+import Dialog, { DialogActions } from "../ui/Dialog";
 import { href } from "../../lib/app";
 import { kelompokLabel } from "../../lib/labels";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import type { Strings } from "./strings";
 import type { GroupRow } from "./types";
 import { BAND } from "./bandStrings";
@@ -49,21 +49,15 @@ export default function ViewAsDialog({
             title={b.povTitle}
             lang={lang}
             actions={
-                <>
-                    <button type="button" className="btn" onClick={onClose}>
-                        {b.batal}
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn--primary"
-                        onClick={() => {
-                            window.open(url, "_blank", "noopener");
-                            onClose();
-                        }}
-                    >
-                        {g ? b.povOpen : t.viewAsModule}
-                    </button>
-                </>
+                <DialogActions
+                    no={b.batal}
+                    onNo={onClose}
+                    yes={g ? b.povOpen : t.viewAsModule}
+                    onYes={() => {
+                        window.open(url, "_blank", "noopener");
+                        onClose();
+                    }}
+                />
             }
         >
             <p>{b.povHelp}</p>

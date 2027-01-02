@@ -1,10 +1,10 @@
 /**
- * One telemetry stream per (module, group) for the live workspace (Phase 8).
+ * One telemetry stream per (module, group) for the live workspace.
  * The flow, the readings table, the stats strip and the layer panel all read
  * this instead of each polling on its own, so a hidden panel costs nothing.
  *
  * Same source rules as before: real readings first, the simulator only
- * until the first real reading arrives. Since Phase 12 the readings come
+ * until the first real reading arrives. The readings come
  * through the session's stream room as they land (the PC's after each
  * heartbeat, a group laptop's as its board prints them); the API's copy
  * fills in on open and after a reconnect, and is polled only while the
@@ -14,11 +14,11 @@
  * group keeps this one's rows for the rest of the page's life.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useAliran, useCadangan, useLihat } from "../../lib/aliran-ruang";
-import { fetchLiveReadings } from "../../lib/telemetry-live";
-import { urutTiba } from "../../lib/serial-ws";
-import { nextReading, type Reading } from "../../lib/telemetry-sim";
-import { jamMs } from "../../lib/live-records";
+import { useAliran, useCadangan, useLihat } from "../../lib/live/session-room";
+import { fetchLiveReadings } from "../../lib/live/telemetry-live";
+import { urutTiba } from "../../lib/live/serial-workspace";
+import { nextReading, type Reading } from "../../lib/live/telemetry-sim";
+import { jamMs } from "../../lib/live/records";
 
 const HISTORY_MAX = 80;
 /** A copy fetched within this time of the one before holds only what just arrived. */

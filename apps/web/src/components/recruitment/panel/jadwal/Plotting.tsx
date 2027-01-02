@@ -4,10 +4,10 @@
  */
 import { useState } from "react";
 import { SlidersHorizontalIcon, UsersThreeIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { useRecBoard, useRecSettings } from "../../../../lib/recruitment/client";
-import type { MakeupStage } from "../../../../lib/recruitment/makeup";
-import { useMakeupList } from "../../../../lib/recruitment/makeup-client";
+import type { MakeupStage } from "../../../../lib/recruitment/interview/makeup";
+import { useMakeupList } from "../../../../lib/recruitment/interview/makeup-client";
 import { bukaBagian } from "../../../../lib/recruitment/panel-tab";
 import { pickEvent } from "../../../../lib/recruitment/slots";
 import type { RecEvent } from "../../../../lib/recruitment/types";

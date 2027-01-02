@@ -1,8 +1,8 @@
 /** Every CaAs's interview score: how far the sheets are in, who the examiners disagree on, and one drawer with the rest. */
 import { useState } from "react";
 import { ArrowDownIcon, ArrowsDownUpIcon, DownloadSimpleIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../../lib/kelas";
-import { useIvNilai, type IvNilaiResponse, type IvNilaiRow } from "../../../../../../lib/recruitment/iv-client";
+import type { Lang } from "../../../../../../lib/language";
+import { useIvNilai, type IvNilaiResponse, type IvNilaiRow } from "../../../../../../lib/recruitment/interview/client";
 import { useUrlState, useUrlText } from "../../../../../../lib/recruitment/url-state";
 import { unduhXlsx } from "../../../../../../lib/xlsx";
 import Pager, { NOUN, usePager } from "../../../../../ui/Pager";
@@ -17,7 +17,7 @@ import { absen, menunggu, satu, Tanda, tempat } from "./bantu";
 import { NV } from "./nilaiKata";
 import Rinci from "./Rinci";
 import type { ResultsProps } from "../../TahapIv";
-import type { IvLembarkuRow } from "../../../../../../lib/recruitment/iv-client";
+import type { IvLembarkuRow } from "../../../../../../lib/recruitment/interview/client";
 
 /** An examiner without the Penilaian right: the sheets they sent themselves, and whether the partner has sent too. */
 function Lembarku({ lang, rows, buka }: { lang: Lang; rows: IvLembarkuRow[]; buka(id: number): void }) {

@@ -15,9 +15,9 @@ let layananJawab: { status: number; body: unknown; raw?: Uint8Array } = {
 };
 const fetchCalls: { url: string; init?: RequestInit }[] = [];
 
-vi.mock("../../../src/lib/akses", () => ({ statusRiwayat: async () => akses }));
-vi.mock("../jawaban-scope", () => ({ jawabanBenar: (...a: unknown[]) => jawabanBenar(...a) }));
-vi.mock("../../../src/lib/jaringan-hunt", () => ({ bacaJaringanHunt: async () => "internet" }));
+vi.mock("../../../src/lib/module/access", () => ({ statusRiwayat: async () => akses }));
+vi.mock("../module/answer-scope", () => ({ jawabanBenar: (...a: unknown[]) => jawabanBenar(...a) }));
+vi.mock("../../../src/lib/hunt/network-setting", () => ({ bacaJaringanHunt: async () => "internet" }));
 // The lab's layout for Module 4 Beacons: a running session, the layout setting and the PC's board keys
 let sesiJalan: { id: number; modul: number; jumlahKelompok: number; kelompokDari?: number } | null = null;
 let layout: { jumlah: number | null; pola: "selang" | "berurutan" } = {
@@ -25,15 +25,15 @@ let layout: { jumlah: number | null; pola: "selang" | "berurutan" } = {
     pola: "selang",
 };
 let kunciPc: Record<string, string> = {};
-vi.mock("../../../src/lib/sesi", () => ({
+vi.mock("../../../src/lib/session/sessions", () => ({
     currentSesi: async () => sesiJalan,
-    // The one running Module 4 session (src/lib/sesi-paralel.ts).
+    // The one running Module 4 session (src/lib/session/parallel.ts).
     sesiModul4: async () => (sesiJalan?.modul === 4 ? sesiJalan : null),
 }));
-vi.mock("../../../src/lib/beacon-hunt", () => ({ bacaBeaconHunt: async () => layout }));
-vi.mock("../perburuan-api", () => ({ kunciPapanSemua: async () => kunciPc }));
-vi.mock("../kode-aktif", async (orig) => {
-    const real = await orig<typeof import("../kode-aktif")>();
+vi.mock("../../../src/lib/hunt/beacon-setting", () => ({ bacaBeaconHunt: async () => layout }));
+vi.mock("../hunt/hunt", () => ({ kunciPapanSemua: async () => kunciPc }));
+vi.mock("../module/active-code", async (orig) => {
+    const real = await orig<typeof import("../module/active-code")>();
     return { ...real, kodeModul: async (m: number) => real.kodeBawaan(m) };
 });
 
@@ -45,7 +45,7 @@ globalThis.fetch = (async (url: string, init?: RequestInit) => {
     return new Response(JSON.stringify(layananJawab.body), { status: layananJawab.status });
 }) as unknown as typeof fetch;
 
-const { handleBangunBerkas, handleBangunPost, handleBangunStatus } = await import("../live-build");
+const { handleBangunBerkas, handleBangunPost, handleBangunStatus } = await import("../module/live-upload");
 
 function jawab() {
     const res = {

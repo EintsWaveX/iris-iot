@@ -1,10 +1,10 @@
 /** Every sheet of Mengajar in one list, and sending it all to the Cutting. The scores stay here: only the result and the conclusion are decided on. */
 import { useState } from "react";
 import { CheckCircleIcon, DownloadSimpleIcon, MagnifyingGlassIcon, WarningIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import { isFail, recPost } from "../../../../../lib/recruitment/client";
-import { useRekap } from "../../../../../lib/recruitment/iv-client";
-import type { RekapResponse, RekapRow } from "../../../../../lib/recruitment/mengajar";
+import { useRekap } from "../../../../../lib/recruitment/interview/client";
+import type { RekapResponse, RekapRow } from "../../../../../lib/recruitment/interview/teaching";
 import { bukaBagian } from "../../../../../lib/recruitment/panel-tab";
 import { useUrlState, useUrlText } from "../../../../../lib/recruitment/url-state";
 import { unduhXlsx } from "../../../../../lib/xlsx";

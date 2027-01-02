@@ -4,7 +4,7 @@
  * Each saves only what was changed here, over the newest value on the server.
  */
 import { useState } from "react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, ubahSetelan } from "../../../../lib/recruitment/client";
 import {
     cuttingFor,

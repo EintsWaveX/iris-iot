@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { flowStats, selangMs } from "../../components/live/useTelemetry";
-import { jamMs } from "../live-records";
-import type { Reading } from "../telemetry-sim";
+import { jamMs } from "../live/records";
+import type { Reading } from "../live/telemetry-sim";
 
 const r = (seq: number, delayMs: number | null, rssi: number | null = -60, snr: number | null = null): Reading => ({
     modul: 4,

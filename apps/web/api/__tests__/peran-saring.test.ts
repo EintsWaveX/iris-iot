@@ -24,7 +24,7 @@ function chain(): unknown {
 vi.mock("../../src/lib/db", () => ({
     getDb: () => ({ select: () => chain(), selectDistinctOn: () => chain() }),
 }));
-vi.mock("../_lib/siaran", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
+vi.mock("../_lib/shared/broadcast", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
 vi.mock("../../src/lib/auth", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     readSessionCookie: () => cookie,

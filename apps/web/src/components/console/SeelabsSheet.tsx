@@ -1,9 +1,9 @@
-/** SeeLabs while a session runs (mockup 04 d-seelabs): my groups with the account and status of each, and how the robot works. */
+/** SeeLabs while a session runs: my groups with the account and status of each, and how the robot works. */
 import { useState, type CSSProperties } from "react";
 import { href } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { kelompokLabel } from "../../lib/labels";
-import { tampil } from "../../lib/nomor-tampil";
+import { tampil } from "../../lib/session/group-number";
 import Badge from "../ui/Badge";
 import Dialog from "../ui/Dialog";
 import { TONE } from "../grading/nilai/GroupHead";

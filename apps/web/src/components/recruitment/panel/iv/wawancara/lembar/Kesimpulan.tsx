@@ -1,6 +1,6 @@
 /** Step 2 of the sheet: a level of one's own per parameter, and the conclusion the examiners write together. */
-import type { Lang } from "../../../../../../lib/kelas";
-import { SHEET_CONCL_MAX, SHEET_TEXT_MAX, viewSheets } from "../../../../../../lib/recruitment/interview";
+import type { Lang } from "../../../../../../lib/language";
+import { SHEET_CONCL_MAX, SHEET_TEXT_MAX, viewSheets } from "../../../../../../lib/recruitment/interview/interview";
 import Badge from "../../../../../ui/Badge";
 import Field from "../../../../../ui/Field";
 import { bi } from "../../ivStrings";

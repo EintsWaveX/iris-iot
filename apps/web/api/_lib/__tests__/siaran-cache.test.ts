@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../aliran.js", () => ({
+vi.mock("../pc/streams.js", () => ({
     ambilAntre: () => [],
     kirimRelay: vi.fn(async () => {}),
 }));
 
-import { cacheTunggal } from "../../../src/lib/cache-tunggal.js";
-import { denganSiaran, siarkan } from "../siaran.js";
-import type { ApiRequest, ApiResponse } from "../http.js";
+import { cacheTunggal } from "../../../src/lib/single-cache.js";
+import { denganSiaran, siarkan } from "../shared/broadcast.js";
+import type { ApiRequest, ApiResponse } from "../shared/http.js";
 
 function bikin(metode: string) {
     const dikirim: unknown[] = [];

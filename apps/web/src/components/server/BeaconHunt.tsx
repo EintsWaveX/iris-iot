@@ -1,24 +1,24 @@
 /**
- * The Module 4 board layout (2026-11-13): how many Beacons the lab uses, and which groups each one
- * serves (src/lib/beacon-bersama.ts). One control, two homes like JaringanHunt: the Server page's
+ * The Module 4 board layout: how many Beacons the lab uses, and which groups each one
+ * serves (src/lib/hunt/shared-beacon.ts). One control, two homes like JaringanHunt: the Server page's
  * Pengaturan and the Konsol's Mulai Perburuan dialog. Changing it is refused
- * once the hunt has started (api/_lib/beacon-api.ts).
+ * once the hunt has started (api/_lib/hunt/beacons.ts).
  */
 import { useState } from "react";
 import { getJson, postJson } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import {
     bacaBeacon,
     jumlahBeaconEfektif,
     kelompokDilayani,
     type PengaturanBeacon,
     type PolaBeacon,
-} from "../../lib/beacon-bersama";
+} from "../../lib/hunt/shared-beacon";
 import Stepper from "../ui/Stepper";
 
 /**
- * Strings for the Module 4 board layout control (BeaconHunt.tsx), 2026-11-13.
+ * Strings for the Module 4 board layout control (BeaconHunt.tsx).
  * Indonesian first, then English.
  */
 interface BeaconTeks {

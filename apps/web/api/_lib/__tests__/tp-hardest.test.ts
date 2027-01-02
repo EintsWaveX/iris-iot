@@ -3,7 +3,7 @@
  * its points, from at least five graded files.
  */
 import { describe, expect, it } from "vitest";
-import { hardestQuestion } from "../tp";
+import { hardestQuestion } from "../tp/tp";
 
 const file = (nim: string, scores: Record<number, number>) =>
     Object.entries(scores).map(([nomor, skor]) => ({ nim, nomor: Number(nomor), skor }));

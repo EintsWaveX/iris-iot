@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { isiEnv, siapkan, type Alat } from "../../../scripts/zsh-siapkan.js";
 import { verifyPasswordHash } from "../../../src/lib/auth.js";
-import { dariBase32, kodeOtp } from "../zsh-totp.js";
-import { setelanZsh } from "../zsh-gerbang.js";
+import { dariBase32, kodeOtp } from "../zsh/totp.js";
+import { setelanZsh } from "../zsh/gate.js";
 
 const LAMA = "# settings\nDATABASE_URL=postgresql://iris:abc@127.0.0.1:5432/iris\nSESSION_SECRET=s3cret\n#ZSH_EMAIL=\n";
 const ARG = ["iris.cloudflareaccess.com", "a".repeat(64), "Pemilik@contoh.test"];

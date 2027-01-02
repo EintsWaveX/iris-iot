@@ -1,18 +1,18 @@
-/** The Konsol without a running session: my day, what waits for me, and my month (page 04e, DECISIONS 48). */
+/** The Konsol without a running session: my day, what waits for me, and my month. */
 import { useState } from "react";
 import { CalendarPlusIcon, ClipboardTextIcon, KeyIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { getJson, href, tanggalPanjang, type Me } from "../../../lib/app";
 import { usePoll } from "../../../lib/hooks";
-import { SESI_CAP_MENIT, SLOT_MULAI } from "../../../lib/jadwal";
-import { useMenitWib } from "../../../lib/jam";
-import type { Lang } from "../../../lib/kelas";
-import { hariKonsol, slotAwal, slotBerikut, type Beranda } from "../../../lib/konsol-home";
+import { SESI_CAP_MENIT, SLOT_MULAI } from "../../../lib/schedule/timetable";
+import { useMenitWib } from "../../../lib/clock";
+import type { Lang } from "../../../lib/language";
+import { hariKonsol, slotAwal, slotBerikut, type Beranda } from "../../../lib/console/home";
 import { hariLabel } from "../../../lib/labels";
-import { useDirektori } from "../../../lib/people";
-import { menitDariJam } from "../../../lib/sesi-mulai";
+import { useDirektori } from "../../../lib/team/people";
+import { menitDariJam } from "../../../lib/session/start-rules";
 import PageHeader from "../../ui/PageHeader";
 import type { SesiBerjalan } from "../PilihSesi";
-import type { PrepTab } from "../../../lib/persiapan";
+import type { PrepTab } from "../../../lib/session/preparation";
 import type { Strings } from "../strings";
 import Bulanku from "./Bulanku";
 import Hari from "./Hari";
@@ -37,7 +37,7 @@ interface HomeProps {
     onRekap: (sesiId: number) => void;
 }
 
-/** The password notice, put aside (src/lib/abaikan.ts). */
+/** The password notice, put aside (src/lib/ignored.ts). */
 const KUNCI_SANDI = "sandi:saya";
 const HARI_SELESAI = menitDariJam(SLOT_MULAI[4]!) + SESI_CAP_MENIT;
 

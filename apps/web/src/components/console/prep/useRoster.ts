@@ -2,8 +2,8 @@
 import { useMemo, useRef, useState } from "react";
 import { getJson, postJson } from "../../../lib/app";
 import { usePoll } from "../../../lib/hooks";
-import type { Kelas } from "../../../lib/kelas";
-import { beda, type Grup } from "../../../lib/persiapan";
+import type { Kelas } from "../../../lib/language";
+import { beda, type Grup } from "../../../lib/session/preparation";
 
 export type Target = { jenis: "slot"; hari: number; slot: number; kelas: Kelas } | { jenis: "susulan"; sesiId: number };
 

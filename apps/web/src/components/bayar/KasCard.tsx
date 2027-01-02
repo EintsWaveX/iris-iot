@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { tanggalPanjang } from "../../lib/app";
-import { KAS_MAKS, KAS_MIN, pisah, rupiah, tarifPada, TARIF_UNIT_AWAL } from "../../lib/bayar";
-import { semesterDariTanggal } from "../../lib/jadwal-parser";
+import { KAS_MAKS, KAS_MIN, pisah, rupiah, tarifPada, TARIF_UNIT_AWAL } from "../../lib/team/payments";
+import { semesterDariTanggal } from "../../lib/schedule/parser";
 import { hariIni } from "../schedule/tanggal";
 import type { Ctx } from "../team/data";
 import Badge from "../ui/Badge";
@@ -13,6 +13,7 @@ import Stepper from "../ui/Stepper";
 import { kirimBayar, type BayarData } from "./data";
 import { B, pesanB } from "./strings";
 import { Paged } from "../ui/Pager";
+import DateInput from "../ui/DateInput";
 
 type Isi = { c: Ctx; data: BayarData; muat: () => Promise<void> };
 const persenTeks = (n: number) => `${n}%`;
@@ -99,7 +100,7 @@ function UbahKas(p: Isi & { onClose: () => void }) {
                 </p>
             </div>
             <Field label={t.kasFrom} hint={t.kasRule}>
-                <input type="date" value={mulai} onChange={(e) => setMulai(e.target.value)} />
+                <DateInput type="date" value={mulai} onChange={setMulai} />
             </Field>
             <Field label={t.kasWhy}>
                 <input

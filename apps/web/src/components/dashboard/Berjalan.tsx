@@ -9,13 +9,14 @@ import {
 } from "@phosphor-icons/react";
 import { getJson, href, MODUL_NAMA, menitBerjalan, useDetik, type SesiNow } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import { jamServer } from "../../lib/jam";
-import type { Lang } from "../../lib/kelas";
+import { jamServer } from "../../lib/clock";
+import type { Lang } from "../../lib/language";
 import { modulLabel } from "../../lib/labels";
-import { langkahBerikutnya, type Langkah } from "../../lib/langkah";
+import { langkahBerikutnya, type Langkah } from "../../lib/module/next-step";
 import { useTelemetry } from "../live/useTelemetry";
 import { readSetup } from "../module/SetupChecklist";
-import { IOT_BOARD_URL, readings, SessionLog, Trace } from "../shared/Instruments";
+import { IOT_BOARD_URL, SessionLog, Trace } from "../shared/Instruments";
+import { readings } from "../shared/Readings";
 import { IN } from "../shared/instrumentStrings";
 import SlidesDialog, { useSlides } from "../shell/SlidesDialog";
 import Badge from "../ui/Badge";
@@ -101,7 +102,7 @@ export default function Berjalan({
                                 <div key={nama}>
                                     <dt>{nama}</dt>
                                     <dd>
-                                        <span className="das-bar" aria-hidden="true">
+                                        <span className="progress flex-1" aria-hidden="true">
                                             <i style={{ width: `${b ? (a / b) * 100 : 0}%` }} />
                                         </span>
                                         <b className="mono">

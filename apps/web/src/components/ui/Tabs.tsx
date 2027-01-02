@@ -13,7 +13,7 @@ interface Tab {
 
 const STEP: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1 };
 
-/** The ARIA tab pattern: one Tab stop, arrows move and select and wrap (DECISIONS 23). `vertical` stands it up (a rail). */
+/** The ARIA tab pattern: one Tab stop, arrows move and select and wrap. `vertical` stands it up (a rail). */
 export default function Tabs(props: {
     label: string;
     tabs: Tab[];

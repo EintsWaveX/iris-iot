@@ -1,5 +1,5 @@
 /**
- * The clock in the navigation (Phase 9): the full date and the time,
+ * The clock in the navigation: the full date and the time,
  * ticking every second. The Tampilan panel sets when it shows: "auto"
  * hides it while the reader's own session runs (the session bar carries
  * the clock then), "on" always shows it, "off" never does. The date shows
@@ -8,9 +8,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { dict, tanggalPanjang } from "../../lib/app";
 import { clockTime, dayKey } from "../../lib/clock-text";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { usePrefs } from "../../lib/prefs";
-import { jamServer } from "../../lib/jam";
+import { jamServer } from "../../lib/clock";
 
 const T = dict({ id: "Jam sekarang", en: "Current time" });
 

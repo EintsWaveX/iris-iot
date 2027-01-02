@@ -29,6 +29,8 @@ import {
 const SEHAT = "http://127.0.0.1:8787/api/sehat";
 /** After deploy.sh says the server is up, how long the new commit gets to show in /api/sehat */
 const SEHAT_TUNGGU_MS = 40_000;
+/** The lab's line drops now and then: git fetch is tried once more after each of these pauses */
+const FETCH_WAITS_MS = [5_000, 15_000];
 
 const pendek = (sha) => (sha ? sha.slice(0, 12) : "");
 
@@ -131,7 +133,14 @@ export async function jalankan(d) {
     await simpanStatus({ from: dari ?? undefined });
 
     await simpanStatus({ step: "Fetching from GitHub" });
-    const f = await git(["fetch", "--quiet", "origin"]);
+    const fetchMain = () => git(["fetch", "--quiet", "origin"]);
+    let f = await fetchMain();
+    for (const wait of FETCH_WAITS_MS) {
+        if (f.code === 0) break;
+        await catat(`git fetch failed, trying again in ${wait / 1000} s: ${f.out.trim().slice(0, 300)}`);
+        await d.tidur(wait);
+        f = await fetchMain();
+    }
     if (f.code !== 0) return selesai(false, `git fetch failed: ${f.out.trim().slice(0, 300)}`);
     const h = await git(["rev-parse", "origin/main"]);
     if (h.code !== 0) return selesai(false, "Could not read origin/main.");

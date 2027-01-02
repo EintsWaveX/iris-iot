@@ -1,8 +1,8 @@
-/** Kode Jurnal: the module's files with their gaps, as a draft that is published for everyone (api/_lib/kode-editor.ts). */
+/** Kode Jurnal: the module's files with their gaps, as a draft that is published for everyone (api/_lib/module/code-editor.ts). */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
-import { useTahanPergi } from "../../../../lib/belum-simpan";
-import type { Lang } from "../../../../lib/kelas";
+import { useTahanPergi } from "../../../../lib/unsaved";
+import type { Lang } from "../../../../lib/language";
 import {
     BAHASA_KODE,
     BLANK_TOKEN,
@@ -19,9 +19,9 @@ import {
     type Celah,
     type KodeBerkas,
     type Rentang,
-} from "../../../../lib/kode-jurnal";
+} from "../../../../lib/module/journal-code";
 import { modulLabel } from "../../../../lib/labels";
-import { FileDrop } from "../../../ui/Controls";
+import FileDrop from "../../../ui/FileDrop";
 import Badge from "../../../ui/Badge";
 import Confirm from "../../../ui/Confirm";
 import Dialog from "../../../ui/Dialog";

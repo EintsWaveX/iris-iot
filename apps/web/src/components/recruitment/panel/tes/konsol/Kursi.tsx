@@ -1,7 +1,7 @@
 /** The seats of the room. What is not normal stands out; one row of filters, each with how many it would show. */
 import { useState } from "react";
 import { NotePencilIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import {
     FILTERS,
     attentionReasons,
@@ -9,12 +9,12 @@ import {
     matchFilter,
     summarize,
     type Filter,
-} from "../../../../../lib/recruitment/kejadian";
-import { bekerja } from "../../../../../lib/recruitment/konsol";
-import { roomView, seatLeft } from "../../../../../lib/recruitment/room";
-import type { ConsoleSeat, ConsoleView } from "../../../../../lib/recruitment/room-api";
-import type { LiveStatus } from "../../../../../lib/live-socket";
-import type { Hadir, Kemajuan } from "../../../../../lib/recruitment/room-client";
+} from "../../../../../lib/recruitment/exam/incidents";
+import { bekerja } from "../../../../../lib/recruitment/exam/console";
+import { roomView, seatLeft } from "../../../../../lib/recruitment/exam/room";
+import type { ConsoleSeat, ConsoleView } from "../../../../../lib/recruitment/exam/room-api";
+import type { LiveStatus } from "../../../../../lib/live/socket";
+import type { Hadir, Kemajuan } from "../../../../../lib/recruitment/exam/room-client";
 import Badge from "../../../../ui/Badge";
 import { RG } from "../ruang/ruangStrings";
 import { MENIT, keTile, lama, terhubung } from "./bantu";

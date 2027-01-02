@@ -14,7 +14,7 @@ import {
     type DragEndEvent,
 } from "@dnd-kit/core";
 import { ArrowsLeftRightIcon, DownloadSimpleIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
 import type { PlotBoardResponse, SlotAutofillResponse } from "../../../../lib/recruitment/types";
 import { unduhXlsx } from "../../../../lib/xlsx";

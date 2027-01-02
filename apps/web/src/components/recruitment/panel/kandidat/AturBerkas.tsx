@@ -1,13 +1,13 @@
 /**
- * Atur Berkas (mockup 14): which documents a CaAs sends, in which order, which are required, which are typed instead of a PDF, and the one
+ * Atur Berkas: which documents a CaAs sends, in which order, which are required, which are typed instead of a PDF, and the one
  * largest size. Saved as the "docs" setting; the CaAs's page, the drawer and Tambah CaAs read the same list. A new row takes a key not in the
  * list yet (a default that was removed first, then the spares of DOC_SPARE): the key is what an upload is stored under.
  */
 import { useState, useCallback, useEffect, useRef } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { dict } from "../../../../lib/app";
-import { useTahanPergi } from "../../../../lib/belum-simpan";
-import type { Lang } from "../../../../lib/kelas";
+import { useTahanPergi } from "../../../../lib/unsaved";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
 import { DOCS_DEFAULT, type DocSetting } from "../../../../lib/recruitment/settings";
 import { DOC_SPARE } from "../../../../lib/recruitment/types";

@@ -1,6 +1,6 @@
 import { MinusIcon, PlusIcon } from "@phosphor-icons/react";
 import { dict } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 
 const T = dict({
     id: { less: "Kurangi", more: "Tambah" },

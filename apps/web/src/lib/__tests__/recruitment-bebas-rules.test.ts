@@ -3,8 +3,8 @@
  * switch off (the real behaviour, unchanged) and lets the action through with it on.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { setBebasHook } from "../recruitment/bebas";
-import { attendEligible, pickEligible } from "../recruitment/standing";
+import { setBebasHook } from "../recruitment/free-mode";
+import { attendEligible, pickEligible } from "../recruitment/admission/standing";
 import {
     canChange,
     judgeChange,
@@ -22,7 +22,7 @@ import {
     envelopeVisible,
     kunciTertutup,
     tahapCuttingAktif,
-} from "../recruitment/cutting";
+} from "../recruitment/admission/cutting";
 import { absensiBuka, eventSegera, gateLive } from "../recruitment/gates";
 import type { RecEvent } from "../recruitment/types";
 

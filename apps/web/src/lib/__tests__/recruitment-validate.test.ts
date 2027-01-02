@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tanggalValid } from "../profil";
+import { tanggalValid } from "../team/lab-profile";
 import { cekBiodata, cekEvent, cekNimRek } from "../recruitment/validate";
 
 const BIODATA = {

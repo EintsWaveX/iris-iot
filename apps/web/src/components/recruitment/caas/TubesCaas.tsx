@@ -1,17 +1,17 @@
-/** Tubes for a CaAs (v1's cards, in mockup 13's look): the submission first, then the topic, the group and the turn. Panitia make the groups and the roulette hands out topics, so sending is all there is to do. The server decides every state. */
+/** Tubes for a CaAs: the submission first, then the topic, the group and the turn. Panitia make the groups and the roulette hands out topics, so sending is all there is to do. The server decides every state. */
 import { useState } from "react";
 import { FileArchiveIcon, FilePptIcon, LinkIcon, PlayIcon } from "@phosphor-icons/react";
-import { useTahanPergi } from "../../../lib/belum-simpan";
-import type { Lang } from "../../../lib/kelas";
+import { useTahanPergi } from "../../../lib/unsaved";
+import type { Lang } from "../../../lib/language";
 import { isFail, recPost } from "../../../lib/recruitment/client";
 import { tanggalWib } from "../../../lib/recruitment/gates";
 import { tutupTampil } from "../../../lib/recruitment/slots";
-import type { TubesPart } from "../../../lib/recruitment/tubes";
-import type { TubesFileView, TubesMine } from "../../../lib/recruitment/tubes-api";
-import { bacaFileTubes, kirimFileTubes } from "../../../lib/recruitment/tubes-client";
+import type { TubesPart } from "../../../lib/recruitment/tubes/tubes";
+import type { TubesFileView, TubesMine } from "../../../lib/recruitment/tubes/api";
+import { bacaFileTubes, kirimFileTubes } from "../../../lib/recruitment/tubes/client";
 import Badge from "../../ui/Badge";
 import Confirm from "../../ui/Confirm";
-import Dialog from "../../ui/Dialog";
+import Dialog, { DialogActions } from "../../ui/Dialog";
 import Field from "../../ui/Field";
 import TechmeetRundown from "../TechmeetRundown";
 import { TUBES } from "../tubes/tubesStrings";
@@ -82,19 +82,13 @@ function DialogKirim({
             sub={t.limit(part.ext.join(", "), part.mb)}
             lang={lang}
             actions={
-                <>
-                    <button type="button" className="btn dlg__left" disabled={sibuk} onClick={onClose}>
-                        {t.cancel}
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn--primary"
-                        disabled={sibuk}
-                        onClick={() => (cara === "file" ? pilih() : void kirim())}
-                    >
-                        {sibuk && cara === "file" ? t.uploading(persen) : cara === "file" ? t.pickFile : t.linkSave}
-                    </button>
-                </>
+                <DialogActions
+                    no={t.cancel}
+                    onNo={onClose}
+                    yes={sibuk && cara === "file" ? t.uploading(persen) : cara === "file" ? t.pickFile : t.linkSave}
+                    onYes={() => (cara === "file" ? pilih() : void kirim())}
+                    busy={sibuk}
+                />
             }
         >
             {part.link && (

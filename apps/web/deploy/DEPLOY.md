@@ -4,10 +4,8 @@ Status: **live.** `irisiotlab.com` has been served from this PC (one Node proces
 Cloudflare tunnel) since the cutover on 9 Nov 2026 02:12 WIB (section 6). A merge to `main` no longer updates
 the site: run `deploy.sh` (section 4). Rolling back to Vercel and Neon is described in section 6.
 
-What this replaces: Vercel hosting (Pro, $20/mo) and Neon (the database, about $17/mo). The database moves
-onto this PC with the site, because a query to Neon from here costs 75 to 90 ms (see gate 3). What it keeps
-for now: Vercel Blob (slides, schematics, photos), reached from the PC with its token. The relay Worker, R2
-and the domain are already on Cloudflare.
+Everything runs on this PC plus Cloudflare (tunnel, relay Worker, R2, domain). Vercel and Neon were used before the
+cutover and are gone; where they still appear below, it is history.
 
 ## What runs
 
@@ -754,7 +752,7 @@ sudo systemd-run --pipe --wait -q -p User=iris-web -p EnvironmentFile=/etc/iris-
   /opt/node24/bin/node /opt/iris-web/apps/web/deploy/zsh-job.mjs peran      # "ok"
 ```
 
-A column that holds a secret goes into `src/lib/zsh-rahasia.ts` and that file first; a test fails until somebody decides.
+A column that holds a secret goes into `src/lib/zsh-hidden-columns.ts` and that file first; a test fails until somebody decides.
 
 **Restoring.** Pulihkan stops the site, makes a fresh backup, puts the chosen one back in one transaction and starts the site
 again, also when something fails on the way; count on a few minutes. It leaves ZSH's own two tables and the list of people who
@@ -763,8 +761,20 @@ backup are the old ones again. It refuses a backup whose tables have another sha
 older backup, by hand and with the site stopped: deploy the build of that day (section 7, Go Back to), then
 `pg_restore --clean --if-exists --no-owner --no-acl --single-transaction -d iris <file>`, then the migrations made since.
 
-**If Mode Perawatan is on and the panel cannot be reached:** `sudo -u postgres psql -d iris -c "delete from pengaturan where
-kunci = 'perawatan'"`, and the site is open again within five seconds.
+**One table.** Pulihkan Satu Tabel first only counts how the table differs from a backup's. Once its name is typed, a fresh
+backup is made and the missing and changed rows are put back in one transaction, with the site running. Rows that are only in
+the table now stay. It refuses tables with something hidden from ZSH (`asisten` among them), the audits, `sesi_putus`, and a
+backup in which the table has other columns.
+
+**The tab Situs** closes the whole site or one part, now or at a time, and shows one announcement. The server compares those
+times with its own clock, so nothing has to run at that moment and a restart changes nothing. **The tab Kesehatan** reads
+`/var/lib/iris-web/zsh/health.json`, one point every five minutes, a day long. None of this needs anything new on the PC.
+
+**If the panel says that the PC takes no request:** `systemctl status iris-zsh.path iris-zsh`, then
+`sudo systemctl enable --now iris-zsh.path`. A request older than five minutes is refused, not carried out late.
+
+**If the site or a part is closed and the panel cannot be reached:** `sudo -u postgres psql -d iris -c "delete from pengaturan
+where kunci in ('perawatan', 'bagian_tutup')"`, and it is open again within five seconds.
 
 **To switch ZSH off:** delete the `ZSH_*` lines from `/etc/iris-web/env` and restart `iris-web`. `ZSH_AKSES_KUNCI` is for tests
 only, on this computer; never set it here.

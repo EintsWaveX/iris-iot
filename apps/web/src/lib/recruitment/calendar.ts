@@ -1,7 +1,7 @@
 /**
  * Recruitment calendar, pure: dates in WIB as "YYYY-MM-DD" strings (no
  * timezone maths), the colour of each kind, and the spanning-bar layout of a
- * month grid. Weeks start on Monday, like the TP calendar (tp-kalender.ts).
+ * month grid. Weeks start on Monday, like the TP calendar (tp/calendar.ts).
  *
  * An event is drawn as one bar per week it touches. `startsHere` and
  * `endsHere` tell the view where to round the corners and where to draw an
@@ -38,7 +38,7 @@ export const KIND_PALETTE: Record<EventKind, PaletteKey> = {
     presentation: "blue",
     teaching: "violet",
     acceptance: "amber",
-    // Pilih Jadwal has its own look (the S2 mockup, #f472b6).
+    // Pilih Jadwal has its own look (#f472b6).
     pick: "pink",
 };
 
@@ -50,7 +50,7 @@ export function eventColor(e: Pick<RecEvent, "kind" | "color">): string {
 const DAY_MS = 86_400_000;
 const utc = (d: string) => Date.parse(`${d}T00:00:00Z`);
 
-/** Subject to Change: the dates of the stages after Wawancara are not fixed yet (coordinator, 28 Oct 2026). */
+/** Subject to Change: the dates of the stages after Wawancara are not fixed yet. */
 export const bisaGeser = (stage: string | null): boolean =>
     stage === "tubes" || stage === "mengajar" || stage === "penerimaan";
 

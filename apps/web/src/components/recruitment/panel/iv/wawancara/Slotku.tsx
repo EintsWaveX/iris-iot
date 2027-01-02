@@ -2,11 +2,16 @@
 import { useState } from "react";
 import { QrCodeIcon, UserSwitchIcon } from "@phosphor-icons/react";
 import { href, useTick, dict } from "../../../../../lib/app";
-import { selisihJam } from "../../../../../lib/jam";
-import type { Lang } from "../../../../../lib/kelas";
-import type { Bi } from "../../../../../lib/recruitment/interview";
+import { selisihJam } from "../../../../../lib/clock";
+import type { Lang } from "../../../../../lib/language";
+import type { Bi } from "../../../../../lib/recruitment/interview/interview";
 import { isFail, recPost } from "../../../../../lib/recruitment/client";
-import type { AturanDatang, IvBooth, IvMineResponse, IvMineSlot } from "../../../../../lib/recruitment/iv-client";
+import type {
+    AturanDatang,
+    IvBooth,
+    IvMineResponse,
+    IvMineSlot,
+} from "../../../../../lib/recruitment/interview/client";
 import Badge from "../../../../ui/Badge";
 import Dialog from "../../../../ui/Dialog";
 import StateView from "../../../../ui/StateView";

@@ -11,9 +11,9 @@ import StateView from "../ui/StateView";
 import Lalu from "../ui/Lalu";
 import Nil from "../ui/Nil";
 import { useTick } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { durasiLabel, nil } from "../../lib/labels";
-import { bacaBundel, bacaRinci, JOURNAL_UNIT, tanpaKeluaran, type Rinci } from "../../lib/server-shared";
+import { bacaBundel, bacaRinci, JOURNAL_UNIT, tanpaKeluaran, type Rinci } from "../../lib/pc/server-facts";
 import {
     angka,
     kirim,
@@ -24,11 +24,11 @@ import {
     terakhirDari,
     TONE_BADGE,
     ukuran,
-    unduhTeks,
     waktuPendek,
     type Detail,
 } from "./data";
 import { S } from "./strings";
+import { simpanTeks } from "../../lib/save-file";
 
 interface Props {
     lang: Lang;
@@ -44,7 +44,7 @@ function Meter({ l, p, txt, tone }: { l: ReactNode; p: number; txt: string; tone
     return (
         <div className="ukurbar">
             <span>{l}</span>
-            <span className="ukurbar__t" style={tone ? ({ "--c": `var(--${tone})` } as CSSProperties) : undefined}>
+            <span className="progress" style={tone ? ({ "--c": `var(--${tone})` } as CSSProperties) : undefined}>
                 <i style={{ width: `${Math.max(0, Math.min(100, p))}%` }} />
             </span>
             <b>{txt}</b>
@@ -119,7 +119,7 @@ function Journal({ lang, id, data, refresh, galat }: Props & { galat: number | n
                     type="button"
                     className="btn btn--small"
                     disabled={!sama?.keluaran}
-                    onClick={() => unduhTeks(`journal-${data.server.nama}-24jam.txt`, sama?.keluaran ?? "")}
+                    onClick={() => simpanTeks(`journal-${data.server.nama}-24jam.txt`, sama?.keluaran ?? "")}
                 >
                     <DownloadSimpleIcon aria-hidden="true" />
                     {t.journal24}
@@ -153,7 +153,7 @@ function waktuTimer(raw: string, lang: Lang): string {
 function unduhPaket(data: Detail, r: Rinci | null) {
     const s = data.server;
     const blok = (judul: string, isi: string) => [`## ${judul}`, isi, ""];
-    unduhTeks(
+    simpanTeks(
         `diagnosis-${s.nama}.txt`,
         [
             `# ${s.nama} (${s.kode})`,

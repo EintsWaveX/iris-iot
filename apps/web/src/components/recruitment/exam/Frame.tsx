@@ -1,5 +1,5 @@
 /**
- * What every screen of the test shares (mockup 13-tes): the header with the part and its clock, the
+ * What every screen of the test shares: the header with the part and its clock, the
  * cover that stops the page under it, tonight's parts, and the language where nothing runs.
  */
 import { useEffect, useId, useRef, type ReactNode } from "react";
@@ -13,11 +13,11 @@ import {
     UploadSimpleIcon,
     WarningIcon,
 } from "@phosphor-icons/react";
-import type { ClockRules, PartKey } from "../../../lib/recruitment/exam-types";
-import type { Lang } from "../../../lib/kelas";
-import { hms, tone } from "../../../lib/recruitment/seat-state";
-import type { SaveState } from "../../../lib/recruitment/seat-answers";
-import type { TestView } from "../../../lib/recruitment/seat-types";
+import type { ClockRules, PartKey } from "../../../lib/recruitment/exam/types";
+import type { Lang } from "../../../lib/language";
+import { hms, tone } from "../../../lib/recruitment/exam/seat-state";
+import type { SaveState } from "../../../lib/recruitment/exam/seat-answers";
+import type { TestView } from "../../../lib/recruitment/exam/seat-types";
 import { tanggalWib } from "../../../lib/recruitment/gates";
 import { focusBack } from "../../ui/focusBack";
 import { LANGS } from "../../shell/DisplayRows";

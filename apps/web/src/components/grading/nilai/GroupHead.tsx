@@ -1,9 +1,9 @@
 import { useState, type CSSProperties } from "react";
 import { LockSimpleIcon } from "@phosphor-icons/react";
 import { postJson, sejak, useDetik } from "../../../lib/app";
-import { emptyLeft } from "../../../lib/score-entry";
-import { namaAsisten } from "../../../lib/people";
-import type { Lang } from "../../../lib/kelas";
+import { emptyLeft } from "../../../lib/scores/entry";
+import { namaAsisten } from "../../../lib/team/people";
+import type { Lang } from "../../../lib/language";
 import Badge from "../../ui/Badge";
 import Dialog from "../../ui/Dialog";
 import Field from "../../ui/Field";
@@ -17,7 +17,7 @@ import type { NilaiLive } from "../../console/data";
 import type { AsistenRef, NilaiKelompok } from "../../console/types";
 import { resendSeelabs, sendGroup } from "./send";
 import { SC } from "./scoreStrings";
-import { tampil } from "../../../lib/nomor-tampil";
+import { tampil } from "../../../lib/session/group-number";
 
 const ALASAN_MIN = 5;
 /** The badge a SeeLabs status wears. */
@@ -61,7 +61,7 @@ export function SlChip({ lang, sl, asisten }: { lang: Lang; sl: KelompokSeelabs;
 
 /**
  * A group's row in the score table: whose it is, what is left, and its actions. Mine (or free): Nilai and Kirim Nilai,
- * the SeeLabs line, and the v1 extras without a mockup place (plan ruling R3): marking members who never signed in as
+ * the SeeLabs line, and what else belongs here: marking members who never signed in as
  * Tidak Hadir, and Alihkan Penilaian for the PJ of an ended session. Another assistant's: one "Hanya lihat" lock.
  */
 export default function GroupHead({

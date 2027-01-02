@@ -1,9 +1,9 @@
 /** What each level means: of Pemahaman, Pengerjaan and the Bonus, or of one criterion of the group, which also has a name. */
 import { useState } from "react";
 import { TrashIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../lib/kelas";
-import { idBaru, type Bi } from "../../../../../lib/recruitment/interview";
-import type { AturTubes } from "../../../../../lib/recruitment/tubes-nilai";
+import type { Lang } from "../../../../../lib/language";
+import { idBaru, type Bi } from "../../../../../lib/recruitment/interview/interview";
+import type { AturTubes } from "../../../../../lib/recruitment/tubes/scores";
 import Confirm from "../../../../ui/Confirm";
 import { bi } from "../../iv/ivStrings";
 import DuaIsian from "../../iv/mengajar/atur/DuaIsian";

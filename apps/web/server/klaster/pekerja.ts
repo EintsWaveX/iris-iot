@@ -1,5 +1,5 @@
 /**
- * The worker's side of the bus to the supervisor (real-time upgrade, Phase 3). `server/main.ts` makes one when it
+ * The worker's side of the bus to the supervisor. `server/main.ts` makes one when it
  * runs as a worker; it turns calls ("announce these topics") into messages (protokol.ts) and the supervisor's
  * messages into calls on the handlers main.ts sets. Pure over two functions (send, and a clock), so tests run
  * it against a fake supervisor.

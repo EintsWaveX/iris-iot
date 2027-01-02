@@ -1,12 +1,9 @@
-/* Profil Lab (page 12b): a list beside one form; the photo and the texts side by side once there is room. */
+/* Profil Lab: a list beside one form; the photo and the texts side by side once there is room. */
 .v2 {
     .prof {
         @apply pt-5 grid grid-cols-[minmax(0,1fr)] gap-5;
     }
     .prof .small {
-        @apply m-0;
-    }
-    .prof h3 {
         @apply m-0;
     }
     .prof-jenis {
@@ -16,7 +13,7 @@
         @apply grid grid-cols-[minmax(0,1fr)] gap-3 p-3 desktop:sticky desktop:top-24;
     }
     .prof-daftar ul {
-        @apply m-0 p-0 list-none flex gap-1 overflow-x-auto desktop:grid;
+        @apply flex gap-1 overflow-x-auto desktop:grid;
     }
     .prof-daftar li button {
         font: inherit;
@@ -36,9 +33,6 @@
     }
     .prof-form > section {
         @apply grid gap-3;
-    }
-    .prof-form .card__head {
-        @apply m-0;
     }
     .prof-form .gbanner {
         @apply m-0;
@@ -62,7 +56,7 @@
         @apply bg-surface-1;
     }
     .prof-orang {
-        @apply m-0 p-0 list-none grid gap-5 grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] max-tablet:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] max-tablet:gap-4;
+        @apply grid gap-5 grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] max-tablet:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] max-tablet:gap-4;
     }
     .prof-orang li {
         @apply grid content-start gap-2.5 min-w-0;
@@ -81,7 +75,7 @@
         @apply flex-nowrap;
     }
     .prof-nonaktif {
-        @apply m-0 p-0 list-none grid gap-x-8 desktop:grid-cols-2;
+        @apply grid gap-x-8 desktop:grid-cols-2;
     }
     .prof-nonaktif li {
         @apply py-2;
@@ -90,7 +84,7 @@
         @apply grid content-start gap-2;
     }
     .prof-foto {
-        @apply m-0 mt-2 p-0 list-none grid gap-4 grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] max-tablet:grid-cols-1 max-tablet:gap-2;
+        @apply m-0 mt-2 grid gap-4 grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] max-tablet:grid-cols-1 max-tablet:gap-2;
     }
     .prof-foto li {
         @apply grid gap-2 p-2 rounded-ctl border border-hairline bg-page cursor-grab;

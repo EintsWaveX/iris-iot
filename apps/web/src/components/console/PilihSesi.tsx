@@ -1,13 +1,13 @@
 /**
- * Parallel sessions (2026-12-15): which running session this Konsol shows, and a way to start another one
+ * Parallel sessions: which running session this Konsol shows, and a way to start another one
  * while sessions run. One chip per running session when two or more run; the pick rides along on every
- * request as X-Sesi (lib/app.ts aturSesiPilihan), so the whole Konsol follows it. The v2 strip (mockup 04 .sesis):
+ * request as X-Sesi (lib/app.ts aturSesiPilihan), so the whole Konsol follows it. The v2 strip:
  * a .seg of chips, then Sesi Lain.
  */
 import { PlusIcon } from "@phosphor-icons/react";
 import { dict } from "../../lib/app";
 import { modulLabel } from "../../lib/labels";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 
 export interface SesiBerjalan {
     id: number;

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { href } from "../../../lib/app";
 import { modulLabel } from "../../../lib/labels";
-import { kejadianAsisten, type Kejadian as BarisKejadian, type SesiLaporan } from "../../../lib/laporan";
+import { kejadianAsisten, type Kejadian as BarisKejadian, type SesiLaporan } from "../../../lib/reports/reports";
 import Pager, { useMuatHabis, usePager } from "../../ui/Pager";
 import StateView from "../../ui/StateView";
 import { jamWib, kalimatKejadian, labelSesi } from "../data";

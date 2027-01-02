@@ -1,5 +1,5 @@
 /** Somebody saved the same bank first: load theirs, or save mine over it. */
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { TPS } from "../tp/tpStrings";
 import Dialog from "../ui/Dialog";
 

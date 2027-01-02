@@ -1,10 +1,10 @@
 /** Who sits where on the committee: pick somebody, then press the button in their division. No dragging, so it is the same on a phone and with the keyboard. */
 import { useEffect, useRef, useState } from "react";
 import { LockSimpleIcon, MagnifyingGlassIcon, StarIcon, XIcon } from "@phosphor-icons/react";
-import { hakPenuh } from "../../../../lib/hak";
-import type { Lang } from "../../../../lib/kelas";
+import { hakPenuh } from "../../../../lib/rights";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
-import { useRecOrang } from "../../../../lib/recruitment/latihan-client";
+import { useRecOrang } from "../../../../lib/recruitment/practice-client";
 import type {
     CommitteeDivision,
     CommitteeResponse,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { S2 } from "../../components/recruitment/s2Strings";
-import { setBebasHook } from "../recruitment/bebas";
+import { setBebasHook } from "../recruitment/free-mode";
 import {
     autoFill,
     bisaDipilih,

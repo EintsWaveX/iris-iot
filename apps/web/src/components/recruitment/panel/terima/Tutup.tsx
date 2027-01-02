@@ -1,12 +1,12 @@
 /** Closing the edition: when it happens by itself, for how long the data is kept, doing it by hand, and opening it again. */
 import { useEffect, useState, type ReactNode } from "react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost, ubahSetelan } from "../../../../lib/recruitment/client";
 import { ACCEPT_DEFAULT, KEEP_MAX, type AcceptSetting, type KeepUnit } from "../../../../lib/recruitment/settings";
-import { simpanSampai } from "../../../../lib/recruitment/penerimaan";
-import type { PnListResponse } from "../../../../lib/recruitment/terima-api";
+import { simpanSampai } from "../../../../lib/recruitment/admission/admission";
+import type { PnListResponse } from "../../../../lib/recruitment/admission/api";
 import Confirm from "../../../ui/Confirm";
-import Dialog from "../../../ui/Dialog";
+import Dialog, { DialogActions } from "../../../ui/Dialog";
 import Field from "../../../ui/Field";
 import HoldButton from "../../../ui/HoldButton";
 import Stepper from "../../../ui/Stepper";
@@ -214,25 +214,15 @@ function HapusSatu({ lang, isi, lama = false, segar }: { lang: Lang; isi: Data; 
                     onClose={() => setBuka(false)}
                     tahan={() => sibuk}
                     actions={
-                        <>
-                            <button
-                                type="button"
-                                className="btn dlg__left"
-                                disabled={sibuk}
-                                onClick={() => setBuka(false)}
-                            >
-                                {TK[lang].batal}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn--danger"
-                                disabled={sibuk || ketik.trim() !== tahun}
-                                aria-busy={sibuk || undefined}
-                                onClick={() => void hapus()}
-                            >
-                                {t.ya}
-                            </button>
-                        </>
+                        <DialogActions
+                            no={TK[lang].batal}
+                            onNo={() => setBuka(false)}
+                            yes={t.ya}
+                            onYes={() => void hapus()}
+                            busy={sibuk}
+                            disabled={ketik.trim() !== tahun}
+                            danger
+                        />
                     }
                 >
                     <p data-banyak="">{t.banyak(isi.n, isi.berkas)}</p>

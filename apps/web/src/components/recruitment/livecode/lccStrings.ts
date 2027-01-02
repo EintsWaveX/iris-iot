@@ -1,10 +1,10 @@
 /**
- * Live Coding in C, the candidate's words (B7.4, mockups r3-putar and r3-lc):
+ * Live Coding in C, the candidate's words:
  * id and en. Plain casual wording, tech words kept in English (Run Sample,
  * Submit, test, judge, queue, input, output), Title Case on headers and buttons,
  * no em or en dashes.
  */
-import type { BonusOffer } from "../../../lib/recruitment/bonus";
+import type { BonusOffer } from "../../../lib/recruitment/exam/bonus";
 import { dict } from "../../../lib/app";
 import { offerWords } from "../exam/bonusWords";
 

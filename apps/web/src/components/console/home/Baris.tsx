@@ -16,7 +16,7 @@ export default function Baris({
     /** Quieter: nothing of mine is late. */ info?: boolean;
     judul: ReactNode;
     sub?: ReactNode;
-    /** What it is, in what state (src/lib/abaikan.ts). */ kunci: string;
+    /** What it is, in what state (src/lib/ignored.ts). */ kunci: string;
     /** Someone waits for my answer: it cannot be put aside. */ wajib?: boolean;
     children?: ReactNode;
 }) {

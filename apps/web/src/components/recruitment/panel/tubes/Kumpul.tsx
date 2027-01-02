@@ -8,37 +8,22 @@ import {
     TimerIcon,
 } from "@phosphor-icons/react";
 import { useTick } from "../../../../lib/app";
-import { jamServer } from "../../../../lib/jam";
-import type { Lang } from "../../../../lib/kelas";
-import type { SubmissionStatus, TubesPart } from "../../../../lib/recruitment/tubes";
-import type { TubesFileView, TubesTimes } from "../../../../lib/recruitment/tubes-api";
-import { zipSemuaTubes } from "../../../../lib/recruitment/tubes-client";
+import { jamServer } from "../../../../lib/clock";
+import type { Lang } from "../../../../lib/language";
+import type { SubmissionStatus, TubesPart } from "../../../../lib/recruitment/tubes/tubes";
+import type { TubesFileView, TubesTimes } from "../../../../lib/recruitment/tubes/api";
+import { zipSemuaTubes } from "../../../../lib/recruitment/tubes/client";
 import { useUrlState, useUrlText } from "../../../../lib/recruitment/url-state";
-import { simpanBlob } from "../../../../lib/zip";
+import { simpanBlob } from "../../../../lib/save-file";
 import Pager, { NOUN, usePager } from "../../../ui/Pager";
-import Badge from "../../../ui/Badge";
 import StateView from "../../../ui/StateView";
 import { bilang } from "../jadwal/bantu";
-import BagianDialog from "./BagianDialog";
+import BagianDialog, { namaBagian } from "./BagianDialog";
 import { kapan, type HalTubes } from "./bantu";
-import KumpulLaci from "./KumpulLaci";
+import KumpulLaci, { besar, Status } from "./KumpulLaci";
 import { TB } from "./tubesKata";
 
 const STATUS = ["complete", "partial", "none", "late", "over"] as const satisfies readonly SubmissionStatus[];
-const NADA = {
-    complete: "ok",
-    partial: "warn",
-    none: "muted",
-    late: "danger",
-    over: "accent",
-} as const;
-/** "2,0 MB" */
-export const besar = (byte: number, lang: Lang) =>
-    `${(byte / 1048576).toLocaleString(lang === "id" ? "id-ID" : "en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`;
-export const namaBagian = (p: TubesPart, lang: Lang) => p.label[lang === "id" ? "id" : "en"];
-export const Status = ({ lang, s }: { lang: Lang; s: SubmissionStatus }) => (
-    <Badge tone={NADA[s]}>{TB[lang].kumpul.st[s]}</Badge>
-);
 
 export default function Kumpul({ lang, b, refresh, rinci, bukaRinci }: HalTubes) {
     const w = TB[lang],
@@ -63,7 +48,7 @@ export default function Kumpul({ lang, b, refresh, rinci, bukaRinci }: HalTubes)
         setZip(null);
         if (!r) return bilang(w.galat.lain!, "danger");
         if (r.tooMany) return bilang(t.zipBanyak, "danger");
-        if (r.blob) simpanBlob(r.blob, "Tubes-Pengumpulan.zip");
+        if (r.blob) simpanBlob("Tubes-Pengumpulan.zip", r.blob);
         else if (!r.failed) bilang(t.zipKosong, "warn");
         if (r.failed) bilang(t.zipGagal(r.failed), "warn");
         if (r.kept) bilang(t.zipUtuh(r.kept), "warn");

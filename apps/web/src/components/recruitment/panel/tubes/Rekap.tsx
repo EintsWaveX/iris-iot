@@ -7,11 +7,11 @@ import {
     PrinterIcon,
     WarningIcon,
 } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
-import { useRecOrang } from "../../../../lib/recruitment/latihan-client";
+import { useRecOrang } from "../../../../lib/recruitment/practice-client";
 import { bukaBagian } from "../../../../lib/recruitment/panel-tab";
-import type { RekapGrupTb, TubesRekapJawab } from "../../../../lib/recruitment/tubes-api";
+import type { RekapGrupTb, TubesRekapJawab } from "../../../../lib/recruitment/tubes/api";
 import { useUrlText } from "../../../../lib/recruitment/url-state";
 import { unduhXlsx } from "../../../../lib/xlsx";
 import Badge from "../../../ui/Badge";

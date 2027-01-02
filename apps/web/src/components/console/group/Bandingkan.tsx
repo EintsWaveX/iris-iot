@@ -1,12 +1,12 @@
-/** Bandingkan Semua Kelompok (mockup 04 d-bandingkan): one bar per group for one measure, and the same rows as CSV. */
+/** Bandingkan Semua Kelompok: one bar per group for one measure, and the same rows as CSV. */
 import { useState, type CSSProperties } from "react";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { jamMenit, localeOf } from "../../../lib/app";
-import type { Lang } from "../../../lib/kelas";
-import { berhenti } from "../../../lib/konsol-room";
+import type { Lang } from "../../../lib/language";
+import { berhenti } from "../../../lib/console/room";
 import { kelompokLabel } from "../../../lib/labels";
 import { unduhCsv } from "../../../lib/csv";
-import { tampil } from "../../../lib/nomor-tampil";
+import { tampil } from "../../../lib/session/group-number";
 import Dialog from "../../ui/Dialog";
 import { SIDE } from "../sideStrings";
 import type { GroupRow } from "../types";
@@ -41,7 +41,7 @@ export default function Bandingkan({
             ? t.noValue
             : k === "blank"
               ? `${v}/${g.total}`
-              : `${fmt.format(v)}${UKUR[k].unit}${berhenti(g.telemetri?.terakhir, now) ? ` · ${t.haltedAt(jamMenit(g.telemetri!.terakhir!))}` : ""}`;
+              : `${fmt.format(v)}${UKUR[k].unit}${berhenti(g.telemetri, now) ? ` · ${t.haltedAt(jamMenit(g.telemetri!.terakhir!))}` : ""}`;
 
     const csv = () =>
         unduhCsv(

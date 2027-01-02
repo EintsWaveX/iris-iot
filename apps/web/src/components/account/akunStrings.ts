@@ -1,6 +1,6 @@
 /** Akun's words: the Asisten's four tabs and the Praktikan's page. */
 import { dict } from "../../lib/app";
-import type { HakKey } from "../../lib/hak";
+import type { HakKey } from "../../lib/rights";
 
 export const A = dict({
     id: {
@@ -10,6 +10,28 @@ export const A = dict({
         coba: "Coba Lagi",
         tampilan: "Tampilan",
         tab: { ringkasan: "Ringkasan", hak: "Hak Saya", sandi: "Keamanan", seelabs: "SeeLabs" },
+        // Ringkasan: my code
+        code: {
+            title: (kode: string) => `Kode Asisten ${kode}`,
+            open: "Kamu bisa meminta kode lain untuk tahun praktikum yang baru.",
+            until: (kapan: string) => `Kamu bisa meminta kode lain sampai ${kapan}.`,
+            opens: (kapan: string) => `Kamu bisa meminta kode lain mulai ${kapan}.`,
+            closed: "Permintaan kode sedang ditutup.",
+            ask: "Minta Kode Lain",
+            edit: "Ubah Permintaan",
+            withdraw: "Tarik Permintaan",
+            rules: "Tulis mulai dari yang paling kamu mau. Panitia memilih salah satunya.",
+            send: "Kirim Permintaan",
+            sent: "Permintaanmu terkirim.",
+            withdrawn: "Permintaanmu ditarik.",
+            waiting: "Menunggu keputusan Panitia. Tekan satu kode untuk menaruhnya di depan.",
+            allTaken: "Semua pilihanmu sudah dipakai orang lain. Ubah permintaanmu.",
+            first: (kode: string) => `Taruh ${kode} di depan`,
+            given: (kode: string) => `Panitia menetapkan kodemu menjadi ${kode}.`,
+            refused: (alasan: string) => `Permintaanmu ditolak: ${alasan}`,
+            taken: (kode: string) => `Kode ${kode} sudah dipakai.`,
+            fail: "Belum terkirim. Periksa sambungan internet, lalu coba lagi.",
+        },
         // Keamanan
         pwH: "Ganti Kata Sandi",
         pwSub: "Minimal 8 karakter. Setelah diganti, sandi awal tidak berlaku lagi.",
@@ -90,6 +112,27 @@ export const A = dict({
         coba: "Try Again",
         tampilan: "Display",
         tab: { ringkasan: "Overview", hak: "My Rights", sandi: "Security", seelabs: "SeeLabs" },
+        code: {
+            title: (kode: string) => `Assistant Code ${kode}`,
+            open: "You can ask for another code for the new practicum year.",
+            until: (kapan: string) => `You can ask for another code until ${kapan}.`,
+            opens: (kapan: string) => `You can ask for another code from ${kapan}.`,
+            closed: "Code requests are closed now.",
+            ask: "Ask for Another Code",
+            edit: "Change Request",
+            withdraw: "Withdraw Request",
+            rules: "Start with the one you want most. The committee picks one of them.",
+            send: "Send Request",
+            sent: "Your request is sent.",
+            withdrawn: "Your request is withdrawn.",
+            waiting: "Waiting for the committee. Press a code to put it first.",
+            allTaken: "All your choices are taken by now. Change your request.",
+            first: (kode: string) => `Put ${kode} first`,
+            given: (kode: string) => `The committee set your code to ${kode}.`,
+            refused: (alasan: string) => `Your request was refused: ${alasan}`,
+            taken: (kode: string) => `The code ${kode} is already used.`,
+            fail: "Not sent yet. Check your internet connection, then try again.",
+        },
         pwH: "Change Password",
         pwSub: "At least 8 characters. Once changed, the starting password stops working.",
         pwFirst: "You are still on the starting password. Your own is safer, but it isn't required.",

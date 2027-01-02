@@ -1,7 +1,7 @@
 /** The code on screen: highlighted lines that a selection maps back into (CodeView), and the whole file as text (CodeArea). */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
-import { detectLang, tokenize } from "../../../../lib/highlight";
-import type { Celah, Rentang } from "../../../../lib/kode-jurnal";
+import { detectLang, tokenize } from "../../../../lib/module/highlight";
+import type { Celah, Rentang } from "../../../../lib/module/journal-code";
 
 export interface Tanda {
     r: Rentang;

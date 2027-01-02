@@ -1,5 +1,5 @@
 /**
- * Tambah Praktikan (2026-10-06): put a student who isn't in the running
+ * Tambah Praktikan: put a student who isn't in the running
  * session into one of its groups, so they can sign in. Before, a late or
  * misplaced Praktikan read "NIM ini tidak ada di roster sesi yang berjalan.
  * Tanyakan ke asistenmu" and the Asisten had no way to help short of ending
@@ -10,12 +10,12 @@
  * is left as it is (POST /api/session/hadir { aksi: "tambah" }).
  */
 import { useEffect, useMemo, useState } from "react";
-import Dialog from "../ui/Dialog";
+import Dialog, { DialogActions } from "../ui/Dialog";
 import Field from "../ui/Field";
 import { dict, getJson, postJson } from "../../lib/app";
 import { kelompokLabel } from "../../lib/labels";
-import type { Lang } from "../../lib/kelas";
-import { useSegar } from "../../lib/siaran";
+import type { Lang } from "../../lib/language";
+import { useSegar } from "../../lib/live/broadcast";
 
 const T = dict({
     id: {
@@ -69,6 +69,7 @@ export default function TambahPraktikan({
     open,
     onOpenChange,
     groups,
+    from,
     onAdded,
 }: {
     lang: Lang;
@@ -76,6 +77,8 @@ export default function TambahPraktikan({
     onOpenChange: (o: boolean) => void;
     /** The session's groups; only the running ones can take someone. */
     groups: { nomor: number; aktif: boolean }[];
+    /** The group it was opened from, already chosen */
+    from?: number;
     onAdded: () => void;
 }) {
     const t = T[lang];
@@ -92,7 +95,7 @@ export default function TambahPraktikan({
         setNim("");
         setNama("");
         setErr(null);
-        setKe(String(jalan[0]?.nomor ?? ""));
+        setKe(String((jalan.find((g) => g.nomor === from) ?? jalan[0])?.nomor ?? ""));
     }, [open]);
     // The semester list, again when a roster changes while this is open.
     const segar = useSegar(["roster"], open);
@@ -144,20 +147,14 @@ export default function TambahPraktikan({
             sub={t.desc}
             lang={lang}
             actions={
-                <>
-                    <button type="button" className="btn dlg__left" onClick={() => onOpenChange(false)}>
-                        {t.cancel}
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn--primary"
-                        disabled={!bisa}
-                        aria-busy={busy || undefined}
-                        onClick={() => void simpan()}
-                    >
-                        {t.add(label)}
-                    </button>
-                </>
+                <DialogActions
+                    no={t.cancel}
+                    onNo={() => onOpenChange(false)}
+                    yes={t.add(label)}
+                    onYes={() => void simpan()}
+                    busy={busy}
+                    disabled={!bisa}
+                />
             }
         >
             <Field

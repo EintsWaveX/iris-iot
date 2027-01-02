@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { bacaSaja, ukurQuery } from "../db";
-import { dalamLingkup } from "../lingkup-query";
+import { dalamLingkup } from "../query-count";
 
 describe("a request that may only read", () => {
     it.each([

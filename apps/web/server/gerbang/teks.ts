@@ -1,5 +1,5 @@
 /** The words on the gate's own pages. They are served outside the site's bundle, so they do not go through dict(). */
-import type { Lang } from "../../src/lib/kelas.js";
+import type { Lang } from "../../src/lib/language.js";
 
 const id = {
     html: "id",

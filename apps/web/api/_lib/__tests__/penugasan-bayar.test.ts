@@ -1,7 +1,7 @@
 /**
  * Phase 18: an Izin or a seat changed in the Jadwal drawer for a date whose
  * session already ended clears that session's Bayar stamp, so the lazy
- * rebuild (api/_lib/bayar.ts) runs it again with the new expected people.
+ * rebuild (api/_lib/team/payments.ts) runs it again with the new expected people.
  * The handler runs over canned rows per table; writes are recorded.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,7 +13,7 @@ const disisip: { tabel: unknown; v: unknown }[] = [];
 function chain(tabel?: unknown, hasil?: unknown[]): unknown {
     const st = { tabel };
     const p: Record<string, unknown> = {};
-    for (const m of ["select", "where", "orderBy", "limit", "onConflictDoUpdate"]) p[m] = () => p;
+    for (const m of ["select", "where", "orderBy", "limit", "onConflictDoUpdate", "for"]) p[m] = () => p;
     p.from = (t: unknown) => {
         st.tabel = t;
         return p;
@@ -63,16 +63,17 @@ vi.mock("../../../src/lib/auth", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     writeAudit: async () => {},
 }));
-vi.mock("../pasangan-modul", async (orig) => ({
+vi.mock("../schedule/module-pairing", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     konteksModul: async () => ({ aktif: false, jumlah: 4, jendela: [], terbuka: [], tunda: [] }),
     modulPerSlot: async () => new Map(),
 }));
 
 const S = await import("../../../src/lib/schema");
-const { hariIniWib } = await import("../../../src/lib/jadwal");
-const { semesterDariTanggal } = await import("../../../src/lib/jadwal-parser");
-const { bayarUlangSlot, handleSchedulePost } = await import("../penugasan-api");
+const { hariIniWib } = await import("../../../src/lib/schedule/timetable");
+const { semesterDariTanggal } = await import("../../../src/lib/schedule/parser");
+const { bayarUlangSlot } = await import("../schedule/slot-edit");
+const { handleSchedulePost } = await import("../schedule/schedule");
 
 const KINI = semesterDariTanggal(hariIniWib());
 

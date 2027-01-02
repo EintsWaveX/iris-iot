@@ -1,5 +1,5 @@
 /**
- * Phase 0 of the performance work (19 Nov 2026): the numbers and the switches behind the on-device
+ * The numbers and the switches behind the on-device
  * benchmark (scripts/perf-bench.ts). Nothing in here touches the DOM, so node tests can import it.
  *
  * The benchmark answers one question the code alone cannot: "which feature costs the frames on THIS
@@ -94,9 +94,8 @@ export interface FxSwitch {
 
 const ALL = "*,*::before,*::after";
 
-/** The infinite background-position sweeps */
-const NO_SWEEPS =
-    ".btn::after,.btn--primary::before,.btn--nilai::before,.panel--key::before,.tabs__tab::after,.rec-bn,.pl-sweep,.pbadge--pencipta{animation:none!important}";
+/** The iridescent sweeps (styles/v2/holo.css) */
+const NO_SWEEPS = ".btn,.btn--primary::before,.nav a::after,.nav__more::after{animation:none!important}";
 const NO_SHADOWS = `${ALL}{box-shadow:none!important;text-shadow:none!important}`;
 const NO_FILTERS = `${ALL}{filter:none!important;mask-image:none!important;-webkit-mask-image:none!important;mix-blend-mode:normal!important}`;
 const NO_MOTION = `${ALL}{animation:none!important;transition:none!important}`;
@@ -112,11 +111,11 @@ export const SWITCHES: readonly FxSwitch[] = [
     {
         id: "no-sweeps",
         label: "No sweeps",
-        off: "the always-on sweep animations on buttons, tabs and banners",
+        off: "the sweeps on buttons and the navigation",
         css: NO_SWEEPS,
         anchors: [
-            { file: "styles/controls.css", text: "kit-sweep" },
-            { file: "styles/app.css", text: ".panel--key::before" },
+            { file: "styles/v2/holo.css", text: "holo-drift" },
+            { file: "styles/v2/holo.css", text: "holo-edge" },
         ],
     },
     {
@@ -124,21 +123,21 @@ export const SWITCHES: readonly FxSwitch[] = [
         label: "No shadows",
         off: "box-shadow and text-shadow",
         css: NO_SHADOWS,
-        anchors: [{ file: "styles/app.css", text: "box-shadow" }],
+        anchors: [{ file: "styles/v2/holo.css", text: "box-shadow" }],
     },
     {
         id: "no-filters",
         label: "No filters or masks",
         off: "filter, mask-image and mix-blend-mode",
         css: NO_FILTERS,
-        anchors: [{ file: "styles/app.css", text: "mask" }],
+        anchors: [{ file: "styles/v2/backdrop.css", text: "mask" }],
     },
     {
         id: "no-motion",
         label: "No animation at all",
         off: "every CSS animation and transition",
         css: NO_MOTION,
-        anchors: [{ file: "styles/controls.css", text: "animation" }],
+        anchors: [{ file: "styles/v2/holo.css", text: "animation" }],
     },
     {
         id: "bare",

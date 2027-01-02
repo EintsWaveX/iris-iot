@@ -13,8 +13,8 @@ import Field from "../ui/Field";
 import Lalu from "../ui/Lalu";
 import { getJson, postJson } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
-import { LANGKAH_PASANG, posisiPasang } from "../../lib/server-shared";
+import type { Lang } from "../../lib/language";
+import { LANGKAH_PASANG, posisiPasang } from "../../lib/pc/server-facts";
 import type { Detail } from "./data";
 import { S, pesan } from "./strings";
 

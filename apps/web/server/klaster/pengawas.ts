@@ -1,5 +1,5 @@
 /**
- * Keeps the workers running and replaces them one at a time (real-time upgrade, Phase 3).
+ * Keeps the workers running and replaces them one at a time.
  *
  *  - `mulai()` starts N workers.
  *  - A worker that dies is replaced (with a growing pause, so a build that cannot start does not spin).

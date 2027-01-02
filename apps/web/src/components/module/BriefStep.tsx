@@ -2,11 +2,11 @@
 import { useEffect, useState } from "react";
 import { ProjectorScreenChartIcon } from "@phosphor-icons/react";
 import { getJson, useMe } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
-import { useDirektori } from "../../lib/people";
-import { prepHref } from "../../lib/persiapan";
-import { useTampil } from "../../lib/proyektor";
-import { useSiaran } from "../../lib/siaran";
+import type { Lang } from "../../lib/language";
+import { useDirektori } from "../../lib/team/people";
+import { prepHref } from "../../lib/session/preparation";
+import { useTampil } from "../../lib/session/projector";
+import { useSiaran } from "../../lib/live/broadcast";
 import { kapan } from "../console/prep/kapan";
 import SlidesDialog, { useSlides } from "../shell/SlidesDialog";
 import Badge from "../ui/Badge";
@@ -71,7 +71,7 @@ export default function BriefStep({ lang, modul, ringkasan, permainan, fakta, to
             <section className="card">
                 <div className="card__head">
                     <h2>{t.summary}</h2>
-                    {/* Only once the module's practicum is done (2026-10-08), so a
+                    {/* Only once the module's practicum is done, so a
               guest and a Praktikan who hasn't attended it get nothing. */}
                     {slides.list.length > 0 && (
                         <button type="button" className="btn btn--small" onClick={() => setSlidesOpen(true)}>
@@ -85,7 +85,7 @@ export default function BriefStep({ lang, modul, ringkasan, permainan, fakta, to
                         {p}
                     </p>
                 ))}
-                {/* Where this text comes from: the handbook, or an asisten (2026-10-07). */}
+                {/* Where this text comes from: the handbook, or an asisten. */}
                 {asisten && (
                     <div className="endrow">
                         <p className="small">

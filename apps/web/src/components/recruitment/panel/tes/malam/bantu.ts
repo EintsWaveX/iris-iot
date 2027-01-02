@@ -1,7 +1,7 @@
 /** What the pages of the test nights share. */
 import { isFail, recPost, type RecFail } from "../../../../../lib/recruitment/client";
-import type { Lang } from "../../../../../lib/kelas";
-import type { RoomRow } from "../../../../../lib/recruitment/room-api";
+import type { Lang } from "../../../../../lib/language";
+import type { RoomRow } from "../../../../../lib/recruitment/exam/room-api";
 import { RG } from "../ruang/ruangStrings";
 import { TS } from "../tesStrings";
 

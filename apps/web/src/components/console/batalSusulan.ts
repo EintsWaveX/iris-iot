@@ -1,12 +1,12 @@
 /**
- * Cancelling a Praktikum Susulan draft (2026-10-12): at once, without a
+ * Cancelling a Praktikum Susulan draft: at once, without a
  * question, for a draft made with the wrong date, time or module. The toast
  * carries Urungkan for the wrong pick. Mulai Sesi's susulan form and
  * Persiapan › Roster share it (POST /api/session/susulan, aksi batal and
  * pulihkan; a draft that has started can't be cancelled here).
  */
 import { dict, postJson } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 
 export const BS = dict({
     id: {

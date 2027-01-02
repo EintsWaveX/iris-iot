@@ -1,6 +1,6 @@
 // TP files check (2026-10-21): starts `wrangler dev` with a throwaway local
 // R2 and walks /tp/unggah, /tp/berkas and /tp/srv. Tickets are signed here
-// with node:crypto, independently of src/lib/tp-r2.ts.
+// with node:crypto, independently of src/lib/tp/r2.ts.
 //
 //   node test/uji-tp.mjs      (reads KONSOL_RELAY_SECRET from .dev.vars)
 import { spawn, spawnSync } from "node:child_process";

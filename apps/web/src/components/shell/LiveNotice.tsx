@@ -1,7 +1,7 @@
 /**
- * Says so when this page's live updates stop (2026-10-05): a tab whose
+ * Says so when this page's live updates stop: a tab whose
  * socket died kept showing Mode TOT as on after it was switched off
- * elsewhere. While the banner shows, lib/siaran.ts refetches the page's
+ * elsewhere. While the banner shows, lib/live/broadcast.ts refetches the page's
  * data every 30 s and keeps reconnecting; it goes away once live again.
  * A short grace period keeps it from flashing on every page load.
  */
@@ -9,8 +9,8 @@ import RailRow from "./RailRow";
 import { useEffect, useState } from "react";
 import { ArrowClockwiseIcon, CloudSlashIcon, WifiSlashIcon } from "@phosphor-icons/react";
 import { dict } from "../../lib/app";
-import { segarkanSemua, useSiaranStatus } from "../../lib/siaran";
-import type { Lang } from "../../lib/kelas";
+import { segarkanSemua, useSiaranStatus } from "../../lib/live/broadcast";
+import type { Lang } from "../../lib/language";
 import { usePresence } from "../ui/usePresence";
 
 const T = dict({
@@ -69,7 +69,7 @@ const L = dict({
     en: { putus: "Reconnecting", why: "Reconnecting. The data is fetched again every 30 seconds." },
 });
 
-/** The header's reconnect mark (mockup 01-shell .conn): shown only while this page's live updates are down. */
+/** The header's reconnect mark: shown only while this page's live updates are down. */
 export function LiveStatus({ lang }: { lang: Lang }) {
     const t = L[lang];
     if (useSiaranStatus() !== "putus") return null;

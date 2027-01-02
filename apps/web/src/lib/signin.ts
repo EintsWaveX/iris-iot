@@ -1,9 +1,9 @@
 /**
- * Sign-in is its own page, /login (Phase 9 mockup p-login). Every "Masuk"
+ * Sign-in is its own page, /login. Every "Masuk"
  * button comes here: it goes to the page with ?next= set to where the
  * person was, or, already on the page, puts the cursor in the first field.
  */
-import { langOfPath, pathForLang, type Lang } from "./kelas";
+import { langOfPath, pathForLang, type Lang } from "./language";
 
 /** Fired when a request is refused because the sign-in is gone (401 belum_masuk); IdentityWatch looks at once. */
 export const SESI_HABIS = "iris:sesi-habis";
@@ -36,7 +36,7 @@ export function signInHref(next?: string): string {
  *  "join" button), so the page skips asking why and goes to the code. `tab`: in a new tab, for a page with unsaved edits. */
 export function openSignIn(next?: string, opts: { ikut?: boolean; tab?: boolean } = {}): void {
     if (isSignInPath()) {
-        // The NIM field, or the Asisten code's first box (2026-10-09).
+        // The NIM field, or the Asisten code's first box.
         const nim = (document.getElementById("login-nim") ??
             document.getElementById("login-kode-0")) as HTMLInputElement | null;
         nim?.focus();
@@ -44,7 +44,7 @@ export function openSignIn(next?: string, opts: { ikut?: boolean; tab?: boolean 
         return;
     }
     // ulang=1: the app asked for a fresh sign-in, so /login shows its form even
-    // to someone still signed in (2026-10-07: a Praktikan moved to another
+    // to someone still signed in (a Praktikan moved to another
     // group, or on an earlier session's sign-in, bounced straight back).
     const to = signInHref(next);
     const ke = to + (to.includes("?") ? "&" : "?") + "ulang=1" + (opts.ikut ? "&ikut=1" : "");

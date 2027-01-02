@@ -1,11 +1,11 @@
 /** Everybody's scores: sorted by any column, searched, by room, and only those that still need a decision. */
 import { useState } from "react";
 import { ArrowDownIcon, ArrowsDownUpIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import { localeOf } from "../../../../../lib/app";
-import type { Caps } from "../../../../../lib/recruitment/exam-config";
+import type { Caps } from "../../../../../lib/recruitment/exam/config";
 import { bukaBagian } from "../../../../../lib/recruitment/panel-tab";
-import type { ScoreRow } from "../../../../../lib/recruitment/score-api";
+import type { ScoreRow } from "../../../../../lib/recruitment/exam/score-api";
 import { useUrlText } from "../../../../../lib/recruitment/url-state";
 import Menu, { Baris } from "../../../../reports/home/Menu";
 import Pager, { NOUN, usePager } from "../../../../ui/Pager";

@@ -1,7 +1,7 @@
 /** Uploading, replacing and taking off a CaAs's PDFs, for the Panitia: the drawer and Tambah CaAs draw their own rows around it. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useTahanPergi } from "../../../../lib/belum-simpan";
-import type { Lang } from "../../../../lib/kelas";
+import { useTahanPergi } from "../../../../lib/unsaved";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
 import type { DocRules } from "../../../../lib/recruitment/doc-rules";
 import type { DocKind, DocumentResponse } from "../../../../lib/recruitment/types";

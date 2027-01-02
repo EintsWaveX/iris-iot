@@ -43,11 +43,12 @@ export function buatPengarah(server: Server, jaga?: Pick<Jaga, "periksa" | "soke
         socket.on("error", () => socket.destroy());
         Promise.resolve()
             .then(async () => {
+                // A room is found by its path exactly as written (`cocok` above), so the guard decides on the same.
                 const z = await jaga?.periksa(req, jalur);
                 if (z?.tolak) return tolakUpgrade(socket, z.tolak.status, "Closed");
                 // A socket can write; looking at the site as somebody must not.
                 if (z?.lihat) return tolakUpgrade(socket, 403, "Forbidden");
-                jaga?.soket(req, socket);
+                jaga?.soket(req, socket, jalur);
                 return pemilik.tangani(req, socket, head);
             })
             .catch((err) => {

@@ -1,10 +1,10 @@
-/** Riwayat Kelas (mockup 04 d-riwayat): what happened in the room, newest first, for the class or one group. */
+/** Riwayat Kelas: what happened in the room, newest first, for the class or one group. */
 import { useState, type CSSProperties } from "react";
 import { jamMenit } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
-import type { Catat, Part } from "../../lib/konsol-tugas";
+import type { Lang } from "../../lib/language";
+import type { Catat, Part } from "../../lib/console/tasks";
 import { kelompokLabel } from "../../lib/labels";
-import { tampil } from "../../lib/nomor-tampil";
+import { tampil } from "../../lib/session/group-number";
 import Dialog from "../ui/Dialog";
 import { SIDE } from "./sideStrings";
 import { Paged } from "../ui/Pager";

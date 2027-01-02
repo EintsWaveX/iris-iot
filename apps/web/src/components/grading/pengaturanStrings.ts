@@ -1,5 +1,5 @@
 /**
- * Penilaian › Pengaturan TP (2026-10-21, it was LMS › Sambungan): who
+ * Penilaian › Pengaturan TP: who
  * counts in TP, and the IRIS and SeeLabs cross-check.
  */
 const id = {
@@ -39,7 +39,7 @@ const id = {
     sebagaiAsisten: "Dihitung sebagai Asisten",
     bukanIrisH: (n: number) => `Di SeeLabs, tidak di IRIS (${n})`,
     tanpaSeelabsH: (n: number) => `Di IRIS, tidak di SeeLabs (${n})`,
-    // Perlu Dicek and the extensions (2026-10-21, from the LMS Ringkasan)
+    // Perlu Dicek and the extensions
     cekH: "Perlu Dicek",
     cekKosong: "Tidak ada yang perlu dicek.",
     cek: {

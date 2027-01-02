@@ -1,11 +1,12 @@
 /** An accepted CaAs who opened the last envelope: their code, choosing it, and the way in once their account exists. */
 import { CheckCircleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { href } from "../../../lib/app";
 import { isFail, recPost } from "../../../lib/recruitment/client";
 import { tanggalWib } from "../../../lib/recruitment/gates";
-import type { PnAkhir } from "../../../lib/recruitment/terima-api";
+import type { PnAkhir } from "../../../lib/recruitment/admission/api";
+import CodeChoices from "../../team/CodeChoices";
 import Dialog from "../../ui/Dialog";
 import Field from "../../ui/Field";
 import { tgl } from "../waktu";
@@ -61,21 +62,8 @@ export default function Diterima({ lang, nama, akhir, onBerubah }: Props) {
             {s && others.length > 0 && (
                 <div className="grid gap-3 pt-5 border-t border-hairline-faint tablet:col-span-full">
                     <h3>{t.minta}</h3>
-                    <ul className="flex flex-wrap gap-3 m-0 p-0 list-none">
-                        {others.map((w) => (
-                            <li key={w.kode} className="grid gap-1 justify-items-start">
-                                <button
-                                    type="button"
-                                    className="btn font-mono tracking-[0.12em]"
-                                    disabled={busy || w.state === "taken"}
-                                    onClick={() => void take(w.kode)}
-                                >
-                                    {w.kode}
-                                </button>
-                                <span className="small">{t.keadaan[w.state]}</span>
-                            </li>
-                        ))}
-                    </ul>
+                    {akhir.refused && <p className="small">{t.ditolak(akhir.refused)}</p>}
+                    <CodeChoices lang={lang} wishes={others} disabled={busy} onPick={(kode) => void take(kode)} />
                 </div>
             )}
             <div className="rk-terima__kaki">

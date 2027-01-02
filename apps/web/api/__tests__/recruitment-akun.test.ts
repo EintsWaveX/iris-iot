@@ -16,7 +16,7 @@ import {
 } from "../../src/lib/schema";
 import { EVENT_SEED } from "../../src/lib/recruitment/seed";
 import { createSessionCookie } from "../../src/lib/auth";
-import { cekNama, cekNimOprec } from "../../src/lib/recruitment/akun";
+import { cekNama, cekNimOprec } from "../../src/lib/recruitment/accounts";
 
 type Rows = Record<string, unknown[]>;
 const tabelNama = new Map<unknown, string>([
@@ -64,14 +64,14 @@ vi.mock("../../src/lib/db", () => {
     };
     return { getDb: () => db };
 });
-vi.mock("../_lib/siaran", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
+vi.mock("../_lib/shared/broadcast", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
 vi.mock("../../src/lib/auth", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     writeAudit: async () => undefined,
 }));
 
 const { default: handler } = await import("../recruitment/[aksi]");
-const { buatTokenOprec, bacaTokenOprec } = await import("../_lib/recruitment-akun");
+const { buatTokenOprec, bacaTokenOprec } = await import("../_lib/recruitment/accounts");
 
 const NIM = "102022500001";
 const EDISI = { id: 1, year: 2026, title: "Open Recruitment Asisten IRIS 2026", status: "live" };

@@ -7,17 +7,18 @@ import { useEffect, useRef, useState } from "react";
 import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import { getJson } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import { hariIniWib } from "../../lib/jadwal";
-import { jamServer } from "../../lib/jam";
+import { hariIniWib } from "../../lib/schedule/timetable";
+import { jamServer } from "../../lib/clock";
 import { modulLabel } from "../../lib/labels";
-import { kejadianAsisten, type Kejadian, type SesiLaporan } from "../../lib/laporan";
-import type { Lang } from "../../lib/kelas";
+import { kejadianAsisten, type Kejadian, type SesiLaporan } from "../../lib/reports/reports";
+import type { Lang } from "../../lib/language";
 import Confirm from "../ui/Confirm";
-import Dialog from "../ui/Dialog";
+import Dialog, { DialogActions } from "../ui/Dialog";
 import Field from "../ui/Field";
 import type { Ctx } from "./home/umum";
 import { jamWib, kalimatKejadian, kirim, labelSesi } from "./data";
 import { Paged } from "../ui/Pager";
+import DateInput from "../ui/DateInput";
 
 const API = "/api/session/kejadian";
 const TEKS_MIN = 4;
@@ -186,22 +187,16 @@ function TulisKejadian(p: {
             sub={p.sub}
             lang={lang}
             actions={
-                <>
-                    <button type="button" className="btn dlg__left" onClick={p.onClose}>
-                        {t.cancel}
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn--primary"
-                        disabled={busy || p.tahan || isi.length < TEKS_MIN || isi === p.teksAwal}
-                        onClick={() => {
-                            setBusy(true);
-                            void p.onYes(isi).finally(() => setBusy(false));
-                        }}
-                    >
-                        {p.yes}
-                    </button>
-                </>
+                <DialogActions
+                    no={t.cancel}
+                    onNo={p.onClose}
+                    yes={p.yes}
+                    onYes={() => {
+                        setBusy(true);
+                        void p.onYes(isi).finally(() => setBusy(false));
+                    }}
+                    disabled={busy || p.tahan || isi.length < TEKS_MIN || isi === p.teksAwal}
+                />
             }
         >
             {p.children}
@@ -277,7 +272,7 @@ export function AddIncident({
                 </Field>
             )}
             <Field label={t.jam}>
-                <input type="time" value={jam} onChange={(e) => setJam(e.target.value)} />
+                <DateInput type="time" value={jam} onChange={setJam} />
             </Field>
         </TulisKejadian>
     );

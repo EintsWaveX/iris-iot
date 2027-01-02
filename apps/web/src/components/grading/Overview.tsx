@@ -1,5 +1,5 @@
 /**
- * Penilaian v2, Nilai TP's head (mockup 02): the module picker and the module's overview, in one of three states: open
+ * Penilaian v2, Nilai TP's head: the module picker and the module's overview, in one of three states: open
  * (the countdown, Baru Masuk, Ingatkan yang Belum), closed with work left (the class as one bar, the hardest question,
  * Siapa Sudah dan Belum, Riwayat Pengumpulan) and graded through (one line).
  */
@@ -7,10 +7,10 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { BellIcon, CheckCircleIcon, CheckIcon, ClockCounterClockwiseIcon, UsersThreeIcon } from "@phosphor-icons/react";
 import { MODUL_NAMA, getJson, href, postJson, useDetik } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { modulLabel } from "../../lib/labels";
-import type { JendelaTp } from "../../lib/tp";
-import { templatKabar } from "../../lib/tp-kabar";
+import type { JendelaTp } from "../../lib/tp/tp";
+import { templatKabar } from "../../lib/tp/notices";
 import Badge from "../ui/Badge";
 import Lalu from "../ui/Lalu";
 import { waktuPanjang } from "../tp/shared";
@@ -142,7 +142,7 @@ export function Overview(props: {
                     <Feed lang={lang} modul={modul} />
                     <div className="flex flex-wrap gap-2">
                         {data.bolehKelola && o.belum > 0 && (
-                            <Remind lang={lang} modul={modul} jendela={j} belum={o.belum} />
+                            <Remind lang={lang} modul={modul} jendela={j} sent={data.reminded} />
                         )}
                         {settings}
                     </div>
@@ -258,20 +258,22 @@ function Feed({ lang, modul }: { lang: Lang; modul: number }) {
     );
 }
 
-/** Ingatkan yang Belum (owner, 2026-12-21: one press, as the mockup): Kelola TP's reminder template, to every Praktikan
+/** Ingatkan yang Belum: Kelola TP's reminder template, to every Praktikan
  *  without a file, shown until the window closes; for the TP right and Admins, who write notices. */
-function Remind(props: { lang: Lang; modul: number; jendela: JendelaTp; belum: number }) {
+function Remind(props: { lang: Lang; modul: number; jendela: JendelaTp; sent?: string | null }) {
     const p = PEN[props.lang];
-    const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
-    if (state === "sent")
+    const [busy, setBusy] = useState(false);
+    const [now, setNow] = useState<string | null>(null);
+    const sent = props.sent ?? now;
+    if (sent)
         return (
             <span className="fixline" role="status">
                 <CheckIcon aria-hidden="true" />
-                {p.reminded(props.belum)}
+                {p.reminded(waktuPanjang(sent, props.lang))}
             </span>
         );
     const send = async () => {
-        setState("busy");
+        setBusy(true);
         const x = templatKabar("ingat", props.modul, props.jendela);
         const r = await postJson<{ ok: boolean }>("/api/tp/kabar", {
             modul: props.modul,
@@ -281,11 +283,12 @@ function Remind(props: { lang: Lang; modul: number; jendela: JendelaTp; belum: n
             isi: x.isi,
             sampai: props.jendela.tutup,
         }).catch(() => ({ ok: false }));
-        setState(r.ok ? "sent" : "idle");
-        if (!r.ok) window.Toast?.show(p.remindFail, "warn");
+        setBusy(false);
+        if (r.ok) setNow(new Date().toISOString());
+        else window.Toast?.show(p.remindFail, "warn");
     };
     return (
-        <button type="button" className="btn btn--primary" disabled={state === "busy"} onClick={() => void send()}>
+        <button type="button" className="btn btn--primary" disabled={busy} onClick={() => void send()}>
             <BellIcon aria-hidden="true" />
             {TPS[props.lang].ingatkan}
         </button>

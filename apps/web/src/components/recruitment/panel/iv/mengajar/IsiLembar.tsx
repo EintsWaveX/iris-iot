@@ -1,6 +1,6 @@
 /** What a sent sheet of Mengajar says, the same in the recap and in the Cutting: the conclusion, the notes, and the rows with their scores. */
-import type { Lang } from "../../../../../lib/kelas";
-import type { RingkasAjar } from "../../../../../lib/recruitment/mengajar";
+import type { Lang } from "../../../../../lib/language";
+import type { RingkasAjar } from "../../../../../lib/recruitment/interview/teaching";
 import { bi } from "../ivStrings";
 import { RK } from "./rekapKata";
 

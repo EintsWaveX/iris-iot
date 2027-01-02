@@ -1,5 +1,5 @@
-import type { Lang } from "../../lib/kelas";
-import Dialog from "./Dialog";
+import type { Lang } from "../../lib/language";
+import Dialog, { DialogActions } from "./Dialog";
 
 /** One question before something that is hard to take back: what happens, no, and yes under its own verb. */
 export default function Confirm(props: {
@@ -22,20 +22,14 @@ export default function Confirm(props: {
             sub={props.body}
             lang={props.lang}
             actions={
-                <>
-                    <button type="button" className="btn dlg__left" onClick={props.onNo}>
-                        {props.no}
-                    </button>
-                    <button
-                        type="button"
-                        className={`btn ${props.danger ? "btn--danger" : "btn--primary"}`}
-                        disabled={busy}
-                        aria-busy={busy || undefined}
-                        onClick={props.onYes}
-                    >
-                        {props.yes}
-                    </button>
-                </>
+                <DialogActions
+                    no={props.no}
+                    onNo={props.onNo}
+                    yes={props.yes}
+                    onYes={props.onYes}
+                    busy={busy}
+                    danger={props.danger}
+                />
             }
         >
             {null}

@@ -2,10 +2,10 @@
  * The default question bank (EXAM-ENGINE 3.1 and 10.4, prompt 09).
  *
  * The questions are written as Markdown in scripts/rec-bank/*.md (one file
- * per part, read in file name order), in the import format of bank-io.ts.
+ * per part, read in file name order), in the import format of recruitment/exam/bank-read.ts.
  * This script parses them all, checks every one with validateQuestion, checks
  * the default parts config can start on them, and writes the module the API
- * bundles (src/lib/recruitment/seed-bank.ts). Run it after any edit:
+ * bundles (src/lib/recruitment/exam/seed-bank.ts). Run it after any edit:
  *
  *   npx tsx scripts/rec-bank-seed.ts          write the module
  *   npx tsx scripts/rec-bank-seed.ts --check  fail if the module is out of date
@@ -17,9 +17,9 @@
 import { readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseBank } from "../src/lib/recruitment/bank-io.js";
-import { DEFAULT_EXAM_CONFIG, PHASE1_PARTS } from "../src/lib/recruitment/exam-types.js";
-import { poolCounts } from "../src/lib/recruitment/bank-rules.js";
+import { parseBank } from "../src/lib/recruitment/exam/bank-read.js";
+import { DEFAULT_EXAM_CONFIG, PHASE1_PARTS } from "../src/lib/recruitment/exam/types.js";
+import { poolCounts } from "../src/lib/recruitment/exam/bank-rules.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SRC = join(here, "rec-bank");

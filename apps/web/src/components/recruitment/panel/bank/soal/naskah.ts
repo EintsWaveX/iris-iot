@@ -3,8 +3,8 @@
  * of the version it made, and a version somebody else saved is taken in only while nothing here was touched.
  */
 import { useEffect, useRef, useState } from "react";
-import { useTahanPergi } from "../../../../../lib/belum-simpan";
-import { canon } from "../../../../../lib/recruitment/bank-rules";
+import { useTahanPergi } from "../../../../../lib/unsaved";
+import { canon } from "../../../../../lib/recruitment/exam/bank-rules";
 
 interface Tersimpan<D> {
     version: number;

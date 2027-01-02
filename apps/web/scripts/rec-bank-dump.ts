@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseBank } from "../src/lib/recruitment/bank-io.js";
+import { parseBank } from "../src/lib/recruitment/exam/bank-read.js";
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "rec-bank");
 const md =

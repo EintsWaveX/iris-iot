@@ -14,11 +14,10 @@ describe("layout.css", () => {
     it("has a gutter that grows from 16 to 56 px", () => {
         expect(css).toMatch(/--gutter: clamp\(16px, 3\.4vw, 56px\);/);
     });
-    it("has the agreed radius scale and rhythm", () => {
+    it("has the agreed radius scale", () => {
         expect(css).toMatch(/--r-card: 16px;/);
         expect(css).toMatch(/--r-ctl: 12px;/);
         expect(css).toMatch(/--r-pill: 999px;/);
-        expect(css).toMatch(/--sec-gap: clamp\(56px, 8vw, 112px\);/);
     });
     it(".page-col is as wide as v2's .wrap, centred", () => {
         expect(css).toMatch(/\.page-col \{[^}]*max-width: 1920px/);
@@ -65,7 +64,4 @@ describe("Asisten console views sit in the shared column", () => {
     for (const v of views)
         it(`views/${v}.astro uses .page-col`, () =>
             expect(read(`views/${v}.astro`)).toMatch(/<main id="main" class="page-col page-main">/));
-    it("the Session page keeps the wide container until its running views are seen at 1360 px", () => {
-        expect(read("views/SessionPage.astro")).toMatch(/class="page-wide page-main"/);
-    });
 });

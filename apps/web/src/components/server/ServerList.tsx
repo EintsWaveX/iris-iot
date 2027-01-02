@@ -8,10 +8,10 @@ import StateView from "../ui/StateView";
 import Lalu from "../ui/Lalu";
 import { getJson, useTick } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { durasiLabel } from "../../lib/labels";
-import { urutkanLayanan } from "../../lib/server-shared";
-import { alamatServer } from "../../lib/server-tab";
+import { urutkanLayanan } from "../../lib/pc/server-facts";
+import { alamatServer } from "../../lib/pc/server-tab";
 import Enroll, { type ServerAda } from "./Enroll";
 import {
     denganDenyut,

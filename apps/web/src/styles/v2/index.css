@@ -1,5 +1,5 @@
 /* IRIS web v2: the Tailwind entry. Utilities are written in the components; what a stylesheet here still holds is either
-   shared by many components or waits to move (DECISIONS 61). Preflight stays off. */
+   shared by many components or waits to move. Preflight stays off. */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "./backdrop.css";
@@ -19,6 +19,8 @@
 @import "./kode.css";
 @import "./jadwal.css";
 @import "./dasbor.css";
+@import "./skema.css";
+@import "./instruments.css";
 @import "./modul.css";
 @import "./tp.css";
 @import "./publik.css";
@@ -40,6 +42,7 @@
 @import "./kursi.css";
 @import "./ringkas.css";
 @import "./kuis.css";
+@import "./pdf.css";
 @import "./zsh.css";
 
 /* Inside .v2, so a utility weighs as much as a rule of these stylesheets and, standing last, wins from it. */
@@ -66,6 +69,9 @@
     --color-elevated: var(--bg-elevated);
     --color-surface-1: var(--surface-1);
     --color-surface-2: var(--surface-2);
+    --color-surface-3: var(--surface-3);
+    --color-surface-4: var(--surface-4);
+    --color-sunken: var(--bg-sunken);
     --color-text: var(--text);
     --color-muted: var(--text-muted);
     --color-faint: var(--text-faint);

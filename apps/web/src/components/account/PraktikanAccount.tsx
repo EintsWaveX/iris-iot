@@ -4,7 +4,7 @@
  */
 import { GaugeIcon, SignOutIcon } from "@phosphor-icons/react";
 import type { CSSProperties } from "react";
-import { useAliranAtauTopik } from "../../lib/aliran-ruang";
+import { useAliranAtauTopik } from "../../lib/live/session-room";
 import {
     getJson,
     href,
@@ -17,10 +17,10 @@ import {
     type Me,
 } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { kelompokLabel, modulLabel, slotLabel } from "../../lib/labels";
-import { tampil } from "../../lib/nomor-tampil";
-import { kartuModul, umpanDi } from "../../lib/praktikum-riwayat";
+import { tampil } from "../../lib/session/group-number";
+import { kartuModul, umpanDi } from "../../lib/session/practicum-history";
 import type { Praktikum } from "../dashboard/jenis";
 import Badge from "../ui/Badge";
 import PageHeader from "../ui/PageHeader";

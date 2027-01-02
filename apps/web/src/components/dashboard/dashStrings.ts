@@ -1,6 +1,6 @@
 /**
- * Copy for the Praktikan dashboard island (Phase 9 Stage 7g, mockup
- * p-dash, p-journal, p-feedback): the dashboard by state, the session
+ * Copy for the Praktikan dashboard island:
+ * the dashboard by state, the session
  * summary shown when the Asisten ends the session, and the feedback page.
  */
 import { dict } from "../../lib/app";
@@ -8,7 +8,6 @@ import { dict } from "../../lib/app";
 export const DS = dict({
     id: {
         halo: (n: string) => `Halo, ${n}`,
-        // Phase 10 (mockup d10)
         jejak: "Jejak bintangmu",
         nilaikuHint: "Hanya nilaimu sendiri, muncul setelah asisten mengirim nilai kelompokmu.",
         nextEyebrow: "Langkah berikutnya",

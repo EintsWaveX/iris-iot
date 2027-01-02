@@ -1,4 +1,4 @@
-/** The Serial workspace (docs/design/v2/SERIAL.md): one look for every view of serial lines. The Konsol opens it as a sheet over a group's
+/** The Serial workspace: one look for every view of serial lines. The Konsol opens it as a sheet over a group's
  *  mirror, the module's Live step has it in the page. It only shows: ports, the mirror and the telemetry belong to whoever opens it. */
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
@@ -14,18 +14,19 @@ import {
     XIcon,
 } from "@phosphor-icons/react";
 import { localeOf, useDetik } from "../../lib/app";
-import { hariWib, selisihJam } from "../../lib/jam";
-import type { Lang } from "../../lib/kelas";
+import { hariWib, selisihJam } from "../../lib/clock";
+import type { Lang } from "../../lib/language";
 import { kelompokLabel } from "../../lib/labels";
-import type { LiveRecord } from "../../lib/live-records";
-import { tampil } from "../../lib/nomor-tampil";
-import { angka, diam, gabung, perMenit, sejak, type Baris, type Kunci } from "../../lib/serial-ws";
+import type { LiveRecord } from "../../lib/live/records";
+import { tampil } from "../../lib/session/group-number";
+import { angka, diam, gabung, perMenit, sejak, type Baris, type Kunci } from "../../lib/live/serial-workspace";
 import { unduhCsv } from "../../lib/csv";
 import Tabs from "../ui/Tabs";
 import DataModal, { type DataKind } from "./DataModal";
 import type { LogLine } from "./useSerialBoard";
 import { WS } from "./wsStrings";
 import Switch from "../ui/Switch";
+import { simpanTeks } from "../../lib/save-file";
 
 export interface Sumber {
     id: "b0" | "b1" | "pc";
@@ -47,12 +48,6 @@ const SATUAN: Partial<Record<Kunci, string>> = {
 };
 const jamKe = (ms: number) => new Date(ms).toISOString().slice(11, 19);
 const kunciR = (r: LiveRecord) => `${r.run}:${r.seq}`;
-
-function simpan(nama: string, isi: string, type: string) {
-    const url = URL.createObjectURL(new Blob([isi], { type }));
-    Object.assign(document.createElement("a"), { href: url, download: nama }).click();
-    URL.revokeObjectURL(url);
-}
 
 /** Numbers are what people look for in a line, so they stand out; one inside a word or a path is part of a name. */
 const nilaiTebal = (teks: string) =>
@@ -361,10 +356,9 @@ export default function SerialWorkspace(p: {
                                 className="btn btn--small"
                                 disabled={!rows.length}
                                 onClick={() =>
-                                    simpan(
+                                    simpanTeks(
                                         `${nama}-serial.txt`,
                                         rows.map((b) => `${b.jam} ${label[b.src]} ${b.teks}`).join("\n"),
-                                        "text/plain",
                                     )
                                 }
                             >
@@ -431,7 +425,7 @@ export default function SerialWorkspace(p: {
                                 {alur.map((r) => (
                                     <li key={kunciR(r)} data-kind={r.lost ? "err" : undefined}>
                                         <span className="mono">{`#${r.seq}`}</span>
-                                        <span className="fbar">
+                                        <span className="progress">
                                             {!r.lost && (
                                                 <i
                                                     style={

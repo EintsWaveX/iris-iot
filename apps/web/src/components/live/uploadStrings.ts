@@ -1,4 +1,4 @@
-/** Live Upload's words (2026-11-13): the settings panel, each stage, and every way it can fail. */
+/** Live Upload's words: the settings panel, each stage, and every way it can fail. */
 import { dict } from "../../lib/app";
 
 export const UP = dict({

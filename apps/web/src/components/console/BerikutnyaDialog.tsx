@@ -3,12 +3,12 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CheckIcon } from "@phosphor-icons/react";
 import { getJson, href, HttpError, postJson, tanggalPanjang } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import { hariIniWib, SLOT_MULAI } from "../../lib/jadwal";
-import { jamServer } from "../../lib/jam";
-import { hariDariTanggal } from "../../lib/jadwal-parser";
-import type { Lang } from "../../lib/kelas";
+import { hariIniWib, SLOT_MULAI } from "../../lib/schedule/timetable";
+import { jamServer } from "../../lib/clock";
+import { hariDariTanggal } from "../../lib/schedule/parser";
+import type { Lang } from "../../lib/language";
 import { kelompokLabel, modulLabel } from "../../lib/labels";
-import { tampil } from "../../lib/nomor-tampil";
+import { tampil } from "../../lib/session/group-number";
 import { kirim as kirimKePc } from "../server/data";
 import Dialog from "../ui/Dialog";
 import Field from "../ui/Field";
@@ -16,6 +16,7 @@ import Stepper from "../ui/Stepper";
 import { pesan, type Strings } from "./strings";
 import type { SesiSelesai } from "./types";
 import type { ServerState } from "./data";
+import DateInput from "../ui/DateInput";
 
 /** The PC service each module runs (Module 1 runs none). */
 const LAYANAN: Record<number, string | undefined> = { 2: "modul2-ws", 3: "mosquitto", 4: "modul4" };
@@ -241,15 +242,10 @@ export default function BerikutnyaDialog({
                     ) : (
                         <>
                             <Field label={t.draftDate}>
-                                <input
-                                    type="date"
-                                    min={hariIni}
-                                    value={tanggal}
-                                    onChange={(e) => setPilihan(e.target.value)}
-                                />
+                                <DateInput type="date" min={hariIni} value={tanggal} onChange={setPilihan} />
                             </Field>
                             <Field label={t.draftTime}>
-                                <input type="time" value={jam} onChange={(e) => setJam(e.target.value)} />
+                                <DateInput type="time" value={jam} onChange={setJam} />
                             </Field>
                             <button
                                 type="button"

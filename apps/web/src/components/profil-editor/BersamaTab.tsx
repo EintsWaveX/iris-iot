@@ -1,7 +1,14 @@
 /** Profil Lab, Foto Bersama: one photo and caption per kepengurusan, newest first. The caption is also what a screen reader says for the photo. */
 import { useState } from "react";
 import { ImageIcon } from "@phosphor-icons/react";
-import { TEKS_MAKS, bahasaKosong, tahunValid, type Foto, type FotoBersama, type ProfilData } from "../../lib/profil";
+import {
+    TEKS_MAKS,
+    bahasaKosong,
+    tahunValid,
+    type Foto,
+    type FotoBersama,
+    type ProfilData,
+} from "../../lib/team/lab-profile";
 import { hariIni } from "../schedule/tanggal";
 import Confirm from "../ui/Confirm";
 import Field from "../ui/Field";

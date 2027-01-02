@@ -4,7 +4,7 @@
  * sentence ("Terakhir disalin {}"). Nothing for a missing time.
  */
 import { sejak, useDetik } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 
 export default function Lalu({
     iso,

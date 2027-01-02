@@ -8,7 +8,7 @@ import Badge from "../ui/Badge";
 import Lalu from "../ui/Lalu";
 import { href, MODUL_NAMA } from "../../lib/app";
 import { modulLabel } from "../../lib/labels";
-import { bacaHasilSiap, bacaPulih, modulCek, MODUL_SIAP, type CekSiap } from "../../lib/server-shared";
+import { bacaHasilSiap, bacaPulih, modulCek, MODUL_SIAP, type CekSiap } from "../../lib/pc/server-facts";
 import { kirim, sedangBerjalan, waktuPendek } from "./data";
 import type { PanelProps } from "./Overview";
 import { S } from "./strings";

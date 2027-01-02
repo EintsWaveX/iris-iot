@@ -3,10 +3,9 @@
  *   view needs in one call: the server row (with lokasi, catatan and the
  *   agent info, so the Settings form starts from the saved values), its
  *   latest heartbeat, its 20 most recent commands, and the running
- *   session's module (the Ready check's default). Phase 9 dropped the
- *   device list along with the Devices tab.
+ *   session's module (the Ready check's default).
  *
- * GET    /api/server/:id?aksi=perintah&sebelum=<id>  (Phase 9) — the next
+ * GET    /api/server/:id?aksi=perintah&sebelum=<id> — the next
  *   page of 20 commands older than command <id>, for "Semua perintah".
  *
  * DELETE /api/server/:id   — assistant-only. Removes a registered server;
@@ -24,44 +23,39 @@
  *   the new token replaces the agent key, so an old install stops being
  *   accepted the moment the new one enrolls.
  *
- * GET    /api/server/:id?aksi=riwayat&rentang=1h|24h|7d  (P6.7) — the
+ * GET    /api/server/:id?aksi=riwayat&rentang=1h|24h|7d — the
  *   server centre's Ringkasan tab: a downsampled denyut series plus reboot
  *   detection, offline gaps, availability % and a per-service status
- *   timeline, all computed in server-lib.ts's pure history functions.
+ *   timeline, all computed in pc/uptime.ts.
  *
- * GET    /api/server/konsol (Phase 9 Stage 9) — Konsol requests waiting on
+ * GET    /api/server/konsol — Konsol requests waiting on
  *   this DEV, for the nav's dot. GET ?aksi=konsol is one PC's console.
- * PATCH  /api/server/:id   (P6.7) — assistant-only. Edits any subset of
+ * PATCH  /api/server/:id — assistant-only. Edits any subset of
  *   nama/lokasi/catatan/alamatLan (the server centre's Pengaturan tab).
  */
-import { bacaRekamPasang, hapusRekamPasang } from "../_lib/pasang.js";
-import { handleKonsolGet, konsolMenunggu } from "../_lib/konsol.js";
-import type { ApiRequest, ApiResponse } from "../_lib/http.js";
-import { cekHak, muatOrang } from "../_lib/hak.js";
-import { boleh } from "../../src/lib/hak.js";
-import { saringKeluaran } from "../../src/lib/server-shared.js";
-import { jsonBody, noStore } from "../_lib/http.js";
-import { requireRole } from "../_lib/session.js";
+import { bacaRekamPasang, hapusRekamPasang } from "../_lib/pc/install.js";
+import { handleKonsolGet, konsolMenunggu } from "../_lib/pc/pc-console.js";
+import type { ApiRequest, ApiResponse } from "../_lib/shared/http.js";
+import { cekHak, muatOrang } from "../_lib/shared/rights.js";
+import { boleh } from "../../src/lib/rights.js";
+import { BATAS_PC_AWAL, batasPcSah, KUNCI_BATAS_PC, saringKeluaran } from "../../src/lib/pc/server-facts.js";
+import { jsonBody, noStore } from "../_lib/shared/http.js";
+import { requireRole } from "../_lib/shared/session.js";
 import { getDb } from "../../src/lib/db.js";
-import { server, denyut, perintah } from "../../src/lib/schema.js";
+import { server, denyut, pengaturan, perintah } from "../../src/lib/schema.js";
 import { writeAudit } from "../../src/lib/auth.js";
-import {
-    generateEnrollToken,
-    enrollTokenExpiry,
-    sha256,
-    batasLuringDetik,
-    rentangValid,
-    RENTANG_DETIK,
-    sweepPerintahKedaluwarsa,
-} from "../../src/lib/server-lib.js";
-import { currentSesi } from "../../src/lib/sesi.js";
+import { generateEnrollToken, enrollTokenExpiry, sha256, batasLuringDetik } from "../../src/lib/pc/registry.js";
+import { rentangValid, RENTANG_DETIK } from "../../src/lib/pc/uptime.js";
+import { sweepPerintahKedaluwarsa } from "../../src/lib/pc/commands.js";
+import { currentSesi } from "../../src/lib/session/sessions.js";
 import { desc, and, eq, inArray, lt, sql } from "drizzle-orm";
-import { denganSiaran } from "../_lib/siaran.js";
-import { bundelTerbaru } from "../_lib/bundel.js";
-import { kolomPerintah } from "../_lib/perintah-kolom.js";
-import { ringkasRiwayat } from "../_lib/server-riwayat.js";
+import { denganSiaran } from "../_lib/shared/broadcast.js";
+import { bundelTerbaru } from "../_lib/pc/bundle.js";
+import { kolomPerintah } from "../_lib/pc/command-columns.js";
+import { ringkasRiwayat } from "../_lib/pc/history.js";
 
 const MAX_TEXT_LEN = 500;
+/** The row of `pengaturan` with the warning limits, one pair for every PC. */
 const AKSI_TERAKHIR = [
     "diag.siap",
     "diag.rinci",
@@ -77,7 +71,7 @@ const PERINTAH_PER_HALAMAN = 20;
 async function handleGet(_req: ApiRequest, res: ApiResponse, id: number, full: boolean) {
     const db = getDb();
     // A silent PC runs no sweep of its own: the page that asks at a
-    // command's expiry (Phase 12) sees it expired.
+    // command's expiry sees it expired.
     await sweepPerintahKedaluwarsa();
     const [row] = await db.select().from(server).where(eq(server.id, id)).limit(1);
     if (!row) {
@@ -102,7 +96,7 @@ async function handleGet(_req: ApiRequest, res: ApiResponse, id: number, full: b
         .orderBy(desc(perintah.id))
         .limit(PERINTAH_PER_HALAMAN);
 
-    // Stage 5: each diagnostic's newest finished result (per service for
+    // Each diagnostic's newest finished result (per service for
     // diag.log), so a busy command list never pushes one off the page.
     const layananArg = sql<string>`coalesce(${perintah.argumen}->>'layanan', '')`;
     const terakhir = await db
@@ -129,6 +123,11 @@ async function handleGet(_req: ApiRequest, res: ApiResponse, id: number, full: b
         .orderBy(desc(perintah.id))
         .limit(9);
 
+    const [batas] = await db
+        .select({ nilai: pengaturan.nilai })
+        .from(pengaturan)
+        .where(eq(pengaturan.kunci, KUNCI_BATAS_PC));
+
     res.status(200).json({
         ok: true,
         server: {
@@ -148,14 +147,15 @@ async function handleGet(_req: ApiRequest, res: ApiResponse, id: number, full: b
             terdaftar: row.terdaftarPada !== null,
             terdaftarPada: row.terdaftarPada,
         },
-        // 2026-10-08: the one-line install's progress, for the wizard.
+        // The one-line install's progress, for the wizard.
         pasang: await bacaRekamPasang(id),
-        // Stage 5: what the Updates card compares the PC's bundle with. Set by
+        // What the Updates card compares the PC's bundle with. Set by
         // the server's deploy script (IRIS_BUILD_SHA); null in local runs, where
         // the card shows the SHA only.
         situsIot: process.env.IRIS_BUILD_SHA ?? null,
-        // 2026-10-07: the newest bundle CI published, what Update installs.
+        // The newest bundle CI published, what Update installs.
         bundelTerbit: await bundelTerbaru(),
+        batas: batasPcSah(batas?.nilai) ?? BATAS_PC_AWAL,
         denyutTerakhir: denyutTerakhir ?? null,
         batasLuringDetik: batasLuringDetik(denyutTerakhir?.pada ?? null, sesiMulaiPada),
         // Command output is for the full Server view, bar the Ready check's
@@ -167,7 +167,7 @@ async function handleGet(_req: ApiRequest, res: ApiResponse, id: number, full: b
     });
 }
 
-/** Phase 9: one page of older commands for "Semua perintah", keyed by id
+/** One page of older commands for "Semua perintah", keyed by id
  *  (ids only grow, so a page boundary never shifts while new commands are
  *  queued above it). `lagi` says whether another page exists. */
 async function handlePerintah(_req: ApiRequest, res: ApiResponse, id: number, sebelum: number, full: boolean) {
@@ -190,10 +190,10 @@ async function handlePerintah(_req: ApiRequest, res: ApiResponse, id: number, se
 }
 
 /**
- * P6.7: GET /api/server/:id?aksi=riwayat&rentang=1h|24h|7d -- the server
+ * GET /api/server/:id?aksi=riwayat&rentang=1h|24h|7d -- the server
  * centre's Ringkasan tab. Postgres reads every `denyut` row of the range and
  * hands back the chart points, the reboots, the gaps, the availability and
- * the service timeline (api/_lib/server-riwayat.ts); reboots, gaps and the
+ * the service timeline (api/_lib/pc/history.ts); reboots, gaps and the
  * timeline come from ALL rows, not the downsampled series, so a short
  * reboot or gap is never blurred away.
  */
@@ -206,11 +206,11 @@ async function handleRiwayat(_req: ApiRequest, res: ApiResponse, id: number, ren
     const mulai = new Date(Date.now() - RENTANG_DETIK[rentang] * 1000);
     const akhir = new Date();
     const [srv] = await db.select({ sejak: server.riwayatSejak }).from(server).where(eq(server.id, id)).limit(1);
-    // Stage 5: events before "Kosongkan log" stay out of the lists; the
+    // Events before "Kosongkan log" stay out of the lists; the
     // chart series and availability still use every row.
     const sejak = srv?.sejak?.toISOString() ?? "";
 
-    // Postgres scans the heartbeats; Node only gets what the page draws (api/_lib/server-riwayat.ts).
+    // Postgres scans the heartbeats; Node only gets what the page draws (api/_lib/pc/history.ts).
     const r = await ringkasRiwayat(db, id, mulai, akhir);
 
     res.status(200).json({
@@ -226,7 +226,7 @@ async function handleRiwayat(_req: ApiRequest, res: ApiResponse, id: number, ren
     });
 }
 
-/** P6.7: PATCH /api/server/:id -- the server centre's Pengaturan tab. Any
+/** PATCH /api/server/:id -- the server centre's Pengaturan tab. Any
  *  subset of the five editable fields may be present; an absent field is
  *  left alone (not cleared), a present one with an empty string clears it
  *  (catatan/lokasi/penanggungJawab/alamatLan are all nullable). */
@@ -252,8 +252,27 @@ function readField(body: Record<string, unknown>, field: string): string | null 
     return trimmed === "" ? null : trimmed;
 }
 
+/** The warning limits, from the same Pengaturan tab. */
+async function handleBatas(res: ApiResponse, isi: unknown, aktorNim: string) {
+    const nilai = batasPcSah(isi);
+    if (!nilai) {
+        res.status(200).json({ ok: false, kode: "format_salah" });
+        return;
+    }
+    await getDb()
+        .insert(pengaturan)
+        .values({ kunci: KUNCI_BATAS_PC, nilai, diubahOleh: aktorNim })
+        .onConflictDoUpdate({
+            target: pengaturan.kunci,
+            set: { nilai, diubahOleh: aktorNim, diubahPada: new Date() },
+        });
+    await writeAudit(aktorNim, "server_batas", nilai);
+    res.status(200).json({ ok: true });
+}
+
 async function handlePatch(req: ApiRequest, res: ApiResponse, id: number, aktorNim: string) {
     const body = jsonBody(req);
+    if ("batas" in body) return handleBatas(res, body.batas, aktorNim);
     const patch: ServerPatch = {};
 
     const nama = readField(body, "nama");
@@ -324,7 +343,7 @@ async function handler(req: ApiRequest, res: ApiResponse) {
     const session = requireRole(req, res, "asisten");
     if (!session) return;
 
-    // Phase 9 Stage 9: the nav's dot for DEVs, Konsol requests waiting on
+    // The nav's dot for DEVs, Konsol requests waiting on
     // them across every PC (0 for everyone else).
     if (req.query.id === "konsol" && req.method === "GET") {
         res.status(200).json({ ok: true, menunggu: await konsolMenunggu(session.nim) });
@@ -346,7 +365,7 @@ async function handler(req: ApiRequest, res: ApiResponse) {
         if (aksi === "konsol") return handleKonsolGet(res, id, session.nim);
         return handleGet(req, res, id, full);
     }
-    // Phase 9: settings, removing a PC and new enrolment tokens are the full
+    // Settings, removing a PC and new enrolment tokens are the full
     // Server view (Admin and DEV).
     if (!(await cekHak(res, session.nim, "full"))) return;
     if (req.method === "PATCH") return handlePatch(req, res, id, session.nim);
@@ -357,5 +376,5 @@ async function handler(req: ApiRequest, res: ApiResponse) {
     res.status(405).json({ ok: false, kode: "metode_tidak_diizinkan" });
 }
 
-// A successful write tells every open page what changed (_lib/siaran.ts).
+// A successful write tells every open page what changed (_lib/shared/broadcast.ts).
 export default denganSiaran("server", handler);

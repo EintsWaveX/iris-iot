@@ -1,7 +1,7 @@
-/** What the robot read back from SeeLabs, per group (2026-10-17). The page's groups share one poll of the session's read state. */
+/** What the robot read back from SeeLabs, per group. The page's groups share one poll of the session's read state. */
 import { getJson, postJson } from "../../../lib/app";
 import { usePollBersama } from "../../../lib/hooks";
-import type { NilaiTersimpan, StatusBaca } from "../../../lib/seelabs-baca";
+import type { NilaiTersimpan, StatusBaca } from "../../../lib/seelabs/readback";
 import { BC } from "./bacaStrings";
 
 export interface BacaKelompok {

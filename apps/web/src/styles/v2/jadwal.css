@@ -1,4 +1,4 @@
-/* Jadwal (page 07). Tabs, cards, badges, switches, pickers and the save bar are the shared ones. A group's colour marks only a group: the dot before a code. */
+/* Jadwal. Tabs, cards, badges, switches, pickers and the save bar are the shared ones. A group's colour marks only a group: the dot before a code. */
 .v2 {
     .jad {
         @apply grid gap-5 content-start;
@@ -144,7 +144,7 @@
         @apply m-0 text-muted;
     }
     .ldlist {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .ldlist li {
         @apply border-b border-hairline-faint last:border-0;
@@ -163,7 +163,7 @@
         @apply rotate-90;
     }
     .ld__slots {
-        @apply m-0 pb-3 flex flex-wrap gap-1.5;
+        @apply pb-3 flex flex-wrap gap-1.5;
     }
 
     /* the slot editor: a sheet beside the week; on a wide screen how it runs stands left of who teaches it */
@@ -240,7 +240,7 @@
     .pairs,
     .subs,
     .cari {
-        @apply m-0 p-0 list-none grid gap-2;
+        @apply grid gap-2;
     }
     .pair {
         @apply grid grid-cols-[minmax(0,1fr)] gap-2.5 p-3 rounded-ctl border border-hairline-strong bg-surface-1;
@@ -308,7 +308,7 @@
         @apply m-0 text-muted;
     }
     .pmweeks ol {
-        @apply w-full m-0 p-0 list-none grid grid-cols-4 gap-x-4 gap-y-3 max-tablet:grid-cols-2;
+        @apply w-full grid grid-cols-4 gap-x-4 gap-y-3 max-tablet:grid-cols-2;
     }
     .pmweeks li {
         @apply grid gap-1 content-start justify-items-start;
@@ -359,7 +359,7 @@
         @apply justify-self-start;
     }
     .pmc ul {
-        @apply m-0 p-0 list-none grid gap-1;
+        @apply grid gap-1;
     }
     .pmc li {
         @apply flex flex-wrap items-center gap-x-2;
@@ -406,7 +406,7 @@
         @apply grid gap-3 content-start;
     }
     .kbl h2 {
-        @apply m-0 font-display font-bold text-[1.2rem];
+        @apply font-display font-bold text-[1.2rem];
     }
     .kd {
         font: inherit;
@@ -440,7 +440,7 @@
         @apply gap-6;
     }
     .kev {
-        @apply m-0 mt-2 p-0 list-none grid gap-1;
+        @apply m-0 mt-2 grid gap-1;
     }
     .kev li:not(:has(button)),
     .kev button {
@@ -472,7 +472,7 @@
 
     /* Pengaturan Jadwal, Deteksi Modul */
     .dtl {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .dtl li {
         @apply flex items-center justify-between gap-4 py-3 border-b border-hairline last:border-0;
@@ -480,7 +480,7 @@
 
     /* Impor: the preview, then the seats */
     .imp__n {
-        @apply m-0 flex flex-wrap gap-x-4 gap-y-1 text-muted;
+        @apply flex flex-wrap gap-x-4 gap-y-1 text-muted;
     }
     .imp__n b {
         @apply text-text;
@@ -489,7 +489,7 @@
         @apply m-0 mt-1.5 flex flex-wrap items-center gap-1.5;
     }
     .imp__akibat {
-        @apply m-0 pl-5 list-disc grid gap-1.5;
+        @apply pl-5 list-disc grid gap-1.5;
     }
     .atur {
         @apply grid gap-5 items-start desktop:grid-cols-[300px_minmax(0,1fr)];
@@ -504,7 +504,7 @@
         @apply m-0 text-muted;
     }
     .atur__pool ul {
-        @apply m-0 p-0 list-none grid grid-cols-[minmax(0,1fr)] gap-1.5 desktop:max-h-[56dvh] desktop:overflow-y-auto max-desktop:flex max-desktop:overflow-x-auto;
+        @apply grid grid-cols-[minmax(0,1fr)] gap-1.5 desktop:max-h-[56dvh] desktop:overflow-y-auto max-desktop:flex max-desktop:overflow-x-auto;
     }
     .atur__o {
         font: inherit;
@@ -526,7 +526,7 @@
         @apply grid gap-2 content-start p-3.5 rounded-card border border-hairline-strong bg-surface-1;
     }
     .atur__s ol {
-        @apply m-0 p-0 list-none grid gap-1.5;
+        @apply grid gap-1.5;
     }
     .atur__s li {
         @apply flex items-center gap-2;

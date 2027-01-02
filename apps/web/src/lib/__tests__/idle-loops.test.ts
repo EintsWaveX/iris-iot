@@ -160,15 +160,8 @@ describe("idle loops on the main thread", () => {
     });
 
     it("never loops the shared button, panel, tab and nav sweeps while idle (the Dashboard finding)", () => {
-        const shared = [
-            "styles/controls.css",
-            "styles/app.css",
-            "components/ui/Tabs.css",
-            "components/console/console.css",
-        ];
-        const sweeps = found.filter(
-            (f) => shared.some((p) => f.startsWith(`${p} |`)) && /\| (kit|aurora)-sweep$/.test(f),
-        );
+        const shared = ["styles/base.css", "styles/v2/primitives.css", "styles/v2/holo.css"];
+        const sweeps = found.filter((f) => shared.some((p) => f.startsWith(`${p} |`)) && /\| holo-/.test(f));
         expect(sweeps).toEqual([]);
     });
 });

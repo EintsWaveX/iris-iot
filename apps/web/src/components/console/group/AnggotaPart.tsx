@@ -1,16 +1,16 @@
-/** Who is in the group (mockup 04): when each signed in and how many blanks they filled, the ways to help one who is not in, and the
+/** Who is in the group: when each signed in and how many blanks they filled, the ways to help one who is not in, and the
  *  group's note. */
 import { useEffect, useState } from "react";
 import { jamMenit } from "../../../lib/app";
-import { jamServer } from "../../../lib/jam";
-import type { Say } from "../../../lib/konsol-room";
+import { jamServer } from "../../../lib/clock";
+import type { Say } from "../../../lib/console/room";
 import { kelompokLabel } from "../../../lib/labels";
 import Dialog from "../../ui/Dialog";
 import Field from "../../ui/Field";
 import { cellOf } from "../RunBoard";
 import { SIDE } from "../sideStrings";
 import type { Anggota } from "../useHadirSlot";
-import { Lead, type GroupPageProps } from "./GroupPage";
+import { Lead, type GroupPageProps } from "./part";
 import { useNote } from "./useNote";
 
 const ALASAN_MIN = 5;
@@ -50,7 +50,7 @@ export default function AnggotaPart(p: GroupPageProps & { say: Say }) {
             <Lead tone={say.tone}>{say.text}</Lead>
             <ul className="rows">
                 {anggota.map((m) => {
-                    const kunci = !!m.terkunci && !dibuka[m.nim];
+                    const kunci = !!m.terkunci;
                     return (
                         <li key={m.nim}>
                             <span>
@@ -92,7 +92,7 @@ export default function AnggotaPart(p: GroupPageProps & { say: Say }) {
                                     {t.mark}
                                 </button>
                             )}
-                            {dibuka[m.nim] && <span className="small basis-full">{dibuka[m.nim]}</span>}
+                            {!kunci && dibuka[m.nim] && <span className="small basis-full">{dibuka[m.nim]}</span>}
                         </li>
                     );
                 })}
@@ -139,7 +139,7 @@ export default function AnggotaPart(p: GroupPageProps & { say: Say }) {
     );
 }
 
-/** Pindah Kelompok (mockup 04 d-pindah): one student to another group of this session, with the reason Laporan keeps. */
+/** Pindah Kelompok: one student to another group of this session, with the reason Laporan keeps. */
 function Pindah({
     lang,
     g,

@@ -1,4 +1,4 @@
-/** The Konsol band's words (mockup 04, page 04a): the hero, the timeline, the actions and the dialogs they open. */
+/** The Konsol band's words: the hero, the timeline, the actions and the dialogs they open. */
 import { dict } from "../../lib/app";
 
 export const BAND = dict({

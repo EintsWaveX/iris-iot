@@ -1,0 +1,242 @@
+/* ui/PdfViewer.tsx: a dark bar, a dark desk and white pages in both themes, like a document viewer. Real CSS, because
+   pdf.js writes the text layer's markup itself and the browser's print needs rules on the whole page. */
+
+.v2 {
+    .pdfv {
+        @apply flex flex-col h-[min(82vh,1100px)] min-h-[420px] overflow-hidden rounded-card border border-hairline-strong bg-[var(--hex-3a3d44)];
+    }
+    .pdfv:where([data-shape="slides"]) {
+        @apply h-[min(72vh,760px)] min-h-80;
+    }
+
+    /* ---------- The bar; on a narrow frame the name keeps its own row, and in a compact one the rest moves under More */
+    .pdfv__bar {
+        @apply flex flex-none flex-wrap items-center gap-x-3.5 gap-y-1 py-1.5 px-2.5 bg-[var(--hex-2a2c31)] text-[color:var(--hex-eef1f6)];
+    }
+    .pdfv__bar[data-compact="yes"] {
+        @apply flex-nowrap gap-1 px-1.5;
+    }
+    .pdfv__grp {
+        @apply flex flex-none items-center gap-0.5;
+    }
+    .pdfv__grp--name {
+        @apply flex-[1_1_220px] min-w-0 gap-2;
+    }
+    .pdfv__bar[data-compact="yes"] .pdfv__grp--name {
+        @apply flex-none has-[.pdfv\_\_find]:flex-auto;
+    }
+    .pdfv__grp--end {
+        @apply ml-auto;
+    }
+    .pdfv__bar .iconbtn {
+        @apply border-transparent bg-transparent text-inherit;
+    }
+    .pdfv__bar .iconbtn[aria-pressed="true"] {
+        @apply border-transparent bg-[rgb(var(--rgb-255-255-255)/0.16)] text-inherit;
+    }
+    :is(.pdfv__pagebox, .pdfv__findbox) {
+        font: inherit;
+        @apply h-[30px] rounded-[6px] border border-[rgb(var(--rgb-255-255-255)/0.14)] bg-[rgb(var(--rgb-0-0-0)/0.35)] text-inherit
+               focus-visible:outline-none focus-visible:border-accent;
+    }
+    .pdfv__pagebox {
+        @apply w-[3.4em] mx-1 text-[0.9rem] text-center pointer-coarse:h-11;
+    }
+    .pdfv__findbox {
+        @apply flex-[1_1_140px] min-w-0 px-2.5 text-[0.92rem];
+    }
+    .pdfv__find {
+        @apply flex flex-auto items-center gap-0.5 min-w-0;
+    }
+    .pdfv__findn {
+        @apply px-1.5 opacity-70 text-[0.82rem] whitespace-nowrap;
+    }
+    .pdfv__zoom {
+        @apply min-w-[4.2em] py-[5px] px-1.5 rounded-[6px] cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-focus;
+    }
+    /* Two lines on a phone rather than cut off */
+    .pdfv__name {
+        @apply flex-auto min-w-0 line-clamp-2 leading-tight [overflow-wrap:anywhere];
+    }
+    .pdfv__pos {
+        @apply opacity-70 text-[0.9rem] whitespace-nowrap max-[719px]:text-[0.82rem];
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .pdfv__bar .iconbtn:hover:not([aria-disabled="true"]),
+        .pdfv__zoom:hover:not(:disabled),
+        .pdfv__tocitem:hover {
+            @apply border-transparent bg-[rgb(var(--rgb-255-255-255)/0.1)];
+        }
+    }
+
+    /* ---------- The contents beside the pages, over them on a phone: the file's outline, or thumbnails without one */
+    .pdfv__body {
+        @apply flex flex-auto min-h-0 max-[719px]:relative;
+    }
+    .pdfv__toc {
+        @apply flex flex-none flex-col items-stretch w-[min(280px,40%)] p-2 overflow-y-auto border-r border-[rgb(var(--rgb-255-255-255)/0.08)] bg-[var(--hex-303238)] text-[color:var(--hex-eef1f6)]
+               max-[719px]:absolute max-[719px]:inset-y-0 max-[719px]:left-0 max-[719px]:z-1 max-[719px]:w-[min(300px,86%)];
+    }
+    .pdfv__toc--thumbs {
+        @apply items-center w-39 max-[719px]:w-39;
+    }
+    .pdfv__tocitem {
+        @apply flex items-baseline justify-between gap-2 py-[7px] px-2 rounded-[6px] text-left cursor-pointer aria-[current=true]:bg-[rgb(var(--rgb-255-255-255)/0.1)];
+    }
+    .pdfv__tocitem[data-depth="1"] {
+        @apply pl-5;
+    }
+    .pdfv__tocitem[data-depth="2"] {
+        @apply pl-8;
+    }
+    .pdfv__tocitem .num {
+        @apply flex-none opacity-60;
+    }
+    .pdfv__thumb {
+        @apply flex flex-none flex-col items-center gap-1.5 p-2 rounded-[6px] cursor-pointer;
+    }
+    .pdfv__thumbpage {
+        @apply block bg-[var(--hex-ffffff)] shadow-[0_2px_8px_rgb(var(--rgb-0-0-0)/0.35)] outline-2 outline-offset-2 outline-transparent;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .pdfv__thumb:hover .pdfv__thumbpage {
+            @apply outline-[rgb(var(--rgb-255-255-255)/0.35)];
+        }
+    }
+    .pdfv__thumb[aria-current="true"] .pdfv__thumbpage {
+        @apply outline-accent;
+    }
+
+    /* ---------- The pages; a whole page on screen settles in the middle, like turning slides */
+    .pdfv__scroll {
+        @apply flex flex-auto flex-col items-center gap-4 min-w-0 py-4.5 px-4 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus;
+    }
+    /* clip: a text layer mid-render (a rotated page) never reaches past its page to sit over what is below the viewer */
+    .pdfv__page {
+        @apply relative flex-none max-w-none overflow-clip bg-[var(--hex-ffffff)] shadow-[0_6px_18px_rgb(var(--rgb-0-0-0)/0.35)];
+    }
+    :is(.pdfv__page, .pdfv__thumbpage) canvas {
+        @apply block size-full;
+    }
+    .pdfv[data-snap="yes"] .pdfv__scroll {
+        scroll-snap-type: y proximity;
+    }
+    .pdfv:is([data-snap="yes"], [data-fs="yes"]) .pdfv__page {
+        @apply snap-center;
+    }
+    .pdfv__state {
+        @apply flex flex-col items-center gap-3 max-w-[36ch] m-auto text-[color:var(--hex-eef1f6)] text-center;
+    }
+    .pdfv__spin {
+        @apply size-7 rounded-full border-3 border-[rgb(var(--rgb-255-255-255)/0.2)] border-t-[var(--hex-eef1f6)] animate-spin;
+    }
+
+    /* ---------- Full screen presents the file: no frame, one page per screen, the bar over the top edge and gone while the mouse rests */
+    .pdfv[data-fs="yes"] {
+        @apply relative h-dvh min-h-0 rounded-none border-0 bg-[var(--hex-1d1e22)];
+    }
+    .pdfv[data-fs="yes"] .pdfv__bar {
+        @apply absolute inset-x-0 top-0 z-2 transition-[opacity,translate] duration-200;
+    }
+    .pdfv[data-fs="yes"][data-idle="yes"] .pdfv__bar {
+        @apply opacity-0 -translate-y-full pointer-events-none;
+    }
+    .pdfv[data-fs="yes"] .pdfv__scroll {
+        scroll-snap-type: y mandatory;
+        @apply p-0;
+    }
+    .pdfv[data-fs="yes"][data-idle="yes"] .pdfv__scroll {
+        @apply cursor-none;
+    }
+    .pdfv[data-fs="yes"] .pdfv__page {
+        @apply shadow-none;
+    }
+
+    /* ---------- More (a popover in the app's own theme) */
+    .pdfv__menu {
+        @apply grid gap-0.5 w-71;
+    }
+    .pdfv__mi {
+        @apply flex items-center gap-2.5 min-h-10 py-2 px-2.5 rounded-[6px] text-left no-underline cursor-pointer hover:bg-surface-3 focus-visible:bg-surface-3 focus-visible:outline-none
+               disabled:bg-transparent disabled:opacity-45 disabled:cursor-default;
+    }
+    .pdfv__mzoom {
+        @apply grid grid-cols-[44px_1fr_44px] items-center gap-0.5 mb-1 pb-1 border-b border-hairline-strong;
+    }
+    .pdfv__mzoom .pdfv__mi {
+        @apply justify-center;
+    }
+
+    /* ---------- pdf.js's text layer (pdfjs-dist/web/pdf_viewer.css): clear text over the picture, to select, copy and find */
+    .textLayer {
+        --min-font-size: 1;
+        --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+        --min-font-size-inv: calc(1 / var(--min-font-size));
+        color-scheme: only light;
+        forced-color-adjust: none;
+        text-align: initial;
+        text-size-adjust: none;
+        transform-origin: 0 0;
+        @apply absolute inset-0 z-0 overflow-clip leading-none;
+    }
+    .textLayer :is(span, br) {
+        transform-origin: 0% 0%;
+        @apply absolute text-transparent cursor-text select-text whitespace-pre;
+    }
+    .textLayer > :not(.markedContent),
+    .textLayer .markedContent span:not(.markedContent) {
+        --font-height: 0;
+        --scale-x: 1;
+        --rotate: 0deg;
+        font-size: calc(var(--text-scale-factor) * var(--font-height));
+        transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+        z-index: 1;
+    }
+    .textLayer .markedContent {
+        display: contents;
+    }
+    .textLayer span[role="img"] {
+        @apply cursor-default select-none;
+    }
+    .textLayer .highlight {
+        @apply -m-px p-px rounded-[3px] bg-[rgb(var(--rgb-255-196-0)/0.42)];
+    }
+    .textLayer .highlight.appended {
+        position: initial;
+    }
+    .textLayer ::selection {
+        background: rgb(var(--rgb-64-140-255) / 0.32);
+        color: transparent;
+    }
+    .textLayer br::selection {
+        background: transparent;
+    }
+    .textLayer .endOfContent {
+        @apply absolute inset-x-0 top-full bottom-0 z-0 block cursor-default select-none;
+    }
+    .textLayer.selecting .endOfContent {
+        @apply top-0;
+    }
+}
+
+/* Printing: only the file's pages, one a sheet (PdfViewer.tsx printPages puts them on <body>). */
+.pdfv-print {
+    display: none;
+}
+@media print {
+    html.pdfv-printing body > :not(.pdfv-print) {
+        display: none !important;
+    }
+    html.pdfv-printing .pdfv-print {
+        display: block;
+    }
+    .pdfv-print img {
+        break-after: page;
+        display: block;
+        height: auto;
+        width: 100%;
+    }
+    .pdfv-print img:last-child {
+        break-after: auto;
+    }
+}

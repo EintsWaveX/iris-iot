@@ -2,13 +2,13 @@
 import { useEffect } from "react";
 import { getJson } from "../../../lib/app";
 import { usePoll } from "../../../lib/hooks";
-import { beban, type SesiLaporan } from "../../../lib/laporan";
+import { beban, type SesiLaporan } from "../../../lib/reports/reports";
 import Badge from "../../ui/Badge";
 import StateView from "../../ui/StateView";
 import { H } from "../hadirStrings";
 import { Orang, type Buat, type Ctx } from "./umum";
 import { Paged } from "../../ui/Pager";
-import { rupiahSingkat } from "../../../lib/hadir-mengajar";
+import { rupiahSingkat } from "../../../lib/team/teaching-attendance";
 
 interface Hadir {
     nim: string;

@@ -1,7 +1,7 @@
 /** Kelompokmu: initials, the names on request, and the group's asisten. */
 import { useState } from "react";
-import type { Lang } from "../../lib/kelas";
-import { namaAsisten } from "../../lib/people";
+import type { Lang } from "../../lib/language";
+import { namaAsisten } from "../../lib/team/people";
 import { inisial } from "../tp/shared";
 import { DS } from "./dashStrings";
 import type { Hasil } from "./jenis";

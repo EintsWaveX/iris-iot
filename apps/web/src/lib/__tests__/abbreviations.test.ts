@@ -11,7 +11,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = join(__dirname, "..", "..");
-const SKIP_FILES = [/__tests__/, /lib[\\/]jadwal-parser\.ts$/, /lib[\\/]schema\.ts$/, /\.d\.ts$/];
+const SKIP_FILES = [/__tests__/, /schedule[\\/]parser\.ts$/, /lib[\\/]schema\.ts$/, /\.d\.ts$/];
 
 const BANNED: { name: string; re: RegExp }[] = [
     { name: "group as K/G plus a number", re: /(^|[^\w$.#-])[KG](\d+|\$\{)/ },

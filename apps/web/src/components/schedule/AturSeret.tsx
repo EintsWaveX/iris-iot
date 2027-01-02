@@ -2,12 +2,12 @@
 import { useState, type RefObject } from "react";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 import { postJson } from "../../lib/app";
-import { useTahanPergi } from "../../lib/belum-simpan";
-import { SLOT_MULAI } from "../../lib/jadwal";
-import type { Lang } from "../../lib/kelas";
+import { useTahanPergi } from "../../lib/unsaved";
+import { SLOT_MULAI } from "../../lib/schedule/timetable";
+import type { Lang } from "../../lib/language";
 import { hariLabel, klpLabel, slotLabel, statusOrangLabel } from "../../lib/labels";
-import { pasanganSemester } from "../../lib/penugasan-minggu";
-import { gabungDaftar } from "../../lib/slot-draf";
+import { pasanganSemester } from "../../lib/schedule/week";
+import { gabungDaftar } from "../../lib/schedule/slot-draft";
 import { J, pesanJ } from "./strings";
 import type { DataJadwal, JadwalRow } from "./types";
 import { useDraf } from "./draf";

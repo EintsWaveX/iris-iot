@@ -1,4 +1,4 @@
-/** Amplop (mockup 13): the results as envelopes. A sealed one says nothing about what is in it; only holding the button opens it, and an opened one can be seen again. */
+/** Amplop: the results as envelopes. A sealed one says nothing about what is in it; only holding the button opens it, and an opened one can be seen again. */
 import { calmMotion } from "../../../lib/calm-motion";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -11,8 +11,8 @@ import {
     SpeakerSlashIcon,
     StarIcon,
 } from "@phosphor-icons/react";
-import { jamServer } from "../../../lib/jam";
-import type { Lang } from "../../../lib/kelas";
+import { jamServer } from "../../../lib/clock";
+import type { Lang } from "../../../lib/language";
 import { setSound, usePrefs } from "../../../lib/prefs";
 import { isFail, recPost } from "../../../lib/recruitment/client";
 import { tanggalWib } from "../../../lib/recruitment/gates";

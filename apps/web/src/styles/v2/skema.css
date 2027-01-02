@@ -1,0 +1,271 @@
+/* A module's wiring (module/PinSchematic.tsx, BoardJumper.tsx, PinDialog.tsx) and the picture viewer (ui/SchematicViewer.tsx).
+   Real CSS, because most of it paints SVG parts by what they are: a wire's kind, a pad's state. --mod-hue is the module's colour. */
+.v2 {
+    /* ---------- The diagram ---------- */
+    .wiring,
+    .jumper {
+        @apply block w-full h-auto;
+    }
+    .wiring__mcu {
+        fill: color-mix(in srgb, var(--mod-hue) 10%, var(--surface-2));
+        stroke: color-mix(in srgb, var(--mod-hue) 55%, transparent);
+        stroke-width: 1.5;
+    }
+    :is(.wiring__mcu-label, .wiring__part-label) {
+        @apply fill-text font-body font-bold text-[14px];
+    }
+    .wiring__part {
+        stroke-width: 1.2;
+        @apply fill-surface-2 stroke-hairline-strong;
+    }
+    .wiring__pad {
+        @apply fill-surface-4 stroke-hairline-strong;
+    }
+    :is(.wiring__pin, .wiring__sig) {
+        @apply fill-muted font-mono text-[12px];
+    }
+    .wiring__wire {
+        @apply cursor-pointer;
+    }
+    /* wider than the line, so a wire is easy to hit */
+    .wiring__hit {
+        stroke-width: 16;
+        @apply fill-none stroke-transparent;
+    }
+    .wiring__line {
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        @apply fill-none stroke-3 transition-[opacity,stroke-width] duration-150;
+    }
+    .wiring__wire[data-kind="pwr"] .wiring__line {
+        @apply stroke-danger;
+    }
+    .wiring__wire[data-kind="gnd"] .wiring__line {
+        @apply stroke-faint;
+    }
+    .wiring__wire[data-kind="sig"] .wiring__line {
+        stroke: var(--mod-hue, var(--accent));
+    }
+    .wiring__wire[data-parked] .wiring__line {
+        stroke-dasharray: 4 4;
+    } /* not plugged in yet */
+    .wiring__pulse {
+        stroke: var(--invert-bg);
+        stroke-dasharray: 6 60;
+        stroke-linecap: round;
+        @apply fill-none stroke-3 opacity-70 animate-[wiring-flow_1.6s_linear_8];
+    }
+    .wiring__wire[data-on] .wiring__line {
+        @apply stroke-5;
+    }
+    .wiring__wire[data-on] .wiring__pulse {
+        @apply opacity-100 [animation-duration:0.8s];
+    }
+    .wiring__wire[data-dim] :is(.wiring__line, .wiring__pulse) {
+        @apply opacity-20;
+    }
+    .wiring-legend {
+        @apply flex gap-3;
+    }
+    .wiring-legend span {
+        @apply inline-flex items-center gap-[5px] text-muted text-[0.75rem];
+    }
+    .wiring-legend i {
+        @apply w-4 h-[3px] rounded-[2px] bg-accent;
+    }
+    .wiring-legend [data-kind="pwr"] i {
+        @apply bg-danger;
+    }
+    .wiring-legend [data-kind="gnd"] i {
+        @apply bg-faint;
+    }
+
+    /* ---------- The board: its two headers, the parts below, one draggable jumper a connection ---------- */
+    .jumper {
+        @apply select-none;
+    }
+    .jumper__usb {
+        @apply fill-surface-4 stroke-hairline-strong;
+    }
+    .jumper__chip {
+        fill: color-mix(in srgb, var(--mod-hue) 18%, var(--surface-3));
+        stroke: color-mix(in srgb, var(--mod-hue) 40%, transparent);
+    }
+    .jumper__pad {
+        stroke-width: 1.5;
+        @apply fill-surface-1 stroke-hairline-strong transition-[opacity,stroke,stroke-width] duration-150;
+    }
+    .jumper__pad[data-power="yes"] {
+        @apply fill-surface-4;
+    }
+    .jumper__pad[data-used="yes"] {
+        stroke: color-mix(in srgb, var(--mod-hue) 70%, var(--text));
+        stroke-width: 2.5;
+    }
+    .jumper__pad[data-ok="yes"] {
+        stroke-width: 2.5;
+        @apply fill-ok-soft stroke-ok animate-[jumper-boleh_1.4s_ease-in-out_6];
+    }
+    .jumper__pad[data-ok="yes"][data-hover="yes"] {
+        stroke-width: 4.5;
+    }
+    :is(.jumper__pad[data-ok="no"], .jumper__lbl[data-dim="yes"]) {
+        @apply opacity-30;
+    }
+    .jumper__lbl {
+        dominant-baseline: middle;
+        @apply fill-muted font-mono text-[10.5px] transition-opacity duration-150;
+    }
+    .jumper__plug {
+        fill: var(--invert-bg);
+        stroke: var(--mod-hue, var(--accent));
+        @apply stroke-3 touch-none;
+    }
+    .jumper__plug[data-kind="pwr"] {
+        @apply stroke-danger;
+    }
+    .jumper__plug[data-kind="gnd"] {
+        @apply stroke-faint;
+    }
+    .jumper__plug[data-parked] {
+        @apply fill-surface-2;
+    }
+    .jumper__plug:is([data-on="yes"], :focus-visible) {
+        @apply outline-none stroke-5;
+    }
+    :is(.jumper__plug[data-edit="yes"], .jumper[data-zoom="yes"]) {
+        @apply cursor-grab;
+    }
+    :is(.jumper[data-holding="yes"] .jumper__plug[data-edit="yes"], .jumper[data-zoom="yes"]:active) {
+        @apply cursor-grabbing;
+    }
+    .jumper__target {
+        @apply cursor-pointer outline-none;
+    }
+    .jumper__target:focus-visible .jumper__pad {
+        @apply stroke-accent stroke-5;
+    }
+    /* the held wire's own pin in the module: a dashed ring round its pad */
+    .jumper__home {
+        stroke-dasharray: 3 3;
+        stroke-width: 1.5;
+        @apply fill-none stroke-muted pointer-events-none;
+    }
+    .jumper-wrap {
+        @apply overflow-hidden rounded-ctl;
+    }
+    .jumper-zoom {
+        @apply flex items-center gap-0.5 w-max mb-1.5 ml-auto p-[3px] rounded-ctl border border-hairline;
+    }
+    .jumper-zoom .iconbtn {
+        @apply border-transparent bg-transparent;
+    }
+    .jumper-zoom__pct {
+        @apply min-w-13 min-h-[38px] px-1.5 rounded-[6px] cursor-pointer focus-visible:outline-none focus-visible:shadow-[var(--glow-ring)];
+    }
+
+    /* ---------- The connections as a table, here and in the dialog that changes them ---------- */
+    .pintable {
+        @apply w-full border-separate border-spacing-0;
+    }
+    .pintable th {
+        @apply py-2 px-3 text-faint text-[0.75rem] font-semibold tracking-[0.12em] text-left uppercase;
+    }
+    .pintable td {
+        @apply p-3 border-t border-hairline-faint transition-[background-color] duration-150;
+    }
+    .pintable tr {
+        @apply cursor-default outline-none;
+    }
+    .pintable tbody tr[data-on] td {
+        @apply bg-accent-soft;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .pintable tbody tr:hover td {
+            @apply bg-accent-soft;
+        }
+    }
+    .pintable tbody tr:focus-visible td {
+        @apply shadow-[inset_0_0_0_2px_var(--focus-ring)];
+    }
+    .pintable__pin {
+        @apply py-0.5 px-2 rounded-[6px] font-semibold;
+    }
+    .pintable__pin[data-kind="pwr"] {
+        @apply bg-danger-soft text-danger;
+    }
+    .pintable__pin[data-kind="gnd"] {
+        @apply bg-hairline-faint text-muted;
+    }
+    .pintable__pin[data-kind="sig"] {
+        @apply bg-accent-soft text-accent-bright;
+    }
+    .pintable__pin[data-changed="yes"] {
+        @apply outline-2 outline-offset-1 outline-warn;
+    }
+    .pindlg__board {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-3 p-4 rounded-card border border-hairline bg-[color-mix(in_srgb,var(--surface-1)_90%,transparent)];
+    }
+    .pindlg__table {
+        @apply w-full border-collapse;
+    }
+    .pindlg__table th {
+        @apply py-1 px-2 text-faint text-[0.8rem] font-semibold text-left;
+    }
+    .pindlg__table td {
+        @apply py-1.5 px-2 border-t border-hairline-faint align-middle;
+    }
+    .pindlg__table caption {
+        @apply pb-2 text-left;
+    }
+    .pindlg__table tr[data-on="yes"] td {
+        @apply bg-hairline-faint;
+    }
+    :is(.pindlg__bad, .pindlg__badline) {
+        @apply text-danger;
+    }
+
+    /* ---------- The module's schematic: a picture on white paper, or the live frame of a Wokwi, Tinkercad or Canva link ---------- */
+    .schem-thumb {
+        @apply flex flex-col w-full overflow-hidden rounded-card border border-hairline bg-[var(--hex-ffffff)] cursor-zoom-in;
+    }
+    .schem-thumb img {
+        @apply block w-full max-h-[360px] p-3 object-contain;
+    }
+    .schem-thumb__bar {
+        @apply flex items-center justify-between gap-2 py-2 px-3 border-t border-hairline bg-surface-1 text-text text-[0.8rem];
+    }
+    .schem-thumb--frame {
+        @apply bg-surface-2 cursor-default;
+    }
+    .schem-thumb--frame iframe {
+        @apply block w-full aspect-4/3 border-0;
+    }
+    .schem-thumb--frame .schem-thumb__bar a {
+        @apply inline-flex;
+    }
+    /* The picture on the whole screen, over graph paper; it is drawn on <body>, so it is a .v2 of its own */
+    &.schemv {
+        @apply fixed inset-0 z-121 flex flex-col bg-[rgb(var(--rgb-3-4-8)/0.9)] animate-[appear_180ms_ease];
+    }
+    &.schemv[data-state="closed"] {
+        @apply pointer-events-none animate-[pop-out_140ms_ease_forwards];
+    }
+    .schemv__stage {
+        background:
+            radial-gradient(circle at 50% 40%, rgb(var(--rgb-64-176-255) / 0.06), transparent 60%),
+            repeating-linear-gradient(0deg, transparent 0 23px, rgb(var(--rgb-255-255-255) / 0.03) 23px 24px),
+            repeating-linear-gradient(90deg, transparent 0 23px, rgb(var(--rgb-255-255-255) / 0.03) 23px 24px);
+    }
+}
+
+@keyframes wiring-flow {
+    to {
+        stroke-dashoffset: -66;
+    }
+}
+@keyframes jumper-boleh {
+    50% {
+        stroke-opacity: 0.35;
+    }
+}

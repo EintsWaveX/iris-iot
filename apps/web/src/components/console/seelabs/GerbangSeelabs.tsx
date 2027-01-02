@@ -1,5 +1,5 @@
-/** The SeeLabs card in Penilaian (DECISIONS 54), for every active Asisten: straight to SeeLabs on campus, through the
- *  lab PC off campus, one person at a time. The server holds the lock (api/_lib/seelabs-gerbang.ts); this shows it. */
+/** The SeeLabs card in Penilaian, for every active Asisten: straight to SeeLabs on campus, through the
+ *  lab PC off campus, one person at a time. The server holds the lock (api/_lib/seelabs/gate.ts); this shows it. */
 import { useEffect, useState } from "react";
 import {
     ArrowSquareOutIcon,
@@ -11,8 +11,8 @@ import {
 import { getJson, href, postJson } from "../../../lib/app";
 import { HOST_ATHENA, SITE_HOSTS } from "../../../lib/hosts";
 import { usePoll } from "../../../lib/hooks";
-import type { Lang } from "../../../lib/kelas";
-import { BATAS_GERBANG, type AngkaGerbang, type CaraSelesai, type SetGerbang } from "../../../lib/seelabs-gerbang";
+import type { Lang } from "../../../lib/language";
+import { BATAS_GERBANG, type AngkaGerbang, type CaraSelesai, type SetGerbang } from "../../../lib/seelabs/gate";
 import { jam, tanggalJamPendek } from "../../tp/shared";
 import Badge from "../../ui/Badge";
 import Confirm from "../../ui/Confirm";

@@ -26,6 +26,8 @@ let withMarker: Set<string>;
 let head: string;
 let now: number;
 let gitLog: string;
+/** How many times git fetch times out before it works */
+let fetchFails: number;
 /** What the version files say in each commit */
 let isiVersi: Map<string, Record<string, string>>;
 
@@ -48,7 +50,8 @@ const d = (): JobDeps => ({
     tambahLog: (t) => void log.push(t),
     kosongkanLog: () => void (log = []),
     git: async (args) => {
-        if (args[0] === "fetch") return { code: 0, out: "" };
+        if (args[0] === "fetch")
+            return fetchFails-- > 0 ? { code: 128, out: "fatal: unable to access: timed out" } : { code: 0, out: "" };
         if (args[0] === "rev-parse" && args[1] === "origin/main") return { code: 0, out: head + "\n" };
         if (args[0] === "rev-parse" && args[1] === "--verify") {
             const sha = args[2].replace("^{commit}", "");
@@ -92,8 +95,23 @@ beforeEach(() => {
     withMarker = new Set([A, B]);
     head = B.repeat(1) + "0".repeat(28);
     now = 1_000_000;
+    fetchFails = 0;
     gitLog = `${B}\t1700000000\tweb: a change\n`;
     isiVersi = new Map([[B, { "versi.ts": 'export const VERSION = "2.1.0";\n' }]]);
+});
+
+describe("a flaky line", () => {
+    it("fetches again, twice at most, before it gives up", async () => {
+        fetchFails = 2;
+        ask({ id: "u1abcd", action: "check" });
+        expect(await jalankan(d())).toEqual({ ran: true, ok: true });
+        expect(log.filter((l) => l.includes("trying again"))).toHaveLength(2);
+
+        fetchFails = 3;
+        ask({ id: "u2abcd", action: "check" });
+        expect(await jalankan(d())).toEqual({ ran: true, ok: false });
+        expect([status().message, fetchFails]).toEqual(["git fetch failed: fatal: unable to access: timed out", 0]);
+    });
 });
 
 describe("version names", () => {

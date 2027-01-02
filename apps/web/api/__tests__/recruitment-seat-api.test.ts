@@ -23,8 +23,8 @@ import {
     recSeatWarning,
     recStrike,
 } from "../../src/lib/schema";
-import { newRoomState } from "../../src/lib/recruitment/room";
-import { DEFAULT_EXAM_CONFIG, type PartRun, type RoomState } from "../../src/lib/recruitment/exam-types";
+import { newRoomState } from "../../src/lib/recruitment/exam/room";
+import { DEFAULT_EXAM_CONFIG, type PartRun, type RoomState } from "../../src/lib/recruitment/exam/types";
 
 process.env.SESSION_SECRET = "x".repeat(40);
 
@@ -98,8 +98,8 @@ vi.mock("../../src/lib/auth", async (orig) => ({
     writeAudit: async () => undefined,
 }));
 
-const { handleSeat } = await import("../_lib/recruitment-seat");
-const { ambilAntre } = await import("../_lib/aliran");
+const { handleSeat } = await import("../_lib/recruitment/seat");
+const { ambilAntre } = await import("../_lib/pc/streams");
 
 const MIN = 60_000;
 const EDISI = { id: 1, year: 2026, title: "OR", status: "live" };

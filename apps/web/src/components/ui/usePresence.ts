@@ -8,13 +8,13 @@
  *   return <div className={`notice ${p.className}`}>...</div>;
  *
  * The entrance is `.fade` (260 ms, opacity and 6 px, ease-out-expo) and the exit `.fade--out` (120 ms),
- * both in styles/app.css. Reduced motion skips the exit (calm-motion.ts): it goes at once.
+ * both in styles/v2/primitives.css. Reduced motion skips the exit (calm-motion.ts): it goes at once.
  * Wanted again mid-fade, it simply stays: the timer is cancelled and the fade class drops back to the entrance.
  */
 import { useEffect, useState } from "react";
 import { calmMotion } from "../../lib/calm-motion";
 
-/** How long the exit fade holds the element. Matches `.fade--out` in app.css. */
+/** How long the exit fade holds the element. Matches `.fade--out` in styles/v2/primitives.css. */
 const EXIT_MS = 120;
 
 export function usePresence(wanted: boolean, exitMs: number = EXIT_MS) {

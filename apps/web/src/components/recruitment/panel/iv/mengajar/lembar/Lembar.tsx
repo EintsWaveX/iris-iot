@@ -5,26 +5,23 @@
  */
 import { useRef, useState } from "react";
 import { ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, PencilSimpleIcon, WarningIcon } from "@phosphor-icons/react";
-import { adaBelumSimpan, useTahanPergi } from "../../../../../../lib/belum-simpan";
+import { adaBelumSimpan, useTahanPergi } from "../../../../../../lib/unsaved";
 import { useMinWidth } from "../../../../../../lib/hooks";
 import { isFail, recPost } from "../../../../../../lib/recruitment/client";
-import type { AturanDatang, IvSheetResponse } from "../../../../../../lib/recruitment/iv-client";
-import { keduaKurang, skorDari } from "../../../../../../lib/recruitment/mengajar";
+import type { AturanDatang, IvSheetResponse } from "../../../../../../lib/recruitment/interview/client";
+import { keduaKurang, skorDari } from "../../../../../../lib/recruitment/interview/teaching";
 import { bukaBagian } from "../../../../../../lib/recruitment/panel-tab";
-import Badge from "../../../../../ui/Badge";
 import Confirm from "../../../../../ui/Confirm";
 import HoldButton from "../../../../../ui/HoldButton";
 import Tabs from "../../../../../ui/Tabs";
 import { tgl } from "../../../../waktu";
 import { bilang, depan, wib } from "../../../jadwal/bantu";
-import { ED, fmtEdit } from "../../editedStrings";
 import { IV, bi } from "../../ivStrings";
 import { LM } from "../../lembarStrings";
 import { teksKasus } from "../../wawancara/lembar/Kasus";
 import { LB } from "../../wawancara/lembar/lembarKata";
-import { Berkas, Muat, statusSimpan } from "../../wawancara/lembar/Rangka";
+import { Muat, SheetBack, SheetHead, statusSimpan } from "../../wawancara/lembar/Rangka";
 import { useLembar } from "../../wawancara/lembar/useLembar";
-import { WV } from "../../wawancara/wawancaraStrings";
 import Datang from "../Datang";
 import Ajar from "./Ajar";
 import Hasil from "./Hasil";
@@ -32,7 +29,7 @@ import Kedua from "./Kedua";
 import { LK } from "./lembarKata";
 import { Jam } from "./Waktu";
 import type { SheetProps } from "../../TahapIv";
-import type { Lang } from "../../../../../../lib/kelas";
+import type { Lang } from "../../../../../../lib/language";
 
 /** Beside the sheet while the CaAs teaches: their code variant, the questions of each module, and the rules. */
 function Acuan({ lang, d }: { lang: Lang; d: IvSheetResponse }) {
@@ -137,12 +134,7 @@ export default function Lembar({
     const akar = useRef<HTMLDivElement>(null);
 
     const keluar = async () => ((await s.simpan()) && !adaBelumSimpan() ? tutup() : setTanya(true));
-    const balik = (
-        <button type="button" className="btn btn--ghost pan-ivbalik" onClick={() => void keluar()}>
-            <ArrowLeftIcon aria-hidden="true" />
-            {kembali}
-        </button>
-    );
+    const balik = <SheetBack label={kembali} onClick={() => void keluar()} />;
     if (!d)
         return (
             <div className="pan-lw">
@@ -228,22 +220,11 @@ export default function Lembar({
     return (
         <div className="pan-lw" ref={akar}>
             {balik}
-            <header className="pan-lw__kepala">
-                <div>
-                    <h2>{d.candidate.nama}</h2>
-                    <p className="small pan-lw__siapa">
-                        {[
-                            d.candidate.kode ?? d.candidate.nim,
-                            d.candidate.kelas,
-                            ...(d.slot
-                                ? [
-                                      d.slot.room,
-                                      `${tgl(wib(d.slot.startsAt).tanggal, lang)}, ${WV[lang].jam(wib(d.slot.startsAt).jam, wib(d.slot.endsAt).jam)}`,
-                                  ]
-                                : [umum.tanpaJadwal]),
-                        ].join(" · ")}
-                    </p>
-                    <p className="flex flex-wrap items-center gap-2 mt-1">
+            <SheetHead
+                lang={lang}
+                d={d}
+                marks={
+                    <>
                         {d.varian && (
                             <span className="pan-mghuruf" title={`${t.varian} ${d.varian.huruf}`}>
                                 {d.varian.huruf}
@@ -266,43 +247,31 @@ export default function Lembar({
                                 refresh={s.muat}
                             />
                         )}
-                        {d.pair.map((p) => (
-                            <Badge key={p.nim} tone={p.nim === d.me ? "accent" : "muted"}>
-                                {p.kode}
-                            </Badge>
-                        ))}
-                        {d.mine.editedAt && (
-                            <span className="small">
-                                {ED[lang].mark(fmtEdit(d.mine.editedAt, lang), d.mine.edits || 1)}
-                            </span>
-                        )}
-                    </p>
-                </div>
-                <div className="flex flex-wrap items-start gap-3">
-                    <Berkas lang={lang} files={d.files} />
-                    {lihat && d.penuh && !d.locked && !d.tahap && !d.sent && (
-                        <button type="button" className="btn" onClick={bolehkan}>
-                            <PencilSimpleIcon aria-hidden="true" />
-                            {umum.ubah}
-                        </button>
-                    )}
-                    {!tutupKasus &&
-                        !d.sent &&
-                        (d.shared?.startedAt ? (
-                            <Jam lang={lang} s={s} tulis={tulis} />
-                        ) : (
-                            tulis && (
-                                <button
-                                    type="button"
-                                    className="btn btn--primary"
-                                    onClick={() => void post("iv-sheet-save", { shared: { start: true } })}
-                                >
-                                    {t.mulai}
-                                </button>
-                            )
-                        ))}
-                </div>
-            </header>
+                    </>
+                }
+            >
+                {lihat && d.penuh && !d.locked && !d.tahap && !d.sent && (
+                    <button type="button" className="btn" onClick={bolehkan}>
+                        <PencilSimpleIcon aria-hidden="true" />
+                        {umum.ubah}
+                    </button>
+                )}
+                {!tutupKasus &&
+                    !d.sent &&
+                    (d.shared?.startedAt ? (
+                        <Jam lang={lang} s={s} tulis={tulis} />
+                    ) : (
+                        tulis && (
+                            <button
+                                type="button"
+                                className="btn btn--primary"
+                                onClick={() => void post("iv-sheet-save", { shared: { start: true } })}
+                            >
+                                {t.mulai}
+                            </button>
+                        )
+                    ))}
+            </SheetHead>
             {s.keadaan === "ditolak" && (
                 <div className="pan-catat" role="alert">
                     <WarningIcon aria-hidden="true" />

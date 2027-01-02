@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Web delivery baseline (real-time upgrade, Phase 0): for a list of pages, how long the HTML takes
+ * Web delivery baseline: for a list of pages, how long the HTML takes
  * (TTFB and total, median of several runs), what the first load has to download (stylesheets, scripts,
  * modulepreloads, transfer bytes with brotli) and whether a repeat visit costs a 304. Read-only GETs.
  *

@@ -1,8 +1,8 @@
 /**
- * Journal captures (Phase 9 Stage 7f, mockup p-live "Capture last 5").
+ * Journal captures.
  *
  * - JTable / DistTable: the paper journal's tables, same headers, units and
- *   footer as the worksheets (jurnal-tabel.ts), on a paper-white card.
+ *   footer as the worksheets (module/journal-tables.ts), on a paper-white card.
  * - CaptureDialog: snapshots the last five complete records, copies them as
  *   TSV or CSV, and saves them to the group's journal (jurnal_tangkapan).
  *   Module 4 adds the Near / Middle / Far distance table, marked from the
@@ -14,11 +14,11 @@ import { CameraIcon, CopySimpleIcon, DownloadSimpleIcon } from "@phosphor-icons/
 import Dialog from "../ui/Dialog";
 import Tabs from "../ui/Tabs";
 import { getJson, postJson } from "../../lib/app";
-import { tampil } from "../../lib/nomor-tampil";
-import { useSiaran } from "../../lib/siaran";
-import type { Lang } from "../../lib/kelas";
+import { tampil } from "../../lib/session/group-number";
+import { useSiaran } from "../../lib/live/broadcast";
+import type { Lang } from "../../lib/language";
 import { unduhCsv } from "../../lib/csv";
-import type { LiveRecord } from "../../lib/live-records";
+import type { LiveRecord } from "../../lib/live/records";
 import {
     JARAK,
     JURNAL,
@@ -29,9 +29,8 @@ import {
     tsvJurnal,
     type JRow,
     type JarakBaris,
-} from "../../lib/jurnal-tabel";
+} from "../../lib/module/journal-tables";
 import { CV } from "./captureStrings";
-import "./capture.css";
 
 const jam = (d: Date | string) =>
     new Date(d).toLocaleTimeString("en-GB", {
@@ -409,18 +408,18 @@ export function CaptureList({ lang, modul, rows }: { lang: Lang; modul: number; 
     const t = CV[lang];
     const paket = rows.find((r) => r.jenis === "paket");
     const jarak = rows.find((r) => r.jenis === "jarak");
-    if (!paket && !jarak) return <p className="hint">{t.listEmpty}</p>;
+    if (!paket && !jarak) return <p className="m-0 text-muted text-[0.8rem]">{t.listEmpty}</p>;
     return (
-        <div className="stack">
+        <div className="grid gap-4">
             {paket && (
                 <>
-                    <span className="hint">{t.savedAt(jam(paket.dibuatPada))}</span>
+                    <span className="text-muted text-[0.8rem]">{t.savedAt(jam(paket.dibuatPada))}</span>
                     <JTable lang={lang} modul={modul} rows={paket.baris as JRow[]} />
                 </>
             )}
             {jarak && (
                 <>
-                    <span className="hint">{t.savedAt(jam(jarak.dibuatPada))}</span>
+                    <span className="text-muted text-[0.8rem]">{t.savedAt(jam(jarak.dibuatPada))}</span>
                     <DistTable lang={lang} marks={keJarak(jarak.baris)} />
                 </>
             )}

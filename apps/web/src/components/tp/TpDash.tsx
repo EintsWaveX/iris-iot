@@ -1,11 +1,11 @@
 /**
- * The Praktikan Dasbor's TP additions (Phase 13, mockup p13-dash): a TP
+ * The Praktikan Dasbor's TP additions: a TP
  * card while a window is open, about to open or just closed (countdown,
  * compact track, status, Buka TP), with the semester's TP trail beside it.
  * Nilaiku's TP score opens each question's mark (TpRincian), still only
  * after the group's scores are sent.
  */
-import { jamServer } from "../../lib/jam";
+import { jamServer } from "../../lib/clock";
 import { type TpSaya, type TpSayaModul } from "./shared";
 
 const HARI = 86_400_000;

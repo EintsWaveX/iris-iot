@@ -1,7 +1,7 @@
 /** The drawer's Rincian: who the CaAs is, what the Panitia wrote about them, how they sign in, and, folded away, what is hard to take back. */
 import { useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
 import type { CandidateDetailResponse, RecRights } from "../../../../lib/recruitment/types";
 import Confirm from "../../../ui/Confirm";

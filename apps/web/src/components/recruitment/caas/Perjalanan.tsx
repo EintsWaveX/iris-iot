@@ -1,4 +1,4 @@
-/** A CaAs's own page (mockup 13): Ringkasan with the one thing to do now, Jadwalku, Amplop, Berkasku. The open tab is in the address. */
+/** A CaAs's own page: Ringkasan with the one thing to do now, Jadwalku, Amplop, Berkasku. The open tab is in the address. */
 import { useEffect, useState, type ReactNode } from "react";
 import {
     CalendarBlankIcon,
@@ -14,19 +14,19 @@ import {
 } from "@phosphor-icons/react";
 import { href } from "../../../lib/app";
 import { usePollBersama } from "../../../lib/hooks";
-import { jamServer } from "../../../lib/jam";
-import type { Lang } from "../../../lib/kelas";
+import { jamServer } from "../../../lib/clock";
+import type { Lang } from "../../../lib/language";
 import { isFail, recGet, recPost, TAB_GANTI, useRecSlots, type useRecMe } from "../../../lib/recruitment/client";
 import type { DocRules } from "../../../lib/recruitment/doc-rules";
 import { gateClosesAt, nextPublicEvent, ownNextSlot, pickedStages, tanggalWib } from "../../../lib/recruitment/gates";
-import type { MakeupStage } from "../../../lib/recruitment/makeup";
-import { useMakeupMine } from "../../../lib/recruitment/makeup-client";
-import { useRevealClock } from "../../../lib/recruitment/reveal-clock";
-import { sekarang, type Sekarang } from "../../../lib/recruitment/sekarang";
-import type { TestView } from "../../../lib/recruitment/seat-types";
+import type { MakeupStage } from "../../../lib/recruitment/interview/makeup";
+import { useMakeupMine } from "../../../lib/recruitment/interview/makeup-client";
+import { useRevealClock } from "../../../lib/recruitment/admission/reveal-clock";
+import { sekarang, type Sekarang } from "../../../lib/recruitment/now-card";
+import type { TestView } from "../../../lib/recruitment/exam/seat-types";
 import { tutupTampil } from "../../../lib/recruitment/slots";
-import { tubesDibuka } from "../../../lib/recruitment/tubes";
-import { useTubes } from "../../../lib/recruitment/tubes-client";
+import { tubesDibuka } from "../../../lib/recruitment/tubes/tubes";
+import { useTubes } from "../../../lib/recruitment/tubes/client";
 import type {
     CandidateSelf,
     CandidateSlotsStage,

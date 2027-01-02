@@ -1,12 +1,12 @@
 /**
  * Attendance QR, the parts that need no secret (06 build): the rotation and
  * the alphabet of the code a phone can type when it cannot scan. The
- * signing lives on the server (api/_lib/recruitment-attendance.ts).
+ * signing lives on the server (api/_lib/recruitment/attendance.ts).
  *
  * A token is good for its own 20 second period, plus the first 5 seconds of
  * the next one, so a scan that starts as the wall changes still lands (the
  * phone opens the hadir page before it sends the token). A screenshot of the
- * wall is dead 25 seconds at most after the code appeared (user, 2026-10-26).
+ * wall is dead 25 seconds at most after the code appeared.
  */
 
 export const PERIOD_MS = 20_000;

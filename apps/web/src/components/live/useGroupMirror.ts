@@ -1,9 +1,9 @@
 /** The lines of a group's boards as their laptop mirrors them: the session's room brings them as they land, the API keeps the newest and
  *  takes over while the room is down. For an Asisten only. */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useAliran, useCadangan } from "../../lib/aliran-ruang";
+import { useAliran, useCadangan } from "../../lib/live/session-room";
 import { getJson } from "../../lib/app";
-import { urutTiba } from "../../lib/serial-ws";
+import { urutTiba } from "../../lib/live/serial-workspace";
 import type { LogLine } from "./useSerialBoard";
 
 interface BarisCermin {

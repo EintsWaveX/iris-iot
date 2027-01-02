@@ -1,5 +1,5 @@
 /**
- * Server (mockup 04 d-server): a side sheet with what a running session needs from the PC, so nobody leaves the
+ * Server: a side sheet with what a running session needs from the PC, so nobody leaves the
  * Konsol: a summary naming the groups that stopped sending, the health figures, the services with restart and log
  * and stop, the hotspot switch and the newest commands. Those are the /servers page's own parts.
  */
@@ -10,13 +10,13 @@ import { CommandList, HotspotSwitch, ServiceList } from "../server/ops";
 import Lalu from "../ui/Lalu";
 import { href } from "../../lib/app";
 import { kelompokLabel, tri } from "../../lib/labels";
-import { tampil } from "../../lib/nomor-tampil";
-import type { Lang } from "../../lib/kelas";
+import { tampil } from "../../lib/session/group-number";
+import type { Lang } from "../../lib/language";
 import type { Strings } from "./strings";
 import type { ServerState } from "./data";
 import { isOnline, type AsistenRef, type GroupRow } from "./types";
 import { durasiLabel } from "../../lib/labels";
-import { namaAsisten } from "../../lib/people";
+import { namaAsisten } from "../../lib/team/people";
 import { BAND } from "./bandStrings";
 
 function uptime(sec: number | null | undefined, lang: Lang): string {

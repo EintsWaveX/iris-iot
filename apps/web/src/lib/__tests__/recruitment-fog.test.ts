@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { EVENT_SEED } from "../recruitment/seed";
-import { fogEvents, fogLimit } from "../recruitment/fog";
+import { fogEvents, fogLimit } from "../../../api/_lib/recruitment/edition";
 import type { RecEvent } from "../recruitment/types";
 
 const EVENTS: RecEvent[] = EVENT_SEED.map((e, i) => ({ ...e, id: i + 1 }));

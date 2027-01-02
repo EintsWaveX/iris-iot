@@ -1,19 +1,19 @@
 /**
- * Phase 18, the slot PJ's two dialogs on Yang Mengajar Slot Ini (mockup
- * k18-mengajar): Geser Jam Sesi moves the whole slot's clock inside the first
+ * The slot PJ's two dialogs on Yang Mengajar Slot Ini:
+ * Geser Jam Sesi moves the whole slot's clock inside the first
  * hour, Ubah Status overrides one Asisten's status. Both ask for a reason of
- * at least 5 characters, which Reports and Audit show. v2 Dialogs (mockup 04 d-geser, d-ubah); they open over the
+ * at least 5 characters, which Reports and Audit show. v2 Dialogs; they open over the
  * band's Absensi Asisten sheet and in Persiapan, so their caller puts them inside a `.v2`.
  */
 import { useEffect, useState } from "react";
 import Dialog from "../ui/Dialog";
 import Stepper from "../ui/Stepper";
-import type { Lang } from "../../lib/kelas";
-import { POTONGAN_AWAL, TELAT_MAKS, hitungHadir, potonganHadir } from "../../lib/hadir-mengajar";
-import type { Potongan, StatusLive } from "../../lib/hadir-mengajar";
+import type { Lang } from "../../lib/language";
+import { POTONGAN_AWAL, TELAT_MAKS, hitungHadir, potonganHadir } from "../../lib/team/teaching-attendance";
+import type { Potongan, StatusLive } from "../../lib/team/teaching-attendance";
 import type { Strings } from "./strings";
 import { bayarBaris, labelStatus, type BarisHadir } from "./HadirTrack";
-import { rupiahSingkat } from "../../lib/hadir-mengajar";
+import { rupiahSingkat } from "../../lib/team/teaching-attendance";
 import Switch from "../ui/Switch";
 
 const dua = (n: number) => String(n).padStart(2, "0");

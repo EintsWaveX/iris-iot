@@ -1,4 +1,4 @@
-/** Words for journal captures and the laptop mirror (Phase 9 Stage 7f). */
+/** Words for journal captures and the laptop mirror. */
 import { dict } from "../../lib/app";
 
 export const CV = dict({

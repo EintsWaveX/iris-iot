@@ -6,10 +6,10 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { LockSimpleIcon } from "@phosphor-icons/react";
 import { localeOf } from "../../../../lib/app";
-import { useTahanPergi } from "../../../../lib/belum-simpan";
-import type { Lang } from "../../../../lib/kelas";
-import type { ExamConfigResponse } from "../../../../lib/recruitment/bank-api";
-import { canon } from "../../../../lib/recruitment/bank-rules";
+import { useTahanPergi } from "../../../../lib/unsaved";
+import type { Lang } from "../../../../lib/language";
+import type { ExamConfigResponse } from "../../../../lib/recruitment/exam/bank-api";
+import { canon } from "../../../../lib/recruitment/exam/bank-rules";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
 import {
     capsOf,
@@ -19,14 +19,14 @@ import {
     maxWithBonus,
     validateConfig,
     withTotal,
-} from "../../../../lib/recruitment/exam-config";
+} from "../../../../lib/recruitment/exam/config";
 import {
     PHASE1_PARTS,
     TIERS,
     TOTAL_SCORE,
     type ExamConfig,
     type Phase1Part,
-} from "../../../../lib/recruitment/exam-types";
+} from "../../../../lib/recruitment/exam/types";
 import { useUrlState } from "../../../../lib/recruitment/url-state";
 import Stepper from "../../../ui/Stepper";
 import { BK } from "../tes/bank/bankStrings";

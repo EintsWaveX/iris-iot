@@ -1,8 +1,8 @@
 /**
- * Kelola TP › Pengumuman (2026-10-21, the LMS Pengumuman's, shown inside
+ * Kelola TP › Pengumuman (the LMS Pengumuman's, shown inside
  * IRIS): notices to Praktikan about TP, and the two automatic ones.
  */
-import type { JenisKabar } from "../../lib/tp-kabar";
+import type { JenisKabar } from "../../lib/tp/notices";
 
 const id = {
     tab: "Pengumuman",

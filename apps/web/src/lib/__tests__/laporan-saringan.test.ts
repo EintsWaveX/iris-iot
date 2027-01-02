@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FILTER_AWAL, isiTampilan, kelompokkan, tampilanKini, terapkan, type SesiLaporan } from "../laporan";
+import { FILTER_AWAL, isiTampilan, kelompokkan, tampilanKini, terapkan, type SesiLaporan } from "../reports/reports";
 
 describe("Laporan's filters", () => {
     it("a preset follows the calendar, so a page left open past midnight shows the new day", () => {

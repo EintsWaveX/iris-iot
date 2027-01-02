@@ -1,5 +1,5 @@
 /**
- * The "Self-host upgrade" button (10 Nov 2026): deploy the newest main, or roll back, from the Server
+ * The "Self-host upgrade" button: deploy the newest main, or roll back, from the Server
  * page, without opening SSH on the lab PC. The Pencipta only; ZSH has the same card behind its own locks.
  *
  * GET  /api/upgrade/status      the build that runs, what main has on top of it, the job's status and
@@ -10,14 +10,14 @@
  * POST /api/upgrade/rollback    { ref }    switch back to an earlier build, only one that ran through
  *                                          this button and still has it
  */
-import type { ApiRequest, ApiResponse } from "../_lib/http.js";
-import { jsonBody, noStore, requireMethod, tolak } from "../_lib/http.js";
-import { denganGalat } from "../_lib/galat.js";
-import { muatOrang } from "../_lib/hak.js";
-import { keadaanPembaruan, mintaPembaruan } from "../_lib/pembaruan.js";
-import { requireRole } from "../_lib/session.js";
+import type { ApiRequest, ApiResponse } from "../_lib/shared/http.js";
+import { jsonBody, noStore, requireMethod, tolak } from "../_lib/shared/http.js";
+import { denganGalat } from "../_lib/shared/errors.js";
+import { muatOrang } from "../_lib/shared/rights.js";
+import { keadaanPembaruan, mintaPembaruan } from "../_lib/pc/updates.js";
+import { requireRole } from "../_lib/shared/session.js";
 import { writeAudit } from "../../src/lib/auth.js";
-import { isPencipta } from "../../src/lib/hak.js";
+import { isPencipta } from "../../src/lib/rights.js";
 import { bolehDuduk } from "../../src/lib/recruitment/rights.js";
 
 async function pencipta(req: ApiRequest, res: ApiResponse): Promise<string | null> {

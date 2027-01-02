@@ -1,8 +1,8 @@
 /**
- * Phase 13 copy: the module's TP step, the Dasbor's TP card and the
+ * Words of the module's TP step, the Dasbor's TP card and the
  * Penilaian page.
  */
-import type { BahasaTp, StatusTp, Sasaran, KeadaanJendela } from "../../lib/tp";
+import type { BahasaTp, StatusTp, Sasaran, KeadaanJendela } from "../../lib/tp/tp";
 
 const id = {
     tp: "Tugas Pendahuluan",
@@ -69,7 +69,7 @@ const id = {
         "Belum sempat mengunggah? Minta perpanjangan ke asisten kelompokmu. Begitu diberi, kamu bisa mengunggah lagi di sini.",
     panjangAktif: (w: string) => `Kamu diberi perpanjangan sampai ${w}.`,
 
-    // Praktikan: uploading the TP in IRIS (2026-10-14)
+    // Praktikan: uploading the TP in IRIS
     unggahDrop: "Seret foto atau PDF ke sini",
     unggahJenis: "PDF, JPG, PNG",
     jumlahHalaman: (n: number) => `${n} halaman`,
@@ -264,7 +264,7 @@ const id = {
     tabSeelabs: "Periksa SeeLabs",
     tabPengaturan: "Pengaturan TP",
     pengaturanKartu: "Peserta TP, jendela bawaan, dan silang data dengan SeeLabs",
-    // Kelola TP (/tp, 2026-10-21): questions and settings, out of Penilaian
+    // Kelola TP: questions and settings, out of Penilaian
     kelolaTp: "Kelola TP",
     kelolaLede: "Soal TP tiap modul dan aturan pengumpulannya.",
     hapusJendela: "Hapus Jendela",
@@ -284,7 +284,7 @@ const id = {
     baruMasuk: "Baru Masuk",
     kabarTutup: "Tutup",
     ingatkan: "Ingatkan yang Belum",
-    // Their own submission history on the TP step (2026-10-21)
+    // Their own submission history on the TP step
     riwayatku: (n: number) => `Riwayat Pengumpulanmu (${n})`,
     jejakJenis: {
         baru: "Mengumpulkan",

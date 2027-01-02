@@ -1,4 +1,4 @@
-/** The Konsol after a session (mockup 04 selesai): the band, what ended it, resuming, and the way on. */
+/** The Konsol after a session: the band, what ended it, resuming, and the way on. */
 import { dict } from "../../lib/app";
 
 export const AFTER = dict({

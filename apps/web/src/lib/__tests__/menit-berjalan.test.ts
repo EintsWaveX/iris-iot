@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { menitBerjalan } from "../app";
-import { aturUlangJam, catatJam } from "../jam";
+import { aturUlangJam, catatJam } from "../clock";
 
 afterEach(() => aturUlangJam());
 

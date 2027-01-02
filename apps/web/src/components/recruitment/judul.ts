@@ -4,7 +4,7 @@
  * a Panitia member typed is shown as typed. Names only: nothing here decides
  * anything, and an editor always shows the stored title.
  */
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 
 const TAHAP: Record<string, string> = {
     "Tes Tulis": "Written Test",

@@ -1,10 +1,16 @@
 /** One module's journal code as it is edited: the draft (or what is published), its version, and every action on it. */
 import { useEffect, useRef, useState } from "react";
 import { getJson, postJson } from "../../../../lib/app";
-import { personalize, personalizeJaringan } from "../../../../lib/group-identity";
-import type { Lang } from "../../../../lib/kelas";
-import { BAHASA_KODE, buatTemplat, periksaBerkas, type KodeBerkas, type Masalah } from "../../../../lib/kode-jurnal";
-import { useSiaran } from "../../../../lib/siaran";
+import { personalize, personalizeJaringan } from "../../../../lib/module/group-identity";
+import type { Lang } from "../../../../lib/language";
+import {
+    BAHASA_KODE,
+    buatTemplat,
+    periksaBerkas,
+    type KodeBerkas,
+    type Masalah,
+} from "../../../../lib/module/journal-code";
+import { useSiaran } from "../../../../lib/live/broadcast";
 import { K } from "../kodeStrings";
 
 export interface Ringkas {

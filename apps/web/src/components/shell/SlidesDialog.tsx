@@ -2,19 +2,18 @@
  * A module's slides (a PDF, a Canva design, or both, then a switch), shared
  * by the module page's Brief step, the Praktikan's session bar, the
  * Dashboard's session card and the console's session bar. Decks are per
- * module since 2026-10-08, and a Praktikan only gets the modules they did a
- * practicum of (api/presentasi/[aksi].ts). Since 2026-10-18 a module may
+ * module, and a Praktikan only gets the modules they did a
+ * practicum of (api/presentasi/[aksi].ts). A module may
  * have a Canva link for the Reguler classes and one for Internasional: the
  * one in the reader's content language comes first.
  */
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import Dialog from "../ui/Dialog";
 import PdfViewer from "../ui/PdfViewer";
 import { dict } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { modulLabel } from "../../lib/labels";
 import type { Deck } from "./slidesData";
-import "./SlidesDialog.css";
 
 export { urutDeck, useSlides, type Deck } from "./slidesData";
 
@@ -34,6 +33,10 @@ const T = dict({
         canvaEn: "Canva International",
     },
 });
+
+/** The Canva frame: what the screen leaves under the dialog's head, but no taller than a 16:9 slide at the dialog's width */
+const SIZE =
+    "w-full min-h-[300px] h-[min(calc(100dvh_-_var(--chrome)),calc((min(1560px,100vw_-_32px)_-_48px)_*_0.5625_+_92px))]";
 
 export default function SlidesDialog({
     open,
@@ -56,9 +59,12 @@ export default function SlidesDialog({
     const judul = modul ? t.judul(modulLabel(modul, lang)) : t.polos;
     return (
         <Dialog open={open && Boolean(p)} onClose={() => onOpenChange(false)} title={judul} size="sheet" lang={lang}>
-            <div className={"stack slides" + (list.length > 1 ? " slides--two" : "")}>
+            <div
+                className="flex flex-col gap-3 min-w-0"
+                style={{ "--chrome": list.length > 1 ? "236px" : "180px" } as CSSProperties}
+            >
                 {list.length > 1 && (
-                    <div className="seg seg--wrap" role="group" aria-label={t.sumber}>
+                    <div className="seg" role="group" aria-label={t.sumber}>
                         {list.map((d, i) => (
                             <button key={i} type="button" aria-pressed={d === p} onClick={() => setIdx(i)}>
                                 {d.jenis !== "tautan"
@@ -74,11 +80,18 @@ export default function SlidesDialog({
                 )}
                 {p &&
                     (p.jenis === "tautan" ? (
-                        <div className="slides-frame">
-                            <iframe src={p.url} title={judul} loading="lazy" allow="fullscreen" allowFullScreen />
+                        <div className={`overflow-hidden rounded-ctl bg-surface-2 ${SIZE}`}>
+                            <iframe
+                                className="block size-full border-0"
+                                src={p.url}
+                                title={judul}
+                                loading="lazy"
+                                allow="fullscreen"
+                                allowFullScreen
+                            />
                         </div>
                     ) : (
-                        <PdfViewer url={p.url} name={p.namaBerkas} title={judul} lang={lang} className="slides-pdf" />
+                        <PdfViewer url={p.url} name={p.namaBerkas} title={judul} lang={lang} />
                     ))}
             </div>
         </Dialog>

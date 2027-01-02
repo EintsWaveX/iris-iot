@@ -1,4 +1,4 @@
-/* IRIS web v2, page 12c Akun (/account): akun-. The cards come from the Konsol home (kmonth pieces), Laporan (me11, uang11), Tim (org-hadir, org-log) and Dasbor (mcard). */
+/* IRIS web v2: Akun (/account): akun-. The cards come from the Konsol home (kmonth pieces), Laporan (me11, uang11), Tim (org-hadir, org-log) and Dasbor (mcard). */
 .v2 {
     .akun-kepala {
         @apply mt-10 mb-5 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5 max-tablet:items-start max-tablet:gap-3.5;
@@ -53,7 +53,7 @@
 
     /* ---------- Hak Saya ---------- */
     .akun-hak {
-        @apply m-0 p-0 list-none grid gap-x-12 wide:grid-cols-2;
+        @apply grid gap-x-12 wide:grid-cols-2;
     }
     .akun-hak li {
         @apply flex items-center justify-between gap-5 py-3.5 border-t border-hairline-faint first:border-t-0 wide:nth-2:border-t-0;
@@ -79,7 +79,7 @@
         @apply w-full max-w-lg mx-auto my-12 max-tablet:my-6;
     }
     .akun-baru h1 {
-        @apply m-0 font-display font-bold text-[1.6rem];
+        @apply font-display font-bold text-[1.6rem];
     }
     .akun-sandi > .btn {
         @apply justify-self-start max-tablet:justify-self-stretch;
@@ -102,7 +102,7 @@
         @apply m-0;
     }
     .akun-boleh {
-        @apply m-0 p-0 list-none grid gap-2.5;
+        @apply grid gap-2.5;
     }
     .akun-boleh li {
         @apply grid grid-cols-[20px_minmax(0,1fr)] gap-3;
@@ -141,7 +141,7 @@
         @apply flex items-start gap-3 cursor-pointer;
     }
     .akun-setuju input {
-        @apply size-5 flex-none mt-0.5 accent-accent cursor-pointer;
+        @apply mt-0.5;
     }
 
     /* ---------- the Praktikan's modules ---------- */

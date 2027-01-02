@@ -1,12 +1,12 @@
 /** The pictures of a question: uploaded once, placed in the statement as ![alt](img:id). */
 import { useState } from "react";
-import type { Lang } from "../../../../../lib/kelas";
-import { freshId, imageUse, type Draft } from "../../../../../lib/recruitment/bank-draft";
-import type { Image } from "../../../../../lib/recruitment/exam-types";
-import { FileDrop } from "../../../../ui/Controls";
+import type { Lang } from "../../../../../lib/language";
+import { freshId, imageUse, type Draft } from "../../../../../lib/recruitment/exam/bank-draft";
+import type { Image } from "../../../../../lib/recruitment/exam/types";
+import FileDrop from "../../../../ui/FileDrop";
 import { BK } from "../../tes/bank/bankStrings";
 import { Hapus } from "./bagian";
-import { sha256Hex } from "../../../../../lib/tp-r2";
+import { sha256Hex } from "../../../../../lib/tp/r2";
 import { putFile } from "../../../../../lib/put-file";
 import { isFail, recPost } from "../../../../../lib/recruitment/client";
 

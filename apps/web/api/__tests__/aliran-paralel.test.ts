@@ -7,11 +7,11 @@ import { describe, expect, it, vi } from "vitest";
 process.env.KONSOL_RELAY_SECRET = "x".repeat(40);
 process.env.KONSOL_RELAY_URL = "wss://relay.test";
 
-vi.mock("../_lib/session", async (orig) => ({
+vi.mock("../_lib/shared/session", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     currentSession: () => ({ role: "asisten", nim: "103", nama: "A" }),
 }));
-vi.mock("../_lib/wakil", () => ({
+vi.mock("../_lib/session/view-as-group", () => ({
     nomorWakil: () => 6,
     wakilKelompok: async () => ({
         role: "asisten",
@@ -21,12 +21,12 @@ vi.mock("../_lib/wakil", () => ({
         sesiId: 10,
     }),
 }));
-vi.mock("../../src/lib/sesi", async (orig) => ({
+vi.mock("../../src/lib/session/sessions", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     currentSesi: async () => ({ id: 11, modul: 3 }),
 }));
 
-const { handleAliranGet } = await import("../_lib/aliran");
+const { handleAliranGet } = await import("../_lib/pc/streams");
 
 describe("the projector's live room with two sessions running", () => {
     it("is the room of the group's own session", async () => {

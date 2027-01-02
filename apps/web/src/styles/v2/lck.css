@@ -1,4 +1,4 @@
-/* IRIS web v2: Live Coding in the test room (mockup 13-tes: undian, livecode). Prefix lck-. The header, the clock and the bar are tes.css. */
+/* IRIS web v2: Live Coding in the test room. Prefix lck-. The header, the clock and the bar are tes.css. */
 .v2 {
     .lck {
         @apply relative z-[5] grid grid-cols-[minmax(0,1fr)] content-start gap-4 px-[clamp(16px,3.4vw,56px)] pt-5 pb-28;
@@ -24,7 +24,7 @@
         @apply max-w-[70ch] text-[1.1rem];
     }
     .lck-langkah {
-        @apply grid grid-cols-2 gap-2 m-0 p-0 list-none;
+        @apply grid grid-cols-2 gap-2;
     }
     .lck-langkah li {
         @apply flex items-center gap-2 pb-2 border-b-2 border-hairline text-muted;
@@ -42,7 +42,7 @@
     .lck-tangan {
         --per: 5;
         perspective: 1100px;
-        @apply flex flex-wrap justify-center gap-3 m-0 mt-3 p-0 list-none max-tablet:[--per:2];
+        @apply m-0 flex flex-wrap justify-center gap-3 mt-3 max-tablet:[--per:2];
     }
     .lck-kartu {
         width: calc((100% - (var(--per) - 1) * 0.75rem) / var(--per));
@@ -73,7 +73,7 @@
         @apply justify-between;
     }
     .lck-daftar {
-        @apply m-0 list-none gap-0;
+        @apply m-0 gap-0;
     }
     .lck-daftar li {
         @apply flex items-center gap-3 py-3 border-t border-hairline-faint first:border-t-0;
@@ -84,7 +84,7 @@
 
     /* ---------- the problems in a row; the bonus ones, which can be many, in their own box ---------- */
     .lck-soal {
-        @apply grid gap-3 m-0 p-0 list-none grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] max-tablet:grid-cols-2 max-tablet:gap-2;
+        @apply p-0 grid gap-3 grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] max-tablet:grid-cols-2 max-tablet:gap-2;
     }
     .lck-soal button {
         font: inherit;
@@ -221,7 +221,7 @@
         @apply m-0 p-3 rounded-ctl border border-hairline bg-page font-mono text-[0.88rem] whitespace-pre-wrap [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-focus;
     }
     .lck-hasil ul {
-        @apply flex flex-wrap gap-2 m-0 p-0 list-none;
+        @apply flex flex-wrap gap-2;
     }
     .lck-hasil .badge {
         @apply bg-page;

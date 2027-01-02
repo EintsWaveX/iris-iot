@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { compileRules } from "../../../server/rules";
-import { SITE_URL } from "../lab";
-import { alamatRelay, alamatSiaran } from "../siaran";
+import { SITE_URL } from "../contact";
+import { alamatRelay, alamatSiaran } from "../live/broadcast";
 
 type Header = { key: string; value: string };
 type Vercel = {

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 // seelabs.ts imports getDb at load; the function under test gets its own db.
 vi.mock("../../../src/lib/db.js", () => ({ getDb: () => ({}) }));
 
-import { pemakaianAkunHari } from "../seelabs";
+import { pemakaianAkunHari } from "../seelabs/export";
 
 /** A db whose every select() chain resolves to the next queued result. */
 function fakeDb(...hasil: unknown[][]) {

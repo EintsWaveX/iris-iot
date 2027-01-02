@@ -1,7 +1,7 @@
 /**
- * Data Semester (2026-10-10): the retention rule in Laporan. Practicum
+ * Data Semester: the retention rule in Laporan. Practicum
  * records live one semester; on the first day of the next one everything
- * before it is deleted (api/_lib/retensi.ts). The dialog lists what each
+ * before it is deleted (api/_lib/shared/retention.ts). The dialog lists what each
  * semester still holds and lets the Admin tier delete a finished semester
  * early, after typing its name. A banner warns every Asisten in the two
  * weeks before an automatic deletion, so exports happen in time.
@@ -10,9 +10,9 @@ import { useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 import { dict, getJson, jamMenit, postJson, tanggalPanjang } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import Badge from "../ui/Badge";
-import Dialog from "../ui/Dialog";
+import Dialog, { DialogActions } from "../ui/Dialog";
 import Field from "../ui/Field";
 import StateView from "../ui/StateView";
 import { tanggalWib } from "./data";
@@ -202,20 +202,15 @@ export default function DataSemester({
             lang={lang}
             actions={
                 pilih ? (
-                    <>
-                        <button type="button" className="btn dlg__left" disabled={busy} onClick={kembali}>
-                            {t.cancel}
-                        </button>
-                        <button
-                            type="button"
-                            className="btn btn--danger"
-                            disabled={busy || !ketik.trim()}
-                            aria-busy={busy || undefined}
-                            onClick={() => void hapus()}
-                        >
-                            {t.confirm}
-                        </button>
-                    </>
+                    <DialogActions
+                        no={t.cancel}
+                        onNo={kembali}
+                        yes={t.confirm}
+                        onYes={() => void hapus()}
+                        busy={busy}
+                        disabled={!ketik.trim()}
+                        danger
+                    />
                 ) : undefined
             }
         >

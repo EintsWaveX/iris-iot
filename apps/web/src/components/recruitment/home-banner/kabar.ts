@@ -1,6 +1,6 @@
 /** The one line the portal on Beranda says about the viewer's own Oprec, and where it leads. The details live on the recruitment side. */
 import { dict } from "../../../lib/app";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { tanggalWib } from "../../../lib/recruitment/gates";
 import { alamatBagian } from "../../../lib/recruitment/panel-tab";
 import type { BannerResponse } from "../../../lib/recruitment/types";

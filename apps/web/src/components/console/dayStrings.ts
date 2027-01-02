@@ -1,4 +1,4 @@
-/** The Phase 10 Konsol home's words (mockups c11-home and h11-home): the day
+/** The Konsol home's words: the day
  *  strip, the launch panel, the inbox and the earnings and feedback strip. */
 import { dict } from "../../lib/app";
 

@@ -1,12 +1,12 @@
-/** The panel's Kandidat (mockup 14): everyone who applied in one table, one filter at a time, and the CaAs drawer over it. */
+/** The panel's Kandidat: everyone who applied in one table, one filter at a time, and the CaAs drawer over it. */
 import { useState } from "react";
 import { CaretDownIcon, FlagIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
 import { tanggalPanjang } from "../../../lib/app";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { useRecEdition } from "../../../lib/recruitment/client";
 import { useDocRules } from "../../../lib/recruitment/doc-rules";
 import { tanggalWib } from "../../../lib/recruitment/gates";
-import { LATIHAN_YEAR_GESER } from "../../../lib/recruitment/latihan";
+import { LATIHAN_YEAR_GESER } from "../../../lib/recruitment/practice";
 import type { CandidateRow, RecRights } from "../../../lib/recruitment/types";
 import { useUrlState, useUrlText } from "../../../lib/recruitment/url-state";
 import { unduhXlsx } from "../../../lib/xlsx";

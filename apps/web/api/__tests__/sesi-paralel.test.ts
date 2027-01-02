@@ -3,7 +3,7 @@
  * never touches their members; a praktikan of any running session keeps working.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { anggotaDisimpan, rencanaParalel } from "../_lib/roster";
+import { anggotaDisimpan, rencanaParalel } from "../_lib/session/roster";
 
 describe("rencanaParalel: the roster merge of a parallel start", () => {
     const orang = [
@@ -63,7 +63,7 @@ let cookie: Record<string, unknown> | null = null;
 let berjalan: { id: number; modul?: number }[] = [];
 let milik: { sesiId: number } | null = null;
 
-vi.mock("../../src/lib/sesi", async (orig) => ({
+vi.mock("../../src/lib/session/sessions", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     currentSesi: async () => berjalan[0] ?? null,
     sesiBerjalanSemua: async () => berjalan,
@@ -82,7 +82,7 @@ vi.mock("../../src/lib/auth", async (orig) => ({
     readSessionCookie: () => cookie,
 }));
 
-const { requireCurrentPraktikanSesi, requirePraktikanBaca } = await import("../_lib/session");
+const { requireCurrentPraktikanSesi, requirePraktikanBaca } = await import("../_lib/shared/session");
 
 function res() {
     const r = {

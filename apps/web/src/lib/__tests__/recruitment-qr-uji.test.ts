@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ATTENDANCE_VIA } from "../recruitment/types";
-import { cekQrMap, cekQrSetting, qrDengan, qrUntuk } from "../recruitment/qr-luar";
+import { cekQrMap, cekQrSetting, qrDengan, qrUntuk } from "../recruitment/outside-qr";
 
 describe("the uji flag in a QR setting", () => {
     it("is kept by the checker, and only when true", () => {
@@ -41,7 +41,9 @@ describe("the uji flag in a QR setting", () => {
 
 describe("every reader of rec_attendance leaves test scans out", () => {
     const lib = join(__dirname, "..", "..", "..", "api", "_lib");
-    const berkas = readdirSync(lib).filter((f) => f.endsWith(".ts") && f !== "recruitment-attendance.ts");
+    const berkas = readdirSync(lib, { recursive: true, encoding: "utf8" }).filter(
+        (f) => f.endsWith(".ts") && !f.includes("__tests__") && f !== join("recruitment", "attendance.ts"),
+    );
     for (const f of berkas) {
         const src = readFileSync(join(lib, f), "utf8");
         // Every `.from(recAttendance)` query has to name "uji" in the statement that follows (a ne() on via)

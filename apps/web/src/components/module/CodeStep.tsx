@@ -1,5 +1,5 @@
 /**
- * The module page's Code step (Phase 9 Stage 7d, mockup p-module › Code).
+ * The module page's Code step.
  * One sketch at a time behind the file switch; both stay mounted so a
  * blank being typed in survives switching files. Pin dan Skema opens as a
  * sheet. From 1280 the editor can widen over the side column (remembered).
@@ -13,24 +13,26 @@
  * version, the published Praktikan files replace them (GET /api/modul/kode,
  * again whenever a version is published).
  *
- * A group that rewired its pins in a Pin dan Skema card (lib/pin-grup.ts)
+ * A group that rewired its pins in a Pin dan Skema card (lib/module/group-pins.ts)
  * reads its own pins in the code; the blanks and their answers stay the
  * same, since a pin line never holds a blank.
  */
 import { useEffect, useMemo, useState } from "react";
 import { EyeIcon } from "@phosphor-icons/react";
 import Dialog from "../ui/Dialog";
-import PinSchematic, { type PinData } from "./PinSchematic";
-import BlankFile, { KODE_PROGRES, type BerkasEntry, type CodeMode } from "./BlankFile";
+import type { PinData } from "./PinDiagram";
+import PinSchematic from "./PinSchematic";
+import BlankFile, { KODE_PROGRES, type BerkasEntry } from "./BlankFile";
+import type { CodeMode } from "./useBlankAnswers";
 import { useMinWidth } from "../../lib/hooks";
 import { getJson, useSessionNow } from "../../lib/app";
-import { KELOMPOK_DEFAULT } from "../../lib/jadwal";
-import { parseBlanks } from "../../lib/blanks";
-import { useSiaran } from "../../lib/siaran";
-import { gabungPin, gantiPinTeks } from "../../lib/pin-kode";
-import { usePinGrup } from "../../lib/pin-grup";
+import { KELOMPOK_DEFAULT } from "../../lib/schedule/timetable";
+import { parseBlanks } from "../../lib/module/blanks";
+import { useSiaran } from "../../lib/live/broadcast";
+import { gabungPin, gantiPinTeks } from "../../lib/module/pin-code";
+import { usePinGrup } from "../../lib/module/group-pins";
 import { usePin } from "./usePin";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { C } from "./codeStrings";
 import Switch from "../ui/Switch";
 

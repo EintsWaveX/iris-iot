@@ -1,9 +1,9 @@
 /** What a person is, in small pieces: their code with the online dot, their role, their badges, their status. */
 import { dict, sejak, useTick } from "../../lib/app";
-import type { StatusOrang, Tier } from "../../lib/hak";
-import { useLewat } from "../../lib/jam";
-import { ONLINE_MS, sedangOnline } from "../../lib/kehadiran";
-import type { Lang } from "../../lib/kelas";
+import type { StatusOrang, Tier } from "../../lib/rights";
+import { useLewat } from "../../lib/clock";
+import { ONLINE_MS, sedangOnline } from "../../lib/team/presence";
+import type { Lang } from "../../lib/language";
 import { statusOrangLabel, tierLabel } from "../../lib/labels";
 import Badge from "./Badge";
 

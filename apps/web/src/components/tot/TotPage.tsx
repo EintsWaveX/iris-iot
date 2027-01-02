@@ -1,7 +1,7 @@
 /**
  * Mode TOT (page 17), one island for /tot and /en/tot: the assistants practise a module with dummy Praktikan accounts. Sesi holds the
  * switch and the session, Peserta the divisions and the accounts, Riwayat what was practised. Every asisten reads it; changing needs the Jadwal
- * right, which the server checks (api/_lib/tot.ts). The address keeps the tab: ?tab=peserta|riwayat.
+ * right, which the server checks (api/_lib/session/tot.ts). The address keeps the tab: ?tab=peserta|riwayat.
  */
 import { useEffect, useState } from "react";
 import {
@@ -11,7 +11,7 @@ import {
     UsersThreeIcon,
 } from "@phosphor-icons/react";
 import { useMe } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { useTanyaPergi } from "../schedule/BelumDisimpan";
 import ErrorView from "../ui/ErrorView";
 import Badge from "../ui/Badge";

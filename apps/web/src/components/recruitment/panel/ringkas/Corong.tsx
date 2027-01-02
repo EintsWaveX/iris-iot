@@ -1,5 +1,5 @@
 /** How many CaAs are still in at each stage; during registration and Berkas also their documents and the sign-ups per day. */
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { addDays, daysBetween } from "../../../../lib/recruitment/calendar";
 import { berkasCounts, funnelOf, perHari } from "../../../../lib/recruitment/funnel";
 import type { Where } from "../../../../lib/recruitment/next-step";

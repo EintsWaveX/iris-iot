@@ -1,10 +1,10 @@
 /**
- * Code in the runner is coloured by lib/highlight.ts, the same look as the
+ * Code in the runner is coloured by lib/module/highlight.ts, the same look as the
  * Kode Jurnal editor. The whole source is tokenized once (so a block comment
  * or a string that spans lines stays one token) and then cut into lines.
  */
-import { tokenize, type Token } from "../../../../lib/highlight";
-import type { CodeLang } from "../../../../lib/recruitment/exam-types";
+import { tokenize, type Token } from "../../../../lib/module/highlight";
+import type { CodeLang } from "../../../../lib/recruitment/exam/types";
 
 export function highlightLines(src: string, lang: CodeLang): Token[][] {
     if (lang === "text") return src.split("\n").map((l) => (l ? [{ text: l }] : []));

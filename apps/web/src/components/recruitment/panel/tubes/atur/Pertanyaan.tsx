@@ -1,10 +1,10 @@
 /** The question bank of Tubes: what the examiners may ask any group (A) and each member (B). */
 import { useRef, useState } from "react";
 import { DownloadSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
-import { unduhDocx, type DocxLine } from "../../../../../lib/docx-min";
-import type { Lang } from "../../../../../lib/kelas";
-import { idBaru, IV_PRIOS } from "../../../../../lib/recruitment/interview";
-import { BANK_MAX, type AturTubes, type TanyaTb } from "../../../../../lib/recruitment/tubes-nilai";
+import { unduhDocx, type DocxLine } from "../../../../../lib/docx";
+import type { Lang } from "../../../../../lib/language";
+import { idBaru, IV_PRIOS } from "../../../../../lib/recruitment/interview/interview";
+import { BANK_MAX, type AturTubes, type TanyaTb } from "../../../../../lib/recruitment/tubes/scores";
 import StateView from "../../../../ui/StateView";
 import { bi } from "../../iv/ivStrings";
 import DuaIsian from "../../iv/mengajar/atur/DuaIsian";

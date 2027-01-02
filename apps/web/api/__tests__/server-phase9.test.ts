@@ -30,15 +30,15 @@ vi.mock("../../src/lib/db", () => ({
         delete: () => chain(),
     }),
 }));
-// The read sweeps expired commands first (Phase 12); its own tests cover it.
-vi.mock("../../src/lib/server-lib", async (orig) => ({
+// The read sweeps expired commands first; its own tests cover it.
+vi.mock("../../src/lib/pc/commands", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     sweepPerintahKedaluwarsa: async () => {},
 }));
-vi.mock("../_lib/session", () => ({
+vi.mock("../_lib/shared/session", () => ({
     requireRole: () => ({ nim: "1010", role: "asisten" }),
 }));
-vi.mock("../../src/lib/sesi", () => ({
+vi.mock("../../src/lib/session/sessions", () => ({
     currentSesi: async () => ({ id: 7, modul: 4, mulaiPada: new Date(), dibuatPada: new Date() }),
 }));
 vi.mock("../../src/lib/auth", async (orig) => ({

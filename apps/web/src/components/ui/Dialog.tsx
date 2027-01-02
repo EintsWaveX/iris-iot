@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react"
 import { XIcon } from "@phosphor-icons/react";
 import { focusBack } from "./focusBack";
 import { dict } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 
 export const CLOSE = dict({ id: "Tutup", en: "Close" });
 
@@ -76,23 +76,51 @@ export default function Dialog(props: {
                         <h2 id={titleId}>{props.title}</h2>
                         {props.sub && <p className="small">{props.sub}</p>}
                     </div>
-                    <span className="acts">
-                        {props.headActs}
-                        {!props.wajib && (
-                            <button
-                                type="button"
-                                className="icon-btn icon-btn--sm"
-                                aria-label={CLOSE[props.lang ?? "id"]}
-                                onClick={() => tahan() || ref.current?.close()}
-                            >
-                                <XIcon aria-hidden="true" />
-                            </button>
-                        )}
-                    </span>
+                    {props.headActs && <span className="acts">{props.headActs}</span>}
+                    {!props.wajib && (
+                        <button
+                            type="button"
+                            className="icon-btn icon-btn--sm"
+                            aria-label={CLOSE[props.lang ?? "id"]}
+                            onClick={() => tahan() || ref.current?.close()}
+                        >
+                            <XIcon aria-hidden="true" />
+                        </button>
+                    )}
                 </div>
                 {props.children}
                 {props.actions && <div className="dlg__acts">{props.actions}</div>}
             </div>
         </dialog>
+    );
+}
+
+/** The two buttons under a dialog: no on the left, yes under its own verb on the right. */
+export function DialogActions(p: {
+    no: ReactNode;
+    onNo(): void;
+    yes: ReactNode;
+    onYes(): void;
+    /** It is being done: both buttons wait, and yes says so. */
+    busy?: boolean;
+    /** Nothing to do yet, or not allowed */
+    disabled?: boolean;
+    danger?: boolean;
+}) {
+    return (
+        <>
+            <button type="button" className="btn dlg__left" disabled={p.busy} onClick={p.onNo}>
+                {p.no}
+            </button>
+            <button
+                type="button"
+                className={p.danger ? "btn btn--danger" : "btn btn--primary"}
+                disabled={p.busy || p.disabled}
+                aria-busy={p.busy || undefined}
+                onClick={p.onYes}
+            >
+                {p.yes}
+            </button>
+        </>
     );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { privacy, terms } from "../legal";
-import type { Lang } from "../kelas";
+import type { Lang } from "../language";
 
 const BAHASA: Lang[] = ["id", "en"];
 const isi = (d: ReturnType<typeof privacy>) => JSON.stringify(d);

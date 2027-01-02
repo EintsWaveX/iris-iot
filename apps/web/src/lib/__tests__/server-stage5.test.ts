@@ -8,8 +8,8 @@ import {
     barisPembaruan,
     journalArgValid,
     saringKondisi,
-} from "../server-shared";
-import { AKSI_PERINTAH } from "../server-lib";
+} from "../pc/server-facts";
+import { AKSI_PERINTAH } from "../pc/commands";
 
 describe("Stage 5 agent actions", () => {
     it("allows the Full view reads and the info refresh", () => {

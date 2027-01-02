@@ -4,7 +4,7 @@
  * in English, CaAs never CaA.
  */
 import { dict } from "../../../../lib/app";
-import type { Label } from "../../../../lib/recruitment/interview";
+import type { Label } from "../../../../lib/recruitment/interview/interview";
 
 interface Words {
     title: string;

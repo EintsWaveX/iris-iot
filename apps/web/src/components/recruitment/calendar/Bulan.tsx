@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as Tekan } from "react";
 import { EnvelopeSimpleIcon, LockSimpleIcon, UsersThreeIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { addDays, daysBetween, layoutMonth } from "../../../lib/recruitment/calendar";
 import type { RecEvent } from "../../../lib/recruitment/types";
 import { judulAcara } from "../judul";

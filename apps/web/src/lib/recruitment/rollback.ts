@@ -1,6 +1,6 @@
 /**
- * Rolling a stage back (5 Nov 2026). Pure rules for the rollback handlers in
- * api/_lib/recruitment-rollback.ts: which stages sit after another, and what
+ * Rolling a stage back. Pure rules for the rollback handlers in
+ * api/_lib/recruitment/rollback.ts: which stages sit after another, and what
  * has to be typed to confirm. A candidate's standing is derived from their
  * stage results, so a rollback edits those and deletes what hangs off the
  * stages that came after.

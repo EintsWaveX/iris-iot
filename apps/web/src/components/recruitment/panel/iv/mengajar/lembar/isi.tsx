@@ -1,5 +1,5 @@
 /** One answer of the shared sheet: how it is written, and the box it is written in. */
-import { SHEET_TEXT_MAX } from "../../../../../../lib/recruitment/interview";
+import { SHEET_TEXT_MAX } from "../../../../../../lib/recruitment/interview/interview";
 import Field from "../../../../../ui/Field";
 import type { LembarKu } from "../../wawancara/lembar/useLembar";
 

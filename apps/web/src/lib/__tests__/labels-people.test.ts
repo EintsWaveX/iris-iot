@@ -11,7 +11,7 @@ import {
     detikLabel,
     modulLabel,
 } from "../labels";
-import { namaAsisten } from "../people";
+import { namaAsisten } from "../team/people";
 
 describe("labels", () => {
     it("writes modules, groups and classes out in each language", () => {

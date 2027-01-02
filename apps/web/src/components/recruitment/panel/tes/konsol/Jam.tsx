@@ -3,16 +3,16 @@
  * blocked, act()'s own reason stands beside it.
  */
 import { useState, type ReactNode, useMemo } from "react";
-import type { Lang } from "../../../../../lib/kelas";
-import { budget, roomLeft, roomView } from "../../../../../lib/recruitment/room";
-import type { ConsoleView } from "../../../../../lib/recruitment/room-api";
+import type { Lang } from "../../../../../lib/language";
+import { budget, roomLeft, roomView } from "../../../../../lib/recruitment/exam/room";
+import type { ConsoleView } from "../../../../../lib/recruitment/exam/room-api";
 import HoldButton from "../../../../ui/HoldButton";
 import { RG } from "../ruang/ruangStrings";
 import { BukaUlang, SelesaiAwal, WaktuRuang } from "./Dialogs";
 import { BarisMaster } from "./Master";
 import { MENIT, kirimAksi, lama, pukul, useKontrol } from "./bantu";
 import { KO } from "./konsolStrings";
-import type { PartKey } from "../../../../../lib/recruitment/exam-types";
+import type { PartKey } from "../../../../../lib/recruitment/exam/types";
 
 /** The evening against its budget: what each part took, what is still planned, now, and the line it should not pass. */
 function Anggaran({ lang, v, now }: { lang: Lang; v: ConsoleView; now: number }) {

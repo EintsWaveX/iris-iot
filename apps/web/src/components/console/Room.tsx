@@ -1,6 +1,6 @@
 /**
- * The room (mockup 04, page 04b): one desk per group, where the lens picks what every desk's sentence is about, and under
- * the Blank lens one head per blank. What a desk says is decided in src/lib/konsol-room.ts. Callers put it in `.v2`.
+ * The room: one desk per group, where the lens picks what every desk's sentence is about, and under
+ * the Blank lens one head per blank. What a desk says is decided in src/lib/console/room.ts. Callers put it in `.v2`.
  */
 import { useState, type CSSProperties, type ReactNode } from "react";
 import {
@@ -14,10 +14,10 @@ import {
     WarningIcon,
     WaveSineIcon,
 } from "@phosphor-icons/react";
-import { deskSays, lensCounts, roomOf, type Cell, type DeskFacts, type Lens } from "../../lib/konsol-room";
+import { deskSays, lensCounts, roomOf, type Cell, type DeskFacts, type Lens } from "../../lib/console/room";
 import { kelompokLabel } from "../../lib/labels";
-import { tampil } from "../../lib/nomor-tampil";
-import type { Lang } from "../../lib/kelas";
+import { tampil } from "../../lib/session/group-number";
+import type { Lang } from "../../lib/language";
 import Tabs from "../ui/Tabs";
 import { jamDetik } from "../../lib/app";
 import { cellOf, type Kolom, type Matriks } from "./RunBoard";
@@ -122,6 +122,7 @@ export default function Room({
                                 label={t.lensAria}
                                 value={lens}
                                 onChange={(id) => onLens(id as Lens)}
+                                panels
                                 tabs={LENSES.map(([id, icon]) => {
                                     const c = id === "semua" ? null : counts[id];
                                     return {
@@ -138,7 +139,7 @@ export default function Room({
                 )}
             </div>
             {empty || (
-                <>
+                <div className="grid gap-4" role="tabpanel" id={`p-${lens}`} aria-labelledby={`t-${lens}`}>
                     <p className="plan__front">
                         <span>{t.front}</span>
                         <span className="small">{t.frontSub}</span>
@@ -227,7 +228,7 @@ export default function Room({
                     </ol>
                     {desks.some((d) => d.g.klp?.length) && <p className="small plan__klp">{t.klp}</p>}
                     {children}
-                </>
+                </div>
             )}
         </section>
     );

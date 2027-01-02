@@ -4,9 +4,9 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { DiceFiveIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
-import type { TubesBoard } from "../../../../lib/recruitment/tubes-api";
+import type { TubesBoard } from "../../../../lib/recruitment/tubes/api";
 import Confirm from "../../../ui/Confirm";
 import Dialog from "../../../ui/Dialog";
 import { bilang } from "../jadwal/bantu";

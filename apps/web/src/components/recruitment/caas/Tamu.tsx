@@ -1,7 +1,7 @@
-/** /recruitment for everybody without a journey of their own: what Oprec is, the way in (the form is outside IRIS), and an Asisten's door to the panel (mockup 13, tamu and ditutup). */
+/** /recruitment for everybody without a journey of their own: what Oprec is, the way in (the form is outside IRIS), and an Asisten's door to the panel. */
 import { ArrowSquareOutIcon, FileTextIcon } from "@phosphor-icons/react";
 import { href } from "../../../lib/app";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { bukaAkun } from "../../../lib/recruitment/client";
 import type { DocRules } from "../../../lib/recruitment/doc-rules";
 import { gateClosesAt, gateOpen, tanggalWib } from "../../../lib/recruitment/gates";

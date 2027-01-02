@@ -1,8 +1,8 @@
 /** One decision about the scores, with its note: final, forced, reopened, or a question taken out or put back. */
 import { useState } from "react";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import { isFail, recPost } from "../../../../../lib/recruitment/client";
-import type { FinalBlocker } from "../../../../../lib/recruitment/score-api";
+import type { FinalBlocker } from "../../../../../lib/recruitment/exam/score-api";
 import Field from "../../../../ui/Field";
 import SetelanDialog from "../../SetelanDialog";
 import { PN } from "../penilaian/penilaianStrings";

@@ -1,9 +1,9 @@
 /** The time of one teaching turn. Both examiners' screens read the same start and the same pauses, so they show the same clock. */
 import { PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import { useTick } from "../../../../../../lib/app";
-import { jamServer } from "../../../../../../lib/jam";
-import type { Lang } from "../../../../../../lib/kelas";
-import { jamAjar, jedaKe, type Ajar } from "../../../../../../lib/recruitment/mengajar";
+import { jamServer } from "../../../../../../lib/clock";
+import type { Lang } from "../../../../../../lib/language";
+import { jamAjar, jedaKe, type Ajar } from "../../../../../../lib/recruitment/interview/teaching";
 import { bi } from "../../ivStrings";
 import type { LembarKu } from "../../wawancara/lembar/useLembar";
 import { jawab } from "./isi";

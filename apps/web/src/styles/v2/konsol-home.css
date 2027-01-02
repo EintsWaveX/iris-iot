@@ -1,4 +1,4 @@
-/* The Konsol home (page 04e): today's four slots, the picked slot's card beside what waits, and the month under them. It has no mockup (DECISIONS 48). */
+/* The Konsol home: today's four slots, the picked slot's card beside what waits, and the month under them. */
 .v2 {
     .khome {
         @apply w-full grid gap-5 content-start pb-12;
@@ -95,13 +95,13 @@
         @apply grid gap-4 content-start min-w-0;
     }
     .klaunch h2 {
-        @apply m-0 font-display font-bold text-[1.9rem]/[1.2] tracking-[-0.01em] max-w-[36ch] max-tablet:text-[1.45rem];
+        @apply font-display font-bold text-[1.9rem]/[1.2] tracking-[-0.01em] max-w-[36ch] max-tablet:text-[1.45rem];
     }
     .klaunch__say {
-        @apply m-0 text-muted max-w-[62ch];
+        @apply text-muted max-w-[62ch];
     }
     .klaunch__by {
-        @apply m-0 flex flex-wrap items-center gap-2.5;
+        @apply flex flex-wrap items-center gap-2.5;
     }
     .klaunch__figs {
         @apply grid-cols-3 max-w-[36rem] max-tablet:grid-cols-3;
@@ -154,7 +154,7 @@
         @apply flex items-center gap-2.5;
     }
     .kready ul {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .kready li {
         @apply grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-3 py-2.5 border-b border-hairline-faint last:border-b-0;
@@ -183,7 +183,7 @@
         @apply px-5 pt-3 pb-2 border-t border-hairline-faint;
     }
     .kwait__fail {
-        @apply m-0 py-3 px-5 border-t border-hairline-faint text-warn;
+        @apply py-3 px-5 border-t border-hairline-faint text-warn;
     }
 
     /* my week, my pay, my feedback */
@@ -214,7 +214,7 @@
         @apply text-accent-bright;
     }
     .kbig {
-        @apply m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1;
+        @apply flex flex-wrap items-baseline gap-x-3 gap-y-1;
     }
     .kbig > .mono {
         @apply text-[1.9rem] leading-none;
@@ -261,7 +261,7 @@
 
     /* the lab check a start answers with (StartCheck) */
     .kcheck {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .kcheck li {
         @apply grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-3 py-2.5 border-b border-hairline-faint;

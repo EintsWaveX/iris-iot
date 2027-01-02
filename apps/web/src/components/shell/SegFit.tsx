@@ -1,6 +1,5 @@
 /**
- * Phase 9: every switch (.seg and SegmentedControl's .segmented) shares its
- * width in equal parts. When its options can no longer be equal in one row
+ * Every switch (.seg) shares its width in equal parts. When its options can no longer be equal in one row
  * (a narrow card, long labels, a phone), this sets data-cols="2" (two per
  * row) or data-cols="1" (stacked) on it, and the CSS lays it out. One
  * observer for the whole page, so a new switch needs no wiring. Renders
@@ -9,13 +8,11 @@
  */
 import { useEffect } from "react";
 
-const SEL = ".seg, .segmented";
-
 /**
  * An option's width with its label on one line, in layout pixels. `scale` undoes a
  * transform on the switch or above it: a dialog opens with a scale animation, and
  * widths read mid-animation would tip a borderline switch into two rows that then
- * "fixes itself" (2026-11-03).
+ * "fixes itself".
  */
 function natural(item: HTMLElement, scale: number): number {
     const cs = getComputedStyle(item);
@@ -53,9 +50,8 @@ function fit(el: HTMLElement) {
     const inner = Math.min(el.offsetWidth, room) - pad;
     const nat = items.map((i) => natural(i, scale));
     const w = Math.max(...nat);
-    // A grid switch (.seg) forces equal columns, so every column needs the
-    // widest label. A flex one (.segmented) shares out spare room equally but
-    // lets a long label keep its width, so it only needs all the labels to fit.
+    // A grid switch forces equal columns, so every column needs the widest label. A flex one lets a long label keep its
+    // width, so it only needs all the labels to fit.
     const satu = cs.display.includes("flex") ? nat.reduce((a, b) => a + b, 0) : n * w;
     const cols = inner + 1 >= satu + (n - 1) * gap ? "" : n > 2 && inner + 1 >= 2 * w + gap ? "2" : "1";
     if (cols) el.dataset.cols = cols;
@@ -68,7 +64,7 @@ export default function SegFit() {
         let raf = 0;
         const scan = () => {
             raf = 0;
-            document.querySelectorAll<HTMLElement>(SEL).forEach((el) => {
+            document.querySelectorAll<HTMLElement>(".seg").forEach((el) => {
                 if (!seen.has(el)) {
                     seen.add(el);
                     ro.observe(el);

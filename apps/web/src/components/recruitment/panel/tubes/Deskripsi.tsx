@@ -1,9 +1,9 @@
 /** What one group builds, on a page of its own: the description its examiners write, what it handed in, and the questions only it gets. */
 import { useState } from "react";
 import { ArrowLeftIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
-import { idBaru, IV_PRIOS, type IvPrio } from "../../../../lib/recruitment/interview";
-import type { TubesGiliran, TubesGiliranJawab } from "../../../../lib/recruitment/tubes-api";
+import type { Lang } from "../../../../lib/language";
+import { idBaru, IV_PRIOS, type IvPrio } from "../../../../lib/recruitment/interview/interview";
+import type { TubesGiliran, TubesGiliranJawab } from "../../../../lib/recruitment/tubes/api";
 import {
     BARIS_BANYAK,
     BARIS_MAX,
@@ -11,7 +11,7 @@ import {
     DESKRIPSI_MAX,
     TANYA_GRUP_MAX,
     type DeskripsiTb,
-} from "../../../../lib/recruitment/tubes-nilai";
+} from "../../../../lib/recruitment/tubes/scores";
 import Badge from "../../../ui/Badge";
 import Field from "../../../ui/Field";
 import StateView from "../../../ui/StateView";

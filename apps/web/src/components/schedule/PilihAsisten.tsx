@@ -1,7 +1,7 @@
 /** One picker for every seat: a search over the sections it is given, and one press takes the person. */
 import { useState } from "react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import Dialog from "../ui/Dialog";
 import { JS } from "./jadwalStrings";
 

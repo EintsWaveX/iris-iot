@@ -1,5 +1,5 @@
 /**
- * Editable oprec settings (settings.ts, recruitment-settings.ts): a Panitia
+ * Editable oprec settings (settings.ts, recruitment/settings.ts): a Panitia
  * member reads them with their defaults, only the roles in the registry (or
  * hakPenuh) change one, a bad value is refused without a write, a reset
  * deletes the row, and every change leaves an audit line with before and
@@ -89,17 +89,17 @@ vi.mock("../../src/lib/db", () => {
     };
     return { getDb: () => db };
 });
-vi.mock("../_lib/siaran", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
+vi.mock("../_lib/shared/broadcast", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
 vi.mock("../../src/lib/auth", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     writeAudit: async (_nim: string, aksi: string, isi: unknown) => void audit.push({ aksi, isi }),
 }));
-vi.mock("../_lib/tp-simpan", async (orig) => ({
+vi.mock("../_lib/tp/storage", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     simpanSiap: () => true,
     tiketUnggah: async (o: { kunci: string }) => ({ url: `https://relay.test/put?k=${o.kunci}` }),
 }));
-vi.mock("../_lib/recruitment-unggah", async (orig) => ({
+vi.mock("../_lib/recruitment/uploads", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     periksaBerkas: async () => "ok",
 }));
@@ -267,6 +267,7 @@ describe("settings", () => {
             "penilaian",
             "pendaftaran",
             "kehadiran",
+            "codeWindow",
         ]);
         expect(list.every((x) => !x.custom)).toBe(true);
         // Acara keeps the attendance, so its two settings are theirs and nothing else is
@@ -329,6 +330,17 @@ describe("settings", () => {
         expect(audit).toHaveLength(2);
         expect(JSON.stringify(audit)).not.toContain("rahasia-A");
     });
+    it("keeps a closed edition's settings, except when an Asisten may ask for another code", async () => {
+        rows.edition = [{ ...EDISI, closedAt: new Date("2026-10-20T05:00:00Z") }];
+        const save = (key: string, value: unknown) => {
+            sebagai("admin");
+            return panggil("POST", "setting-save", { body: { key, value }, cookie: asistenCookie() });
+        };
+        expect((await save("kehadiran", { menit: 5 })).code).toBe(423);
+        expect(tulis).toEqual([]);
+        const window = { opens: null, closes: null, oddOnly: false, toldDays: 30 };
+        expect((await save("codeWindow", window)).code).toBe(200);
+    });
     it("resets to the default by deleting the row", async () => {
         antrean.asisten = [[orang("asisten")]];
         rows.committee = [{ division: "ketua", isKoor: false, title: null }];
@@ -343,13 +355,13 @@ describe("settings", () => {
 
 describe("the document rules", () => {
     it("cekParamTiket honours the size limit of the kind", async () => {
-        const { cekParamTiket } = await import("../_lib/recruitment-unggah");
+        const { cekParamTiket } = await import("../_lib/recruitment/uploads");
         const body = { kind: "cv", ukuran: 2 * 1024 * 1024, sha256: "a".repeat(64) };
         expect(cekParamTiket(body).ok).toBe(true);
         expect(cekParamTiket(body, () => 1024 * 1024)).toEqual({ ok: false, kode: "terlalu_besar" });
     });
     it("aturanDokumen reads the saved list, else the 2026 defaults", async () => {
-        const { aturanDokumen } = await import("../_lib/recruitment-settings");
+        const { aturanDokumen } = await import("../_lib/recruitment/settings");
         const { getDb } = await import("../../src/lib/db");
         const d = await aturanDokumen(getDb());
         expect(d.required).toEqual(["biodata", "cv", "vision", "khs", "ksm", "ktm"]);

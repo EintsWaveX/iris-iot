@@ -3,7 +3,7 @@
  * session's Kelompok 1 whatever its stored number, and another session's groups get nothing.
  */
 import { describe, expect, it } from "vitest";
-import { petaKursi } from "../_lib/phase8";
+import { petaKursi } from "../_lib/session/assignment";
 
 const grup = [1, 2, 3, 4, 5].map((n) => ({ id: 100 + n, nomor: n }));
 const kursi = [{ kode: "AAA" }, { kode: "BBB" }, { kode: null }];

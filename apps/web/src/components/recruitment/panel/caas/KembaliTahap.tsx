@@ -3,7 +3,7 @@
  * outcome from that stage on, and what they did after it, is deleted). For the seats that hold rollback (the cuttingLock right).
  */
 import { useState } from "react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
 import { STAGES } from "../../../../lib/recruitment/types";
 import Confirm from "../../../ui/Confirm";

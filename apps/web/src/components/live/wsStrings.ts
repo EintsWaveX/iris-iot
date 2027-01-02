@@ -1,6 +1,6 @@
-/** The Serial workspace's words (docs/design/v2/SERIAL.md). */
+/** The Serial workspace's words. */
 import { dict } from "../../lib/app";
-import type { Kunci } from "../../lib/serial-ws";
+import type { Kunci } from "../../lib/live/serial-workspace";
 
 export const WS = dict({
     id: {

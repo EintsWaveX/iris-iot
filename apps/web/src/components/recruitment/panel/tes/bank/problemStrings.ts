@@ -1,5 +1,5 @@
 /**
- * The Live Coding problem bank's words (B7.5, mockup n7-bank Live Coding tab): id, en.
+ * The Live Coding problem bank's words: id, en.
  * Plain casual wording, tech words in English (Reference Solution, test, judge, input, output),
  * Title Case on headers and buttons, no em or en dashes.
  */

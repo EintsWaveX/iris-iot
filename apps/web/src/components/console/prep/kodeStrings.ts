@@ -1,6 +1,6 @@
 /** Copy for Preparation's Kode Jurnal tab (prep/kode/). */
 import { dict } from "../../../lib/app";
-import type { KodeMasalah } from "../../../lib/kode-jurnal";
+import type { KodeMasalah } from "../../../lib/module/journal-code";
 
 export const K = dict({
     id: {

@@ -6,9 +6,9 @@ import {
     sidikMinggu,
     type MingguSlot,
     type StatusSlot,
-} from "../../lib/penugasan-minggu";
-import { daftarModul } from "../../lib/penugasan-modul";
-import { tambahHari } from "../../lib/tp";
+} from "../../lib/schedule/week";
+import { daftarModul } from "../../lib/schedule/per-module";
+import { tambahHari } from "../../lib/tp/tp";
 import type { DataJadwal, JadwalRow } from "../schedule/types";
 
 export interface Ganti {

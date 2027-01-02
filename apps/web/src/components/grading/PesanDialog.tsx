@@ -1,21 +1,22 @@
 /**
- * A message to one Praktikan about their TP (2026-10-21, the LMS's Kirim Pesan, inside IRIS now): only they see it, on
+ * A message to one Praktikan about their TP (the LMS's Kirim Pesan, inside IRIS now): only they see it, on
  * their Dasbor TP card and in the module's TP step, titled with the sender's code. The grader opens it for whoever grades
  * that TP, the TP right and Admins; the earlier messages to them sit below, and a sender takes back their own.
- * POST /api/tp/kabar { sasaran: "satu" }. Mockup 02's dialog, plus v1's show-until time and earlier messages.
+ * POST /api/tp/kabar { sasaran: "satu" }. Has a show-until time and earlier messages.
  */
 import { useEffect, useState } from "react";
 import { getJson, postJson } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
-import { bagiWib, isoWib } from "../../lib/tp";
-import { ISI_MAKS } from "../../lib/tp-kabar";
+import type { Lang } from "../../lib/language";
+import { bagiWib, isoWib } from "../../lib/tp/tp";
+import { ISI_MAKS } from "../../lib/tp/notices";
 import Dialog from "../ui/Dialog";
 import { waktuPanjang } from "../tp/shared";
 import { KS } from "./kabarStrings";
 import type { KabarDiKelola } from "./KabarTab";
 import { PEN } from "./penilaianStrings";
 import { Paged } from "../ui/Pager";
+import DateInput from "../ui/DateInput";
 
 const threeDays = () => {
     const w = bagiWib(new Date(Date.now() + 3 * 86_400_000).toISOString());
@@ -119,7 +120,7 @@ export default function PesanDialog({
                 </label>
                 <label className="fld">
                     <span>{t.sampai}</span>
-                    <input type="datetime-local" value={sampai} onChange={(e) => setSampai(e.target.value)} />
+                    <DateInput type="datetime-local" value={sampai} onChange={setSampai} />
                 </label>
                 {lama.length > 0 && (
                     <div className="fld">

@@ -1,5 +1,5 @@
 /**
- * The practicum side's header (v2, mockup 01-shell) and what hangs under it: the data logic of the v1 AppNav, kept, in
+ * The practicum side's header and what hangs under it: the data logic of the v1 AppNav, kept, in
  * the v2 frame. Links follow the role (navFor); the Asisten's Lab menu carries Server, Laporan, Tim, Modul, Profil Lab and
  * Mode TOT. The account menu holds the Tampilan rows (DisplayRows), Rekrutmen, Lihat sebagai Peran, Tes kecepatan, Akun
  * Saya and Keluar; a visitor gets the Tampilan button and the centred Praktikum way in.
@@ -10,14 +10,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DoorOpenIcon } from "@phosphor-icons/react";
 import { getJson, href, meChanged, postJson, useMe, useSessionNow, dict, menitBerjalan, useTick } from "../../lib/app";
-import { langForKelas, langOfPath, pathForLang, type Lang } from "../../lib/kelas";
+import { langForKelas, langOfPath, pathForLang, type Lang } from "../../lib/language";
 import { readLangPref, saveLangPref, usePoll } from "../../lib/hooks";
-import { keluarProyektor, sebagaiTampil, useProyektor } from "../../lib/proyektor";
-import { selesaiLihatPeran } from "../../lib/lihat-peran";
+import { keluarProyektor, sebagaiTampil, useProyektor } from "../../lib/session/projector";
+import { selesaiLihatPeran } from "../../lib/team/view-as-role";
 import { openSignIn } from "../../lib/signin";
 import NavClock from "./NavClock";
 import SessionMiniBar from "./SessionMiniBar";
 import OfflineNotice from "./OfflineNotice";
+import SiteNotice from "./SiteNotice";
 import IdentityWatch from "./IdentityWatch";
 import TotNotice, { useTotAktif } from "./TotNotice";
 import LiveNotice, { LiveStatus } from "./LiveNotice";
@@ -31,12 +32,12 @@ import { HeaderFrame, usePath, type HeaderLink } from "./SiteHeader";
 import { barePath, faceOf, isActive, labFor, navFor } from "./nav";
 import { SHELL } from "./shellStrings";
 import type { SesiNow } from "../../lib/app";
-import { durasiSesi } from "../../lib/jadwal";
+import { durasiSesi } from "../../lib/schedule/timetable";
 import { modulLabel } from "../../lib/labels";
 import KodeMasuk from "./KodeMasuk";
 
 /**
- * The Asisten's own running-session bar (Phase 9, mockup G6 "ABanner"):
+ * The Asisten's own running-session bar:
  * under the nav on every page except the Console while a session they
  * teach runs (`mengajar` from /api/session/now): the module, the clock
  * strip, and a way back to the session. The nav clock steps aside for it.
@@ -324,6 +325,7 @@ export default function PracticumHeader({
             {asistenBar && now.data && <AsistenMiniBar lang={lang} s={now.data} />}
             <AlertRail lang={lang}>
                 <OfflineNotice lang={lang} />
+                <SiteNotice lang={lang} path={current} />
                 {me?.role === "asisten" && !pro && <HadirNotice lang={lang} me={me} />}
                 {me?.role === "asisten" && !pro && <LabAlert lang={lang} me={me} sesiBerjalan={!!now.data} />}
                 {!pro && <LiveNotice lang={lang} />}

@@ -1,4 +1,4 @@
-/** Every part of the panel (mockup 14): the overview parts, the stages in the order of the Oprec with where each stands, and what is managed. On a phone it is a strip. */
+/** Every part of the panel: the overview parts, the stages in the order of the Oprec with where each stands, and what is managed. On a phone it is a strip. */
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import {
     CalendarBlankIcon,
@@ -10,7 +10,7 @@ import {
     UsersThreeIcon,
 } from "@phosphor-icons/react";
 import { localeOf } from "../../../lib/app";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { bukaBagian, type PanelTab } from "../../../lib/recruitment/panel-tab";
 import type { Catatan, RelRow } from "../../../lib/recruitment/rel";
 import { REC } from "../recruitmentStrings";

@@ -1,4 +1,4 @@
-/* Ringkasan, where the Panitia's panel opens (mockup 14). */
+/* Ringkasan, where the Panitia's panel opens. */
 .v2 {
     .pan-ringkas {
         @apply grid gap-5 grid-cols-[minmax(0,1fr)] desktop:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)];
@@ -41,7 +41,7 @@
     .pan-rgacara,
     .pan-rgtahap,
     .pan-rghari {
-        @apply m-0 p-0 list-none;
+        @apply m-0;
     }
     .pan-rgbaris li + li {
         @apply border-t border-hairline-faint;

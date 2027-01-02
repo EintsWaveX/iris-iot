@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { ArrowDownIcon, ArrowsDownUpIcon, ColumnsIcon } from "@phosphor-icons/react";
 import { href, tanggalPanjang } from "../../../lib/app";
-import type { Kelas } from "../../../lib/kelas";
+import type { Kelas } from "../../../lib/language";
 import { kelasLabel, modulLabel, slotLabel } from "../../../lib/labels";
 import {
     kelompokkan,
@@ -11,7 +11,7 @@ import {
     urutkan,
     type KolomUrut,
     type SesiLaporan,
-} from "../../../lib/laporan";
+} from "../../../lib/reports/reports";
 import Badge from "../../ui/Badge";
 import Pager, { usePager } from "../../ui/Pager";
 import StateView from "../../ui/StateView";
@@ -53,7 +53,8 @@ export default function Sesi({
     c: Ctx;
     buat: Buat;
     onOpen(id: number): void;
-    onClear(): void;
+    /** Takes the filters off; absent when there are none, so nothing to press. */
+    onClear?(): void;
 }) {
     const { t, l, lang, dir } = c;
     const [urut, setUrut] = useState<{ k: KolomUrut; arah: 1 | -1 }>({ k: "tanggal", arah: -1 });
@@ -161,9 +162,11 @@ export default function Sesi({
                 title={t.noSessions}
                 body={l.noSessionsBody}
                 action={
-                    <button type="button" className="btn" onClick={onClear}>
-                        {l.clearAll}
-                    </button>
+                    onClear && (
+                        <button type="button" className="btn" onClick={onClear}>
+                            {l.clearAll}
+                        </button>
+                    )
                 }
             />
         );

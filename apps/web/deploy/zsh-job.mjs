@@ -1,4 +1,4 @@
-// What ZSH may ask of the machine: restart a service, make a backup, put one back, reset the test copy. The web
+// What ZSH may ask of the machine: restart a service, make a backup, put one or one of its tables back, reset the test copy. The web
 // process cannot start a program; it leaves a request in ZSH_DIR, and iris-zsh.path starts this as iris-web. Root is
 // reached only through the exact lines in sudoers (deploy/DEPLOY.md, section 12).
 //
@@ -15,13 +15,20 @@ export const LAYANAN = ["iris-web", "postgresql", "cloudflared"];
 const BASI_MS = 5 * 60_000;
 export const NAMA_CADANGAN = /^iris-\d{4}-\d\d-\d\dT\d{4}Z\.dump$/;
 
-/** The request, or null when it is not exactly one of the four. */
+const NAMA_TABEL = /^[a-z_][a-z0-9_]{0,62}$/;
+
+/** The request, or null when it is not exactly one of these. */
 export function cekTugas(v) {
     if (!v || typeof v !== "object" || !/^[0-9a-f]{16}$/.test(v.id)) return null;
-    const { id, aksi, arg } = v;
+    const { id, aksi, arg, tabel } = v;
     if (aksi === "cadang" || aksi === "uji-setel") return { id, aksi };
     if (aksi === "mulai-ulang" && LAYANAN.includes(arg)) return { id, aksi, arg };
     if (aksi === "pulihkan" && typeof arg === "string" && NAMA_CADANGAN.test(arg)) return { id, aksi, arg };
+    if (aksi === "tabel-banding" || aksi === "tabel-pulihkan") {
+        const sah =
+            [arg, tabel].every((x) => typeof x === "string") && NAMA_CADANGAN.test(arg) && NAMA_TABEL.test(tabel);
+        return sah ? { id, aksi, arg, tabel } : null;
+    }
     return null;
 }
 
@@ -42,6 +49,40 @@ export const sidikSkema = (sql) =>
                 .join("\n"),
         )
         .digest("hex");
+
+/** One table as the database has it: its columns and key, already quoted. Nothing when ZSH's own login may not change all of
+ *  it, so what is hidden from ZSH is refused here too; who was signed out comes back only with the whole backup. */
+const SUSUNAN = `
+select json_build_object('nama', quote_ident(c.relname),
+  'kolom', json_agg(quote_ident(a.attname) order by a.attnum),
+  'kunci', (select json_agg(quote_ident(k.attname)) from pg_index i join pg_attribute k on k.attrelid = c.oid and k.attnum = any (i.indkey)
+            where i.indrelid = c.oid and i.indisprimary))
+from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped and a.attgenerated = ''
+where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname = :'tabel' and c.relname <> 'sesi_putus'
+group by c.oid, c.relname
+having bool_and(has_column_privilege('iris_zsh_tulis', c.oid, a.attnum, 'insert')
+  and has_column_privilege('iris_zsh_tulis', c.oid, a.attnum, 'update'));
+`;
+
+/** Counts what a backup's rows (in a temporary table of the same name) would change, and changes it when `terap`. Rows that are
+ *  only in the table now stay: taking them away would take rows of other tables with them. */
+export function sqlTabel({ nama, kolom, kunci }, terap) {
+    const sama = kunci.map((k) => `l.${k} = b.${k}`).join(" and ");
+    const isi = (t) => `row(${kolom.map((k) => `${t}.${k}`).join(", ")})::text`;
+    const [kini, lama] = [`public.${nama} l`, `pg_temp.${nama} b`];
+    const lain = kolom.filter((k) => !kunci.includes(k));
+    const hitung = `select json_build_object(
+  'hilang', (select count(*) from ${lama} where not exists (select from ${kini} where ${sama})),
+  'beda', (select count(*) from ${lama} join ${kini} on ${sama} where ${isi("l")} <> ${isi("b")}),
+  'baru', (select count(*) from ${kini} where not exists (select from ${lama} where ${sama})));
+`;
+    if (!terap) return hitung;
+    const ubah = `update ${kini} set ${lain.map((k) => `${k} = b.${k}`).join(", ")} from ${lama} where ${sama} and ${isi("l")} <> ${isi("b")};
+`;
+    return `${hitung}${lain.length ? ubah : ""}insert into public.${nama} (${kolom.join(", ")}) overriding system value
+  select ${kolom.map((k) => `b.${k}`).join(", ")} from ${lama} where not exists (select from ${kini} where ${sama});
+`;
+}
 
 export async function jalankan(d) {
     const mentah = await d.ambil();
@@ -87,6 +128,20 @@ async function kerjakan(d, t, ok, gagal) {
         const { r, nama } = await cadangkan();
         if (!nama) return gagal("cadangan", r);
         return r.code ? gagal("unggah", r, { cadangan: nama }) : ok({ cadangan: nama });
+    }
+
+    if (t.aksi === "tabel-banding" || t.aksi === "tabel-pulihkan") {
+        const terap = t.aksi === "tabel-pulihkan";
+        const berkas = await d.pegang(t.arg);
+        try {
+            const c = terap ? await cadangkan() : null;
+            if (c && !c.nama) return await gagal("cadangan", c.r);
+            const r = await d.tabel(berkas, t.tabel, terap);
+            if (r.code) return await gagal(r.alasan ?? "tabel", r);
+            return await ok({ hasil: JSON.parse(r.out.trim().split("\n").at(-1)), ...(c && { cadangan: c.nama }) });
+        } finally {
+            await d.lepas(berkas);
+        }
     }
 
     // Under a name of its own first: the new backup may remove the oldest one, or have the same name.
@@ -217,6 +272,31 @@ update public.rec_account
   set versi = greatest(versi, extract(epoch from now() - timestamptz '2026-01-01')::int) + 1;
 `,
             });
+        },
+        tabel: async (nama, tabel, terap) => {
+            const tolak = (alasan, out = "") => ({ code: 1, out, alasan });
+            const s = await proses("psql", ["-XAt", "-v", "ON_ERROR_STOP=1", "-v", `tabel=${tabel}`], {
+                env: pg,
+                masuk: SUSUNAN,
+            });
+            if (s.code) return s;
+            if (!s.out.trim()) return tolak("terlarang");
+            const susunan = JSON.parse(s.out);
+            if (!susunan.kunci) return tolak("tanpa_kunci");
+            const [siap, isi, akhir] = ["siap", "sql", "akhir"].map((n) => join(ruang, n));
+            const pilih = ["--data-only", "--no-owner", "--no-acl", "--schema=public", `--table=${tabel}`];
+            const r = await proses("pg_restore", [...pilih, `--file=${isi}`, join(cadangan, nama)]);
+            if (r.code) return r;
+            // The same columns, or the rows would land in the wrong ones.
+            const baris = (await proses("grep", ["-m1", "^COPY ", isi])).out.trim();
+            if (baris !== `COPY public.${susunan.nama} (${susunan.kolom.join(", ")}) FROM stdin;`)
+                return tolak("struktur");
+            const ganti = await proses("sed", ["-i", "0,/^COPY public\\./s//COPY pg_temp./", isi]);
+            if (ganti.code) return ganti;
+            await writeFile(siap, `create temporary table ${susunan.nama} (like public.${susunan.nama});\n`);
+            await writeFile(akhir, sqlTabel(susunan, terap));
+            const arg = ["-XqAt", "-1", "-v", "ON_ERROR_STOP=1"];
+            return proses("psql", [...arg, "-f", siap, "-f", isi, "-f", akhir], { env: pg });
         },
         peran,
     };

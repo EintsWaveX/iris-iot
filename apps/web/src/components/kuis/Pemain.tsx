@@ -1,8 +1,8 @@
 /** The Praktikan's screens, made for a phone held in one hand: big tiles to answer, a loud right or wrong, and where you stand. */
 import { useEffect, useRef, useState } from "react";
 import { CheckCircleIcon, ClockCountdownIcon, XCircleIcon } from "@phosphor-icons/react";
-import type { LihatPemain } from "../../lib/kuis/engine";
-import { warnaUntuk } from "../../lib/kuis/warna";
+import type { LihatPemain } from "../../lib/quiz/engine";
+import { warnaUntuk } from "../../lib/quiz/colours";
 import Fade from "../ui/Fade";
 import { bunyi, rayakan } from "./fx";
 import type { KuisTeks } from "./kuisStrings";

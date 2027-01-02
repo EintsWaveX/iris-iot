@@ -2,7 +2,7 @@
 import { Paged } from "../ui/Pager";
 import { useEffect, useState, type ReactNode } from "react";
 import { getJson, tanggalPanjang } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import {
     INFO_DIVISI,
     JENIS_ACARA,
@@ -13,8 +13,8 @@ import {
     type OrangProfil,
     type ProfilData,
     type TeksTiga,
-} from "../../lib/profil";
-import { useSegar } from "../../lib/siaran";
+} from "../../lib/team/lab-profile";
+import { useSegar } from "../../lib/live/broadcast";
 import Badge from "../ui/Badge";
 import Dialog from "../ui/Dialog";
 import { P } from "./profil/profilStrings";

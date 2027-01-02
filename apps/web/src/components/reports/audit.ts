@@ -1,5 +1,5 @@
 /**
- * Reports › Audit as sentences (Phase 9 Stage 6b, mockup r-home Audit):
+ * Reports › Audit as sentences:
  * "<b>Full Name (CODE)</b> started a Module 3 session". Each audit action
  * gets an icon, its tab and the words after the actor's name, in three
  * languages. Unknown actions still read as a plain line.
@@ -46,10 +46,11 @@ import {
     XCircleIcon,
 } from "@phosphor-icons/react";
 import { tanggalPanjang } from "../../lib/app";
-import { jenisAudit, type JenisAudit } from "../../lib/audit-jenis";
-import { rupiah } from "../../lib/bayar";
+import { jenisAudit, type JenisAudit } from "../../lib/reports/audit-types";
+import { rupiah } from "../../lib/team/payments";
 import { hariLabel, kelompokLabel, modulLabel } from "../../lib/labels";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
+import { simpleSentence } from "./audit-sentences";
 
 export interface AuditRow {
     id: number;
@@ -76,7 +77,7 @@ interface Kalimat {
 }
 
 type D = Record<string, unknown>;
-interface Bantu {
+export interface Bantu {
     lang: Lang;
     who: (nim: unknown) => string;
     sesi: (id: unknown) => string;
@@ -202,6 +203,7 @@ const W = {
         pinReset: (m: string) => `mengembalikan tabel pin ${m} ke bawaan`,
         serverDaftar: (s: string) => `mendaftarkan server ${s}`,
         serverUbah: (s: string) => `mengubah pengaturan ${s}`,
+        serverBatas: "mengubah batas peringatan PC Server",
         serverHapus: (s: string) => `menghapus server ${s}`,
         serverToken: (s: string) => `membuat token pendaftaran baru untuk ${s}`,
         perintah: (a: unknown, s: string) => `mengirim perintah ${a} ke ${s}`,
@@ -389,6 +391,7 @@ const W = {
         pinReset: (m: string) => `restored the ${m} pin table`,
         serverDaftar: (s: string) => `registered the server ${s}`,
         serverUbah: (s: string) => `changed ${s}'s settings`,
+        serverBatas: "changed the PC Server's warning limits",
         serverHapus: (s: string) => `removed the server ${s}`,
         serverToken: (s: string) => `made a new enrol token for ${s}`,
         perintah: (a: unknown, s: string) => `sent the command ${a} to ${s}`,
@@ -527,7 +530,7 @@ export function bantuAudit(
     };
 }
 
-/** The slot a Phase 18 attendance line names: "j:<jadwalId>:<date>" or "s:<sesiId>". */
+/** The slot an attendance line names: "j:<jadwalId>:<date>" or "s:<sesiId>". */
 function slotKunci(b: Bantu, kunci: unknown): string {
     const m = typeof kunci === "string" ? /^(?:j:(\d+):(\d{4}-\d{2}-\d{2})|s:(\d+))$/.exec(kunci) : null;
     if (!m) return b.lang === "en" ? "a slot" : "sebuah slot";
@@ -801,6 +804,8 @@ export function kalimatAudit(row: AuditRow, b: Bantu): Kalimat {
             return k(HardDrivesIcon, w.serverDaftar(b.server(d.serverId)));
         case "server_ubah":
             return k(HardDrivesIcon, w.serverUbah(b.server(d.id)));
+        case "server_batas":
+            return k(HardDrivesIcon, w.serverBatas);
         case "server_hapus":
             return k(TrashIcon, w.serverHapus(String(d.kode ?? "?")), true);
         case "server_token_baru":
@@ -947,9 +952,12 @@ export function kalimatAudit(row: AuditRow, b: Bantu): Kalimat {
                 transkrip: typeof d.log === "string" && d.log ? d.log : undefined,
             };
         }
-        default:
+        default: {
+            const simple = simpleSentence(row.aksi, d, b);
+            if (simple) return k(NotePencilIcon, simple);
             if (row.aksi.startsWith("konsol_")) return k(MonitorIcon, w.konsol);
             if (row.aksi.startsWith("profil_")) return k(NotePencilIcon, w.profil);
             return k(BroadcastIcon, w.lain(row.aksi));
+        }
     }
 }

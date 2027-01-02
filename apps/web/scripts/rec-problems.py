@@ -6,7 +6,7 @@ are what the reference prints when gcc builds and runs it. The first two inputs 
 samples the candidate sees, the rest are the hidden tests: no sample is ever a hidden
 test too (every input of a problem is different).
 
-    python scripts/rec-problems.py          writes src/lib/recruitment/seed-problems.ts
+    python scripts/rec-problems.py          writes src/lib/recruitment/livecode/seed-problems.ts
     python scripts/rec-problems.py --check  fails when that file is out of date or a reference misbehaves
 """
 import json, os, re, subprocess, sys, tempfile
@@ -106,7 +106,7 @@ add(prob)
 
 
 def norm_io(s):
-    """normalizeOutput of src/lib/recruitment/c-problem.ts: CRLF is LF, trailing blanks and trailing blank lines go"""
+    """normalizeOutput of src/lib/recruitment/livecode/c-problem.ts: CRLF is LF, trailing blanks and trailing blank lines go"""
     s = s.replace("\r\n", "\n").replace("\r", "\n")
     s = "\n".join(re.sub(r"[ \t]+$", "", line) for line in s.split("\n"))
     return re.sub(r"\n+$", "", s)

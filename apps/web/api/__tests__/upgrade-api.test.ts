@@ -14,9 +14,9 @@ let ujian = 0;
 let sesi: unknown = null;
 const audit: { aksi: string; isi: unknown }[] = [];
 
-vi.mock("../_lib/hak", () => ({ muatOrang: async () => orang }));
-vi.mock("../_lib/galat", () => ({ denganGalat: (_r: string, h: unknown) => h }));
-vi.mock("../../src/lib/sesi", () => ({ currentSesi: async () => sesi }));
+vi.mock("../_lib/shared/rights", () => ({ muatOrang: async () => orang }));
+vi.mock("../_lib/shared/errors", () => ({ denganGalat: (_r: string, h: unknown) => h }));
+vi.mock("../../src/lib/session/sessions", () => ({ currentSesi: async () => sesi }));
 vi.mock("../../src/lib/db", () => ({
     getDb: () => ({ select: () => ({ from: () => ({ where: async () => [{ n: ujian }] }) }) }),
 }));

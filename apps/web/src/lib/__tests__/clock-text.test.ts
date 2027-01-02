@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { clockTime, dayKey } from "../clock-text";
 import { localeOf, tanggalPanjang } from "../app";
-import type { Lang } from "../kelas";
+import type { Lang } from "../language";
 
 /**
  * Performance work, Nov 2026: the navigation clock built two Intl formatters every second, and the long date

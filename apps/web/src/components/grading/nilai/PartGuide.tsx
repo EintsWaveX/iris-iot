@@ -1,5 +1,5 @@
-import { TINGKAT, adaTingkat } from "../../../lib/nilai-rubrik";
-import type { Lang } from "../../../lib/kelas";
+import { TINGKAT, adaTingkat } from "../../../lib/scores/rubric";
+import type { Lang } from "../../../lib/language";
 import { RB } from "../../console/rubrikStrings";
 import { SC } from "./scoreStrings";
 

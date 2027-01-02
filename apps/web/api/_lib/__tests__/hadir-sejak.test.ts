@@ -46,10 +46,10 @@ const db = {
 };
 
 vi.mock("../../../src/lib/db", () => ({ getDb: () => db }));
-vi.mock("../seelabs", () => ({
+vi.mock("../seelabs/export", () => ({
     muatSeelabs: async () => ({ kelompok: [{ nomor: 1, penilai: "2020", akun: "2020" }] }),
 }));
-vi.mock("../penugasan-api", () => ({
+vi.mock("../schedule/week", () => ({
     muatMinggu: async (_db: unknown, rows: { id: number }[]) =>
         new Map(
             rows.map((r) => [
@@ -67,9 +67,9 @@ vi.mock("../penugasan-api", () => ({
 }));
 
 const S = await import("../../../src/lib/schema");
-const { HADIR_SEJAK } = await import("../../../src/lib/hadir-mengajar");
-const { statusOrang, kunciSlot } = await import("../hadir-mengajar");
-const { sinkronUnit } = await import("../bayar");
+const { HADIR_SEJAK } = await import("../../../src/lib/team/teaching-attendance");
+const { statusOrang, kunciSlot } = await import("../team/teaching-attendance");
+const { sinkronUnit } = await import("../team/payments");
 
 const ctx = {
     tarifUnit: { reguler: 32500, internasional: 65000 },

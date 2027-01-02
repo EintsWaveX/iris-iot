@@ -18,39 +18,38 @@ let paralelDiminta: unknown = undefined;
 let hasilSalin: unknown = { disalin: 0, dilewati: [] };
 const kejadian: [number, string, unknown][] = [];
 
-vi.mock("../_lib/roster", () => ({
+vi.mock("../_lib/session/roster", () => ({
     salinRosterKeSesi: async (_tx: unknown, _id: number, _s: unknown, _j: number, p: unknown) => {
         paralelDiminta = p;
         return hasilSalin;
     },
 }));
-vi.mock("../_lib/siap-mulai", () => ({ cekSiapMulai: async () => ({ cek: [], serverId: null }) }));
-vi.mock("../_lib/phase8", () => ({
-    jadwalUntuk: async () => null,
+vi.mock("../_lib/session/start-check", () => ({ cekSiapMulai: async () => ({ cek: [], serverId: null }) }));
+vi.mock("../_lib/session/assignment", () => ({
     siapkanSesiDariJadwal: async () => ({ kelas: "reguler", ditugaskan: 0 }),
 }));
-vi.mock("../_lib/berjalan", () => ({
+vi.mock("../_lib/session/incident-log", () => ({
     catatKejadian: async (id: number, j: string, d: unknown) => {
         kejadian.push([id, j, d]);
     },
 }));
-vi.mock("../_lib/tp", () => ({ isiTpSesi: async () => {} }));
-vi.mock("../_lib/perburuan-sesi", () => ({ tutupPerburuan: async () => {} }));
-vi.mock("../_lib/penugasan-api", () => ({ muatMinggu: async () => new Map() }));
-vi.mock("../_lib/hadir-mengajar", () => ({
+vi.mock("../_lib/tp/tp", () => ({ isiTpSesi: async () => {} }));
+vi.mock("../_lib/hunt/hunt-switch", () => ({ tutupPerburuan: async () => {} }));
+vi.mock("../_lib/schedule/week", () => ({ muatMinggu: async () => new Map(), jadwalUntuk: async () => null }));
+vi.mock("../_lib/team/teaching-attendance", () => ({
     kunciSlot: () => "k",
     kunciSusulan: () => "k",
     muatKonteks: async () => null,
     pastikanBaris: async () => {},
     tanggalWib: () => "2026-12-15",
 }));
-vi.mock("../../src/lib/mode-tot", () => ({
+vi.mock("../../src/lib/session/tot-setting", () => ({
     bacaModeTot: async () => ({ atur: { divisi: ["a", "b"] } }),
 }));
 vi.mock("../../src/lib/auth", () => ({ writeAudit: async () => {} }));
-vi.mock("../../src/lib/sesi", () => ({ sesiBerjalanSemua: async () => berjalan }));
+vi.mock("../../src/lib/session/sessions", () => ({ sesiBerjalanSemua: async () => berjalan }));
 
-const { mulaiSesi } = await import("../_lib/mulai-sesi");
+const { mulaiSesi } = await import("../_lib/session/start");
 
 function rantai(hasil: () => unknown) {
     const p: Record<string, unknown> = {};

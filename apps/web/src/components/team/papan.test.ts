@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MingguSlot } from "../../lib/penugasan-minggu";
+import type { MingguSlot } from "../../lib/schedule/week";
 import type { DataJadwal, JadwalRow } from "../schedule/types";
 import {
     dariMinggu,

@@ -1,8 +1,7 @@
 /** Tes Tulis in the panel (phase 3i): the nights, or the room named in the address (?ruang=7&b=persiapan), so Back and a shared link both work. */
-import { useEffect, useState } from "react";
-import type { Lang } from "../../../../lib/kelas";
-import { bukaBagian, PANEL_TAB_EVENT } from "../../../../lib/recruitment/panel-tab";
-import { useRecRooms } from "../../../../lib/recruitment/room-client";
+import type { Lang } from "../../../../lib/language";
+import { bukaBagian, keAlamat, useDariAlamat } from "../../../../lib/recruitment/panel-tab";
+import { useRecRooms } from "../../../../lib/recruitment/exam/room-client";
 import type { RecEvent } from "../../../../lib/recruitment/types";
 import LoadView from "../../../ui/LoadView";
 import Malam from "./malam/Malam";
@@ -15,29 +14,19 @@ const baca = () => {
     return { id: Number.isInteger(n) && n > 0 ? n : null, b: q.get("b") };
 };
 
-/** The room and its part in the address. The state is null on purpose: Astro's router then leaves Back to us. */
+/** The room and its part in the address. */
 export function useRuang(): [
     { id: number | null; b: string | null },
     (id: number | null, b?: string, ganti?: boolean) => void,
 ] {
-    const [kini, setKini] = useState(baca);
-    useEffect(() => {
-        const on = () => setKini(baca());
-        window.addEventListener(PANEL_TAB_EVENT, on);
-        window.addEventListener("popstate", on);
-        return () => {
-            window.removeEventListener(PANEL_TAB_EVENT, on);
-            window.removeEventListener("popstate", on);
-        };
-    }, []);
+    const kini = useDariAlamat(baca);
     const buka = (id: number | null, b?: string, ganti = false) => {
         const u = new URL(location.href);
         if (id === null) u.searchParams.delete("ruang");
         else u.searchParams.set("ruang", String(id));
         if (b) u.searchParams.set("b", b);
         else u.searchParams.delete("b");
-        if (u.href !== location.href) history[ganti ? "replaceState" : "pushState"](null, "", u);
-        window.dispatchEvent(new Event(PANEL_TAB_EVENT));
+        keAlamat(u, ganti);
     };
     return [kini, buka];
 }

@@ -1,14 +1,14 @@
 /**
- * Phase 18, Yang Mengajar Slot Ini (mockup k18-mengajar): the slot's clock as
+ * Yang Mengajar Slot Ini: the slot's clock as
  * a track (on time, ten paid minutes, past the limit) with a dot for each
  * Asisten who checked in and a now line, plus the status pill and pay line of
- * one row. The rule itself is in src/lib/hadir-mengajar.ts; the rows come from
+ * one row. The rule itself is in src/lib/team/teaching-attendance.ts; the rows come from
  * GET /api/session/hadir (`hadir`).
  */
 import type { CSSProperties } from "react";
 import { jamMenit } from "../../lib/app";
-import { POTONGAN_AWAL, type Potongan, rupiahSingkat } from "../../lib/hadir-mengajar";
-import type { StatusLive } from "../../lib/hadir-mengajar";
+import { POTONGAN_AWAL, type Potongan, rupiahSingkat } from "../../lib/team/teaching-attendance";
+import type { StatusLive } from "../../lib/team/teaching-attendance";
 import type { Strings } from "./strings";
 
 export interface BarisHadir {
@@ -97,7 +97,7 @@ export function bayarBaris(
 }
 
 /**
- * The slot's clock as three zones (mockup 04 d-asisten): on time to the clock, ten paid late minutes, then Mangkir
+ * The slot's clock as three zones: on time to the clock, ten paid late minutes, then Mangkir
  * Mengajar, with a mark for each Asisten who came. The strip runs 25 minutes either side of the clock, wider when
  * someone came outside it. Callers put it inside a `.v2`.
  */

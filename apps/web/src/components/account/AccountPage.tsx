@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { ChartBarIcon, KeyIcon, LinkIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { useMe, getJson } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { divisiLabel } from "../../lib/labels";
 import SeelabsRobotCard from "../console/seelabs/SeelabsRobotCard";
 import { useTanyaPergi } from "../schedule/BelumDisimpan";
@@ -18,11 +18,12 @@ import AkunSeelabs from "./AkunSeelabs";
 import { A } from "./akunStrings";
 import HakSaya from "./HakSaya";
 import Keamanan from "./Keamanan";
+import MyCode from "./MyCode";
 import PraktikanAccount from "./PraktikanAccount";
 import TombolTampilan from "./TombolTampilan";
 import { usePoll } from "../../lib/hooks";
-import type { Beranda } from "../../lib/konsol-home";
-import { useDirektori } from "../../lib/people";
+import type { Beranda } from "../../lib/console/home";
+import { useDirektori } from "../../lib/team/people";
 import { useBayar } from "../bayar/data";
 import Pendapatan from "../bayar/Pendapatan";
 import { B } from "../bayar/strings";
@@ -174,7 +175,12 @@ export default function AccountPage({ lang }: { lang: Lang }) {
                     panels
                 />
                 <section className="gpanel akun-panel" id={`p-${tab}`} role="tabpanel" aria-labelledby={`t-${tab}`}>
-                    {tab === "ringkasan" && <Ringkasan lang={lang} nim={me.nim} />}
+                    {tab === "ringkasan" && (
+                        <>
+                            <MyCode lang={lang} kode={me.kode} />
+                            <Ringkasan lang={lang} nim={me.nim} />
+                        </>
+                    )}
                     {tab === "hak" && <HakSaya lang={lang} me={me} />}
                     {tab === "sandi" && <Keamanan lang={lang} awal={!!me.perluAturSandi} fokus={langsung} />}
                     {tab === "seelabs" && (

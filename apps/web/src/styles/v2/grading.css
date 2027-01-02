@@ -1,6 +1,6 @@
-/* IRIS web v2: Penilaian (/grading, mockup 02). Ported from docs/design/v2/grading.css: Nilai TP (module picker, overview,
+/* IRIS web v2: Penilaian. Nilai TP (module picker, overview,
    session tiles, group cards, the grader), Histori Praktikum (tally, session cards, the sheet) and Periksa SeeLabs (the
-   robot, Cocokkan Nilai, accounts, the task log). Every rule sits under .v2 (DECISIONS 42); .card lives in controls.css and
+   robot, Cocokkan Nilai, accounts, the task log). Every rule sits under .v2; .card lives in controls.css and
    01's attendance and role preview in shell.css. The grader's eyebrow is its own (accent, mono), so it is scoped to .grader. */
 
 .v2 {
@@ -117,7 +117,7 @@
     .tpov--done p svg {
         @apply size-5 text-ok fill-current;
     }
-    /* Baru Masuk while the window is open: each Praktikan once, newest first (the mockup draws only its empty state) */
+    /* Baru Masuk while the window is open: each Praktikan once, newest first */
     .tpov__feed {
         @apply grid gap-2;
     }
@@ -180,18 +180,6 @@
     .tiles button[aria-pressed="true"] {
         @apply border-accent shadow-[0_0_0_3px_var(--accent-soft)];
     }
-    .tile__bar {
-        @apply block h-1.5 rounded-pill bg-surface-2 overflow-hidden;
-    }
-    .tile__bar i {
-        @apply block h-full w-(--w) rounded-pill bg-accent;
-    }
-    .tile__bar--ok i {
-        @apply bg-ok;
-    }
-    .tile__bar--warn i {
-        @apply bg-warn;
-    }
     .fb--card {
         @apply rounded-card;
     }
@@ -244,7 +232,7 @@
     }
     .tpg[data-g="6"] {
         --g: var(--hairline-strong);
-    } /* the group, plus its KLP and cover badges the mockup leaves out */
+    } /* the group, plus its KLP and cover badges */
     .tpms {
         @apply m-0 p-0 px-2 list-none grid content-start gap-1;
     }
@@ -347,7 +335,7 @@
     .gscore {
         @apply min-h-0 flex flex-col rounded-card border border-hairline bg-surface-1 overflow-hidden;
     }
-    /* the file: IRIS's own PDF viewer (ui/PdfViewer, its own .pdfv rules) in the mockup's frame */
+    /* the file: IRIS's own PDF viewer (ui/PdfViewer, its own .pdfv rules) */
     .grader__body:not(:has(> .gfile)) {
         @apply grid-cols-[minmax(0,880px)] justify-center;
     } /* scores alone: no file, or marked */
@@ -475,6 +463,10 @@
         @apply border-warn/50;
         background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
     }
+    .gbanner--danger {
+        @apply border-danger/50 text-danger;
+        background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--bg);
+    }
     .gbanner > svg {
         @apply size-5 flex-none fill-current;
     }
@@ -522,13 +514,6 @@
         @apply m-0 basis-full;
     }
     .hbar__hint[hidden],
-    .hbar__who[hidden] {
-        @apply hidden;
-    }
-    .hbar__who {
-        font: inherit;
-        @apply w-auto max-w-full h-11 px-3 rounded-ctl border border-hairline-strong bg-page text-text focus-visible:outline-2 focus-visible:outline-focus;
-    }
     .hs {
         @apply grid content-start gap-3 p-5 rounded-card border bg-surface-1 max-tablet:p-4;
         border-color: color-mix(in srgb, var(--mc, var(--hairline)) 50%, var(--hairline));

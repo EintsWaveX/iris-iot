@@ -152,7 +152,7 @@ read-modify-write of a whole row.
 
 Both tables were already confirmed empty in production by the 2026-09-22
 note below, and every code path that ever read them (`resolvePraktikan()`,
-`publicRoster()`, `jadwalModul4Hari()` in `src/lib/sesi.ts`) only did so as
+`publicRoster()`, `jadwalModul4Hari()` in `src/lib/session/sessions.ts`) only did so as
 a fallback for an environment where migration 0002's master roster
 (`kelompok`/`anggota`) hadn't been backfilled yet — a state production has
 never actually been in. Migrations 0007 and 0008 together archive both

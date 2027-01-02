@@ -1,8 +1,8 @@
 /** One group in the slot editor: who holds it, and (this semester) what is different on the slot's next date. */
 import { CaretRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { klpLabel } from "../../lib/labels";
-import type { JenisKursi } from "../../lib/slot-draf";
+import type { JenisKursi } from "../../lib/schedule/slot-draft";
 import { J } from "./strings";
 import { JS } from "./jadwalStrings";
 import { namaGrup, warna } from "./Kode";

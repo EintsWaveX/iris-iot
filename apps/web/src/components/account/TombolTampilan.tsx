@@ -1,6 +1,6 @@
 /** Opens the header's Display panel: theme, background, language, clock and sound live there. */
 import { FadersHorizontalIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { OPEN_DISPLAY } from "../shell/DisplayRows";
 import { A } from "./akunStrings";
 

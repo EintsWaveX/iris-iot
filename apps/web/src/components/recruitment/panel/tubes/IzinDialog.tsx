@@ -1,12 +1,13 @@
 /** Letting one group send after the closing time: why, and until when. */
 import { useState } from "react";
-import { jamServer } from "../../../../lib/jam";
-import type { Lang } from "../../../../lib/kelas";
-import type { TubesBoardTeam } from "../../../../lib/recruitment/tubes-api";
+import { jamServer } from "../../../../lib/clock";
+import type { Lang } from "../../../../lib/language";
+import type { TubesBoardTeam } from "../../../../lib/recruitment/tubes/api";
 import Field from "../../../ui/Field";
 import SetelanDialog from "../SetelanDialog";
 import { dariIsian, keIsian, useKirim } from "./bantu";
 import { TB } from "./tubesKata";
+import DateInput from "../../../ui/DateInput";
 
 export default function IzinDialog({
     lang,
@@ -74,11 +75,7 @@ export default function IzinDialog({
             </div>
             {v.batas && (
                 <Field label={k.batas} error={periksa && lewat ? k.batasSalah : undefined}>
-                    <input
-                        type="datetime-local"
-                        value={v.until}
-                        onChange={(e) => setV({ ...v, until: e.target.value })}
-                    />
+                    <DateInput type="datetime-local" value={v.until} onChange={(until) => setV({ ...v, until })} />
                 </Field>
             )}
         </SetelanDialog>

@@ -1,11 +1,11 @@
 /** Live Coding as the judge sees it: does it answer, what waits, and what every seat has so far. Nothing is graded by hand. */
 import { useState } from "react";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import { localeOf } from "../../../../../lib/app";
 import { usePoll } from "../../../../../lib/hooks";
 import { isFail, recGet, useRecSettings } from "../../../../../lib/recruitment/client";
-import type { LccRoom, LccRoomSeat } from "../../../../../lib/recruitment/lcc-api";
-import { PENILAIAN_DEFAULT, type PenilaianSetting } from "../../../../../lib/recruitment/penilaian";
+import type { LccRoom, LccRoomSeat } from "../../../../../lib/recruitment/livecode/api";
+import { PENILAIAN_DEFAULT, type PenilaianSetting } from "../../../../../lib/recruitment/exam/marking";
 import Pager, { NOUN, usePager } from "../../../../ui/Pager";
 import Badge from "../../../../ui/Badge";
 import Confirm from "../../../../ui/Confirm";

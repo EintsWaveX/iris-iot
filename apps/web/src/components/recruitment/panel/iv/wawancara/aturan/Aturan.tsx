@@ -1,7 +1,7 @@
 /** The rules of the interview: every number, limit and list behind the sheet, each with what holds now and a dialog of its own. */
 import { useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../../lib/kelas";
+import type { Lang } from "../../../../../../lib/language";
 import {
     idBaru,
     IV_DEFAULT,
@@ -9,7 +9,7 @@ import {
     type Bi,
     type IvParam,
     type IvTemplate,
-} from "../../../../../../lib/recruitment/interview";
+} from "../../../../../../lib/recruitment/interview/interview";
 import { bi } from "../../ivStrings";
 import { TP } from "../../templateStrings";
 import DwiBahasa, { tukar } from "../DwiBahasa";

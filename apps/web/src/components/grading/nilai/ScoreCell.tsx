@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { LockSimpleIcon } from "@phosphor-icons/react";
-import { adaTingkat } from "../../../lib/nilai-rubrik";
-import { typeLevel, typeNumber, boxNote } from "../../../lib/score-entry";
-import type { Lang } from "../../../lib/kelas";
+import { adaTingkat } from "../../../lib/scores/rubric";
+import { typeLevel, typeNumber, boxNote } from "../../../lib/scores/entry";
+import type { Lang } from "../../../lib/language";
 import { MAX } from "./PartGuide";
 
 /** The event a guide's level button sends to the box it explains (the guide lives outside the box). */
@@ -40,7 +40,7 @@ function move(el: HTMLInputElement, mode: "table" | "box", dir: "up" | "down" | 
 }
 
 /**
- * One score box (mockup table-edit.js). Level boxes (D1 to D4, L2) take a level from a digit; number boxes (TP, TA, L1)
+ * One score box. Level boxes (D1 to D4, L2) take a level from a digit; number boxes (TP, TA, L1)
  * take digits up to their maximum. What is typed stays a local draft until Enter, an arrow or leaving the box saves
  * it, so a value another assistant saves meanwhile never overwrites it. Escape drops the draft.
  */

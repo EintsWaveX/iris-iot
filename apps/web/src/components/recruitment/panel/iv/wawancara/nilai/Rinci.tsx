@@ -1,7 +1,7 @@
 /** One CaAs's score in full: each examiner's level per parameter, the words they share, the recording and the committee's notes. */
 import { useState } from "react";
-import type { Lang } from "../../../../../../lib/kelas";
-import type { IvNilaiResponse, IvNilaiRow } from "../../../../../../lib/recruitment/iv-client";
+import type { Lang } from "../../../../../../lib/language";
+import type { IvNilaiResponse, IvNilaiRow } from "../../../../../../lib/recruitment/interview/client";
 import Drawer from "../../../../../ui/Drawer";
 import StateView from "../../../../../ui/StateView";
 import { hariSingkat, bilang, wib } from "../../../jadwal/bantu";

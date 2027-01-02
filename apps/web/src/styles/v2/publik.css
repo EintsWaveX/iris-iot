@@ -1,4 +1,4 @@
-/* IRIS web v2: the public pages (page 09): Masuk, Privasi, Ketentuan, the missing page. */
+/* IRIS web v2: the public pages: Masuk, Privasi, Ketentuan, the missing page. */
 
 .v2 {
     /* A row of one-character boxes: the session code, an asisten's code */
@@ -27,7 +27,7 @@
         @apply justify-self-start;
     }
     .login9 h1 {
-        @apply font-display font-bold text-[1.7rem] m-0 [overflow-wrap:anywhere];
+        @apply font-display font-bold text-[1.7rem] [overflow-wrap:anywhere];
     }
     .login9__f {
         @apply grid grid-cols-[minmax(0,1fr)] gap-5;
@@ -107,7 +107,7 @@
         @apply m-0 max-desktop:hidden;
     }
     .toc9 ol {
-        @apply m-0 p-0 list-none grid border-l border-hairline;
+        @apply grid border-l border-hairline;
     }
     .toc9 ol a {
         @apply flex items-center min-h-10 py-1.5 pl-4 -ml-px border-l-2 border-transparent text-muted no-underline;
@@ -131,7 +131,7 @@
         @apply scroll-mt-24 grid grid-cols-[minmax(0,72ch)] gap-y-3 py-8 border-t border-hairline-faint first:border-0 first:pt-0 wide:grid-cols-[20rem_minmax(0,72ch)] wide:gap-x-12;
     }
     .prose9 h2 {
-        @apply flex items-baseline gap-3 font-display font-bold text-[1.3rem]/[1.35] m-0;
+        @apply flex items-baseline gap-3 font-display font-bold text-[1.3rem]/[1.35];
     }
     .prose9 h2 .mono {
         @apply text-[0.85rem] text-muted font-normal;
@@ -143,7 +143,7 @@
         @apply mt-3;
     }
     .prose9 ul {
-        @apply m-0 pl-5 grid gap-2 text-muted list-disc;
+        @apply pl-5 grid gap-2 text-muted list-disc;
     }
     .prose9 li::marker {
         color: var(--hairline-strong);
@@ -154,7 +154,7 @@
         @apply grid place-items-center min-h-[calc(100dvh-14rem)] py-10;
     }
     .nf9 h1 {
-        @apply font-display font-bold text-[1.9rem] m-0 mt-2 mb-8;
+        @apply font-display font-bold text-[1.9rem] mt-2 mb-8;
     }
     .nf9__dl {
         @apply m-0 mb-8 grid gap-5 tablet:grid-cols-2;

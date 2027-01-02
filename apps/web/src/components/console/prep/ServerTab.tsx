@@ -2,9 +2,9 @@
 import { useEffect, useState } from "react";
 import { HardDrivesIcon } from "@phosphor-icons/react";
 import { href } from "../../../lib/app";
-import { jamServer } from "../../../lib/jam";
-import type { Lang } from "../../../lib/kelas";
-import type { Beranda } from "../../../lib/konsol-home";
+import { jamServer } from "../../../lib/clock";
+import type { Lang } from "../../../lib/language";
+import type { Beranda } from "../../../lib/console/home";
 import { kirim } from "../../server/data";
 import StateView from "../../ui/StateView";
 import { kapan } from "./kapan";

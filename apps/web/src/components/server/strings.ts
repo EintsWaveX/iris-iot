@@ -1,5 +1,4 @@
-/** The Server page's words (Phase 9 Stage 5, mockups v-list, v-over,
- *  v-ready, v-settings). Casual Indonesian that keeps the English terms, no
+/** The Server page's words. Casual Indonesian that keeps the English terms, no
  *  dashes, title case for headers and buttons. */
 import { dict } from "../../lib/app";
 
@@ -299,6 +298,9 @@ export const S = dict({
         notesHint: "Tampil di bawah nama server.",
         save: "Simpan",
         saved: "Identitas server disimpan.",
+        limits: "Batas Peringatan",
+        limitsSub: "Mulai angka ini, pembacaan ditandai terlalu tinggi. Berlaku untuk semua PC Server.",
+        limitsSaved: "Batas peringatan disimpan.",
         agentDiag: "Agen dan Diagnosis",
         sAgent: "protokol agen",
         sUp: "menyala sejak",
@@ -379,7 +381,7 @@ export const S = dict({
         setupRun: (langkah: string) => `Sedang berjalan: ${langkah.toLowerCase()}.`,
         setupFail: "Pemasangan terakhir berhenti. Buka pemasangan untuk melihat alasannya.",
         setupNone: "Belum dipasang di PC Server mana pun.",
-        // hotspot source (2026-10-08)
+        // hotspot source
         apSrcTitle: "Hotspot IRIS_IOT",
         apSrcSub: "Dari mana Wi-Fi IRIS_IOT dipancarkan.",
         apSrcKabel: "Router (Kabel LAN)",
@@ -750,6 +752,9 @@ export const S = dict({
         notesHint: "Shown under the server name.",
         save: "Save",
         saved: "Server identity saved.",
+        limits: "Warning Limits",
+        limitsSub: "From here on a reading is marked as too high. Applies to every PC Server.",
+        limitsSaved: "Warning limits saved.",
         agentDiag: "Agent and Diagnostics",
         sAgent: "agent protocol",
         sUp: "up for",
@@ -828,7 +833,7 @@ export const S = dict({
         setupRun: (langkah: string) => `In progress: ${langkah.toLowerCase()}.`,
         setupFail: "The last install stopped. Open the setup to see why.",
         setupNone: "Not set up on any PC Server yet.",
-        // hotspot source (2026-10-08)
+        // hotspot source
         apSrcTitle: "IRIS_IOT Hotspot",
         apSrcSub: "Where the IRIS_IOT Wi-Fi comes from.",
         apSrcKabel: "Router (LAN Cable)",

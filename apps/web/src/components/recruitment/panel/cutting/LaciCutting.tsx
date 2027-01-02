@@ -4,11 +4,11 @@
  */
 import { useState } from "react";
 import { DownloadSimpleIcon, EyeIcon, NoteIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost, useRecCutDetail } from "../../../../lib/recruitment/client";
-import type { Reason } from "../../../../lib/recruitment/cutting";
+import type { Reason } from "../../../../lib/recruitment/admission/cutting";
 import { tanggalWib } from "../../../../lib/recruitment/gates";
-import { useIvNilai } from "../../../../lib/recruitment/iv-client";
+import { useIvNilai } from "../../../../lib/recruitment/interview/client";
 import type { CutDetailResponse, CutRowView, CutStage, Proposal } from "../../../../lib/recruitment/types";
 import Badge from "../../../ui/Badge";
 import Field from "../../../ui/Field";

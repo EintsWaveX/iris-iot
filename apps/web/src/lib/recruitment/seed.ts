@@ -323,9 +323,9 @@ export function seedSql(): string {
 }
 
 /**
- * The three Pilih Jadwal windows (PRD 3), added by migration 0049 for the
- * edition that 0048 seeded. Picking opens at 19.00 on the Pengumuman day
- * (user, 2026-10-24), seven hours after the envelopes, so opening one late
+ * The three Pilih Jadwal windows, added by migration 0049 for the
+ * edition that 0048 seeded. Picking opens at 19.00 on the Pengumuman day,
+ * seven hours after the envelopes, so opening one late
  * never costs a seat. For a pick event `dayStart` is when picking opens on
  * the first day and `dayEnd` when it closes on the last (slots.ts), not a
  * daily window. Mengajar closes at the end of 21 Des here: the PRD's 12.00
@@ -362,7 +362,7 @@ export function pickSeedSql(): string {
 }
 
 /**
- * The last step (R8), added by migration 0057 for the edition 0048 seeded: the
+ * The last step, added by migration 0057 for the edition 0048 seeded: the
  * Ketua confirms the final list on Penerimaan Asisten Baru, and the final
  * envelopes open at the Pengumuman Penerimaan (12.00 by default), the same
  * day as the Pengumuman Mengajar and as a separate envelope (M2).

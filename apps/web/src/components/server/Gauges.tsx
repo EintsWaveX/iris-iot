@@ -9,22 +9,22 @@ import Dialog from "../ui/Dialog";
 import StateView from "../ui/StateView";
 import Nil from "../ui/Nil";
 import { getJson, localeOf, titikDua } from "../../lib/app";
-import { useSegar } from "../../lib/siaran";
+import { useSegar } from "../../lib/live/broadcast";
 import { unduhCsv } from "../../lib/csv";
 import { durasiLabel } from "../../lib/labels";
-import type { Lang } from "../../lib/kelas";
-import { bacaKondisi, jamServer } from "../../lib/server-shared";
+import type { Lang } from "../../lib/language";
+import { bacaKondisi, jamServer, type BatasPc } from "../../lib/pc/server-facts";
 import ZoomChart, { useZoom } from "./ZoomChart";
-import { angka, laju, WARN_CPU, WARN_TEMP, type Denyut, type Detail, type Riwayat } from "./data";
+import { angka, laju, type Denyut, type Detail, type Riwayat } from "./data";
 import { S } from "./strings";
 
 type Metrik = "cpu" | "memori" | "suhu" | "disk" | "jaringan";
 
-const META: Record<Metrik, { unit: string; lo: number; hi: number; batas?: number; c: string }> = {
-    cpu: { unit: "%", lo: 0, hi: 100, batas: WARN_CPU, c: "var(--accent)" },
+const META: Record<Metrik, { unit: string; lo: number; hi: number; c: string }> = {
+    cpu: { unit: "%", lo: 0, hi: 100, c: "var(--accent)" },
     memori: { unit: "%", lo: 0, hi: 100, c: "var(--accent)" },
-    suhu: { unit: "°C", lo: 30, hi: 90, batas: WARN_TEMP, c: "var(--warn)" },
-    disk: { unit: "%", lo: 0, hi: 100, batas: 90, c: "var(--accent)" },
+    suhu: { unit: "°C", lo: 30, hi: 90, c: "var(--warn)" },
+    disk: { unit: "%", lo: 0, hi: 100, c: "var(--accent)" },
     // The top follows the busiest reading (see `atas` below).
     jaringan: { unit: "KB/s", lo: 0, hi: 64, c: "var(--accent)" },
 };
@@ -54,6 +54,7 @@ function DataDialog({
     m,
     label,
     nama,
+    batas,
     onClose,
 }: {
     lang: Lang;
@@ -61,6 +62,7 @@ function DataDialog({
     m: Metrik;
     label: string;
     nama: string;
+    batas: BatasPc;
     onClose: () => void;
 }) {
     const t = S[lang];
@@ -80,6 +82,7 @@ function DataDialog({
         };
     }, [id, rentang, segar]);
     const k = META[m];
+    const limit = m in batas ? batas[m as keyof BatasPc] : undefined;
     const seri = (h?.seri ?? []).map((d) => ({
         t: new Date(d.pada).getTime(),
         v: { [m]: nilai(d, m) },
@@ -156,12 +159,12 @@ function DataDialog({
                             {
                                 k: m,
                                 label,
-                                judul: `${t.panel(label, String(k.lo), `${atas} ${k.unit}`)}${k.batas !== undefined ? ` · ${t.dLimit(`${k.batas} ${k.unit}`)}` : ""}`,
+                                judul: `${t.panel(label, String(k.lo), `${atas} ${k.unit}`)}${limit !== undefined ? ` · ${t.dLimit(`${limit} ${k.unit}`)}` : ""}`,
                                 lo: k.lo,
                                 hi: atas,
                                 c: k.c,
                                 unit: k.unit,
-                                batas: k.batas,
+                                batas: limit,
                             },
                         ]}
                         zoom={zoom}
@@ -215,7 +218,8 @@ export default function Gauges({ lang, data }: { lang: Lang; data: Detail }) {
     const hb = data.denyutTerakhir;
     const k = bacaKondisi(data.server.kondisi);
     const persen = (v: number | null | undefined, unit = "%") => (v == null ? null : `${Math.round(v)} ${unit}`);
-    const batas = (v: number | null | undefined, b: number, unit: string) =>
+    const { batas } = data;
+    const sub = (v: number | null | undefined, b: number, unit: string) =>
         v == null ? "" : v >= b ? t.overLimit(`${b} ${unit}`) : t.limitOf(`${b} ${unit}`);
     const net = k?.jaringan;
     const label: Record<Metrik, string> = {
@@ -229,21 +233,21 @@ export default function Gauges({ lang, data }: { lang: Lang; data: Detail }) {
         {
             m: "cpu",
             v: persen(hb?.cpu),
-            sub: batas(hb?.cpu, WARN_CPU, "%"),
-            warn: (hb?.cpu ?? 0) >= WARN_CPU,
+            sub: sub(hb?.cpu, batas.cpu, "%"),
+            warn: (hb?.cpu ?? 0) >= batas.cpu,
         },
         { m: "memori", v: persen(hb?.memori), sub: k?.memori ? t.ofGb(k.memori[1]) : "" },
         {
             m: "suhu",
             v: persen(hb?.suhu, "°C"),
-            sub: batas(hb?.suhu, WARN_TEMP, "°C"),
-            warn: (hb?.suhu ?? 0) >= WARN_TEMP,
+            sub: sub(hb?.suhu, batas.suhu, "°C"),
+            warn: (hb?.suhu ?? 0) >= batas.suhu,
         },
         {
             m: "disk",
             v: persen(hb?.disk),
             sub: k?.disk ? t.ofGb(k.disk[1]) : "",
-            warn: (hb?.disk ?? 0) >= 90,
+            warn: (hb?.disk ?? 0) >= batas.disk,
         },
         {
             m: "jaringan",
@@ -281,6 +285,7 @@ export default function Gauges({ lang, data }: { lang: Lang; data: Detail }) {
                     m={open}
                     label={label[open]}
                     nama={data.server.nama}
+                    batas={batas}
                     onClose={() => setOpen(null)}
                 />
             )}

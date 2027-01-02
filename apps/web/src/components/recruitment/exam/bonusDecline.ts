@@ -3,7 +3,7 @@
  * as often as the exam settings say; a reload must not start it over, so the count is kept in this browser.
  * Best effort: where storage is blocked the count lives only until the page closes.
  */
-import { EXAM_BATAS } from "../../../lib/recruitment/exam-config";
+import { EXAM_BATAS } from "../../../lib/recruitment/exam/config";
 
 const k = (id: string) => `iris.bonusNo.${id}`;
 

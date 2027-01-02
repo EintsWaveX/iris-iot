@@ -4,8 +4,8 @@
  */
 import { useEffect, useState } from "react";
 import { href, useMe, dict } from "../../lib/app";
-import { useTampil } from "../../lib/proyektor";
-import { langOfPath, type Lang } from "../../lib/kelas";
+import { useTampil } from "../../lib/session/projector";
+import { langOfPath, type Lang } from "../../lib/language";
 
 const T = dict({
     id: {

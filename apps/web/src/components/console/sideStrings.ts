@@ -1,4 +1,4 @@
-/** The Konsol side's words (mockup 04, page 04c): Untuk Dikerjakan, Riwayat Kelas, a group's page and the SeeLabs sheet. */
+/** The Konsol side's words: Untuk Dikerjakan, Riwayat Kelas, a group's page and the SeeLabs sheet. */
 import { dict } from "../../lib/app";
 
 export const SIDE = dict({

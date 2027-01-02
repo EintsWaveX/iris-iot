@@ -1,7 +1,7 @@
 /** Plotting's change requests: who asks for which room and why, approved or declined with a note the CaAs reads. */
 import { useState } from "react";
 import { ArrowRightIcon } from "@phosphor-icons/react";
-import { jamServer } from "../../../../lib/jam";
+import { jamServer } from "../../../../lib/clock";
 import { isFail, recPost, type RecFail } from "../../../../lib/recruitment/client";
 import { seatsLeft } from "../../../../lib/recruitment/slots";
 import type { BoardRequest } from "../../../../lib/recruitment/types";

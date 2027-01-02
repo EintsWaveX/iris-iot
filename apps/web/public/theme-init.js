@@ -4,7 +4,6 @@
  *
  *   data-theme      dark | light   from iris-theme (dark, light, system, matahari)
  *   data-bg         the background, from iris-bg (Arus unless chosen); data-bg-motion from iris-bg-motion (styles/v2/backdrop.css)
- *   data-keyhints   on when the reader asked to see shortcut keys on buttons (iris-keyhints, the "?" sheet)
  *
  * ClientRouter replaces <html>'s attributes on every navigation, so the same choices are stamped onto the incoming
  * document before the swap. window.IrisPrefs.apply() re-reads them after a change in the Tampilan menu.
@@ -77,8 +76,6 @@
         if (bar) bar.setAttribute("content", BAR[t]);
         root.setAttribute("data-bg", get("iris-bg") || "current");
         root.setAttribute("data-bg-motion", get("iris-bg-motion") || "live");
-        if (get("iris-keyhints") === "on") root.setAttribute("data-keyhints", "on");
-        else root.removeAttribute("data-keyhints");
     }
 
     apply(document.documentElement);

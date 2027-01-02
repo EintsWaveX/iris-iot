@@ -1,8 +1,8 @@
 /** Everyone in one stage's Cutting, best first: the score, why somebody sits there, and the three choices. The row opens the CaAs. */
 import { Fragment } from "react";
 import { localeOf } from "../../../../lib/app";
-import type { Lang } from "../../../../lib/kelas";
-import type { Reason, ReasonKey } from "../../../../lib/recruitment/cutting";
+import type { Lang } from "../../../../lib/language";
+import type { Reason, ReasonKey } from "../../../../lib/recruitment/admission/cutting";
 import { PROPOSALS, type CutRowView, type CutStage, type Proposal } from "../../../../lib/recruitment/types";
 import Badge from "../../../ui/Badge";
 import { S2 } from "../../s2Strings";

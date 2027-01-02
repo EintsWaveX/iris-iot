@@ -1,5 +1,5 @@
 /**
- * Reports this page's own uncaught errors to the API (2026-10-05), so a
+ * Reports this page's own uncaught errors to the API, so a
  * page that breaks during a class shows up in the alert and the audit log
  * instead of only in one student's console. Only errors from this site's
  * own scripts (not extensions), at most five per page load, and the same

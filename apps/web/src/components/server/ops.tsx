@@ -7,12 +7,12 @@ import { ArrowClockwiseIcon, FileTextIcon, PlayIcon, StopIcon } from "@phosphor-
 import Badge from "../ui/Badge";
 import Confirm from "../ui/Confirm";
 import { useMe } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
-import { catatanBatal, hotspotMenyala, urutkanLayanan } from "../../lib/server-shared";
+import type { Lang } from "../../lib/language";
+import { hotspotMenyala, urutkanLayanan } from "../../lib/pc/server-facts";
 import type { Perintah } from "../console/types";
 import { BERJALAN, kirim, sedangBerjalan, svcTone, terakhirDari, TONE_BADGE, waktuPendek, type Detail } from "./data";
-import { OutputDialog } from "./LogDialogs";
-import { S, type SStrings } from "./strings";
+import { OutputDialog, labelPerintah, StatusBadge } from "./LogDialogs";
+import { S } from "./strings";
 import { Paged } from "../ui/Pager";
 
 interface Props {
@@ -21,27 +21,6 @@ interface Props {
         server: { id: number; nama: string };
     };
     refresh: () => void;
-}
-
-/** The API records a cancelled command as "gagal" with a note (the status enum has no value for it); it reads as cancelled. */
-export function statusTampil(p: Pick<Perintah, "status" | "keluaran">): string {
-    return p.status === "gagal" && catatanBatal(p.keluaran) ? "batal" : p.status;
-}
-
-export function labelPerintah(t: SStrings, p: Perintah): string {
-    const { layanan, modul } = p.argumen ?? {};
-    return [t.aksi[p.aksi] ?? p.aksi, layanan && (t.svc[layanan] ?? layanan), modul && t.readyMod(modul)]
-        .filter(Boolean)
-        .join(" · ");
-}
-
-export function StatusBadge({ t, p }: { t: SStrings; p: Perintah }) {
-    const st = statusTampil(p);
-    return (
-        <Badge tone={st === "selesai" ? "ok" : st === "gagal" ? "danger" : BERJALAN(p) ? "warn" : "muted"}>
-            {t.status[st] ?? st}
-        </Badge>
-    );
 }
 
 /** The services in module order; `diam`: from a silent PC, so its last word on each, never as "running now". Starting a stopped one is anyone's; restart and stop need the Server right, a log the full one. */

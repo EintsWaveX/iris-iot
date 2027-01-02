@@ -2,8 +2,8 @@
  * The privacy notice and terms of use, in the three site languages. Plain
  * words, one idea per paragraph; the view renders sections in order.
  */
-import type { Lang } from "./kelas.js";
-import { BACKUP_DAYS, LAB_CONTACT, RETENTION_MONTHS } from "./lab.js";
+import type { Lang } from "./language.js";
+import { BACKUP_DAYS, LAB_CONTACT, RETENTION_MONTHS } from "./contact.js";
 import { ACCEPT_DEFAULT } from "./recruitment/settings.js";
 
 type LegalSection = { title: string; body: string[]; list?: string[] };

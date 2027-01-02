@@ -1,11 +1,11 @@
 /** What the Tim page reads and sends (GET and POST /api/session/tim), and how its people are named. */
 import { useMemo } from "react";
 import { HttpError, postJson, tanggalPanjang } from "../../lib/app";
-import { isKategori, type HakKey, type HakNilai, type Kategori, type StatusOrang, type Tier } from "../../lib/hak";
-import { hariIniWib } from "../../lib/jadwal";
-import type { Kelas, Lang } from "../../lib/kelas";
+import { isKategori, type HakKey, type HakNilai, type Kategori, type StatusOrang, type Tier } from "../../lib/rights";
+import { hariIniWib } from "../../lib/schedule/timetable";
+import type { Kelas, Lang } from "../../lib/language";
 import { kategoriLabel } from "../../lib/labels";
-import { namaAsisten } from "../../lib/people";
+import { namaAsisten } from "../../lib/team/people";
 import type { Tx } from "./strings";
 
 export const API = "/api/session/tim";

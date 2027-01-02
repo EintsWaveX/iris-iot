@@ -1,6 +1,6 @@
 /** /schedule: the teaching schedule (v2/Jadwal.tsx). For asisten only. */
 import { useMe } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import ErrorView from "../ui/ErrorView";
 import Jadwal from "./Jadwal";
 import { JS } from "./jadwalStrings";

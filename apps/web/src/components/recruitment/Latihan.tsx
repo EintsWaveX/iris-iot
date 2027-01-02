@@ -1,11 +1,11 @@
 /**
- * Mode Latihan on the page (mockup 14): the bar under the header while it is on, and its row in the account menu. The
- * state is the server's `__Host-iris_latihan` cookie (lib/recruitment/latihan-client.ts); every switch reloads the page onto
+ * Mode Latihan on the page: the bar under the header while it is on, and its row in the account menu. The
+ * state is the server's `__Host-iris_latihan` cookie (lib/recruitment/practice-client.ts); every switch reloads the page onto
  * the right edition.
  */
 import { useState } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { isFail } from "../../lib/recruitment/client";
 import {
     latihanGanti,
@@ -16,13 +16,13 @@ import {
     latihanSiapkan,
     latihanUlang,
     useLatihanMode,
-} from "../../lib/recruitment/latihan-client";
-import type { LatihanMode } from "../../lib/recruitment/latihan";
+} from "../../lib/recruitment/practice-client";
+import type { LatihanMode } from "../../lib/recruitment/practice";
 import { STAGES, type StageKey } from "../../lib/recruitment/types";
 import Menu, { Baris } from "../reports/home/Menu";
 import Badge from "../ui/Badge";
 import Confirm from "../ui/Confirm";
-import Dialog from "../ui/Dialog";
+import Dialog, { DialogActions } from "../ui/Dialog";
 import Field from "../ui/Field";
 import { REC } from "./recruitmentStrings";
 import { LAT } from "./latihanStrings";
@@ -124,20 +124,13 @@ export function LatihanBar({ lang }: { lang: Lang }) {
                 title={t.jumpTitle}
                 lang={lang}
                 actions={
-                    <>
-                        <button type="button" className="btn dlg__left" onClick={() => setTanya(null)}>
-                            {t.cancel}
-                        </button>
-                        <button
-                            type="button"
-                            className="btn btn--primary"
-                            disabled={sibuk}
-                            aria-busy={sibuk || undefined}
-                            onClick={() => void jalan(() => latihanLompat(tahap, awalan(lang)))}
-                        >
-                            {t.jumpYes}
-                        </button>
-                    </>
+                    <DialogActions
+                        no={t.cancel}
+                        onNo={() => setTanya(null)}
+                        yes={t.jumpYes}
+                        onYes={() => void jalan(() => latihanLompat(tahap, awalan(lang)))}
+                        busy={sibuk}
+                    />
                 }
             >
                 <p>{t.jumpBody}</p>

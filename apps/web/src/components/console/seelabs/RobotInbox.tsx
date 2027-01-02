@@ -1,7 +1,7 @@
-/** Home's inbox rows for the SeeLabs robot (Phase 14, mockup s14-home): my
+/** Home's inbox rows for the SeeLabs robot: my
  *  jobs that stopped and that nothing newer replaced, each with its way on:
  *  the Account page for a refused password or a changed PC key, the score
- *  table for a Token Khusus, Coba Lagi for the rest. Since 2026-10-17 also
+ *  table for a Token Khusus, Coba Lagi for the rest. Also
  *  what the read-back flagged: my groups that differ in SeeLabs (to the score
  *  table) and Rekap BAP days that don't match Bayar (flags only). Nothing
  *  when all is well. */
@@ -9,12 +9,12 @@ import { useState } from "react";
 import { RobotIcon } from "@phosphor-icons/react";
 import { getJson, href, postJson, tanggalPanjang } from "../../../lib/app";
 import { usePoll } from "../../../lib/hooks";
-import { jamServer } from "../../../lib/jam";
-import type { Lang } from "../../../lib/kelas";
+import { jamServer } from "../../../lib/clock";
+import type { Lang } from "../../../lib/language";
 import { kelompokLabel } from "../../../lib/labels";
-import { kunciBaca, kunciBap, kunciRobot } from "../../../lib/abaikan";
-import type { StatusBaca } from "../../../lib/seelabs-baca";
-import { PRAKTIKUM_SEELABS } from "../../../lib/seelabs-robot";
+import { kunciBaca, kunciBap, kunciRobot } from "../../../lib/ignored";
+import type { StatusBaca } from "../../../lib/seelabs/readback";
+import { PRAKTIKUM_SEELABS } from "../../../lib/seelabs/robot";
 import Baris from "../home/Baris";
 import { BC } from "./bacaStrings";
 import { RB } from "./robotStrings";
@@ -87,7 +87,7 @@ export default function RobotRows({
 }: {
     lang: Lang;
     robot: ReturnType<typeof useRobotSaya>;
-    /** A session's own group offset (src/lib/sesi-paralel.ts). */ dari: (sesiId: number) => number;
+    /** A session's own group offset (src/lib/session/parallel.ts). */ dari: (sesiId: number) => number;
     onTable: (sesiId: number) => void;
 }) {
     const t = RB[lang];

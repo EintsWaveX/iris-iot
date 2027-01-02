@@ -1,8 +1,8 @@
 /** Photos one at a time, large: arrows, keys, a swipe and thumbnails. It may open over another dialog, so it is a native one too. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../lib/kelas";
-import type { Foto } from "../../lib/profil";
+import type { Lang } from "../../lib/language";
+import type { Foto } from "../../lib/team/lab-profile";
 import Dialog from "../ui/Dialog";
 import { P } from "./profil/profilStrings";
 

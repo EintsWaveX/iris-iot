@@ -1,5 +1,5 @@
 /**
- * The score reminder on every Asisten page (Phase 18 Lupa Input Nilai),
+ * The score reminder on every Asisten page,
  * shown by HadirNotice when no attendance state needs the space. It follows
  * whoever holds a group until it is sent with Kirim Nilai and saved in
  * SeeLabs: at the session end, 20:00, 22:30 (the PJ sees the session's open
@@ -11,10 +11,10 @@
 import { useEffect, useState } from "react";
 import { ClipboardTextIcon } from "@phosphor-icons/react";
 import { href, tanggalPanjang } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { kelompokLabel } from "../../lib/labels";
-import { kunciGrup, sisaGrup } from "../../lib/abaikan";
-import type { LupaSaya, NilaiSaya, TahapNilai } from "../../lib/lupa-nilai";
+import { kunciGrup, sisaGrup } from "../../lib/ignored";
+import type { LupaSaya, NilaiSaya, TahapNilai } from "../../lib/reports/missing-scores";
 import { TombolAbaikan, useAbaikan } from "../ui/Abaikan";
 import { N } from "./nilaiStrings";
 

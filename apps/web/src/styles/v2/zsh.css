@@ -1,5 +1,4 @@
-/* The ZSH panel (mockup 19) over whatever page is open: the whole window, a side of it, or a window of its own (owner,
-   2026-12-30). useLetak.tsx places it, and the page makes room for it (letak.ts). */
+/* The ZSH panel over whatever page is open: the whole window, a side of it, or a window of its own. useLetak.tsx places it, and the page makes room for it (letak.ts). */
 .v2 {
     .zsh-kiri {
         @apply fixed z-40 left-4 bottom-4 max-tablet:bottom-20 flex flex-wrap items-center gap-2;
@@ -141,7 +140,7 @@
     }
 
     .zsh__list {
-        @apply grid gap-0 m-0 p-0 list-none;
+        @apply m-0 p-0 grid gap-0;
     }
     .zsh__list > li {
         @apply flex items-center gap-3 flex-wrap py-2.5 border-b border-hairline-faint last:border-b-0;
@@ -155,7 +154,7 @@
         @apply grid grid-cols-[minmax(0,1fr)] gap-2 content-start @min-[1100px]/zsh:sticky @min-[1100px]/zsh:top-0;
     }
     .zsh__tree ul {
-        @apply m-0 p-0 list-none grid gap-0.5;
+        @apply grid gap-0.5;
     }
     .zsh__tree > ul {
         @apply max-h-60 overflow-y-auto [scrollbar-width:thin] @min-[1100px]/zsh:max-h-[calc(100cqh-9rem)];
@@ -203,7 +202,8 @@
     .zsh__cell {
         font: inherit;
         field-sizing: content;
-        @apply block h-9 max-h-40 min-w-28 max-w-96 px-2 py-1.5 leading-snug whitespace-pre rounded-ctl border border-transparent bg-transparent text-text resize-none overflow-auto [scrollbar-width:none];
+        /* its words stand under the column's title: the frame around them goes into the cell's own space */
+        @apply block -mx-[9px] h-9 max-h-40 min-w-28 max-w-96 px-2 py-1.5 leading-snug whitespace-pre rounded-ctl border border-transparent bg-transparent text-text resize-none overflow-auto [scrollbar-width:none];
     }
     .zsh__cell::placeholder,
     .zsh__null {
@@ -220,7 +220,7 @@
     }
     .zsh__grid th button {
         font: inherit;
-        @apply border-0 bg-transparent p-0 text-inherit cursor-pointer hover:text-text disabled:cursor-default;
+        @apply p-0 border-0 bg-transparent text-inherit cursor-pointer hover:text-text disabled:cursor-default;
     }
     .zsh__cell {
         @apply hover:border-hairline-strong hover:bg-page focus:border-hairline-strong focus:bg-page;
@@ -280,7 +280,7 @@
     }
 
     .zsh__log {
-        @apply m-0 p-0 list-none grid gap-0 max-h-[50vh] overflow-y-auto;
+        @apply m-0 p-0 grid gap-0 max-h-[50vh] overflow-y-auto;
     }
     .zsh__log li {
         @apply grid grid-cols-[6rem_minmax(0,1fr)] gap-3 items-baseline py-1.5 border-b border-hairline-faint @max-[700px]/zsh:grid-cols-1 @max-[700px]/zsh:gap-0;
@@ -327,7 +327,7 @@
         @apply content-stretch overflow-hidden;
     }
     .zsh__term ol {
-        @apply m-0 p-0 list-none grid gap-1 whitespace-pre-wrap break-words;
+        @apply m-0 p-0 grid gap-1 whitespace-pre-wrap break-words;
     }
     .zsh__term .muted {
         color: var(--hex-8fa5c2);
@@ -351,16 +351,16 @@
         @apply grid gap-4 w-full max-w-md;
     }
     .zsh__gatecard h2 {
-        @apply flex items-center gap-2.5 m-0;
+        @apply flex items-center gap-2.5;
     }
     .zsh__gatecard h2 svg {
         @apply size-5 fill-current text-danger;
     }
     .zsh__steps {
-        @apply m-0 p-0 list-none grid gap-3;
+        @apply grid gap-3;
     }
     .zsh__err {
-        @apply flex items-center gap-2 m-0 text-danger;
+        @apply m-0 flex items-center gap-2 text-danger;
     }
     .zsh__err svg {
         @apply size-4 fill-current;
@@ -390,7 +390,7 @@
     }
     .zsh__link {
         font: inherit;
-        @apply border-0 bg-transparent p-0 text-left text-accent-bright cursor-pointer underline-offset-2 hover:underline;
+        @apply p-0 border-0 bg-transparent text-left text-accent-bright cursor-pointer underline-offset-2 hover:underline;
     }
     .zsh__list--gulir {
         @apply max-h-72 overflow-y-auto;

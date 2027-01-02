@@ -1,7 +1,7 @@
 /** Whether one member came: three buttons for whoever may note it, a word for the rest. */
-import type { Lang } from "../../../../lib/kelas";
-import type { TubesGiliran, TubesGiliranJawab } from "../../../../lib/recruitment/tubes-api";
-import { HADIR, type Hadir } from "../../../../lib/recruitment/tubes-nilai";
+import type { Lang } from "../../../../lib/language";
+import type { TubesGiliran, TubesGiliranJawab } from "../../../../lib/recruitment/tubes/api";
+import { HADIR, type Hadir } from "../../../../lib/recruitment/tubes/scores";
 import Badge from "../../../ui/Badge";
 import { useKirim } from "./bantu";
 import { ML } from "./malamKata";

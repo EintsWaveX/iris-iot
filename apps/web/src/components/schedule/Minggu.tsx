@@ -1,11 +1,11 @@
 /** The week: days by the four slots. This semester's cells show each slot's next date, another semester's its default pairs. */
 import { useState } from "react";
 import { EyeIcon, CaretRightIcon } from "@phosphor-icons/react";
-import { SLOT_MULAI } from "../../lib/jadwal";
-import { hariDariTanggal } from "../../lib/jadwal-parser";
-import type { Lang } from "../../lib/kelas";
+import { SLOT_MULAI } from "../../lib/schedule/timetable";
+import { hariDariTanggal } from "../../lib/schedule/parser";
+import type { Lang } from "../../lib/language";
 import { hariLabel, slotLabel } from "../../lib/labels";
-import { mingguDepan, pasanganSemester, type MingguSlot } from "../../lib/penugasan-minggu";
+import { mingguDepan, pasanganSemester, type MingguSlot } from "../../lib/schedule/week";
 import { J } from "./strings";
 import { HARI, SLOTS, type DataJadwal, type JadwalRow } from "./types";
 import { useFokusSlot } from "./fokus";

@@ -1,0 +1,191 @@
+/* The document itself, before any component: reset, text, links, focus, phones, scrollbars, reduced motion.
+   Element selectors only, as weak as they can be, so styles/v2 (everything under .v2) always has the last word. */
+
+/* ---------- Reset and text */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+html {
+    scrollbar-color: var(--surface-4) transparent;
+    /* The bar's room stays reserved, so a filter or a tab that changes the page's length never shifts it sideways. */
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    -webkit-tap-highlight-color: transparent;
+}
+body {
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    font: 400 var(--fs-body) / 1.55 var(--font-body);
+    margin: 0;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+h1,
+h2,
+h3,
+h4 {
+    font-family: var(--font-body);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.02;
+    margin: 0;
+    text-wrap: balance;
+}
+p,
+ul,
+ol {
+    margin: 0;
+}
+ul,
+ol {
+    list-style: none;
+    padding: 0;
+}
+button {
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    padding: 0;
+}
+a {
+    color: var(--accent);
+    text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    text-underline-offset: 0.2em;
+}
+code,
+kbd,
+pre,
+samp {
+    font-family: var(--font-mono);
+}
+input,
+select,
+textarea {
+    font: inherit;
+}
+textarea {
+    resize: vertical;
+}
+input[type="number"] {
+    appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+}
+[hidden] {
+    display: none !important;
+}
+
+/* ---------- The page: a short one still ends with its footer at the screen's bottom */
+.page-main {
+    padding-bottom: 64px;
+}
+body > .page-main {
+    flex: 1 0 auto;
+}
+.skip-link {
+    background: var(--accent);
+    border-radius: var(--r-ctl);
+    color: var(--accent-ink);
+    font-weight: 600;
+    left: 16px;
+    padding: 12px 16px;
+    position: fixed;
+    top: -100px;
+    z-index: 300;
+}
+.skip-link:focus {
+    top: 12px;
+}
+
+/* ---------- Pointer, keyboard and touch: no grey flash, no double tap zoom wait, no selected labels */
+button,
+a,
+:where([tabindex]) {
+    cursor: pointer;
+}
+:where(button, a, [tabindex]:not([tabindex="-1"]), input, select, textarea):focus-visible {
+    border-radius: 6px;
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+:where(button, a, summary, [role="button"], [role="tab"], [role="switch"], [role="option"], [role="menuitem"]) {
+    touch-action: manipulation;
+}
+:where(button, summary, [role="button"], [role="tab"], [role="switch"], [role="menuitem"]) {
+    -webkit-touch-callout: none;
+    user-select: none;
+}
+/* Safari zooms into any field under 16px and stays zoomed, whatever its component sets. */
+@media (pointer: coarse) {
+    input:not([type="checkbox"], [type="radio"], [type="range"]),
+    textarea,
+    select {
+        font-size: max(1rem, 16px) !important;
+    }
+}
+/* Held down, every button gives a little; .btn has its own (styles/v2/primitives.css). */
+@media (prefers-reduced-motion: no-preference) {
+    :where(button, [role="button"], summary) {
+        transition: scale 160ms var(--ease-out-expo);
+    }
+    :where(button, [role="button"], summary):where(:active:not(:disabled, [aria-disabled="true"], .btn)) {
+        scale: 0.98;
+    }
+}
+
+/* ---------- Scrollbars in the theme's colours */
+::-webkit-scrollbar {
+    height: 10px;
+    width: 10px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: var(--surface-4) padding-box;
+    border: 2px solid transparent;
+    border-radius: 999px;
+}
+@media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar-thumb:hover {
+        background: var(--accent) padding-box;
+    }
+}
+
+/* ---------- Windows high contrast drops background colours, so a state shown by its fill alone gets an outline */
+@media (forced-colors: active) {
+    :where([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+    :where(progress, meter) {
+        background-color: Highlight;
+        forced-color-adjust: none;
+    }
+    :where(button, .btn):focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
+}
+
+/* ---------- Reduced motion: no transition at all (a short one still ends in a transitionend, and a popup that places
+   itself on those never stops), and every animation at its end at once */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition: none !important;
+    }
+}

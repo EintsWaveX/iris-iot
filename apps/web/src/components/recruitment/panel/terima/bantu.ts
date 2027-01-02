@@ -1,9 +1,9 @@
 /** What the views of Penerimaan share: sending one change and saying how it went, and typed codes that are not saved yet. */
 import { useState } from "react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
-import { cekKode, normKode, type KodeCek } from "../../../../lib/recruitment/penerimaan";
-import type { PnListResponse, PnRow } from "../../../../lib/recruitment/terima-api";
+import { cekKode, normKode, type KodeCek } from "../../../../lib/recruitment/admission/admission";
+import type { PnListResponse, PnRow } from "../../../../lib/recruitment/admission/api";
 import type { RecRights } from "../../../../lib/recruitment/types";
 import { saat } from "../../waktu";
 import { bilang } from "../jadwal/bantu";

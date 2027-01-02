@@ -1,18 +1,18 @@
 /**
  * The Server page, /servers and /en/servers. One island: the list of PCs, or with ?id= one PC in its tabs
- * (the site is static; database rows have no build-time routes; the address is lib/server-tab.ts).
+ * (the site is static; database rows have no build-time routes; the address is lib/pc/server-tab.ts).
  *
  * Every Asisten can open it. Controlling the PC needs the Server right; settings, command output and registering need the
- * full right (lib/hak.ts); the API checks the same rights again.
+ * full right (lib/rights.ts); the API checks the same rights again.
  */
 import { useEffect, useState } from "react";
 import { ListChecksIcon } from "@phosphor-icons/react";
 import ErrorView from "../ui/ErrorView";
 import StateView from "../ui/StateView";
 import { href, useMe } from "../../lib/app";
-import { istimewaKonsol } from "../../lib/konsol";
-import type { Lang } from "../../lib/kelas";
-import { alamatServer } from "../../lib/server-tab";
+import { istimewaKonsol } from "../../lib/pc/pc-console";
+import type { Lang } from "../../lib/language";
+import { alamatServer } from "../../lib/pc/server-tab";
 import ServerDetail from "./ServerDetail";
 import ServerList from "./ServerList";
 import WebUpgrade from "./WebUpgrade";

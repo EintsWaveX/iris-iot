@@ -1,4 +1,4 @@
-/* The recruitment side for a visitor and a CaAs (mockup 13): the guest page, the journey and its tabs, Catat Kehadiran. */
+/* The recruitment side for a visitor and a CaAs: the guest page, the journey and its tabs, Catat Kehadiran. */
 .v2 {
     .rk {
         @apply grid gap-5 content-start;
@@ -9,7 +9,7 @@
         @apply grid gap-8 items-center pt-4 pb-6 desktop:grid-cols-[minmax(0,1fr)_minmax(0,35rem)];
     }
     .rk-hero h1 {
-        @apply m-0 text-[clamp(2.2rem,5vw,3.6rem)] leading-[1.05];
+        @apply text-[clamp(2.2rem,5vw,3.6rem)] leading-[1.05];
     }
     .rk-hero .eyebrow {
         @apply mt-3;
@@ -34,7 +34,7 @@
         @apply flex flex-wrap items-center gap-2;
     }
     .rk-perlu {
-        @apply grid grid-cols-2 gap-x-4 gap-y-1.5 m-0 p-0 list-none text-[0.92rem];
+        @apply grid grid-cols-2 gap-x-4 gap-y-1.5 text-[0.92rem];
     }
     .rk-perlu li {
         @apply flex items-center gap-2;
@@ -48,7 +48,7 @@
         @apply text-muted;
     }
     .rk-tahap {
-        @apply grid gap-x-4 m-0 p-0 list-none tablet:grid-cols-2 desktop:grid-cols-4;
+        @apply grid gap-x-4 tablet:grid-cols-2 desktop:grid-cols-4;
     }
     .rk-tahap li {
         @apply grid grid-cols-[2rem_minmax(0,1fr)] gap-3 items-start py-3 border-t border-hairline-faint;
@@ -84,7 +84,7 @@
 
     /* ---------- Kalender: the agenda first, the month when asked ---------- */
     .rk-agenda {
-        @apply m-0 p-0 list-none wide:columns-2 wide:gap-x-10;
+        @apply wide:columns-2 wide:gap-x-10;
     }
     .rk-agenda li {
         @apply grid grid-cols-[3.5rem_minmax(0,1fr)] gap-4 items-start py-3 border-t border-hairline-faint break-inside-avoid;
@@ -143,7 +143,7 @@
         @apply grid gap-5 items-center content-center tablet:grid-cols-[auto_minmax(0,1fr)_auto];
     }
     .rk-kini h2 {
-        @apply m-0 text-[1.45rem];
+        @apply text-[1.45rem];
     }
     .rk-kini p {
         @apply m-0 mt-1.5 max-w-[56ch] text-muted;
@@ -197,7 +197,7 @@
         @apply grid content-start gap-1;
     }
     .rk-lanjut h2 {
-        @apply m-0 text-[1.15rem];
+        @apply text-[1.15rem];
     }
     .rk-lanjut .small {
         @apply text-muted;
@@ -209,7 +209,7 @@
         @apply justify-self-start;
     }
     .rk-mundur {
-        @apply m-0 text-right;
+        @apply text-right;
     }
     .rk-isi {
         @apply grid gap-5;
@@ -217,7 +217,7 @@
 
     /* ---------- Jadwalku, Amplop and Berkasku: one row shape ---------- */
     .rk-baris {
-        @apply grid m-0 p-0 list-none;
+        @apply grid;
     }
     .rk-baris li {
         @apply grid grid-cols-[3rem_minmax(0,1fr)] gap-x-4 gap-y-2 items-center py-3.5 border-t border-hairline-faint first:border-t-0 tablet:grid-cols-[3rem_minmax(0,1fr)_auto];
@@ -282,7 +282,7 @@
         @apply grid justify-items-center gap-3 py-4 text-center;
     }
     .rk-amplop h3 {
-        @apply m-0 text-[1.8rem];
+        @apply text-[1.8rem];
     }
     .rk-amplop p {
         @apply m-0 max-w-[40ch];
@@ -297,7 +297,7 @@
         @apply text-[1.05rem] leading-snug;
     }
     .rk-amplop ul {
-        @apply m-0 p-0 list-none text-left;
+        @apply text-left;
     }
     .rk-amplop li {
         @apply flex items-center gap-2 py-1;
@@ -345,7 +345,7 @@
         @apply tablet:col-span-2 desktop:col-span-1;
     }
     .rk-tubes h3 {
-        @apply m-0 text-[1.25rem];
+        @apply text-[1.25rem];
     }
     .rk-tubes .small {
         @apply text-muted;
@@ -354,19 +354,19 @@
         @apply grid gap-x-8 gap-y-4 grid-cols-[minmax(0,1fr)] tablet:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))];
     }
     .rk-desk h3 {
-        @apply m-0 mb-1.5 text-[1.05rem];
+        @apply mb-1.5 text-[1.05rem];
     }
     .rk-desk ul {
-        @apply grid gap-1.5 m-0 pl-5 list-disc [overflow-wrap:anywhere];
+        @apply grid gap-1.5 pl-5 list-disc [overflow-wrap:anywhere];
     }
     .rk-orang {
-        @apply grid gap-3 m-0 p-0 list-none;
+        @apply grid gap-3;
     }
     .rk-orang li {
         @apply grid gap-0.5;
     }
     .rk-giliran {
-        @apply grid gap-1 m-0;
+        @apply grid gap-1;
     }
     .rk-giliran b {
         @apply text-[1.6rem] leading-tight;
@@ -375,13 +375,13 @@
         @apply grid gap-6 tablet:grid-cols-2;
     }
     .rk-aturan h3 {
-        @apply m-0 mb-2 text-[1.05rem];
+        @apply mb-2 text-[1.05rem];
     }
     .rk-aturan ul {
-        @apply grid gap-2 m-0 pl-5 list-disc;
+        @apply grid gap-2 pl-5 list-disc;
     }
     .rk-run {
-        @apply grid m-0 p-0 list-none;
+        @apply grid;
     }
     .rk-run li {
         @apply grid grid-cols-[6.5rem_minmax(0,1fr)] gap-4 py-3 border-t border-hairline-faint first:border-t-0;
@@ -401,13 +401,13 @@
         @apply grid gap-4 w-full max-w-[30rem] mx-auto mt-8 desktop:mt-14;
     }
     .rk-hadir h1 {
-        @apply m-0 text-[1.6rem];
+        @apply text-[1.6rem];
     }
     .rk-hadir h2 {
-        @apply m-0 text-[1.35rem];
+        @apply text-[1.35rem];
     }
     .rk-hadir > p {
-        @apply m-0 text-muted;
+        @apply text-muted;
     }
     .rk-hadir form {
         @apply grid gap-4;

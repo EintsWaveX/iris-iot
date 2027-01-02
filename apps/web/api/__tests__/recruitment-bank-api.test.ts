@@ -24,10 +24,10 @@ import {
     recQuestionLog,
     recScoreFreeze,
 } from "../../src/lib/schema";
-import { DEFAULT_EXAM_CONFIG, type ExamConfig } from "../../src/lib/recruitment/exam-types";
-import { newRoomState } from "../../src/lib/recruitment/room";
-import { parseBank } from "../../src/lib/recruitment/bank-io";
-import { SEED_PROBLEMS } from "../../src/lib/recruitment/seed-problems";
+import { DEFAULT_EXAM_CONFIG, type ExamConfig } from "../../src/lib/recruitment/exam/types";
+import { newRoomState } from "../../src/lib/recruitment/exam/room";
+import { parseBank } from "../../src/lib/recruitment/exam/bank-read";
+import { SEED_PROBLEMS } from "../../src/lib/recruitment/livecode/seed-problems";
 import { readFileSync } from "node:fs";
 
 process.env.SESSION_SECRET = "x".repeat(40);
@@ -148,19 +148,20 @@ const pelaku = (hak: Record<string, boolean> = {}) => ({
     penuh: false,
 });
 let pelakuNim: Record<string, ReturnType<typeof pelaku> | null> = {};
-vi.mock("../_lib/recruitment-rights", async (orig) => ({
+vi.mock("../_lib/recruitment/rights", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     muatPelaku: async (_db: unknown, _e: number, nim: string) => pelakuNim[nim] ?? null,
 }));
 
 let cfg: ExamConfig = DEFAULT_EXAM_CONFIG;
-vi.mock("../_lib/recruitment-room", () => ({ muatConfig: async () => cfg }));
+vi.mock("../_lib/recruitment/room-common", () => ({ muatConfig: async () => cfg }));
 
 type Kursi = { seat: unknown; room: unknown };
 let kursi: Kursi = { seat: null, room: null };
-vi.mock("../_lib/recruitment-seat", () => ({ muatKursiSendiri: async () => kursi }));
+vi.mock("../_lib/recruitment/seat-common", () => ({ muatKursiSendiri: async () => kursi }));
 
-const { handleBank, dep } = await import("../_lib/recruitment-bank");
+const { handleBank } = await import("../_lib/recruitment/bank");
+const { dep } = await import("../_lib/recruitment/bank-common");
 
 const EDISI = { id: 1, year: 2026, title: "Open Recruitment Asisten IRIS 2026", status: "live" };
 const sesi = (nim: string, role: "asisten" | "praktikan" = "asisten") => ({

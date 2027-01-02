@@ -1,10 +1,23 @@
 import { useState } from "react";
 import { LockSimpleIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { jamMenit } from "../../lib/app";
-import { sebutIkut, type Ikut } from "./BasisData";
 import { sqlMenulis } from "./tabel";
 import { bilangan, usePanel } from "./zsh";
 import { Paged } from "../ui/Pager";
+
+export interface Ikut {
+    tabel: string;
+    ubah: number;
+    hapus: number;
+}
+
+export const sebutIkut = (ikut: Ikut[]): string =>
+    ikut
+        .map(
+            (i) =>
+                `${i.tabel} (${[i.ubah && `${i.ubah} berubah`, i.hapus && `${i.hapus} terhapus`].filter(Boolean).join(", ")})`,
+        )
+        .join(", ");
 
 interface Hasil {
     kolom: string[];

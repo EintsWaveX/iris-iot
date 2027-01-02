@@ -15,16 +15,16 @@ import {
     WarningIcon,
 } from "@phosphor-icons/react";
 import { getJson, href, localeOf, tanggalPanjang } from "../../lib/app";
-import { NILAI_KOMPONEN, type NilaiKomponen } from "../../lib/nilai-komponen";
-import { hariIniWib } from "../../lib/jadwal";
-import { jamServer } from "../../lib/jam";
+import { NILAI_KOMPONEN, type NilaiKomponen } from "../../lib/scores/components";
+import { hariIniWib } from "../../lib/schedule/timetable";
+import { jamServer } from "../../lib/clock";
 import { kelasLabel, kelompokLabel, modulLabel } from "../../lib/labels";
-import type { Kelas } from "../../lib/kelas";
-import { partKosong, statusLaporan } from "../../lib/laporan";
-import { pakuKelompokDari } from "../../lib/nomor-tampil";
+import type { Kelas } from "../../lib/language";
+import { partKosong, statusLaporan } from "../../lib/reports/reports";
+import { pakuKelompokDari } from "../../lib/session/group-number";
 import { unduhPdf, type BagianPdf } from "../../lib/pdf";
-import { useSiaran } from "../../lib/siaran";
-import type { Ringkasan } from "../../lib/umpan-balik";
+import { useSiaran } from "../../lib/live/broadcast";
+import type { Ringkasan } from "../../lib/session/feedback";
 import { useAssignment, useNilaiLive } from "../console/data";
 import { useSeelabs } from "../console/seelabs/data";
 import type { AsistenRef } from "../console/types";
@@ -484,7 +484,16 @@ function Nilai({ data, c }: { data: Rekap; c: Ctx }) {
                 </div>
             </div>
             {!nilai.data && nilai.errors > 0 ? (
-                <StateView kind="error" title={l.loadFail} body={l.loadFailBody} />
+                <StateView
+                    kind="error"
+                    title={l.loadFail}
+                    body={l.loadFailBody}
+                    action={
+                        <button type="button" className="btn" onClick={nilai.reload}>
+                            {t.retry}
+                        </button>
+                    }
+                />
             ) : (
                 <ScoreTable
                     lang={lang}

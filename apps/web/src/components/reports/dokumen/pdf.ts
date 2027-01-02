@@ -1,11 +1,11 @@
 /** A written report as PDF parts, block by block (lib/pdf.ts draws them). */
 import { tanggalPanjang } from "../../../lib/app";
-import { rupiah } from "../../../lib/bayar";
+import { rupiah } from "../../../lib/team/payments";
 import { hariLabel, kelompokLabel, modulLabel, slotLabel } from "../../../lib/labels";
-import { hariIniWib } from "../../../lib/jadwal";
-import { jamServer } from "../../../lib/jam";
-import { blokValid, type Blok, type SesiLaporan } from "../../../lib/laporan";
-import { NILAI_KOMPONEN } from "../../../lib/nilai-komponen";
+import { hariIniWib } from "../../../lib/schedule/timetable";
+import { jamServer } from "../../../lib/clock";
+import { blokValid, type Blok, type SesiLaporan } from "../../../lib/reports/reports";
+import { NILAI_KOMPONEN } from "../../../lib/scores/components";
 import { unduhPdf, type BagianPdf } from "../../../lib/pdf";
 import type { VBayar, VChart, VFoto, VKejadian, VKelompok, VNilai, VPraktikan, VSerial, VSesi, VSlot } from "../blocks";
 import { jamSlot, labelSesi } from "../data";

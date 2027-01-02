@@ -1,10 +1,10 @@
-/** One blank across every group (mockup 04 .xb): each group's line with its answer, and one hint for all when two are stuck. */
+/** One blank across every group: each group's line with its answer, and one hint for all when two are stuck. */
 import type { CSSProperties } from "react";
 import { XIcon } from "@phosphor-icons/react";
 import { jamMenit } from "../../lib/app";
 import { kelompokLabel } from "../../lib/labels";
-import { tampil } from "../../lib/nomor-tampil";
-import type { Lang } from "../../lib/kelas";
+import { tampil } from "../../lib/session/group-number";
+import type { Lang } from "../../lib/language";
 import Badge from "../ui/Badge";
 import { cellOf, type Kolom, type Matriks } from "./RunBoard";
 import { ROOM } from "./roomStrings";

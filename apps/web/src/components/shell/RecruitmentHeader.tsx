@@ -1,18 +1,19 @@
 /**
- * The recruitment side's header (v2, mockups 13 and 14): Beranda and one link more, the Panel for Panitia, Jadwalku for a
+ * The recruitment side's header: Beranda and one link more, the Panel for Panitia, Jadwalku for a
  * CaAs, Tahapan for everybody else. A candidate is their CaAs account (the practicum's Praktikan sign-in does not count here), IdentityWatch says so
  * when an Asisten's sign-in ends, and signing out lands on the real Home. None of the practicum's polling runs here.
  */
 import { useEffect, useState } from "react";
 import { DoorOpenIcon } from "@phosphor-icons/react";
 import { href, meChanged, postJson, dict } from "../../lib/app";
-import { pathForLang, type Lang } from "../../lib/kelas";
+import { pathForLang, type Lang } from "../../lib/language";
 import { readLangPref, saveLangPref, usePoll } from "../../lib/hooks";
-import { useLatihanMode, useRecOrang } from "../../lib/recruitment/latihan-client";
+import { useLatihanMode, useRecOrang } from "../../lib/recruitment/practice-client";
 import { bukaAkun, recPost, TAB_GANTI, useRecAkun, useRecEdition, isFail, recGet } from "../../lib/recruitment/client";
 import NavClock from "./NavClock";
 import AlertRail from "./AlertRail";
 import OfflineNotice from "./OfflineNotice";
+import SiteNotice from "./SiteNotice";
 import { LatihanBar, LatihanBaris } from "../recruitment/Latihan";
 import IdentityWatch from "./IdentityWatch";
 import { REC } from "../recruitment/recruitmentStrings";
@@ -21,8 +22,8 @@ import Portal from "./Portal";
 import { HeaderFrame, usePath } from "./SiteHeader";
 import { barePath, faceOf, navFor } from "./nav";
 import { SHELL } from "./shellStrings";
-import { useSiaranStatus } from "../../lib/siaran";
-import type { LccJudge } from "../../lib/recruitment/lcc-api";
+import { useSiaranStatus } from "../../lib/live/broadcast";
+import type { LccJudge } from "../../lib/recruitment/livecode/api";
 
 /**
  * The lab PC's connection, in the panel header (5 Nov 2026), the way the practicum nav shows
@@ -208,6 +209,7 @@ export default function RecruitmentHeader({ lang, path: firstPath }: { lang: Lan
             <LatihanBar lang={lang} />
             <AlertRail lang={lang}>
                 <OfflineNotice lang={lang} />
+                <SiteNotice lang={lang} path={path} />
             </AlertRail>
             <IdentityWatch lang={lang} me={asisten ? me : null} now={null} />
         </>

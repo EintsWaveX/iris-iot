@@ -1,5 +1,5 @@
 /**
- * The running board's pieces (Phase 10, mockup c12-run), all from live data:
+ * The running board's pieces, all from live data:
  *
  * - useMatriks: every group against every blank (GET /api/modul/matriks).
  * - SessionTrack: start to end with the now line, the extension zone and a
@@ -7,16 +7,16 @@
  */
 import { getJson } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import { useAliran } from "../../lib/aliran-ruang";
-import { useSiaran } from "../../lib/siaran";
+import { useAliran } from "../../lib/live/session-room";
+import { useSiaran } from "../../lib/live/broadcast";
 import { kelompokLabel } from "../../lib/labels";
-import type { Lang } from "../../lib/kelas";
-import type { Part } from "../../lib/konsol-tugas";
+import type { Lang } from "../../lib/language";
+import type { Part } from "../../lib/console/tasks";
 import { jamLab } from "../shared/Instruments";
-import { timeline, type Mark } from "../../lib/konsol-band";
-import { SESI_CAP_MENIT } from "../../lib/jadwal";
+import { timeline, type Mark } from "../../lib/console/band";
+import { SESI_CAP_MENIT } from "../../lib/schedule/timetable";
 import { BAND } from "./bandStrings";
-import { selisihJam } from "../../lib/jam";
+import { selisihJam } from "../../lib/clock";
 import { R } from "./runStrings";
 import type { GroupRow, SesiRunning } from "./types";
 
@@ -56,7 +56,7 @@ export function useMatriks(on: boolean, lang: Lang, sesiId: number | null = null
         0,
         `${lang}:${sesiId}`,
     );
-    // Phase 12: a checked blank lands in its cell straight from the session
+    // A checked blank lands in its cell straight from the session
     // room; a first try (no cell yet, so no key on screen) asks again.
     const status = useAliran(
         { ruang: "sesi", sesiId, aktif: on && sesiId !== null && !ended },

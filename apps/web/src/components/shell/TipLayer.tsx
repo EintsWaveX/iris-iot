@@ -1,5 +1,5 @@
 /**
- * Every action explains itself (2026-10-14): hovering a button, a
+ * Every action explains itself: hovering a button, a
  * button-like link, a tab or a menu item (or reaching it with the keyboard,
  * or a long press on a phone) shows what it does, in the kit's tooltip
  * style. One listener for the whole page, so a new button needs no wiring:
@@ -8,9 +8,8 @@
  * - else its `title` (moved aside so the browser's own tooltip never shows);
  * - else the explanation for its label in src/lib/tips.ts.
  *
- * A control that already carries a kit Tooltip (data-tip-own, icon buttons)
- * keeps that one. Renders nothing itself; the panel lives on <body>, or in
- * the full-screen element while one is up.
+ * `data-tip-own` keeps it off a control. Renders nothing itself; the panel
+ * lives on <body>, or in the full-screen element while one is up.
  *
  * The table of explanations (lib/tips-data.ts, about 70 KB) is not part of
  * the page's scripts: it is fetched when the page is idle on a mouse
@@ -18,7 +17,6 @@
  */
 import { useEffect } from "react";
 import { calmMotion } from "../../lib/calm-motion";
-import "../ui/Tooltip.css";
 
 const SASARAN =
     'button, [role="button"], [role="tab"], [role="menuitem"], [role="menuitemradio"], [role="switch"], [role="radio"], [role="combobox"], a.btn, a[class*="btn--"], summary, [data-tip]';
@@ -67,7 +65,7 @@ function teksTip(el: HTMLElement): string | null | undefined {
 export default function TipLayer() {
     useEffect(() => {
         const panel = document.createElement("div");
-        panel.className = "tooltip__panel tiplayer";
+        panel.className = "v2 tip";
         panel.setAttribute("role", "tooltip");
         panel.id = "iris-tip";
         panel.hidden = true;

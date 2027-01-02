@@ -1,5 +1,5 @@
 /**
- * The TP calendar (2026-10-21, the LMS Kalender's, inside IRIS): Jadwal's
+ * The TP calendar: Jadwal's
  * Kalender for Asisten, the Dasbor's for Praktikan.
  */
 const id = {

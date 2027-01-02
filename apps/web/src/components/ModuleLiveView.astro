@@ -7,9 +7,8 @@
  */
 import Base from "../layouts/Base.astro";
 import { tri } from "../lib/labels";
-import type { Lang } from "../lib/kelas";
+import type { Lang } from "../lib/language";
 import { href } from "../lib/app";
-import "../components/ui/Display.css";
 
 interface Props {
     lang: Lang;
@@ -22,11 +21,13 @@ const target = `${href(lang, "/modules")}/${modul}?step=live`;
 
 <Base noindex title={`${tri(lang, "Live", "Live")} · IRIS IoT`} lang={lang}>
     <main id="main" class="page-col page-main">
-        <div class="state-view state-view--accent" data-live-forward data-target={target}>
-            <h1 class="state-view__title">{tri(lang, "Membuka ruang live…", "Opening the live view…")}</h1>
-            <p class="state-view__body">
-                <a href={target}>{tri(lang, "Buka sekarang", "Open it now")}</a>
-            </p>
+        <div class="v2">
+            <div class="sv my-12 content-center" data-live-forward data-target={target}>
+                <h1>{tri(lang, "Membuka ruang live…", "Opening the live view…")}</h1>
+                <p>
+                    <a href={target}>{tri(lang, "Buka sekarang", "Open it now")}</a>
+                </p>
+            </div>
         </div>
     </main>
 </Base>

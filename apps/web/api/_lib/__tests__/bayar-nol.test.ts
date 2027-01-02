@@ -34,13 +34,13 @@ vi.mock("../../../src/lib/db", () => ({
 }));
 
 let statusDiberikan: { nim: string; nolkanUnit: boolean; potong?: number; diharapkan?: boolean }[] = [];
-vi.mock("../hadir-mengajar", () => ({
+vi.mock("../team/teaching-attendance", () => ({
     kunciDariSesi: async () => "j:1:2026-10-01",
     statusOrang: async () => statusDiberikan,
     muatPotongan: async () => ({ perMenit: 2000, maks: 10 }),
     uraiKunci: () => ({ jenis: "j", jadwalId: 1, tanggal: "2026-10-01" }),
 }));
-vi.mock("../seelabs", () => ({
+vi.mock("../seelabs/export", () => ({
     muatSeelabs: async () => ({
         kelompok: [
             { nomor: 1, penilai: "A", akun: "A" },
@@ -49,7 +49,7 @@ vi.mock("../seelabs", () => ({
     }),
 }));
 
-const { sinkronUnit } = await import("../bayar");
+const { sinkronUnit } = await import("../team/payments");
 
 const ctx = {
     tarifUnit: { reguler: 32500, internasional: 65000 },
@@ -171,7 +171,7 @@ describe("sinkronUnit with attendance", () => {
 describe("rebuild trigger", () => {
     it("also watches clock shifts and attendance changes after the session", async () => {
         const { readFileSync } = await import("node:fs");
-        const src = readFileSync(new URL("../bayar.ts", import.meta.url), "utf8");
+        const src = readFileSync(new URL("../team/payments.ts", import.meta.url), "utf8");
         for (const k of ["akun_seelabs", "jam_geser", "hadir_status", "hadir_izin", "hadir_tandai"])
             expect(src).toContain(`'${k}'`);
         expect(src).toContain("max(h.diubah_pada) from hadir_mengajar");

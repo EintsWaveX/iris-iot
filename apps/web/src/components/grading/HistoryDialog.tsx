@@ -1,11 +1,11 @@
 /**
- * Riwayat Pengumpulan (mockup 02): the module's newest changes to TP files, newest first; a late file in red with its
+ * Riwayat Pengumpulan: the module's newest changes to TP files, newest first; a late file in red with its
  * delay (read from the members: the row is that Praktikan's current file). GET /api/tp/jejak?n=40; with `who`, one
  * Praktikan's whole history (v1's per-row Riwayat: the evidence when someone says "I sent it on time").
  */
 import { getJson } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { tanggalJamPendek } from "../tp/shared";
 import { TPS } from "../tp/tpStrings";
 import Dialog from "../ui/Dialog";

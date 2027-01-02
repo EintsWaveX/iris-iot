@@ -1,4 +1,4 @@
-/** The words of the interview sheet as the mockup writes them (r4-lembar): header, cards, steps, sent view, foot. */
+/** The words of the interview sheet: header, cards, steps, sent view, foot. */
 import { dict } from "../../../../lib/app";
 
 interface LmWords {

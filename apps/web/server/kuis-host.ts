@@ -8,7 +8,7 @@
  * /kuis page forwards to the games host, so a signed-in session never plays
  * on the wrong cookie. `games.localhost` is the same thing on a laptop.
  */
-import { HOST_KUIS } from "../src/lib/kuis.js";
+import { HOST_KUIS } from "../src/lib/quiz/links.js";
 
 function namaHost(host: string | undefined): string {
     return (host ?? "").toLowerCase().split(":")[0];

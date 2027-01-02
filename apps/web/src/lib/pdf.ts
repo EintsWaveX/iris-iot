@@ -1,5 +1,5 @@
 /**
- * PDF downloads (Phase 9 Stage 6b: Reports' "PDF" export, a written
+ * PDF downloads (Reports' "PDF" export, a written
  * report's "Export PDF"), written in the browser with pdf-lib, loaded only
  * when someone exports. Drawn in Helvetica, so no font is
  * downloaded. A character the font lacks prints as "?".
@@ -9,6 +9,7 @@
  * repeating their header after a page break.
  */
 import type { PDFDocument, PDFFont, PDFImage } from "pdf-lib";
+import { simpanBlob } from "./save-file";
 
 export type BagianPdf =
     | { k: "judul"; teks: string }
@@ -19,7 +20,7 @@ export type BagianPdf =
     | { k: "tabel"; kepala: string[]; baris: (string | number | null)[][] }
     | { k: "garis" };
 
-const A4: [number, number] = [595.28, 841.89];
+export const A4: [number, number] = [595.28, 841.89];
 const TEPI = 48;
 const WARNA = { teks: [0.1, 0.11, 0.16], abu: [0.42, 0.45, 0.52], garis: [0.84, 0.86, 0.9] };
 
@@ -178,12 +179,8 @@ export async function unduhPdf(nama: string, bagian: BagianPdf[]): Promise<void>
     }
 
     const bytes = await doc.save();
-    const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = nama.endsWith(".pdf") ? nama : `${nama}.pdf`;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    simpanBlob(
+        nama.endsWith(".pdf") ? nama : `${nama}.pdf`,
+        new Blob([bytes as BlobPart], { type: "application/pdf" }),
+    );
 }

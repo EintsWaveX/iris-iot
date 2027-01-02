@@ -1,14 +1,14 @@
 /** The boards on this laptop, for a group's Live: each with its port and its upload, their lines kept, and sent on to the group's session.
  *  Whoever uses it owns the ports: they close when it leaves the page. */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { kirimNaik, useAliran, usePenonton } from "../../lib/aliran-ruang";
+import { kirimNaik, useAliran, usePenonton } from "../../lib/live/session-room";
 import { getJson, postJson } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
-import { BOARDS, type BoardRole } from "../../lib/serial-lines";
-import { peranPapan } from "../../lib/serial-ws";
-import { Modul1Pairer, parseModul1Line } from "../../lib/serial-modul1";
-import type { Reading } from "../../lib/telemetry-sim";
+import type { Lang } from "../../lib/language";
+import { BOARDS, type BoardRole } from "../../lib/live/serial-lines";
+import { peranPapan } from "../../lib/live/serial-workspace";
+import { Modul1Pairer, parseModul1Line } from "../../lib/live/serial-module1";
+import type { Reading } from "../../lib/live/telemetry-sim";
 import { useSerialBoard, type LogLine } from "./useSerialBoard";
 import { useUploadBoard } from "./useUploadBoard";
 import { useUploadSettings } from "./useUploadSettings";
@@ -19,7 +19,7 @@ type Peran = "praktikan" | "wakil" | "latihan";
 type Terkirim = { kind: "idle" } | { kind: "sent"; n: number } | { kind: "noSession" } | { kind: "offline" };
 export interface Papan {
     slot: number;
-    /** What it prints, once known; else what is left over (lib/serial-ws.ts peranPapan). */
+    /** What it prints, once known; else what is left over (lib/live/serial-workspace.ts peranPapan). */
     role: BoardRole;
     /** The sketch this row uploads. */
     untuk: BoardRole;

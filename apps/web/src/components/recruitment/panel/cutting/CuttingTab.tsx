@@ -1,11 +1,11 @@
 /**
- * The Cutting of one stage (mockup 14): any Panitia with the right proposes Lolos, Tahan or Gagal per CaAs, a cut line proposes for
+ * The Cutting of one stage: any Panitia with the right proposes Lolos, Tahan or Gagal per CaAs, a cut line proposes for
  * everyone at once, and the Ketua locks. Locked results open by themselves at the stage's Pengumuman. Everything shown is the server's,
  * live on the reccutting topic; a press shows at once and goes back when the server refuses it.
  */
 import { useEffect, useRef, useState } from "react";
 import { MagnifyingGlassIcon, WarningIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost, useRecCut, useRecEdition, useRecSettings } from "../../../../lib/recruitment/client";
 import {
     boardOrder,
@@ -18,8 +18,8 @@ import {
     type CutRow,
     type Reason,
     type ReasonFilter,
-} from "../../../../lib/recruitment/cutting";
-import { useRecOrang } from "../../../../lib/recruitment/latihan-client";
+} from "../../../../lib/recruitment/admission/cutting";
+import { useRecOrang } from "../../../../lib/recruitment/practice-client";
 import { bukaBagian } from "../../../../lib/recruitment/panel-tab";
 import { CUTTING_DEFAULT, cuttingFor, type SettingMap } from "../../../../lib/recruitment/settings";
 import type {

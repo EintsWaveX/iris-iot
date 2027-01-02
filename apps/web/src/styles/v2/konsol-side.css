@@ -1,5 +1,5 @@
-/* IRIS web v2: the Konsol's right side (mockup 04): Untuk Dikerjakan, Riwayat Kelas, a group's page with its four parts, and the
-   SeeLabs sheet. Ported from docs/design/v2/console.css. Every rule sits under .v2 (DECISIONS 42). */
+/* IRIS web v2: the Konsol's right side: Untuk Dikerjakan, Riwayat Kelas, a group's page with its four parts, and the
+   SeeLabs sheet. Every rule sits under .v2. */
 
 .v2 {
     .tag {
@@ -20,19 +20,19 @@
         @apply flex items-baseline justify-between gap-3 pt-5 px-5 pb-2 max-tablet:px-4;
     }
     .todo__head h2 {
-        @apply m-0 font-display font-bold text-[1.4rem] outline-none;
+        @apply font-display font-bold text-[1.4rem] outline-none;
     }
     .todo__sec {
-        @apply m-0 pt-4 pb-1 px-5 t-label text-muted max-tablet:px-4;
+        @apply pt-4 pb-1 px-5 t-label text-muted max-tablet:px-4;
     }
     .todo__none {
-        @apply m-0 flex items-center gap-2.5 py-6 px-5 text-muted max-tablet:px-4;
+        @apply flex items-center gap-2.5 py-6 px-5 text-muted max-tablet:px-4;
     }
     .todo__none svg {
         @apply size-5.5 flex-none fill-ok;
     }
     .tasks {
-        @apply m-0 p-0 list-none;
+        @apply m-0;
     }
     .task {
         @apply grid grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-x-3 py-4 px-5 border-t border-hairline-faint max-tablet:px-4 max-tablet:grid-cols-[28px_minmax(0,1fr)] max-tablet:gap-y-2;
@@ -53,7 +53,7 @@
         @apply grid gap-1.5 min-w-0;
     }
     .task__t {
-        @apply m-0 font-semibold text-[1.04rem];
+        @apply font-semibold text-[1.04rem];
     }
     .task__b .small {
         @apply m-0;
@@ -121,7 +121,7 @@
         @apply grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 pt-5 px-6 pb-4 border-b border-hairline bg-surface-1 rounded-t-card sticky top-0 z-2 max-desktop:rounded-none max-tablet:px-4 max-tablet:pt-4;
     }
     .gp__head h2 {
-        @apply m-0 flex items-center gap-2.5 font-display font-bold text-[1.4rem];
+        @apply flex items-center gap-2.5 font-display font-bold text-[1.4rem];
     }
     .gp__head .small {
         @apply m-0 mt-1;
@@ -159,7 +159,7 @@
         @apply flex flex-wrap items-center justify-between gap-3;
     }
     .lead {
-        @apply m-0 flex items-start gap-2.5 font-display font-bold text-[1.3rem]/[1.3];
+        @apply flex items-start gap-2.5 font-display font-bold text-[1.3rem]/[1.3];
     }
     .lead svg {
         @apply size-5.5 flex-none mt-1;
@@ -185,7 +185,7 @@
         @apply text-[1rem] leading-[1.6rem] text-muted font-semibold;
     }
     .cause {
-        @apply m-0 grid gap-1 py-3 px-4 rounded-ctl bg-page;
+        @apply grid gap-1 py-3 px-4 rounded-ctl bg-page;
     }
     .cause .mono {
         @apply [overflow-wrap:anywhere];
@@ -320,14 +320,10 @@
 
     /* Ganti Asisten: every assistant, this slot's first, with a search; the line Laporan will show follows the pick. */
     .apick__sec {
-        @apply m-0 pt-2 px-1 t-label text-muted first:pt-0;
+        @apply pt-2 px-1 t-label text-muted first:pt-0;
     }
     .arow {
         @apply grid grid-cols-[auto_auto_1fr] items-center gap-3 py-2 px-3 rounded-ctl border border-hairline cursor-pointer has-checked:border-accent has-checked:bg-accent-soft;
-    }
-    .arow input {
-        @apply appearance-none size-5 m-0 flex-none rounded-full border-2 border-hairline-strong bg-page cursor-pointer transition-colors duration-150
-                       checked:border-accent checked:bg-[radial-gradient(circle,var(--accent)_38%,transparent_42%)] focus-visible:outline-2 focus-visible:outline-focus;
     }
     .arow > span {
         @apply grid;
@@ -341,7 +337,7 @@
 
     /* Bandingkan and SeeLabs */
     .bars {
-        @apply m-0 p-0 list-none grid gap-2.5;
+        @apply grid gap-2.5;
     }
     .bars li {
         @apply grid grid-cols-[120px_1fr_minmax(64px,auto)] items-center gap-3 max-tablet:grid-cols-[104px_1fr_minmax(56px,auto)];
@@ -359,6 +355,6 @@
         @apply grid;
     }
     .steps {
-        @apply list-decimal m-0 pl-5 grid gap-2 text-muted text-[0.92rem];
+        @apply list-decimal pl-5 grid gap-2 text-muted text-[0.92rem];
     }
 }

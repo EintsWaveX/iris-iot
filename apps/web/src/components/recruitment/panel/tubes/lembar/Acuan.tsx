@@ -1,6 +1,6 @@
 /** Beside the scores: what to look for in the demo, and the questions to pick from. A tick only helps the examiner remember. */
 import { useState } from "react";
-import type { TanyaTb } from "../../../../../lib/recruitment/tubes-nilai";
+import type { TanyaTb } from "../../../../../lib/recruitment/tubes/scores";
 import Badge from "../../../../ui/Badge";
 import Tabs from "../../../../ui/Tabs";
 import { bi } from "../../iv/ivStrings";

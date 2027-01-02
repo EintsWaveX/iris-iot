@@ -24,11 +24,11 @@ import {
     recSlotExaminer,
     recStrike,
 } from "../../src/lib/schema";
-import { newRoomState } from "../../src/lib/recruitment/room";
-import type { RoomState } from "../../src/lib/recruitment/exam-types";
-import { DEFAULT_EXAM_CONFIG } from "../../src/lib/recruitment/exam-types";
-import { cekTiketUjian } from "../../src/lib/recruitment/room-relay";
-import { setBebasHook } from "../../src/lib/recruitment/bebas";
+import { newRoomState } from "../../src/lib/recruitment/exam/room";
+import type { RoomState } from "../../src/lib/recruitment/exam/types";
+import { DEFAULT_EXAM_CONFIG } from "../../src/lib/recruitment/exam/types";
+import { cekTiketUjian } from "../../src/lib/recruitment/exam/room-relay";
+import { setBebasHook } from "../../src/lib/recruitment/free-mode";
 
 process.env.SESSION_SECRET = "x".repeat(40);
 
@@ -147,17 +147,20 @@ const pelaku = (hak: Record<string, boolean> = {}, penuh = false): Pelaku => ({
     penuh,
 });
 let pelakuNim: Record<string, Pelaku | null> = {};
-vi.mock("../_lib/recruitment-rights", () => ({
+vi.mock("../_lib/recruitment/rights", () => ({
     muatPelaku: async (_db: unknown, _e: number, nim: string) => pelakuNim[nim] ?? null,
 }));
-vi.mock("../_lib/hak", () => ({
+vi.mock("../_lib/shared/rights", () => ({
     muatOrang: async (nim: string) => orangNim[nim] ?? { nim, nama: nim, status: "aktif", badges: [], tier: "asisten" },
 }));
 let orangNim: Record<string, { nim: string; nama: string; status: string; badges: string[] }> = {};
 
-const { handleRoom, susunHotspot, bacaAksi, cekPapan, sinkronKursi, simpanHotspotKursi, antreUjian } =
-    await import("../_lib/recruitment-room");
-const { ambilAntre } = await import("../_lib/aliran");
+const { handleRoom } = await import("../_lib/recruitment/room");
+const { susunHotspot } = await import("../_lib/recruitment/room-setup");
+const { bacaAksi } = await import("../_lib/recruitment/room-control");
+const { sinkronKursi } = await import("../_lib/recruitment/room-seats");
+const { antreUjian } = await import("../_lib/recruitment/room-common");
+const { ambilAntre } = await import("../_lib/pc/streams");
 
 const EDISI = { id: 1, year: 2026, title: "Open Recruitment Asisten IRIS 2026", status: "live" };
 const sesi = (nim: string) => ({ role: "asisten" as const, nim, nama: nim, exp: 9e9 });
@@ -358,18 +361,6 @@ describe("the body of an action", () => {
             ok: false,
             field: "reason",
         });
-    });
-});
-
-describe("boards on loan", () => {
-    it("takes one or two, numbered in order, of the two chips", () => {
-        expect(cekPapan([{ chip: "esp32" }, { chip: "esp32s3", code: "K-2" }])).toEqual([
-            { n: 1, chip: "esp32" },
-            { n: 2, chip: "esp32s3", code: "K-2" },
-        ]);
-        expect(cekPapan([])).toBeNull();
-        expect(cekPapan([{ chip: "esp32" }, { chip: "esp32" }, { chip: "esp32" }])).toBeNull();
-        expect(cekPapan([{ chip: "arduino" }])).toBeNull();
     });
 });
 
@@ -1257,54 +1248,6 @@ describe("room-penalty (decide the suggested cut)", () => {
     });
 });
 
-describe("kits", () => {
-    beforeEach(() => {
-        rows.candidate = [{ id: 101 }];
-    });
-    it("refuses a candidate who is not of this edition", async () => {
-        rows.candidate = [];
-        pelakuNim.LOG = pelaku({ kitLoans: true });
-        const r = await jalan("room-kit", "LOG", {
-            id: 7,
-            candidateId: 9999,
-            kit: "K1",
-            boards: [{ chip: "esp32" }],
-        });
-        expect(r.status).toBe(404);
-        expect(tulis.some((x) => x.tabel === "kit")).toBe(false);
-    });
-    it("needs the kitLoans right", async () => {
-        const r = await jalan("room-kit", "N1", {
-            id: 7,
-            candidateId: 101,
-            kit: "K1",
-            boards: [{ chip: "esp32" }],
-        });
-        expect(r.status).toBe(403);
-    });
-    it("records the kit and its boards, and a return", async () => {
-        pelakuNim.LOG = pelaku({ kitLoans: true });
-        const r = await jalan("room-kit", "LOG", {
-            id: 7,
-            candidateId: 101,
-            kit: "K1",
-            boards: [{ chip: "esp32" }, { chip: "esp32s3" }],
-            returned: true,
-        });
-        expect(r.status).toBe(200);
-        const w = tulis.find((x) => x.op === "insert" && x.tabel === "kit");
-        expect(w?.nilai).toMatchObject({ kitCode: "K1", roomId: 7 });
-        expect((w?.nilai as { boards: unknown[] }).boards).toHaveLength(2);
-    });
-    it("refuses a loan with no boards or an unknown chip", async () => {
-        pelakuNim.LOG = pelaku({ kitLoans: true });
-        for (const boards of [[], [{ chip: "uno" }]]) {
-            const r = await jalan("room-kit", "LOG", { id: 7, candidateId: 101, kit: "K1", boards });
-            expect(r.status).toBe(400);
-        }
-    });
-});
-
 describe("setting up a room", () => {
     it("needs the plotPengawas right", async () => {
         const r = await jalan("room-setup", "N1", { slotId: 3, pengawas: ["N1"] });
@@ -1595,83 +1538,6 @@ describe("deleting a room completely", () => {
     });
 });
 
-describe("moving a seat", () => {
-    it("needs the plotting right", async () => {
-        const r = await jalan("room-move", "N1", { candidateId: 101, toRoomId: 7 });
-        expect(r.status).toBe(403);
-    });
-
-    it("refuses a room that has started", async () => {
-        pelakuNim.PL = pelaku({ plotting: true });
-        state = { ...state, stage: "parts", cur: "logika" };
-        const t0 = Date.now() - 1000;
-        state.runs = {
-            logika: {
-                durMs: 900_000,
-                usedMs: 0,
-                mark: t0,
-                state: "running",
-                pausedAt: null,
-                extra: {},
-                startedAt: t0,
-                endedAt: null,
-                endedBy: null,
-                leftAtSkip: 0,
-                reopened: 0,
-            },
-        };
-        rows.candidate = [{ id: 101 }];
-        const r = await jalan("room-move", "PL", { candidateId: 101, toRoomId: 7 });
-        expect(r.body.kode).toBe("tahap_salah");
-    });
-
-    it("refuses to take a seat out of a room where a part is running for it", async () => {
-        pelakuNim.PL = pelaku({ plotting: true });
-        const t0 = Date.now() - 1000;
-        const berjalan: RoomState = {
-            ...newRoomState(),
-            stage: "parts",
-            cur: "logika",
-            runs: {
-                logika: {
-                    durMs: 900_000,
-                    usedMs: 0,
-                    mark: t0,
-                    state: "running",
-                    pausedAt: null,
-                    extra: {},
-                    startedAt: t0,
-                    endedAt: null,
-                    endedBy: null,
-                    leftAtSkip: 0,
-                    reopened: 0,
-                },
-            },
-        };
-        const tujuan = kamar({ id: 8, slotId: 4, state: { ...newRoomState(), stage: "prep" } });
-        const asal = kamar({ id: 7, state: berjalan });
-        rows.room = (sel) => (sel ? [] : [tujuan]);
-        rows.candidate = [{ id: 101 }];
-        rows.seat = [{ ...SEAT_MASUK(11, 101), roomId: 7 }];
-        // The destination is room 8 (setup), the current room is 7 (running).
-        let kali = 0;
-        rows.room = () => (++kali === 1 ? [tujuan] : [asal]);
-        const r = await jalan("room-move", "PL", { candidateId: 101, toRoomId: 8 });
-        expect(r.body.kode).toBe("ruang_berjalan");
-    });
-
-    it("makes a practice seat when the target is a practice room", async () => {
-        pelakuNim.PL = pelaku({ plotting: true });
-        rows.candidate = [{ id: 101 }];
-        rows.seat = [];
-        rows.room = (sel) => (sel ? [] : [kamar({ id: 9, slotId: null, rehearsal: true, state: newRoomState() })]);
-        const r = await jalan("room-move", "PL", { candidateId: 101, toRoomId: 9 });
-        expect(r.status).toBe(200);
-        const ins = tulis.find((x) => x.op === "insert" && x.tabel === "seat");
-        expect(ins?.nilai).toMatchObject({ candidateId: 101, roomId: 9, rehearsal: true });
-    });
-});
-
 describe("a real seat follows its assignment", () => {
     it("moves to the room of the new slot", async () => {
         rows.room = [{ id: 7, state: newRoomState() }];
@@ -1742,26 +1608,6 @@ describe("a real seat follows its assignment", () => {
         rows.strike = [{ id: 1 }];
         await sinkronKursi(db, 101, null);
         expect(tulis).toEqual([]);
-    });
-});
-
-describe("a candidate's own phone", () => {
-    it("is sealed into the room's hotspots as a row owned by the seat", async () => {
-        rows.room = [{ hotspots: [{ id: "a", owner: "NUE", ssid: "Pixel", pass: "g1.x", cap: 8 }] }];
-        const db = (await import("../../src/lib/db")).getDb() as never;
-        const r = await simpanHotspotKursi(db, 7, 11, "HP Dina", "kata-sandi");
-        expect(r).toEqual({ ssid: "HP Dina" });
-        const w = tulis.find((x) => x.op === "update" && x.tabel === "room");
-        const h = (w?.nilai as { hotspots: { id: string; by?: string; pass: string }[] }).hotspots;
-        expect(h.map((x) => x.id)).toEqual(["a", "kursi-11"]);
-        expect(h[1]).toMatchObject({ by: "cand" });
-        expect(JSON.stringify(h)).not.toContain("kata-sandi");
-    });
-    it("refuses a short password", async () => {
-        const db = (await import("../../src/lib/db")).getDb() as never;
-        expect(await simpanHotspotKursi(db, 7, 11, "HP", "pendek")).toMatchObject({
-            galat: [{ field: "pass" }],
-        });
     });
 });
 

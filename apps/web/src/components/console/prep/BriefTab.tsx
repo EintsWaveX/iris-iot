@@ -1,12 +1,12 @@
 /** Ringkasan Modul: the lab's own summary and steps per module and language, over the module's text. What is typed stays while another module or language is looked at. */
 import { useState } from "react";
 import { getJson, MODUL_NAMA, postJson, type Me } from "../../../lib/app";
-import { useTahanPergi } from "../../../lib/belum-simpan";
+import { useTahanPergi } from "../../../lib/unsaved";
 import { usePoll } from "../../../lib/hooks";
-import { jamServer } from "../../../lib/jam";
-import type { Lang } from "../../../lib/kelas";
+import { jamServer } from "../../../lib/clock";
+import type { Lang } from "../../../lib/language";
 import { modulLabel } from "../../../lib/labels";
-import { useDirektori } from "../../../lib/people";
+import { useDirektori } from "../../../lib/team/people";
 import { modulDariUrl } from "../../grading/halaman";
 import Field from "../../ui/Field";
 import LoadView from "../../ui/LoadView";

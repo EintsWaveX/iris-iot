@@ -1,4 +1,4 @@
-/** Konsol PC's words (Phase 9 Stage 9, mockup v-console). Casual Indonesian
+/** Konsol PC's words. Casual Indonesian
  *  that keeps the English terms, no dashes, title case for headers and
  *  buttons, sentence case for hints. */
 import { dict } from "../../../lib/app";
@@ -233,7 +233,7 @@ export const K = dict({
         lastNone: "Belum ada konsol yang ditutup.",
         toAudit: "Lihat di Audit",
         ended: { ditolak: "Ditolak", diputus: "Diputus", kedaluwarsa: "Hangus" } as Record<string, string>,
-        // rooms (2026-10-05): joining, and one controller at a time
+        // rooms: joining, and one controller at a time
         joinTitle: "Konsol PC Server Sedang Terbuka",
         joinBody: (who: string, what: string) =>
             `${who} membuka ${what} di PC Server ini. Satu PC Server satu konsol, tapi kamu bisa ikut masuk.`,
@@ -485,7 +485,7 @@ export const K = dict({
         lastNone: "No console has been closed yet.",
         toAudit: "See in Audit",
         ended: { ditolak: "Declined", diputus: "Cut off", kedaluwarsa: "Expired" } as Record<string, string>,
-        // rooms (2026-10-05): joining, and one controller at a time
+        // rooms: joining, and one controller at a time
         joinTitle: "A PC Server Console Is Open",
         joinBody: (who: string, what: string) =>
             `${who} opened the ${what} on this PC Server. One console per PC Server, but you can join it.`,

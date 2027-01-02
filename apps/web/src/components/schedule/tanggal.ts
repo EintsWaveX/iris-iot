@@ -1,12 +1,12 @@
 /** Dates as the schedule says them. */
 import { localeOf } from "../../lib/app";
-import { hariIniWib } from "../../lib/jadwal";
-import { hariDariTanggal } from "../../lib/jadwal-parser";
-import { jamServer } from "../../lib/jam";
-import type { Lang } from "../../lib/kelas";
+import { hariIniWib } from "../../lib/schedule/timetable";
+import { hariDariTanggal } from "../../lib/schedule/parser";
+import { jamServer } from "../../lib/clock";
+import type { Lang } from "../../lib/language";
 import { tri } from "../../lib/labels";
-import { seninDari } from "../../lib/penugasan-modul";
-import { tambahHari } from "../../lib/tp";
+import { seninDari } from "../../lib/schedule/per-module";
+import { tambahHari } from "../../lib/tp/tp";
 
 const tulis = (lang: Lang, d: string, opt: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(localeOf(lang), { timeZone: "UTC", ...opt }).format(new Date(`${d}T00:00:00Z`));

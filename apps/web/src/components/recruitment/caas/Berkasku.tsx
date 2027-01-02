@@ -1,8 +1,8 @@
-/** Berkasku (mockup 13): the CaAs's own files, what Admin said about each, and a way to replace one while that is allowed (the server's gate, or a revision). */
+/** Berkasku: the CaAs's own files, what Admin said about each, and a way to replace one while that is allowed (the server's gate, or a revision). */
 import { useRef, useState } from "react";
 import { FileTextIcon, UploadSimpleIcon } from "@phosphor-icons/react";
-import { useTahanPergi } from "../../../lib/belum-simpan";
-import type { Lang } from "../../../lib/kelas";
+import { useTahanPergi } from "../../../lib/unsaved";
+import type { Lang } from "../../../lib/language";
 import { isFail, recPost } from "../../../lib/recruitment/client";
 import type { DocRules } from "../../../lib/recruitment/doc-rules";
 import { tanggalWib } from "../../../lib/recruitment/gates";

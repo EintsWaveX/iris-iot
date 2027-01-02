@@ -1,12 +1,12 @@
 /**
- * Before the Live Coding clock runs (mockup 13-tes, undian): the seat turns its cards, then reads which problems it has and
+ * Before the Live Coding clock runs: the seat turns its cards, then reads which problems it has and
  * how they are scored. The hand is the server's; turning the cards only shows it.
  */
 import { calmMotion } from "../../../lib/calm-motion";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeftIcon, ShuffleIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../lib/kelas";
-import type { LccSelf } from "../../../lib/recruitment/lcc-api";
+import type { Lang } from "../../../lib/language";
+import type { LccSelf } from "../../../lib/recruitment/livecode/api";
 import { LCC } from "./lccStrings";
 import { Tingkat } from "./SoalLc";
 

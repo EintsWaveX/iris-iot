@@ -2,12 +2,12 @@
 import { Paged } from "../../../../ui/Pager";
 import { useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import { addDays } from "../../../../../lib/recruitment/calendar";
 import { isFail } from "../../../../../lib/recruitment/client";
 import { tanggalWib } from "../../../../../lib/recruitment/gates";
 import { bukaBagian } from "../../../../../lib/recruitment/panel-tab";
-import type { PendingSlot, RoomRow, RoomsResponse } from "../../../../../lib/recruitment/room-api";
+import type { PendingSlot, RoomRow, RoomsResponse } from "../../../../../lib/recruitment/exam/room-api";
 import type { RecEvent } from "../../../../../lib/recruitment/types";
 import Badge from "../../../../ui/Badge";
 import StateView from "../../../../ui/StateView";

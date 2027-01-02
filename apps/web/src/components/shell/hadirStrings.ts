@@ -1,5 +1,5 @@
 /**
- * Words for the attendance banner (HadirNotice.tsx, Phase 18): the reminder
+ * Words for the attendance banner: the reminder
  * to start or check in before the slot's base clock, the receipt, and the
  * How It Counts rows. Amounts come in as "Rp2.000" strings.
  */

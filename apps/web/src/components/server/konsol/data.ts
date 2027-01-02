@@ -1,5 +1,5 @@
 /**
- * Konsol PC (Phase 9 Stage 9): the shapes GET /api/server/:id?aksi=konsol
+ * Konsol PC: the shapes GET /api/server/:id?aksi=konsol
  * returns, the actions, and useSambung, the browser's end of the relay.
  *
  * The relay passes the PC's frames on. From the PC's bridge, binary frames
@@ -9,14 +9,14 @@
  * binary frames are keystrokes or RFB, and text frames are {"t":"r",c,r}
  * (terminal size) and {"t":"hidup"} (still here).
  *
- * Rooms (2026-10-05): the relay adds "\0relay:ruang:{json}" (who is in, who
+ * Rooms: the relay adds "\0relay:ruang:{json}" (who is in, who
  * controls, who asked) and "\0relay:ditolak", and takes "\0relay:minta",
  * "batal", "beri:<id>" and "tolak:<id>" (see apps/relay).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { postJson } from "../../../lib/app";
-import { MINTA_MENIT, type KonsolStatus, type KonsolTarget } from "../../../lib/konsol";
-import type { LayarKonsol } from "../../../lib/server-shared";
+import { MINTA_MENIT, type KonsolStatus, type KonsolTarget } from "../../../lib/pc/pc-console";
+import type { LayarKonsol } from "../../../lib/pc/server-facts";
 
 export interface KonsolRow {
     id: number;

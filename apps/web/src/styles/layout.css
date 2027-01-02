@@ -1,5 +1,5 @@
 /* =========================================================================
-   LAYOUT KIT (Nov 2026, docs/design/home-anatomy.md): the shared column and the scales every view builds on.
+   LAYOUT KIT: the shared column and the scales every view builds on.
    Home is the first user; the other Praktikum and Oprec views move onto it one view at a time.
    ========================================================================= */
 
@@ -14,8 +14,6 @@
     --radius-xl: var(--r-card);
     --radius-lg: var(--r-card);
     --radius-md: var(--r-ctl);
-    /* Vertical rhythm between sections (Home already used this) */
-    --sec-gap: clamp(56px, 8vw, 112px);
 }
 
 /* A page as wide as every v2 page (.wrap in v2/shell.css): the full screen up to 1920, with a gutter that grows with it. */

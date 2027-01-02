@@ -5,7 +5,7 @@
  * digit would cost a try.
  */
 import { useEffect, useState } from "react";
-import type { Lang } from "../lib/kelas";
+import type { Lang } from "../lib/language";
 import Dialog from "./ui/Dialog";
 import KodeBox from "./ui/KodeBox";
 
@@ -100,12 +100,16 @@ export default function KodeSesiDialog(p: Props) {
             <p
                 id="kode-sesi-ket"
                 className={`m-0 text-center ${terkunci || p.pesan ? "fld__error" : "small"}`}
-                role={terkunci || p.pesan ? "alert" : undefined}
+                role={!terkunci && p.pesan ? "alert" : undefined}
             >
                 {terkunci
                     ? p.t.locked(jamDetik(sisa))
                     : `${p.pesan ? `${p.pesan} ` : ""}${p.t.triesLeft(p.sisaPercobaan)}`}
             </p>
+            {/* Read out once with the whole time: the clock above would speak every second. */}
+            <span className="sr-only" role="alert">
+                {terkunci && p.t.locked(jamDetik(p.sisaDetik))}
+            </span>
             {terkunci && <p className="m-0 text-center small">{p.t.lockedNote}</p>}
         </Dialog>
     );

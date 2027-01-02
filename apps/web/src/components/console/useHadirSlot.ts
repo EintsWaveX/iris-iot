@@ -1,5 +1,5 @@
 /**
- * Who teaches the running slot and when they came (GET /api/session/hadir, api/_lib/sesi-hadir.ts), with the acts on
+ * Who teaches the running slot and when they came (GET /api/session/hadir, api/_lib/session/attendance.ts), with the acts on
  * it. Console holds one, so the band's Absensi Asisten sheet and Persiapan read the same answer.
  */
 import { getJson, HttpError, postJson } from "../../lib/app";
@@ -45,7 +45,7 @@ interface Hadir {
     kode?: string;
     mengajar: Mengajar[];
     kelompok: Kelompok[];
-    /** Phase 18: each Asisten's standing against the slot's clock; null for TOT. */
+    /** Each Asisten's standing against the slot's clock; null for TOT. */
     hadir?: HadirSlot | null;
 }
 

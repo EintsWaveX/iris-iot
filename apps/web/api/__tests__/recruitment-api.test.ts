@@ -19,7 +19,7 @@ import {
 } from "../../src/lib/schema";
 import { EVENT_SEED } from "../../src/lib/recruitment/seed";
 import { DOC_REQUIRED } from "../../src/lib/recruitment/types";
-import { buatTiketRek } from "../_lib/recruitment-unggah";
+import { buatTiketRek } from "../_lib/recruitment/uploads";
 
 type Rows = Record<string, unknown[] | ((sel: unknown) => unknown[])>;
 const tabelNama = new Map<unknown, string>([
@@ -86,9 +86,9 @@ vi.mock("../../src/lib/db", () => {
     };
     return { getDb: () => db };
 });
-vi.mock("../_lib/siaran", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
+vi.mock("../_lib/shared/broadcast", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
 // The in-IRIS sign-up and application, as they run once the Google Form is dropped (2026-10-25).
-vi.mock("../../src/lib/recruitment/formulir", () => ({ FORMULIR: null }));
+vi.mock("../../src/lib/recruitment/google-form", () => ({ FORMULIR: null }));
 vi.mock("../../src/lib/auth", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     readSessionCookie: () => cookie,
@@ -96,7 +96,7 @@ vi.mock("../../src/lib/auth", async (orig) => ({
 }));
 // A candidate is signed in by their oprec account, apart from the practicum cookie.
 let oprec: Record<string, unknown> | null = null;
-vi.mock("../_lib/recruitment-akun", async (orig) => ({
+vi.mock("../_lib/recruitment/accounts", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     sesiOprec: async () => oprec,
     wajibOprec: async (_q: unknown, res: { status: (n: number) => { json: (b: unknown) => void } }) => {
@@ -582,7 +582,7 @@ describe("tickets and withdrawing", () => {
         expect(r.code).toBe(200);
         expect(r.body.sama).toBe(false);
         expect(String(r.body.url)).toMatch(/^https:\/\/relay\.test\/tp\/unggah\?t=/);
-        const { bacaTiketRek } = await import("../_lib/recruitment-unggah");
+        const { bacaTiketRek } = await import("../_lib/recruitment/uploads");
         const t = await bacaTiketRek(r.body.tiket, SEMBUNYI);
         expect(t).toMatchObject({ nim: "101022300001", ed: 1, kind: "cv", n: 2048 });
         expect(t!.k).toBe(`recruitment/1/101022300001/cv/${sha}.pdf`);

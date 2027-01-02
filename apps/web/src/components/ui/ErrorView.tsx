@@ -1,6 +1,5 @@
 /**
- * One error view for every HTTP code the app can meet (Phase 9, the
- * mockup's g-errors): the code with its icon, a title, the cause and what
+ * One error view for every HTTP code the app can meet: the code with its icon, a title, the cause and what
  * the reader can do, then the actions. Praktikan get their own wording for
  * 403, 409 and 503, with no internals. Callers pass `why`/`todo` when they
  * know the specifics (who saved first, the file size, the server name) and
@@ -26,10 +25,10 @@ import {
     WifiXIcon,
 } from "@phosphor-icons/react";
 import IconButton from "./IconButton";
-import { dict, href, pernahMasuk, type ErrorCode } from "../../lib/app";
+import { dict, href, pernahMasuk } from "../../lib/app";
+import type { ErrorCode } from "../../lib/hooks";
 import { openSignIn } from "../../lib/signin";
-import type { Lang } from "../../lib/kelas";
-import "./ErrorView.css";
+import type { Lang } from "../../lib/language";
 
 const ICON: Record<ErrorCode, ComponentType<IconProps>> = {
     400: WarningIcon,
@@ -324,7 +323,7 @@ export default function ErrorView({
         if (code === 408 && retryIn && left === 0 && onRetry) onRetry();
     }, [code, retryIn, left, onRetry]);
 
-    // The mockup's actions for each code, when the caller brings none, so no
+    // The actions for each code, when the caller brings none, so no
     // error ends in a dead end.
     const a = t.act;
     const go = (path: string) => () => location.assign(href(lang, path));
@@ -411,61 +410,72 @@ export default function ErrorView({
               ),
           }[code];
 
-    const tone = code >= 500 ? "danger" : code === 408 || code === 409 || code === 429 ? "warn" : "accent";
+    const tone =
+        code >= 500 ? "text-danger" : code === 408 || code === 409 || code === 429 ? "text-warn" : "text-accent";
     const Icon = ICON[code],
         Title = title ? "h2" : "h1";
     return (
-        <section className="panel panel--raised errview" data-tone={tone}>
-            <div className="errview__code">
-                <span className="errview__ic" aria-hidden="true">
-                    <Icon size={30} />
-                </span>
-                <span className="mono">{code}</span>
-            </div>
-            <Title className="errview__title">{title ?? copy.title}</Title>
-            <div className="errview__why">
-                <span className="errview__k">{t.cause}</span>
-                <p>{why ?? copy.why}</p>
-            </div>
-            <div className="errview__why">
-                <span className="errview__k">{t.todo}</span>
-                <p>{todo ?? copy.todo}</p>
-            </div>
-            {code === 500 && errorCode && (
-                <div className="row">
-                    <span className="hint">{t.errCode}</span>
-                    <code className="ctl-kbd">{errorCode}</code>
-                    <IconButton
-                        icon={CopySimpleIcon}
-                        label={t.copy}
-                        sm
-                        onClick={() => {
-                            void navigator.clipboard?.writeText(errorCode);
-                            window.Toast?.show(t.copied, "ok");
-                        }}
-                    />
+        <div className="v2">
+            <section className="errview flex flex-col gap-4 w-full max-w-[640px] min-w-0 mx-auto p-5 rounded-card border border-hairline bg-surface-1 shadow-panel">
+                <div className={`flex items-center gap-3.5 ${tone}`}>
+                    <span
+                        className="grid place-items-center size-14 rounded-[16px] bg-[color-mix(in_srgb,currentColor_16%,transparent)]"
+                        aria-hidden="true"
+                    >
+                        <Icon size={30} />
+                    </span>
+                    <span className="font-mono font-bold text-[2.6rem]/none tracking-[0.02em]">{code}</span>
                 </div>
-            )}
-            {code === 408 && retryIn && left > 0 && <span className="hint">{t.retryAuto(left)}</span>}
-            {(onRetry || actions || fallback) && (
-                <div className="row">
-                    {/* 409's own Muat Ulang already runs onRetry. */}
-                    {onRetry && code !== 409 && (
-                        <button
-                            type="button"
-                            className="btn btn--primary"
-                            disabled={left > 0 && code === 429}
+                <Title className="m-0 font-body font-bold text-[1.7rem]/[1.2] tracking-[-0.015em] text-balance">
+                    {title ?? copy.title}
+                </Title>
+                <div className="grid gap-1">
+                    <b className="text-muted text-[0.95rem]">{t.cause}</b>
+                    <p className="m-0 text-[1.02rem]">{why ?? copy.why}</p>
+                </div>
+                <div className="grid gap-1">
+                    <b className="text-muted text-[0.95rem]">{t.todo}</b>
+                    <p className="m-0 text-[1.02rem]">{todo ?? copy.todo}</p>
+                </div>
+                {code === 500 && errorCode && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-muted text-[0.8rem]">{t.errCode}</span>
+                        <code className="py-1 px-1.5 rounded-[6px] border border-b-2 border-hairline-strong bg-surface-3 font-mono text-[max(11px,0.78rem)]/none">
+                            {errorCode}
+                        </code>
+                        <IconButton
+                            icon={CopySimpleIcon}
+                            label={t.copy}
                             onClick={() => {
-                                setLeft(code === 408 ? (retryIn ?? 0) : 0);
-                                onRetry();
+                                void navigator.clipboard?.writeText(errorCode);
+                                window.Toast?.show(t.copied, "ok");
                             }}
-                        >
-                            {left > 0 && code === 429 ? t.retryIn(left) : t.retry}
-                        </button>
-                    )}
-                    {actions ?? fallback}
-                </div>
-            )}
-        </section>
+                        />
+                    </div>
+                )}
+                {code === 408 && retryIn && left > 0 && (
+                    <span className="text-muted text-[0.8rem]">{t.retryAuto(left)}</span>
+                )}
+                {(onRetry || actions || fallback) && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        {/* 409's own Muat Ulang already runs onRetry. */}
+                        {onRetry && code !== 409 && (
+                            <button
+                                type="button"
+                                className="btn btn--primary"
+                                disabled={left > 0 && code === 429}
+                                onClick={() => {
+                                    setLeft(code === 408 ? (retryIn ?? 0) : 0);
+                                    onRetry();
+                                }}
+                            >
+                                {left > 0 && code === 429 ? t.retryIn(left) : t.retry}
+                            </button>
+                        )}
+                        {actions ?? fallback}
+                    </div>
+                )}
+            </section>
+        </div>
     );
 }

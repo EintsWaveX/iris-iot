@@ -6,8 +6,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DownloadSimpleIcon, MicrophoneIcon, StopIcon } from "@phosphor-icons/react";
-import { useTahanPergi } from "../../../../lib/belum-simpan";
-import type { Lang } from "../../../../lib/kelas";
+import { useTahanPergi } from "../../../../lib/unsaved";
+import type { Lang } from "../../../../lib/language";
 import {
     BAGIAN_MS,
     BITRATE,
@@ -15,9 +15,10 @@ import {
     lamaAudio,
     pilihMime,
     unggahBagian,
-} from "../../../../lib/recruitment/iv-audio";
+} from "../../../../lib/recruitment/interview/audio";
 import { isFail } from "../../../../lib/recruitment/client";
 import { RK } from "./rekamStrings";
+import { simpanBlob } from "../../../../lib/save-file";
 
 interface Bagian {
     blob: Blob;
@@ -211,13 +212,7 @@ export default function VoiceRecorder({
         return () => clearTimeout(tm);
     }, [gagal, kirim, kirimBagian]);
     const simpan = () =>
-        gagal.forEach((b, i) => {
-            const a = document.createElement("a");
-            a.href = URL.createObjectURL(b.blob);
-            a.download = `wawancara-${id}-${i + 1}.${ekstensi(b.blob.type)}`;
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-        });
+        gagal.forEach((b, i) => simpanBlob(`wawancara-${id}-${i + 1}.${ekstensi(b.blob.type)}`, b.blob));
 
     const kabar =
         fase === "rekam"

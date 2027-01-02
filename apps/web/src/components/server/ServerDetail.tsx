@@ -1,7 +1,7 @@
 /**
  * One PC Server: its head (how it stands, where it is, who looks after it), its figures, and five tabs. The page asks again
  * every minute, takes each heartbeat as it lands, and hands the same detail to every tab. The open tab lives in the address
- * (lib/server-tab.ts).
+ * (lib/pc/server-tab.ts).
  */
 import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
@@ -12,12 +12,12 @@ import Tabs from "../ui/Tabs";
 import Lalu from "../ui/Lalu";
 import { getJson, href, HttpError, localeOf, useTick } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { durasiLabel, modulLabel } from "../../lib/labels";
-import { useDirektori } from "../../lib/people";
-import { alamatServer, bacaTab, type TabServer } from "../../lib/server-tab";
-import { bacaHasilSiap, barisPembaruan, perintahHabisPada } from "../../lib/server-shared";
-import { useBatas } from "../../lib/siaran";
+import { useDirektori } from "../../lib/team/people";
+import { alamatServer, bacaTab, type TabServer } from "../../lib/pc/server-tab";
+import { bacaHasilSiap, barisPembaruan, perintahHabisPada } from "../../lib/pc/server-facts";
+import { useBatas } from "../../lib/live/broadcast";
 import { isOnline, useDenyutLangsung, type Bisa, type Detail } from "./data";
 import Enroll from "./Enroll";
 import Gauges from "./Gauges";

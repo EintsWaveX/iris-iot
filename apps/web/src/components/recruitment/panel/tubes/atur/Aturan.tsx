@@ -1,8 +1,8 @@
 /** The rules of Tubes: every number and text behind the sheet, the recap and the evening, each saved by itself. */
 import { useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../lib/kelas";
-import { KRITERIA_MAX, RENCANA_MAX, type AturTubes } from "../../../../../lib/recruitment/tubes-nilai";
+import type { Lang } from "../../../../../lib/language";
+import { KRITERIA_MAX, RENCANA_MAX, type AturTubes } from "../../../../../lib/recruitment/tubes/scores";
 import Stepper from "../../../../ui/Stepper";
 import { bi } from "../../iv/ivStrings";
 import DwiBahasa, { tukar } from "../../iv/wawancara/DwiBahasa";

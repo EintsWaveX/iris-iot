@@ -1,5 +1,5 @@
 /**
- * The S3 dispatch (api/_lib/recruitment-s3.ts): which exam action goes to
+ * The S3 dispatch (api/_lib/recruitment/exam-actions.ts): which exam action goes to
  * which area's handler, and who may call it. The handlers themselves are
  * tested with their areas; here they are stand-ins that only say they ran.
  */
@@ -12,7 +12,7 @@ vi.mock("../../src/lib/auth", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     readSessionCookie: () => asistenSesi,
 }));
-vi.mock("../_lib/recruitment-akun", () => ({
+vi.mock("../_lib/recruitment/accounts", () => ({
     sesiOprec: async () => oprec,
     wajibOprec: async (_q: unknown, res: { status: (n: number) => { json: (b: unknown) => void } }) => {
         if (!oprec) res.status(401).json({ ok: false, kode: "belum_masuk_oprec" });
@@ -24,26 +24,26 @@ const area = (name: string) => async (_q: unknown, res: { status: (n: number) =>
     ran(name);
     res.status(200).json({ ok: true, area: name });
 };
-vi.mock("../_lib/recruitment-bank", () => ({ handleBank: area("bank") }));
-vi.mock("../_lib/recruitment-seat", () => ({ handleSeat: area("seat") }));
-vi.mock("../_lib/recruitment-room", () => ({ handleRoom: area("room") }));
-vi.mock("../_lib/recruitment-score", () => ({ handleScore: area("score") }));
-vi.mock("../_lib/recruitment-lcc", () => ({ handleLcc: area("lcc") }));
-vi.mock("../_lib/recruitment-s4", () => ({ S4_GET: {}, S4_POST: {} }));
-vi.mock("../_lib/recruitment-s6", () => ({
+vi.mock("../_lib/recruitment/bank", () => ({ handleBank: area("bank") }));
+vi.mock("../_lib/recruitment/seat", () => ({ handleSeat: area("seat") }));
+vi.mock("../_lib/recruitment/room", () => ({ handleRoom: area("room") }));
+vi.mock("../_lib/recruitment/score", () => ({ handleScore: area("score") }));
+vi.mock("../_lib/recruitment/livecode", () => ({ handleLcc: area("lcc") }));
+vi.mock("../_lib/recruitment/interviews", () => ({ S4_GET: {}, S4_POST: {} }));
+vi.mock("../_lib/recruitment/makeup", () => ({
     S6_GET: {},
     S6_POST: {},
     S6_OPREC_GET: {},
     S6_OPREC_POST: {},
 }));
-vi.mock("../_lib/recruitment-s5", () => ({
+vi.mock("../_lib/recruitment/admission", () => ({
     S5_GET: {},
     S5_POST: {},
     S5_OPREC_POST: {},
-    guardTutup: async () => false,
 }));
+vi.mock("../_lib/recruitment/admission-data", () => ({ guardTutup: async () => false }));
 
-const { handleS3 } = await import("../_lib/recruitment-s3");
+const { handleS3 } = await import("../_lib/recruitment/exam-actions");
 
 const asisten = { role: "asisten", nim: "1101200001", nama: "A", exp: 9e9 };
 const praktikan = { role: "praktikan", nim: "1101200002", nama: "P", exp: 9e9 };

@@ -1,9 +1,9 @@
 /** The question cards of one interview: the template's that apply to this CaAs, by group, and the reader's own. */
 import { useEffect, useState } from "react";
-import type { Lang } from "../../../../../../lib/kelas";
-import type { IvSheetResponse } from "../../../../../../lib/recruitment/iv-client";
-import type { IvQuestion } from "../../../../../../lib/recruitment/interview";
-import type { SheetBase } from "../../../../../../lib/recruitment/iv-sync";
+import type { Lang } from "../../../../../../lib/language";
+import type { IvSheetResponse } from "../../../../../../lib/recruitment/interview/client";
+import type { IvQuestion } from "../../../../../../lib/recruitment/interview/interview";
+import type { SheetBase } from "../../../../../../lib/recruitment/interview/sheet-sync";
 import { bi } from "../../ivStrings";
 import { LM } from "../../lembarStrings";
 

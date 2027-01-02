@@ -1,7 +1,7 @@
 /** The cut line of a scored stage: how many or from what score, what that comes to, and proposing it to everyone at once. */
 import type { PointerEvent } from "react";
-import type { Lang } from "../../../../lib/kelas";
-import { batangLolos } from "../../../../lib/recruitment/cutting";
+import type { Lang } from "../../../../lib/language";
+import { batangLolos } from "../../../../lib/recruitment/admission/cutting";
 import type { CutRowView } from "../../../../lib/recruitment/types";
 import Stepper from "../../../ui/Stepper";
 import { S2 } from "../../s2Strings";

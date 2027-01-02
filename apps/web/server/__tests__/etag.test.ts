@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { ApiHandler } from "../../api/_lib/http.js";
+import type { ApiHandler } from "../../api/_lib/shared/http.js";
 import { buatApp } from "../app.js";
 import { buatEtag, cocokEtag, ETAG_MIN_BYTE } from "../etag.js";
 import type { VercelConfig } from "../rules.js";

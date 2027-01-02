@@ -4,9 +4,9 @@
  * pulling in the panel's CSS (recruitment-s2.css). shared.tsx re-exports all
  * of it, so every other caller is unchanged.
  */
-import { jamServer } from "../../lib/jam";
+import { jamServer } from "../../lib/clock";
 import { useTick, tanggalPanjang } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { tanggalWib } from "../../lib/recruitment/gates";
 import type { EventLite } from "../../lib/recruitment/types";
 import { REC } from "./recruitmentStrings";

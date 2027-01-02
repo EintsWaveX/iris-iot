@@ -1,18 +1,24 @@
 /** What a group has to hand in: the parts, their file types and sizes. */
 import { useState } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, ubahSetelan } from "../../../../lib/recruitment/client";
-import { TUBES_DEFAULT, TUBES_MAX_MB, type TubesPart, type TubesSetting } from "../../../../lib/recruitment/tubes";
-import type { TubesBoard } from "../../../../lib/recruitment/tubes-api";
+import {
+    TUBES_DEFAULT,
+    TUBES_MAX_MB,
+    type TubesPart,
+    type TubesSetting,
+} from "../../../../lib/recruitment/tubes/tubes";
+import type { TubesBoard } from "../../../../lib/recruitment/tubes/api";
 import Field from "../../../ui/Field";
 import { sama } from "../iv/wawancara/form";
 import SetelanDialog from "../SetelanDialog";
 import { pesanTb } from "./bantu";
-import { namaBagian } from "./Kumpul";
 import { TB } from "./tubesKata";
 import Switch from "../../../ui/Switch";
 import NumberRow from "../../../ui/NumberRow";
+
+export const namaBagian = (p: TubesPart, lang: Lang) => p.label[lang === "id" ? "id" : "en"];
 
 const BASI = new Error("basi"),
     MAKS = 6;

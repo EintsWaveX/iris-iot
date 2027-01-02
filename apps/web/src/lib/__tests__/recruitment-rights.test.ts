@@ -13,7 +13,7 @@ import {
     type HakConfig,
 } from "../recruitment/rights";
 import { RIGHTS_KEYS, type CommitteeDivision, type RecRights } from "../recruitment/types";
-import type { Orang } from "../hak";
+import type { Orang } from "../rights";
 
 const BIASA: Orang = { tier: "asisten", badges: [], hakOverride: {}, divisi: "ADC" };
 const ADMIN_TIER: Orang = { tier: "admin", badges: [], hakOverride: {}, divisi: null };

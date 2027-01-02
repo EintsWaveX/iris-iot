@@ -1,7 +1,7 @@
 /** One seat's sheet: beside the seats on a wide screen, a drawer on a smaller one. The note saves itself, and the sheet stays until it did. */
 import { XIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../lib/kelas";
-import type { ConsoleSeat, ConsoleView } from "../../../../../lib/recruitment/room-api";
+import type { Lang } from "../../../../../lib/language";
+import type { ConsoleSeat, ConsoleView } from "../../../../../lib/recruitment/exam/room-api";
 import Drawer from "../../../../ui/Drawer";
 import Tabs from "../../../../ui/Tabs";
 import type { Simpan } from "../../caas/useSimpan";

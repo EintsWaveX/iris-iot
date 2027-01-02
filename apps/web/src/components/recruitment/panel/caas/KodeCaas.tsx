@@ -1,7 +1,7 @@
 /** The sign-in of one CaAs, for the Panitia: their Kode CaAs, Ganti Kode (a code that got out: the old one stops working on every device) and Buka Kunci (too many wrong codes). */
 import { useState } from "react";
 import { dict, href } from "../../../../lib/app";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
 import type { AccountResetResponse } from "../../../../lib/recruitment/types";
 import Confirm from "../../../ui/Confirm";

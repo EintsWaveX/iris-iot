@@ -1,13 +1,12 @@
 /**
- * The Asisten token for the scoreboard's Mission Control (2026-11-14), so nobody digs it out of the
+ * The Asisten token for the scoreboard's Mission Control, so nobody digs it out of the
  * PC's module log. Two homes like JaringanHunt: a chip in the Konsol's session bar while the hunt
  * runs, and a row on the Server page's Pengaturan. Only an Asisten can read it (/api/session/tokenpapan).
  */
 import { CopyIcon } from "@phosphor-icons/react";
 import { dict, getJson } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
-import "../shell/KodeMasuk.css";
+import type { Lang } from "../../lib/language";
 
 const T = dict({
     id: {
@@ -44,11 +43,16 @@ export default function TokenAsisten({ lang, kartu = false }: { lang: Lang; kart
     if (!kartu && !token) return null;
 
     const chip = token ? (
-        <span className="kodemasuk" data-blok="yes">
-            <span className="kodemasuk__k label-caps">{t.k}</span>
-            <b className="kodemasuk__v" aria-label={token.split("").join(" ")}>
+        <span className="flex flex-none flex-col items-start gap-1.5 whitespace-nowrap">
+            <span className="font-semibold text-muted text-[0.75rem] tracking-[0.12em] uppercase">{t.k}</span>
+            <b className="flex gap-1.5" aria-label={token.split("").join(" ")}>
                 {[...token].map((c, i) => (
-                    <span className="kodemasuk__d" aria-hidden="true" key={i}>
+                    <span
+                        key={i}
+                        className="grid place-items-center w-[1.3em] h-[1.75em] rounded-ctl border border-[color-mix(in_srgb,var(--mod-hue,var(--accent))_55%,var(--hairline-strong))] bg-sunken
+                            shadow-[inset_0_-2px_0_color-mix(in_srgb,var(--mod-hue,var(--accent))_35%,transparent)] font-mono font-bold text-[clamp(1.7rem,1.2rem_+_1.2vw,2.3rem)]/none"
+                        aria-hidden="true"
+                    >
                         {c}
                     </span>
                 ))}
@@ -73,7 +77,7 @@ export default function TokenAsisten({ lang, kartu = false }: { lang: Lang; kart
 
     if (!kartu)
         return (
-            <div className="shead__game">
+            <div className="flex flex-none flex-col items-start self-stretch justify-center gap-1 px-4.5 border-l border-hairline max-[640px]:basis-full max-[640px]:px-0 max-[640px]:border-l-0">
                 {chip}
                 {salin}
             </div>

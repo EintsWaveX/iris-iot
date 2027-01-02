@@ -1,11 +1,11 @@
 /** One room of a test night: what it is doing, and its Persiapan, Konsol and Judge. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftIcon, GearIcon, TrashIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import { isFail, recPost } from "../../../../../lib/recruitment/client";
 import { coalesce } from "../../../../../lib/recruitment/coalesce";
 import { tanggalWib } from "../../../../../lib/recruitment/gates";
-import { roomView } from "../../../../../lib/recruitment/room";
+import { roomView } from "../../../../../lib/recruitment/exam/room";
 import {
     CADANGAN_HIDUP_MS,
     CADANGAN_MS,
@@ -14,7 +14,7 @@ import {
     useRecRoom,
     useRecRoomLog,
     useRuangLangsung,
-} from "../../../../../lib/recruitment/room-client";
+} from "../../../../../lib/recruitment/exam/room-client";
 import Badge from "../../../../ui/Badge";
 import Confirm from "../../../../ui/Confirm";
 import StateView from "../../../../ui/StateView";

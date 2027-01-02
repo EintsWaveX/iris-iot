@@ -1,6 +1,5 @@
 /**
- * Watches the signed-in identity on every page (Phase 8; the old
- * identity-watch.ts ran on the dashboard only). The session cookie is
+ * Watches the signed-in identity on every page. The session cookie is
  * shared by every tab, so a sign-in in another tab silently changes who
  * this tab acts as. When that happens, or the sign-in simply ends, this
  * says so in a dialog instead of letting the page keep acting as someone
@@ -10,17 +9,17 @@
  * student whose own session runs but who isn't signed in to it (an earlier
  * session's sign-in, or one from before it started: `milikSaya: false`,
  * `bisaIkut: true`) is asked to join it. Not someone who chose to look
- * around, and not a student of another slot (2026-10-07).
+ * around, and not a student of another slot.
  */
 import { useEffect, useRef, useState } from "react";
 import Dialog from "../ui/Dialog";
 import { dengarAkunLain, dict, getJson, meChanged, type Me, type SesiNow } from "../../lib/app";
-import { dengar } from "../../lib/siaran";
-import type { Lang } from "../../lib/kelas";
-import { adaBelumSimpan } from "../../lib/belum-simpan";
+import { dengar } from "../../lib/live/broadcast";
+import type { Lang } from "../../lib/language";
+import { adaBelumSimpan } from "../../lib/unsaved";
 import { SESI_HABIS, isSignInPath, openSignIn } from "../../lib/signin";
-import { tampil } from "../../lib/nomor-tampil";
-import { isNimTot } from "../../lib/tot";
+import { tampil } from "../../lib/session/group-number";
+import { isNimTot } from "../../lib/session/tot";
 
 const T = dict({
     id: {
@@ -112,7 +111,7 @@ export default function IdentityWatch({
         void cek();
         // A sign-in or sign-out in another tab: check now. Mode TOT signing
         // Praktikan out: check now. A cookie that simply ran out shows on the
-        // 60 s safety net or the next return to the tab (lib/siaran.ts).
+        // 60 s safety net or the next return to the tab (lib/live/broadcast.ts).
         const lepas = dengarAkunLain(() => void cek());
         const lepasTot = dengar(["tot"], () => void cek());
         const habis = () => void cek();
@@ -124,7 +123,7 @@ export default function IdentityWatch({
         };
     }, [nim]);
 
-    // Moved to another group mid-session (2026-10-07: they only found out
+    // Moved to another group mid-session (They only found out
     // from a "new session" note on the Code step, if they were on it).
     const ke = me?.role === "praktikan" ? (now?.dipindahKe ?? null) : null;
     useEffect(() => {

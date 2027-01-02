@@ -13,12 +13,13 @@
 import http from "node:http";
 import { hostname } from "node:os";
 import { pathToFileURL } from "node:url";
-import type { ApiHandler, ApiRequest, ApiResponse } from "../api/_lib/http.js";
-import { jumlahLatar } from "../api/_lib/tunggu.js";
-import { currentSession } from "../api/_lib/session.js";
-import { dalamKonteksSesi } from "../src/lib/sesi-konteks.js";
-import type { PenanyaSesi } from "../src/lib/sesi-paralel.js";
+import type { ApiHandler, ApiRequest, ApiResponse } from "../api/_lib/shared/http.js";
+import { jumlahLatar } from "../api/_lib/shared/after-response.js";
+import { currentSession } from "../api/_lib/shared/session.js";
+import { dalamKonteksSesi } from "../src/lib/session/context.js";
+import type { PenanyaSesi } from "../src/lib/session/parallel.js";
 import { statusKolam } from "../src/lib/db.js";
+import { routedPath } from "./address.js";
 import { compileRules, type VercelConfig } from "./rules.js";
 import { cocokkanRute, petaRute, type Rute } from "./routes.js";
 import { akhiriJson } from "./kompres.js";
@@ -26,7 +27,7 @@ import { sajikanBerkas, type BacaBerkas, type CekBerkas } from "./berkas.js";
 import { cariBerkas, sajikan } from "./static.js";
 import { hostGerbang } from "./gerbang/gerbang.js";
 import { aturKuis } from "./kuis-host.js";
-import { halamanPerawatan, hurufPerawatan } from "./perawatan.js";
+import { halamanTutup, hurufPerawatan } from "./perawatan.js";
 import type { Jaga, Putusan } from "./zsh-jaga.js";
 import {
     bolehLihat,
@@ -44,7 +45,7 @@ import {
 
 /** Vercel's own body limit, kept so a handler sees what it sees there (JSON and forms). */
 export const BATAS_BADAN = 4.5 * 1024 * 1024;
-/** A binary body is an uploaded file (api/_lib/berkas.ts); its actions cap it lower themselves. */
+/** A binary body is an uploaded file (api/_lib/shared/files.ts); its actions cap it lower themselves. */
 export const BATAS_BERKAS = 21 * 1024 * 1024;
 /** Vercel's default function time; vercel.json's `maxDuration` narrows it per route. */
 const DURASI_BAWAAN_DETIK = 300;
@@ -72,8 +73,8 @@ interface OpsiApp {
     siarkan?: (topik: readonly string[]) => number;
     /** The SeeLabs gate, for its own host (server/gerbang). Without it that host answers 404. */
     gerbang?: (req: http.IncomingMessage, res: http.ServerResponse) => Promise<void>;
-    /** Mode Perawatan, Keluarkan and Lihat Sebagai (server/zsh-jaga.ts). */
-    jaga?: Pick<Jaga, "periksa">;
+    /** Mode Perawatan, closed parts, Keluarkan and Lihat Sebagai (server/zsh-jaga.ts). */
+    jaga?: Pick<Jaga, "periksa" | "kabar">;
     /** ZSH has all its settings; without them its page is not there either. */
     zsh?: boolean;
     /** Several workers: asks every worker for its numbers (stat, metrik) or to start them over (ulang). */
@@ -175,7 +176,7 @@ function angkaSesi(v: string | string[] | null | undefined): number | null {
     return Number.isInteger(n) && n > 0 ? n : null;
 }
 
-/** ZSH says no: the API gets the code, a person gets a page (Mode Perawatan). */
+/** ZSH says no: the API gets the code, a person gets a page (Mode Perawatan, a closed part). */
 function tolakJaga(
     req: http.IncomingMessage,
     res: http.ServerResponse,
@@ -183,7 +184,11 @@ function tolakJaga(
     t: NonNullable<Putusan["tolak"]>,
     huruf: string,
 ): void {
-    if (t.status === 503) res.setHeader("Retry-After", "60");
+    if (t.status === 503) {
+        res.setHeader("Retry-After", "60");
+        // An open page that hears this asks /api/site at once (src/lib/live/broadcast.ts).
+        res.setHeader("X-Iris-Tutup", "1");
+    }
     if (jalur.startsWith("/api/") || t.status !== 503)
         return tak(res, t.status, { ok: false, kode: t.kode, pesan: t.pesan });
     res.statusCode = 503;
@@ -193,7 +198,7 @@ function tolakJaga(
         "Content-Security-Policy",
         "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src 'self'; font-src 'self'; frame-ancestors 'self'",
     );
-    res.end(req.method === "HEAD" ? undefined : halamanPerawatan(t.pesan ?? "", jalur, huruf));
+    res.end(req.method === "HEAD" ? undefined : halamanTutup(t, jalur, huruf));
 }
 
 export async function buatApp(opsi: OpsiApp): Promise<{ server: http.Server; rute: Rute[] }> {
@@ -213,6 +218,7 @@ export async function buatApp(opsi: OpsiApp): Promise<{ server: http.Server; rut
     const halamanTiada = cariBerkas(opsi.dist, "/404.html");
     const halamanZsh = cariBerkas(opsi.dist, "/zsh")?.berkas;
     const huruf = hurufPerawatan(opsi.dist);
+    const alamat = (req: http.IncomingMessage, path: string) => routedPath(req.headers.host, path, aturan.tulisUlang);
 
     const jalankan = async (
         req: http.IncomingMessage,
@@ -260,7 +266,7 @@ export async function buatApp(opsi: OpsiApp): Promise<{ server: http.Server; rut
         const batas = setTimeout(() => {
             if (!res.writableEnded) tak(res, 504, { ok: false, kode: "kehabisan_waktu" });
         }, detik * 1000);
-        // Which running session this request means, for currentSesi() (src/lib/sesi-konteks.ts).
+        // Which running session this request means, for currentSesi() (src/lib/session/context.ts).
         let penanya: PenanyaSesi | null | undefined;
         const konteks = {
             siapa: () => (penanya === undefined ? (penanya = currentSession(r)) : penanya),
@@ -322,10 +328,11 @@ export async function buatApp(opsi: OpsiApp): Promise<{ server: http.Server; rut
             }
 
             if (opsi.jaga) {
-                const z = await opsi.jaga.periksa(req, asli);
+                const dituju = alamat(req, asli);
+                const z = await opsi.jaga.periksa(req, dituju);
                 if (z.tolak) {
                     ditolak = true;
-                    return tolakJaga(req, res, asli, z.tolak, huruf);
+                    return tolakJaga(req, res, dituju, z.tolak, huruf);
                 }
                 if (z.lihat) {
                     lingkup.hanyaBaca = true;
@@ -348,6 +355,10 @@ export async function buatApp(opsi: OpsiApp): Promise<{ server: http.Server; rut
 
             // vercel.json's headers go on every other answer; a handler may still replace one.
             for (const [k, v] of aturan.header(asli)) res.setHeader(k, v);
+
+            // What an open page shows under its header, and whether it is closed by now. From memory: every page asks.
+            if (asli === "/api/site" && opsi.jaga)
+                return tak(res, 200, await opsi.jaga.kabar(req, alamat(req, url.searchParams.get("path") ?? "/")));
 
             // A manual announcement to every open page, for load tests and for operations. Closed unless the
             // metrics token is configured and sent.

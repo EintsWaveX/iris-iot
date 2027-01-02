@@ -1,5 +1,5 @@
 /**
- * Hak Akses (recruitment-hak.ts): any Panitia reads the config, only the
+ * Hak Akses (recruitment/rights-settings.ts): any Panitia reads the config, only the
  * Ketua seat and the Pencipta change it, a bad body is refused without a
  * write, a reset deletes the row, and what is saved changes what people can
  * do. The database is a fake keyed by table.
@@ -78,17 +78,17 @@ vi.mock("../../src/lib/db", () => {
     };
     return { getDb: () => db };
 });
-vi.mock("../_lib/siaran", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
+vi.mock("../_lib/shared/broadcast", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
 vi.mock("../../src/lib/auth", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     writeAudit: async (_nim: string, aksi: string, isi: unknown) => void audit.push({ aksi, isi }),
 }));
-vi.mock("../_lib/tp-simpan", async (orig) => ({
+vi.mock("../_lib/tp/storage", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     simpanSiap: () => true,
     tiketUnggah: async (o: { kunci: string }) => ({ url: `https://relay.test/put?k=${o.kunci}` }),
 }));
-vi.mock("../_lib/recruitment-unggah", async (orig) => ({
+vi.mock("../_lib/recruitment/uploads", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     periksaBerkas: async () => "ok",
 }));

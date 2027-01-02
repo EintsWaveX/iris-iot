@@ -1,8 +1,8 @@
 /** One line of a module: a piece of code, a sentence, or a question to ask. */
 import { useState } from "react";
 import { TrashIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../../lib/kelas";
-import type { IsiModul } from "../../../../../../lib/recruitment/mengajar";
+import type { Lang } from "../../../../../../lib/language";
+import type { IsiModul } from "../../../../../../lib/recruitment/interview/teaching";
 import Field from "../../../../../ui/Field";
 import SetelanDialog from "../../../SetelanDialog";
 import { sama } from "../../wawancara/form";

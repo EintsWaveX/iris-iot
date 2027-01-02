@@ -9,9 +9,7 @@ import { fileURLToPath } from "node:url";
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(`../../${rel}`, import.meta.url)), "utf8");
 
 describe("overlay exits", () => {
-    it("the schematic viewer and its overlay fade out", () => {
-        const css = read("components/ui/SchematicViewer.css");
-        expect(css).toMatch(/\.schemv__overlay\[data-state="closed"\][^}]*animation: dialog-fade-out/);
-        expect(css).toMatch(/\.schemv\[data-state="closed"\][^}]*animation: dialog-fade-out/);
+    it("the schematic viewer fades out", () => {
+        expect(read("styles/v2/skema.css")).toMatch(/&\.schemv\[data-state="closed"\] \{[^}]*animate-\[pop-out/);
     });
 });

@@ -3,8 +3,8 @@
  * under the Papan in Plotting (Wawancara and Mengajar). Plain wording, same
  * in the three languages.
  */
-import type { Lang } from "../../lib/kelas";
-import type { MakeupStage, MakeupState } from "../../lib/recruitment/makeup";
+import type { Lang } from "../../lib/language";
+import type { MakeupStage, MakeupState } from "../../lib/recruitment/interview/makeup";
 
 interface MkWords {
     stage: Record<MakeupStage, string>;

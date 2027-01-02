@@ -3,9 +3,9 @@
  * words. A Submit only says that it was judged: a candidate never learns how it went (15 Nov 2026).
  */
 import { CheckCircleIcon, CircleNotchIcon, UserSquareIcon, XCircleIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../lib/kelas";
-import type { LccSub } from "../../../lib/recruitment/lcc-api";
-import { laneOf } from "../../../lib/recruitment/queue-lane";
+import type { Lang } from "../../../lib/language";
+import type { LccSub } from "../../../lib/recruitment/livecode/api";
+import { laneOf } from "../../../lib/recruitment/livecode/queue-lane";
 import { LCC } from "./lccStrings";
 
 export default function HasilLc({

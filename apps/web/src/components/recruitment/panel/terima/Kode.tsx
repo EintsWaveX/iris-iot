@@ -1,14 +1,15 @@
 /** The three-letter codes of who is accepted: typed and checked here, and what the CaAs themselves choose from. */
 import { useState } from "react";
-import type { Lang } from "../../../../lib/kelas";
-import { kodeLepas } from "../../../../lib/kode-asisten";
-import { KODE_RE, usulKode, WANTED_MAX, type KodeCek } from "../../../../lib/recruitment/penerimaan";
-import type { PnListResponse, PnRow } from "../../../../lib/recruitment/terima-api";
-import Dialog from "../../../ui/Dialog";
+import type { Lang } from "../../../../lib/language";
+import { kodeLepas } from "../../../../lib/team/assistant-code";
+import { usulKode, type KodeCek } from "../../../../lib/recruitment/admission/admission";
+import type { PnListResponse, PnRow } from "../../../../lib/recruitment/admission/api";
+import { CodeWishesDialog } from "../../../team/CodeChoices";
 import Field from "../../../ui/Field";
 import SaveBar from "../../../ui/SaveBar";
 import { bisaKode, diterima, drafKotor, jamWib, kodeKini, periksaKode, useKirim, type HalPn } from "./bantu";
 import { TK } from "./terimaKata";
+import Requests from "./Requests";
 import { AturDialog } from "./Tutup";
 import { Paged } from "../../../ui/Pager";
 
@@ -39,69 +40,8 @@ function bekas(lang: Lang, d: PnListResponse, kode: string): string | undefined 
     );
 }
 
-/** The other codes this CaAs asked for, as the committee heard them. */
-function Wanted({ lang, r, refresh, onClose }: { lang: Lang; r: PnRow; refresh(): void; onClose(): void }) {
-    const t = TK[lang].kode,
-        { sibuk, kirim } = useKirim(lang, refresh);
-    const [isi, setIsi] = useState(r.wanted.join(", ")),
-        [galat, setGalat] = useState("");
-    async function simpan() {
-        const wanted = isi.split(/[^A-Z]+/).filter(Boolean);
-        if (wanted.length > WANTED_MAX || !wanted.every((k) => KODE_RE.test(k)))
-            return setGalat(t.lainSalah(WANTED_MAX));
-        if (await kirim("pn-wanted", { id: r.id, wanted }, t.lainDisimpan(r.nama))) onClose();
-    }
-    return (
-        <Dialog
-            open
-            lang={lang}
-            title={t.lainUntuk(r.nama)}
-            sub={t.lainIsi}
-            onClose={onClose}
-            actions={
-                <>
-                    <button type="button" className="btn dlg__left" onClick={onClose}>
-                        {TK[lang].batal}
-                    </button>
-                    <button
-                        type="submit"
-                        form="pn-lain"
-                        className="btn btn--primary"
-                        disabled={sibuk}
-                        aria-busy={sibuk || undefined}
-                    >
-                        {t.lainSimpan}
-                    </button>
-                </>
-            }
-        >
-            <form
-                id="pn-lain"
-                noValidate
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    void simpan();
-                }}
-            >
-                <Field label={t.lainLabel} error={galat}>
-                    <input
-                        className="mono"
-                        autoComplete="off"
-                        autoCapitalize="characters"
-                        spellCheck={false}
-                        value={isi}
-                        onChange={(e) => {
-                            setIsi(e.target.value.toUpperCase());
-                            setGalat("");
-                        }}
-                    />
-                </Field>
-            </form>
-        </Dialog>
-    );
-}
-
-export default function Kode({ lang, d, boleh, draf, setDraf, refresh }: HalPn) {
+export default function Kode(props: HalPn) {
+    const { lang, d, boleh, draf, setDraf, refresh } = props;
     const t = TK[lang].kode,
         { sibuk, kirim } = useKirim(lang, refresh);
     const rows = diterima(d),
@@ -141,117 +81,124 @@ export default function Kode({ lang, d, boleh, draf, setDraf, refresh }: HalPn) 
     }
     return (
         <>
-            <section className="card">
-                <p className="small">{t.jelas}</p>
-                <div className="flex flex-wrap items-center gap-3">
-                    <p data-pilih>
-                        {d.chooseUntil
-                            ? t.sampai(jamWib(d.chooseUntil, lang), chosen, rows.length)
-                            : days && !d.diumumkan
-                              ? t.nanti(days)
-                              : t.ditutup}
-                    </p>
-                    {boleh && (
-                        <button type="button" className="btn btn--small" onClick={() => setAtur(true)}>
-                            {t.atur}
-                        </button>
-                    )}
-                </div>
-                <Paged items={rows} id="kode" size={10} lang={lang}>
-                    {(hal) => (
-                        <ul className="pan-pnkodes">
-                            {hal.map((r) => {
-                                const kode = kodeKini(r, draf),
-                                    galat = sebab(lang, d, cek, r.id);
-                                return (
-                                    <li key={r.id}>
-                                        <span className="grid gap-0.5 flex-1 min-w-40">
-                                            <b>{r.nama}</b>
-                                            <span className="small">
-                                                {r.promotedNim
-                                                    ? t.akun
-                                                    : r.punya
-                                                      ? (r.punya.status === "aktif" ? t.punya : t.kembali)(
-                                                            t.status[r.punya.status] ?? r.punya.status,
-                                                        )
-                                                      : r.chosen
-                                                        ? t.dipilih
-                                                        : r.saved || draf[r.id]
-                                                          ? r.nim
-                                                          : t.dariNama}
-                                                {r.wanted.length > 0 && ` · ${t.minta(r.wanted.join(", "))}`}
+            <Requests {...props} />
+            {rows.length > 0 && (
+                <section className="card">
+                    <h3>{t.judul}</h3>
+                    <p className="small">{t.jelas}</p>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <p data-pilih>
+                            {d.chooseUntil
+                                ? t.sampai(jamWib(d.chooseUntil, lang), chosen, rows.length)
+                                : days && !d.diumumkan
+                                  ? t.nanti(days)
+                                  : t.ditutup}
+                        </p>
+                        {boleh && (
+                            <button type="button" className="btn btn--small" onClick={() => setAtur(true)}>
+                                {t.atur}
+                            </button>
+                        )}
+                    </div>
+                    <Paged items={rows} id="kode" size={10} lang={lang}>
+                        {(hal) => (
+                            <ul className="pan-pnkodes">
+                                {hal.map((r) => {
+                                    const kode = kodeKini(r, draf),
+                                        galat = sebab(lang, d, cek, r.id);
+                                    return (
+                                        <li key={r.id}>
+                                            <span className="grid gap-0.5 flex-1 min-w-40">
+                                                <b>{r.nama}</b>
+                                                <span className="small">
+                                                    {r.promotedNim
+                                                        ? t.akun
+                                                        : r.punya
+                                                          ? (r.punya.status === "aktif" ? t.punya : t.kembali)(
+                                                                t.status[r.punya.status] ?? r.punya.status,
+                                                            )
+                                                          : r.chosen
+                                                            ? t.dipilih
+                                                            : r.saved || draf[r.id]
+                                                              ? r.nim
+                                                              : t.dariNama}
+                                                    {r.wanted.length > 0 &&
+                                                        ` · ${(r.refused ? t.mintaDitolak : t.minta)(r.wanted.join(", "))}`}
+                                                </span>
                                             </span>
-                                        </span>
-                                        {boleh && bisaKode(r) ? (
-                                            <>
-                                                <Field
-                                                    label={t.kolom(r.nama)}
-                                                    error={galat}
-                                                    hint={galat ? undefined : bekas(lang, d, kode)}
-                                                >
-                                                    <input
-                                                        maxLength={3}
-                                                        autoComplete="off"
-                                                        autoCapitalize="characters"
-                                                        spellCheck={false}
-                                                        value={kode}
-                                                        onChange={(e) => tulis(r, e.target.value.toUpperCase())}
-                                                    />
-                                                </Field>
-                                                <button
-                                                    type="button"
-                                                    className="btn btn--small"
-                                                    aria-label={t.usulkanUntuk(r.nama)}
-                                                    onClick={() => usulkan(r)}
-                                                >
-                                                    {t.usulkan}
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="btn btn--small"
-                                                    aria-label={t.lainUntuk(r.nama)}
-                                                    onClick={() => setLain(r)}
-                                                >
-                                                    {t.lain}
-                                                </button>
-                                                {basi(r) && (
-                                                    <div className="pan-pnbasi" role="status">
-                                                        <span className="small">{t.basi(ada(r) ?? r.code ?? "")}</span>
-                                                        <button
-                                                            type="button"
-                                                            className="btn btn--small"
-                                                            onClick={() => lepas([r.id])}
-                                                        >
-                                                            {t.pakai(ada(r) ?? r.code ?? "")}
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            className="btn btn--small"
-                                                            onClick={() =>
-                                                                setDraf((x) => ({
-                                                                    ...x,
-                                                                    [r.id]: { ...x[r.id], dari: ada(r) },
-                                                                }))
-                                                            }
-                                                        >
-                                                            {t.tetap(kode)}
-                                                        </button>
-                                                    </div>
-                                                )}
-                                            </>
-                                        ) : (
-                                            <>
-                                                {galat && <p className="fld__error">{galat}</p>}
-                                                <b className="mono">{kode}</b>
-                                            </>
-                                        )}
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    )}
-                </Paged>
-            </section>
+                                            {boleh && bisaKode(r) ? (
+                                                <>
+                                                    <Field
+                                                        label={t.kolom(r.nama)}
+                                                        error={galat}
+                                                        hint={galat ? undefined : bekas(lang, d, kode)}
+                                                    >
+                                                        <input
+                                                            maxLength={3}
+                                                            autoComplete="off"
+                                                            autoCapitalize="characters"
+                                                            spellCheck={false}
+                                                            value={kode}
+                                                            onChange={(e) => tulis(r, e.target.value.toUpperCase())}
+                                                        />
+                                                    </Field>
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn--small"
+                                                        aria-label={t.usulkanUntuk(r.nama)}
+                                                        onClick={() => usulkan(r)}
+                                                    >
+                                                        {t.usulkan}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn--small"
+                                                        aria-label={t.lainUntuk(r.nama)}
+                                                        onClick={() => setLain(r)}
+                                                    >
+                                                        {t.lain}
+                                                    </button>
+                                                    {basi(r) && (
+                                                        <div className="pan-pnbasi" role="status">
+                                                            <span className="small">
+                                                                {t.basi(ada(r) ?? r.code ?? "")}
+                                                            </span>
+                                                            <button
+                                                                type="button"
+                                                                className="btn btn--small"
+                                                                onClick={() => lepas([r.id])}
+                                                            >
+                                                                {t.pakai(ada(r) ?? r.code ?? "")}
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                className="btn btn--small"
+                                                                onClick={() =>
+                                                                    setDraf((x) => ({
+                                                                        ...x,
+                                                                        [r.id]: { ...x[r.id], dari: ada(r) },
+                                                                    }))
+                                                                }
+                                                            >
+                                                                {t.tetap(kode)}
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </>
+                                            ) : (
+                                                <>
+                                                    {galat && <p className="fld__error">{galat}</p>}
+                                                    <b className="mono">{kode}</b>
+                                                </>
+                                            )}
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                    </Paged>
+                </section>
+            )}
             {boleh && kotor.length > 0 && (
                 <SaveBar
                     busy={sibuk}
@@ -267,7 +214,20 @@ export default function Kode({ lang, d, boleh, draf, setDraf, refresh }: HalPn) 
             {atur && (
                 <AturDialog lang={lang} d={d} hanya={["proposeDays"]} segar={refresh} tutup={() => setAtur(false)} />
             )}
-            {lain && <Wanted lang={lang} r={lain} refresh={refresh} onClose={() => setLain(null)} />}
+            {lain && (
+                <CodeWishesDialog
+                    lang={lang}
+                    title={t.lainUntuk(lain.nama)}
+                    sub={t.lainIsi}
+                    save={t.lainSimpan}
+                    wanted={lain.wanted}
+                    busy={sibuk}
+                    onSave={async (wanted) =>
+                        !!(await kirim("pn-wanted", { id: lain.id, wanted }, t.lainDisimpan(lain.nama)))
+                    }
+                    onClose={() => setLain(null)}
+                />
+            )}
         </>
     );
 }

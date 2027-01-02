@@ -1,8 +1,7 @@
 /** The gate's own pages: the bar around SeeLabs, the sign-in, and the page that says what went wrong. */
-import type { Lang } from "../../src/lib/kelas.js";
+import type { Lang } from "../../src/lib/language.js";
 import { TEKS, type TeksGerbang } from "./teks.js";
-
-const aman = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+import { aman } from "../perawatan.js";
 
 const rangka = (lang: Lang, judul: string, isi: string, atribut = "", skrip = "") =>
     `<!doctype html><html lang="${TEKS[lang].html}"><head><meta charset="utf-8">` +

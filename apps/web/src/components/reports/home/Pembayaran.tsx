@@ -1,5 +1,5 @@
 /** Laporan, tab Pembayaran: everyone's own earnings; the Treasurer and the Admins also see the semester's cash fund. */
-import { jumlahkan, rupiah, statusBalik } from "../../../lib/bayar";
+import { jumlahkan, rupiah, statusBalik } from "../../../lib/team/payments";
 import { href } from "../../../lib/app";
 import { potonganDari, useBayar, type BayarData } from "../../bayar/data";
 import Pendapatan from "../../bayar/Pendapatan";

@@ -1,22 +1,22 @@
-/** Shapes and small helpers the Server page's parts share (Phase 9 Stage 5). */
+/** Shapes and small helpers the Server page's parts share. */
 import { HttpError, jamMenit, localeOf, postJson, tanggalPanjang } from "../../lib/app";
-import { hariIniWib } from "../../lib/jadwal";
+import { hariIniWib } from "../../lib/schedule/timetable";
 import { tri } from "../../lib/labels";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import type { Heartbeat, Perintah } from "../console/types";
 import { S, pesan } from "./strings";
-import type { BundelTerbit, Pasang } from "../../lib/server-shared";
-import { useAliran, useCadangan } from "../../lib/aliran-ruang";
-import type { LiveStatus } from "../../lib/live-socket";
+import type { BatasPc, BundelTerbit, Pasang } from "../../lib/pc/server-facts";
+import { useAliran, useCadangan } from "../../lib/live/session-room";
+import type { LiveStatus } from "../../lib/live/socket";
 
 export interface Denyut extends Heartbeat {
     memori: number | null;
     disk: number | null;
-    /** Network in + out, bytes per second (Phase 9, 0021). */
+    /** Network in + out, bytes per second. */
     jaringan?: number | null;
 }
 
-/** A PC heartbeat as the `pc` room carries it (api/agent, Phase 12) */
+/** A PC heartbeat as the `pc` room carries it */
 interface DenyutAliran {
     serverId: number;
     denyut: Denyut & { pada: string };
@@ -77,9 +77,11 @@ export interface Detail {
     siapRiwayat: Perintah[];
     /** The running session's module, or null when none runs. */
     sesiModul: number | null;
+    /** From where the processor and the temperature count as too high. */
+    batas: BatasPc;
     situsIot: string | null;
     bundelTerbit: BundelTerbit | null;
-    /** The one-line install's reports under the current token (2026-10-08). */
+    /** The one-line install's reports under the current token. */
     pasang: Pasang | null;
 }
 
@@ -104,9 +106,6 @@ export interface Bisa {
     admin: boolean;
     nim: string;
 }
-
-export const WARN_CPU = 85;
-export const WARN_TEMP = 70;
 
 export function isOnline(d: Heartbeat | null | undefined, batas: number): boolean {
     return !!d && Date.now() - new Date(d.pada).getTime() < batas * 1000;
@@ -209,7 +208,7 @@ export function ukuran(b: number, lang: Lang): string {
 }
 
 /** "Hari ini 12:20", "Kemarin 09:10", "Rabu 15:05" within the week, else
- *  "Kamis, 24 September 2026 · 12:20" (mockup v-ready history). */
+ *  "Kamis, 24 September 2026 · 12:20". */
 export function waktuPendek(iso: string, lang: Lang): string {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return iso;
@@ -223,15 +222,6 @@ export function waktuPendek(iso: string, lang: Lang): string {
         return `${wd} ${jam}`;
     }
     return `${tanggalPanjang(tgl, lang)} · ${jam}`;
-}
-
-export function unduhTeks(nama: string, isi: string) {
-    const url = URL.createObjectURL(new Blob([isi], { type: "text/plain;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = nama;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /** One History row, from the series' reboots, offline gaps and service

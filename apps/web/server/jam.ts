@@ -1,9 +1,8 @@
 /**
- * The lab clock, in this process (real-time upgrade, Phase 2b). It used to be a Cloudflare Worker's minute cron
- * that called POST /api/tp/detak through the tunnel; now the server runs it itself, a couple of seconds into
+ * The lab clock, in this process. The server runs it itself, a couple of seconds into
  * every minute: sessions start at their attendance clock and end at their cap with no page open, and the pages
- * hear it at once. `jamLabBilaPerlu` claims the minute in the database, so the Worker's cron (while it still
- * exists) and a PC heartbeat in the same minute cannot run it twice.
+ * hear it at once. `jamLabBilaPerlu` claims the minute in the database, so a PC heartbeat in the same
+ * minute cannot run it twice.
  */
 
 interface OpsiJam {

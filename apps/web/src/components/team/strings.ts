@@ -1,4 +1,4 @@
-/** The Tim page's words (Phase 9 Stage 2), in Indonesian and English. */
+/** The Tim page's words, in Indonesian and English. */
 import { dict } from "../../lib/app";
 
 export const T = dict({

@@ -1,9 +1,13 @@
 /** The groups the questions stand in: their names, their order, new ones, and the empty ones deleted. */
 import { useState } from "react";
-import type { Lang } from "../../../../../../lib/kelas";
-import { idBaru, MAX_GROUPS, sortByGroups, type IvTemplate } from "../../../../../../lib/recruitment/interview";
-import { bilang } from "../../../jadwal/bantu";
-import SetelanDialog from "../../../SetelanDialog";
+import type { Lang } from "../../../../../../lib/language";
+import {
+    idBaru,
+    MAX_GROUPS,
+    sortByGroups,
+    type IvTemplate,
+} from "../../../../../../lib/recruitment/interview/interview";
+import SetelanDialog, { hasilUbah } from "../../../SetelanDialog";
 import DwiBahasa from "../DwiBahasa";
 import { sama, tahapDari, ubahForm } from "../form";
 import { FK } from "../formKata";
@@ -30,11 +34,7 @@ export default function KelompokDialog({
                 ? sortByGroups({ ...k, groups: isi })
                 : null,
         );
-        if (r === "ok") {
-            segar();
-            bilang(t.disimpan);
-        }
-        return r === "ok" || (r === "basi" ? t.basi : false);
+        return hasilUbah(r, t, segar);
     }
     return (
         <SetelanDialog

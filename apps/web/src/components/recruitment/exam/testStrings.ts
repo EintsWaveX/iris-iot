@@ -1,14 +1,13 @@
 /**
- * Open Recruitment S3, the candidate's test page /recruitment/test (prompt 10,
- * mockups r3-checkin, r3-soal and r3-keadaan). id and en. Title Case on
+ * The candidate's test page, /recruitment/test: id and en. Title Case on
  * headers and buttons, sentence case in body text, no em or en dashes. A
  * strike is a kejadian in the Master's console; to the candidate it is just
  * "tercatat" (logged), and the page never says a score.
  */
-import type { BonusOffer } from "../../../lib/recruitment/bonus";
+import type { BonusOffer } from "../../../lib/recruitment/exam/bonus";
 import { dict } from "../../../lib/app";
 import { offerWords } from "./bonusWords";
-import type { PartKey } from "../../../lib/recruitment/exam-types";
+import type { PartKey } from "../../../lib/recruitment/exam/types";
 
 type Names = Record<PartKey, { l: string; s: string }>;
 const partId: Names = {
@@ -39,7 +38,6 @@ export const TS = dict({
         retry: "Coba Lagi",
         language: "Bahasa",
         signIn: "Masuk",
-        signedOutTitle: "Masuk Dulu",
         signedOutBody: "Halaman ini hanya untuk peserta yang sudah masuk dengan akun rekrutmen.",
         notCandTitle: "Kamu Tidak Terdaftar di Tes Ini",
         notCandBody: "Akun ini bukan peserta Open Recruitment tahun ini.",
@@ -263,7 +261,6 @@ export const TS = dict({
         retry: "Try Again",
         language: "Language",
         signIn: "Sign In",
-        signedOutTitle: "Sign In First",
         signedOutBody: "This page is only for candidates who are signed in with a recruitment account.",
         notCandTitle: "You Aren't Registered for This Test",
         notCandBody: "This account isn't a candidate of this year's Open Recruitment.",

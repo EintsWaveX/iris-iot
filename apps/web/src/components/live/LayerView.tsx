@@ -5,11 +5,10 @@
  * signal. The newest message is followed until one is picked.
  */
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { RAILS, describeLayers, type Reading } from "../../lib/telemetry-sim";
+import { RAILS, describeLayers, type Reading } from "../../lib/live/telemetry-sim";
 import { dict } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
-import "./layer-view.css";
-import { tampil } from "../../lib/nomor-tampil";
+import type { Lang } from "../../lib/language";
+import { tampil } from "../../lib/session/group-number";
 
 interface LayerCaption {
     nama: string;
@@ -78,22 +77,25 @@ export default function LayerView({
     const shownKey = shown ? keyOf(shown) : "";
 
     return (
-        <section className="panel lapis" style={{ "--tile-hue": `var(--group-${tampil(group)})` } as CSSProperties}>
-            <div className="lapis__grid">
-                <div className="lapis__side">
-                    <div className="row row--between">
-                        <h2 className="panel__title">{t.messages}</h2>
+        <section
+            className="min-w-0 p-5 rounded-card border border-hairline bg-surface-1"
+            style={{ "--tile-hue": `var(--group-${tampil(group)})` } as CSSProperties}
+        >
+            <div className="grid gap-5 min-[1024px]:items-start min-[1024px]:grid-cols-[minmax(260px,4fr)_minmax(0,8fr)]">
+                <div className="flex flex-col gap-2 min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="font-body font-bold text-[1.2rem] tracking-[-0.01em]">{t.messages}</h2>
                         {picked && (
-                            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPicked(null)}>
+                            <button type="button" className="btn btn--ghost" onClick={() => setPicked(null)}>
                                 {t.follow}
                             </button>
                         )}
                     </div>
-                    <span className="hint">{picked ? t.pickHint : t.following}</span>
+                    <span className="text-muted text-[0.8rem]">{picked ? t.pickHint : t.following}</span>
                     {list.length === 0 ? (
-                        <p className="hint">{t.waiting}</p>
+                        <p className="text-muted text-[0.8rem]">{t.waiting}</p>
                     ) : (
-                        <ol className="lapis__list">
+                        <ol className="flex flex-col gap-1.5 max-h-56 min-[1024px]:max-h-112 overflow-auto">
                             {list.map((r) => {
                                 const k = keyOf(r);
                                 const on = k === (shown ? keyOf(shown) : "");
@@ -101,18 +103,18 @@ export default function LayerView({
                                     <li key={k}>
                                         <button
                                             type="button"
-                                            className="lapis__msg"
+                                            className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 w-full min-h-11 py-2 px-3 rounded-ctl border border-hairline bg-surface-1 text-left cursor-pointer
+                                                transition-colors hover:border-hairline-strong aria-pressed:border-(--tile-hue) aria-pressed:bg-[color-mix(in_srgb,var(--tile-hue)_9%,var(--surface-1))]"
                                             aria-pressed={on}
-                                            data-lost={r.rx === null ? "yes" : undefined}
                                             onClick={() => setPicked(k)}
                                         >
-                                            <b className="num">#{r.seq}</b>
-                                            <span className="mono hint">
+                                            <b className="tabular-nums">#{r.seq}</b>
+                                            <span className="mono truncate text-muted text-[0.8rem]">
                                                 {t.sent} {r.tx ?? "?"}
                                                 {" · "}
                                                 {r.rx === null ? t.lost : `${t.received} ${r.rx}`}
                                             </span>
-                                            <span className="num lapis__delay">
+                                            <span className={`tabular-nums ${r.rx === null ? "text-danger" : ""}`}>
                                                 {r.rx === null ? "×" : r.delayMs !== null ? `${r.delayMs} ms` : ""}
                                             </span>
                                         </button>
@@ -123,39 +125,58 @@ export default function LayerView({
                     )}
                 </div>
 
-                <div className="lapis__detail">
+                <div className="flex flex-col gap-3 min-w-0">
                     {shown && values ? (
                         <>
-                            <div className="lapis__rails" key={shownKey}>
+                            <div
+                                className="relative h-32 overflow-hidden rounded-card border border-hairline bg-elevated"
+                                key={shownKey}
+                            >
                                 {rails.map((label, i) => (
                                     <div
                                         key={label}
-                                        className="lapis__rail"
-                                        style={{ "--rail-index": i, "--rail-count": rails.length - 1 } as CSSProperties}
+                                        className="absolute inset-x-4 border-t border-dashed border-hairline-strong"
+                                        style={{
+                                            top: `calc(1.2em + ${i / Math.max(rails.length - 1, 1)} * (100% - 2.4em))`,
+                                        }}
                                     >
-                                        <span className="lapis__rail-label">{label}</span>
+                                        <span className="relative -top-[0.7em] px-2 bg-elevated font-mono text-faint text-[0.8rem]">
+                                            {label}
+                                        </span>
                                     </div>
                                 ))}
-                                <span className="lapis__arrow" data-lost={shown.rx === null ? "yes" : "no"} />
+                                <span
+                                    className={`absolute left-1/2 top-0 w-[3px] origin-top animate-[draw-down_0.5s_var(--ease-out)_both] ${
+                                        shown.rx === null
+                                            ? "bottom-[35%] bg-danger opacity-70"
+                                            : "bottom-0 bg-(--tile-hue)"
+                                    }`}
+                                />
                             </div>
-                            <p className="lapis__readout mono">
+                            <p className="mono text-muted text-[0.8rem]">
                                 {shown.rx === null ? t.lostLine(shown.seq) : t.okLine(shown)}
                             </p>
-                            <ol key={shownKey} className="lapis__layers">
+                            <ol key={shownKey} className="flex flex-col gap-3">
                                 {layers.map((layer, i) => (
-                                    <li key={layer.nama} className="lapis__layer rise">
-                                        <div className="lapis__layer-head">
-                                            <span className="lapis__layer-index">{layers.length - i}</span>
+                                    <li
+                                        key={layer.nama}
+                                        className="py-4 px-5 rounded-ctl border-l-[3px] border-(--tile-hue) bg-elevated motion-safe:animate-[rise_0.5s_var(--ease-out)_both]"
+                                        style={{ animationDelay: `${Math.min(i, 5) * 40}ms` }}
+                                    >
+                                        <div className="flex items-center gap-3 text-faint text-[0.8rem] uppercase">
+                                            <span className="inline-flex items-center justify-center size-[1.6em] rounded-full border border-hairline-strong">
+                                                {layers.length - i}
+                                            </span>
                                             <span>{layer.nama}</span>
                                         </div>
-                                        <p className="lapis__layer-value mono">{values[i]}</p>
-                                        <p className="lapis__layer-caption">{layer.nilai}</p>
+                                        <p className="mono mt-2">{values[i]}</p>
+                                        <p className="mt-1 text-faint text-[0.8rem]">{layer.nilai}</p>
                                     </li>
                                 ))}
                             </ol>
                         </>
                     ) : (
-                        <p className="hint">{t.waiting}</p>
+                        <p className="text-muted text-[0.8rem]">{t.waiting}</p>
                     )}
                 </div>
             </div>

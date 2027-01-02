@@ -1,7 +1,7 @@
 /** Panitia, the committee itself: who sits where, what each seat may do, and what registration uses. One job per tab. */
 import { useState } from "react";
-import { useTahanPergi } from "../../../../lib/belum-simpan";
-import type { Lang } from "../../../../lib/kelas";
+import { useTahanPergi } from "../../../../lib/unsaved";
+import type { Lang } from "../../../../lib/language";
 import { useRecCommittee, useRecHak, useRecSettings } from "../../../../lib/recruitment/client";
 import type { RecRights } from "../../../../lib/recruitment/types";
 import { useUrlState } from "../../../../lib/recruitment/url-state";

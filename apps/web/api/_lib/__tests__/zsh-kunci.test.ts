@@ -2,8 +2,8 @@ import { createSign, generateKeyPairSync, type KeyObject } from "node:crypto";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { buatPemeriksaAkses, setAksesDari } from "../zsh-akses";
-import { alamatOtp, base32, cocokKode, dariBase32 } from "../zsh-totp";
+import { buatPemeriksaAkses, setAksesDari } from "../zsh/access";
+import { alamatOtp, base32, cocokKode, dariBase32 } from "../zsh/totp";
 
 /** RFC 6238, appendix B: the shared secret of the SHA-1 vectors, last six of its eight digits. */
 const RFC = Buffer.from("12345678901234567890");

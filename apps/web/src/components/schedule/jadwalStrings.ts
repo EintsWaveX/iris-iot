@@ -69,7 +69,13 @@ export const JS = dict({
             unsaved: "belum disimpan",
         },
         kal: "Jendela TP dan minggu praktikum tiap modul, dari jadwal IRIS. Semester ini saja.",
-        set: { min: "Paling sedikit", max: "Paling banyak", untuk: "Untuk asisten slot." },
+        set: {
+            min: "Paling sedikit",
+            max: "Paling banyak",
+            untuk: "Untuk asisten slot.",
+            silence: "Papan dianggap berhenti setelah",
+            silenceHint: "Tidak ada data baru selama ini: Konsol memberi tanda di meja kelompoknya.",
+        },
         imp: {
             def: "Asisten Default",
             subs: "Asisten Pengganti",
@@ -171,7 +177,13 @@ export const JS = dict({
             unsaved: "not saved yet",
         },
         kal: "Each module's TP window and practicum week, from IRIS's schedule. This semester only.",
-        set: { min: "At least", max: "At most", untuk: "For the slot's asisten." },
+        set: {
+            min: "At least",
+            max: "At most",
+            untuk: "For the slot's asisten.",
+            silence: "A board counts as stopped after",
+            silenceHint: "No new data for this long: the Console marks its group's desk.",
+        },
         imp: {
             def: "Asisten Default",
             subs: "Asisten Pengganti",

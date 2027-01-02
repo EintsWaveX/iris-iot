@@ -3,13 +3,13 @@
  * seat's sheet or the activity. Time is the server's; the page asks again when the relay says something changed.
  */
 import { useRef, useState } from "react";
-import { useTahanPergi } from "../../../../../lib/belum-simpan";
+import { useTahanPergi } from "../../../../../lib/unsaved";
 import { useMinWidth } from "../../../../../lib/hooks";
-import type { Lang } from "../../../../../lib/kelas";
-import { roomView } from "../../../../../lib/recruitment/room";
-import type { ConsoleNote, ConsoleView, RoomLogLine } from "../../../../../lib/recruitment/room-api";
-import type { LiveStatus } from "../../../../../lib/live-socket";
-import type { Hadir, Kemajuan } from "../../../../../lib/recruitment/room-client";
+import type { Lang } from "../../../../../lib/language";
+import { roomView } from "../../../../../lib/recruitment/exam/room";
+import type { ConsoleNote, ConsoleView, RoomLogLine } from "../../../../../lib/recruitment/exam/room-api";
+import type { LiveStatus } from "../../../../../lib/live/socket";
+import type { Hadir, Kemajuan } from "../../../../../lib/recruitment/exam/room-client";
 import { useSimpan } from "../../caas/useSimpan";
 import Aktivitas from "./Aktivitas";
 import Jam from "./Jam";

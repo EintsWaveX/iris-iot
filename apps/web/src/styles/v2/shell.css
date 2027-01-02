@@ -1,4 +1,4 @@
-/* IRIS web v2: the shell (header, account menu, rails, footer, phone bar). Ported from docs/design/v2/shell.css; every rule sits under .v2 (DECISIONS 42). */
+/* IRIS web v2: the shell (header, account menu, rails, footer, phone bar). Every rule sits under .v2. */
 
 .v2 {
     &,
@@ -41,7 +41,7 @@
     .mono {
         @apply font-mono tabular-nums;
     }
-    /* The shell spans a whole 1920 screen (owner, 2026-12-22; it stopped at 1640); page content picks its own width. */
+    /* The shell spans a whole 1920 screen; page content picks its own width. */
     .wrap {
         @apply max-w-[1920px] mx-auto px-[clamp(16px,3.4vw,56px)];
     }
@@ -138,13 +138,20 @@
     .hdr__center:has(.btn) + .util .timer {
         @apply max-[389px]:hidden;
     }
-    /* The lab PC's connection (recruitment, committee only); its pulse stands in app.css. A phone keeps the dot. */
+    /* The lab PC's connection (recruitment, committee only); its pulse is a ring moved by transform, which repaints nothing. A phone keeps the dot. */
     .rec-labpc {
         @apply inline-flex items-center gap-2 whitespace-nowrap text-muted font-semibold text-[0.84rem];
     }
     .rec-labpc__dot {
         --lp: var(--ok);
-        @apply flex-none size-2 rounded-full bg-(--lp);
+        @apply relative flex-none size-2 rounded-full bg-(--lp);
+    }
+    .rec-labpc__dot::after {
+        content: "";
+        @apply absolute inset-0 rounded-full bg-inherit pointer-events-none motion-safe:animate-[live-ring_2s_ease-out_infinite] motion-reduce:hidden;
+    }
+    .rec-labpc[data-tone="retry"] .rec-labpc__dot::after {
+        @apply [animation-duration:0.9s];
     }
     .rec-labpc[data-tone="off"] .rec-labpc__dot {
         --lp: var(--danger);
@@ -224,7 +231,7 @@
         @apply text-warn;
     }
 
-    /* ---------- Portal banner (owner, 2026-12-19): the door between the practicum side and the recruitment side (/recruitment).
+    /* ---------- Portal banner: the door between the practicum side and the recruitment side (/recruitment).
      A slim strip under the header; the accent marks the way in, the plain one the way back out. ---------- */
     .portal {
         @apply bg-surface-1 border-b border-hairline;
@@ -260,7 +267,7 @@
     }
     /* AlertRail (React): the first alert, then the toggle, then the rest, each on its own row; the rest only while open */
     .rail {
-        @apply flex flex-col;
+        @apply relative flex flex-col;
     }
     .rail[hidden] {
         @apply hidden;
@@ -276,6 +283,16 @@
     }
     .rail[data-open="no"] > .rail__in:not(:first-child, .rail__toggle) {
         @apply hidden;
+    }
+    /* On a wide screen the toggle stands at the end of the first row, so a second notice that arrives later moves nothing. */
+    .rail > .rail__toggle {
+        @apply desktop:absolute desktop:inset-x-0 desktop:top-0 desktop:pt-3 desktop:pointer-events-none;
+    }
+    .rail__more {
+        @apply pointer-events-auto;
+    }
+    .rail:has(> .rail__toggle) > .rail__in:first-child {
+        @apply desktop:pr-[calc(var(--gutter)+12rem)];
     }
     .rail__in[data-tone="ok"] > svg {
         @apply fill-ok;
@@ -451,4 +468,13 @@ html:has(.tabbar) body {
 }
 html:has(.tabbar) {
     @apply max-tablet:scroll-pb-[calc(72px+env(safe-area-inset-bottom))];
+}
+@keyframes live-ring {
+    from {
+        opacity: 0.6;
+    }
+    to {
+        opacity: 0;
+        transform: scale(3);
+    }
 }

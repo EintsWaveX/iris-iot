@@ -50,6 +50,12 @@ html body::before {
 html:is([data-bg="current"], [data-bg="circuit"], [data-bg="grid"], [data-bg="dots"]) .backdrop {
     display: block;
 }
+/* on a phone there is no margin beside the text, so the pattern lies behind every line of it */
+@media (max-width: 699px) {
+    .backdrop {
+        opacity: 0.5;
+    }
+}
 .backdrop::before,
 .backdrop::after {
     content: "";

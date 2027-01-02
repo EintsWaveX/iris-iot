@@ -1,13 +1,13 @@
 /**
- * Live updates stay complete (2026-10-07): every write a route accepts is
- * listed in src/lib/siaran-topik.ts, every listed write still exists, and
- * every topic a write sends has a page listening to it. Before this a write
- * missing from the list sent its route's name, which no page heard.
+ * Live updates stay complete: every write a route accepts is
+ * listed in src/lib/live/topics.ts, every listed write still exists, and
+ * every topic a write sends has a page listening to it. A write missing from
+ * the list sends its route's name, which no page hears.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { TOPIK, TOPIK_TULIS } from "../../../src/lib/siaran-topik.js";
+import { TOPIK, TOPIK_TULIS } from "../../../src/lib/live/topics.js";
 
 const WEB = resolve(__dirname, "..", "..", "..");
 
@@ -49,9 +49,7 @@ const BACA: Record<string, string[]> = {
         "praktikum",
         "saya",
     ],
-    // Phase 23: the public Lab Profile.
     profil: ["baca"],
-    // Open Recruitment (2026-10-23).
     recruitment: [
         "banner",
         "berkas",
@@ -61,9 +59,7 @@ const BACA: Record<string, string[]> = {
         "committee",
         "edition",
         "me",
-        // Oprec accounts (2026-10-24)
         "account",
-        // S2 (2026-10-24)
         "attendance",
         "envelopes",
         "qr-events",
@@ -74,8 +70,18 @@ const BACA: Record<string, string[]> = {
         "settings",
         "rights-config",
         "slots",
-        // S3 (2026-10-24), the reads of api/_lib/recruitment-s3.ts
+        // The exam, api/_lib/recruitment/exam-actions.ts
+        "test",
         "test-ticket",
+        "lcc",
+        "media",
+        "questions",
+        "question",
+        "problems",
+        "problem",
+        "rooms",
+        "room",
+        "scores",
         "exam-config",
         "bank-export",
         "problem-export",
@@ -84,7 +90,7 @@ const BACA: Record<string, string[]> = {
         "lcc-room",
         "lcc-judge",
         "score-stats",
-        // R4 and R6 (2026-11-01), api/_lib/recruitment-s4.ts
+        // Interviews and teaching turns, api/_lib/recruitment/interviews.ts
         "iv-crew",
         "iv-mine",
         "iv-sheet",
@@ -97,13 +103,16 @@ const BACA: Record<string, string[]> = {
         // The Susulan offer
         "ms-list",
         "ms-mine",
-        // R8, api/_lib/recruitment-s5.ts
+        // Admission, api/_lib/recruitment/admission.ts
         "pn-list",
+        // api/_lib/recruitment/code-requests.ts
+        "code-list",
+        "code-mine",
         "pn-state",
-        // Mode Latihan, api/_lib/recruitment-latihan.ts
+        // Mode Latihan, api/_lib/recruitment/practice.ts
         "latihan",
-        // Tubes (R5), api/_lib/recruitment-s7.ts and recruitment-s7-panel.ts
-        // ("tubes" itself is a bare key in the CaAs table, which this scan does not read)
+        // Tubes, api/_lib/recruitment/tubes.ts and recruitment/tubes-panel.ts
+        "tubes",
         "tubes-board",
         "tubes-file",
         "tubes-giliran",
@@ -121,28 +130,30 @@ const RUTE: Record<string, string[]> = {
     profil: ["api/profil/[aksi].ts"],
     recruitment: [
         "api/recruitment/[aksi].ts",
-        "api/_lib/recruitment-s3.ts",
-        "api/_lib/recruitment-s4.ts",
-        "api/_lib/recruitment-mengajar.ts",
-        "api/_lib/recruitment-s5.ts",
-        "api/_lib/recruitment-s6.ts",
-        "api/_lib/recruitment-s7.ts",
-        "api/_lib/recruitment-s7-panel.ts",
-        "api/_lib/recruitment-tubes-plot.ts",
-        "api/_lib/recruitment-tubes-nilai.ts",
-        "api/_lib/recruitment-latihan.ts",
-        "api/_lib/recruitment-rollback.ts",
-        "api/_lib/recruitment-purge.ts",
+        "api/_lib/recruitment/exam-actions.ts",
+        "api/_lib/recruitment/interviews.ts",
+        "api/_lib/recruitment/teaching.ts",
+        "api/_lib/recruitment/admission.ts",
+        "api/_lib/recruitment/code-requests.ts",
+        "api/_lib/recruitment/makeup.ts",
+        "api/_lib/recruitment/tubes.ts",
+        "api/_lib/recruitment/tubes-panel.ts",
+        "api/_lib/recruitment/tubes-plotting.ts",
+        "api/_lib/recruitment/tubes-scores.ts",
+        "api/_lib/recruitment/practice.ts",
+        "api/_lib/recruitment/rollback.ts",
+        "api/_lib/recruitment/close-edition.ts",
     ],
 };
 
-/** Every action name a route dispatches on: `aksi === "x"` comparisons and
- *  the keys of its handler tables. */
+/** Every action name a route dispatches on: `aksi === "x"` comparisons, the keys of
+ *  its handler tables, and the keys of an `Actions` table (_lib/shared/actions.ts). */
 function aksiDari(files: string[]): Set<string> {
     const src = files.map((f) => readFileSync(join(WEB, f), "utf8")).join(String.fromCharCode(10));
     const out = new Set<string>();
     for (const m of src.matchAll(/aksi\s*===\s*"([a-z0-9-]+)"/g)) out.add(m[1]);
-    for (const m of src.matchAll(/^\s*"([a-z0-9-]+)":\s*handle\w+,$/gm)) out.add(m[1]);
+    for (const m of src.matchAll(/(?:^|[{,])\s*"?([a-z0-9-]+)"?:\s*handle\w+(?=,| \})/gm)) out.add(m[1]);
+    for (const m of src.matchAll(/^\s*"?([a-z0-9-]+)"?: \{\s*(?:GET|POST):/gm)) out.add(m[1]);
     out.delete("string"); // typeof aksi === "string"
     return out;
 }
@@ -170,7 +181,7 @@ describe("siaran topics", () => {
             }
             for (const a of BACA[rute]) if (!ada.has(a)) basi.push(`${rute}:${a} (BACA)`);
         }
-        expect(hilang, "add these writes to src/lib/siaran-topik.ts").toEqual([]);
+        expect(hilang, "add these writes to src/lib/live/topics.ts").toEqual([]);
         expect(basi, "these listed actions no longer exist").toEqual([]);
     });
 
@@ -186,7 +197,7 @@ describe("siaran topics", () => {
         // Subscriptions name their topics as string literals next to
         // useSiaran, useSegar, usePoll or dengar; a topic named nowhere in src is unheard.
         const teks = sumber(join(WEB, "src"))
-            .filter((f) => !f.endsWith("siaran-topik.ts"))
+            .filter((f) => !f.endsWith("live/topics.ts"))
             .map((f) => readFileSync(f, "utf8"))
             .filter((s) => /\b(useSiaran|useSegar|usePoll|dengar|useSessionNow)\b/.test(s))
             .join("\n");

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cekTugas, jalankan, nyata, saringDaftar, sidikSkema, type JobDeps } from "../../deploy/zsh-job.mjs";
+import { cekTugas, jalankan, nyata, saringDaftar, sidikSkema, sqlTabel, type JobDeps } from "../../deploy/zsh-job.mjs";
 
 const ID = "0123456789abcdef";
 let perintah: string[];
@@ -33,6 +33,10 @@ const d = (req: unknown): JobDeps => ({
         perintah.push(`pulihkan ${n} ${rawat}`);
         return gagal("pulihkan") ? { code: 1, out: "bad dump" } : { code: 0, out: "" };
     },
+    tabel: async (n, t, terap) => {
+        perintah.push(`tabel ${n} ${t} ${terap}`);
+        return gagal("tabel") ? { code: 1, out: "", alasan: "terlarang" } : { code: 0, out: '\n{"hilang":2}\n' };
+    },
     peran: async () => {
         perintah.push("peran");
         return gagal("peran") ? { code: 1, out: "no" } : { code: 0, out: "" };
@@ -58,6 +62,8 @@ describe("what may be asked", () => {
         { id: ID, aksi: "mulai-ulang", arg: "cloudflared" },
         { id: ID, aksi: "pulihkan", arg: "iris-2026-12-02T2005Z.dump" },
         { id: ID, aksi: "uji-setel" },
+        { id: ID, aksi: "tabel-banding", arg: "iris-2026-12-02T2005Z.dump", tabel: "nilai" },
+        { id: ID, aksi: "tabel-pulihkan", arg: "iris-2026-12-02T2005Z.dump", tabel: "rec_slot" },
     ])("%j", (r) => expect(cekTugas(r)).toMatchObject(r));
     it.each([
         null,
@@ -74,6 +80,10 @@ describe("what may be asked", () => {
         { id: ID, aksi: "pulihkan", arg: "iris-2026-12-02T2005Z.dump/.." },
         { id: ID, aksi: "pulihkan", arg: "-d x" },
         { id: ID, aksi: "constructor" },
+        { id: ID, aksi: "tabel-banding", arg: "iris-2026-12-02T2005Z.dump" },
+        { id: ID, aksi: "tabel-pulihkan", arg: "../x", tabel: "nilai" },
+        { id: ID, aksi: "tabel-pulihkan", arg: "iris-2026-12-02T2005Z.dump", tabel: "nilai; drop table x" },
+        { id: ID, aksi: "tabel-pulihkan", arg: "iris-2026-12-02T2005Z.dump", tabel: ["nilai"] },
     ])("refuses %j", (r) => expect(cekTugas(r)).toBeNull());
 });
 
@@ -172,6 +182,47 @@ describe("doing it", () => {
             expect(akhir()).toMatchObject({ id: ID, keadaan: "gagal", alasan: "basi" });
         },
     );
+});
+
+describe("one table", () => {
+    const minta = (aksi: string) => d({ id: ID, aksi, arg: "iris-2026-12-02T2005Z.dump", tabel: "nilai" });
+    it("compared: nothing is changed, and the numbers are told", async () => {
+        await jalankan(minta("tabel-banding"));
+        expect(perintah).toEqual(["pegang iris-2026-12-02T2005Z.dump", "tabel dipegang nilai false", "lepas dipegang"]);
+        expect(akhir()).toMatchObject({ keadaan: "ok", tabel: "nilai", hasil: { hilang: 2 } });
+    });
+    it("put back: a fresh backup first, the site keeps running", async () => {
+        await jalankan(minta("tabel-pulihkan"));
+        expect(perintah).toEqual([
+            "pegang iris-2026-12-02T2005Z.dump",
+            CADANG,
+            "tabel dipegang nilai true",
+            "lepas dipegang",
+        ]);
+        expect(akhir()).toMatchObject({ keadaan: "ok", cadangan: "iris-2026-12-29T0100Z.dump" });
+    });
+    it("no fresh backup, nothing put back", async () => {
+        gagal = (p) => p.includes("iris-backup");
+        terbaru = ["iris-2026-12-28T1900Z.dump"];
+        await jalankan(minta("tabel-pulihkan"));
+        expect(perintah.join()).not.toContain("tabel dipegang");
+        expect(akhir()).toMatchObject({ keadaan: "gagal", alasan: "cadangan" });
+    });
+    it("a refusal says why", async () => {
+        gagal = (p) => p === "tabel";
+        await jalankan(minta("tabel-banding"));
+        expect(akhir()).toMatchObject({ keadaan: "gagal", alasan: "terlarang" });
+        expect(perintah.at(-1)).toBe("lepas dipegang");
+    });
+    it("the comparison writes nothing, and neither takes a row away", () => {
+        const t = { nama: "nilai", kolom: ["id", "isi"], kunci: ["id"] };
+        expect(sqlTabel(t, false)).not.toMatch(/\b(update|insert|delete)\b/);
+        expect(sqlTabel(t, true)).toMatch(
+            /update public\.nilai l set isi = b\.isi [^]*insert into public\.nilai \(id, isi\)/,
+        );
+        expect(sqlTabel(t, true)).not.toContain("delete");
+        expect(sqlTabel({ ...t, kolom: ["id"] }, true)).not.toContain("update");
+    });
 });
 
 describe("the job's own files", () => {

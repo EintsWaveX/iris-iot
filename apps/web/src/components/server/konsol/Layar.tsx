@@ -1,5 +1,5 @@
 /**
- * Konsol PC's screen (mockup v-console "screen"): noVNC on the relay. noVNC
+ * Konsol PC's screen: noVNC on the relay. noVNC
  * takes a WebSocket-like channel, so Saluran hands it the relay's binary
  * frames only (the bridge's JSON notes stay with the page). Only the one
  * in control of the room uses the mouse and keyboard (never on a phone);
@@ -7,13 +7,13 @@
  * PC too. The VNC password comes in the bridge's ready frame, and a new one
  * comes whenever control moves, which logs noVNC in again.
  *
- * Under KDE on Wayland (protokol "guac", 2026-10-15) the frames are guacd's
+ * Under KDE on Wayland the frames are guacd's
  * Guacamole protocol instead, drawn by guacamole-common-js. There is no
  * password here at all; guacd itself keeps everyone but the controller read
  * only, and each ready frame is a new connection, drawn by a new client.
  */
 import { useEffect, useRef, useState } from "react";
-import { buatSaluranGuac, type GuacLib } from "../../../lib/guac-saluran";
+import { buatSaluranGuac, type GuacLib } from "../../../lib/pc/guacamole-channel";
 import {
     ArrowsInIcon,
     ArrowsOutIcon,
@@ -23,10 +23,10 @@ import {
     HandIcon,
     KeyboardIcon,
 } from "@phosphor-icons/react";
-import type { KonsolTarget } from "../../../lib/konsol";
+import type { KonsolTarget } from "../../../lib/pc/pc-console";
 import Badge from "../../ui/Badge";
-import Dialog from "../../ui/Dialog";
-import type { Lang } from "../../../lib/kelas";
+import Dialog, { DialogActions } from "../../ui/Dialog";
+import type { Lang } from "../../../lib/language";
 import type { KStrings } from "./strings";
 import { Tool } from "./Terminal";
 
@@ -78,7 +78,7 @@ interface RfbLike {
     addEventListener(type: string, fn: (e: CustomEvent) => void): void;
 }
 
-/** X keysyms for the Send Keys menu (2026-10-06): combinations Windows or
+/** X keysyms for the Send Keys menu: combinations Windows or
  *  the browser would keep for themselves, so they can't be typed. */
 const XK = {
     ctrl: [0xffe3, "ControlLeft"],
@@ -450,23 +450,17 @@ export default function Layar({
                 sub={t.clipDesc}
                 lang={lang}
                 actions={
-                    <>
-                        <button type="button" className="btn dlg__left" onClick={() => setKlip(false)}>
-                            {t.cancel}
-                        </button>
-                        <button
-                            type="button"
-                            className="btn btn--primary"
-                            disabled={!teksKlip || !pegang}
-                            onClick={() => {
-                                kemudi.current?.tempel(teksKlip);
-                                setKlip(false);
-                                onKabar(t.clipSent);
-                            }}
-                        >
-                            {t.clipSend}
-                        </button>
-                    </>
+                    <DialogActions
+                        no={t.cancel}
+                        onNo={() => setKlip(false)}
+                        yes={t.clipSend}
+                        onYes={() => {
+                            kemudi.current?.tempel(teksKlip);
+                            setKlip(false);
+                            onKabar(t.clipSent);
+                        }}
+                        disabled={!teksKlip || !pegang}
+                    />
                 }
             >
                 <div className="fld">

@@ -14,6 +14,7 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 400 1rem/1.5 
   :root[data-sun] & .hn { @apply bg-none; }
   :where(.hn) h1:where(:not(.sr)) { @apply m-0 font-display font-bold tracking-[-0.02em] text-[1.75rem] leading-tight wrap-anywhere max-tablet:text-[1.5rem]; }
   .hn-muted { @apply m-0 text-muted; }
+  .eyebrow { @apply block normal-case tracking-normal; } /* a name here, never a kicker in capitals */
   .hn-merah { @apply text-danger; }
   .hn-row { @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2; }
   .hn-lebar { @apply max-tablet:hidden; }

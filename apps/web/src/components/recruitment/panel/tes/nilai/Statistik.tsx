@@ -1,10 +1,10 @@
 /** Each question in numbers, the hardest first: which key deserves a second look, and taking a question out of every score or back in. */
 import { useState } from "react";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import { localeOf } from "../../../../../lib/app";
-import type { Phase1Part } from "../../../../../lib/recruitment/exam-types";
-import { patutCek, type PenilaianSetting } from "../../../../../lib/recruitment/penilaian";
-import type { StatRow } from "../../../../../lib/recruitment/score-api";
+import type { Phase1Part } from "../../../../../lib/recruitment/exam/types";
+import { patutCek, type PenilaianSetting } from "../../../../../lib/recruitment/exam/marking";
+import type { StatRow } from "../../../../../lib/recruitment/exam/score-api";
 import Pager, { NOUN, usePager } from "../../../../ui/Pager";
 import Badge from "../../../../ui/Badge";
 import StateView from "../../../../ui/StateView";

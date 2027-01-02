@@ -9,11 +9,11 @@ import {
     PencilSimpleIcon,
 } from "@phosphor-icons/react";
 import { postJson, tanggalPanjang } from "../../../lib/app";
-import type { Lang } from "../../../lib/kelas";
-import { tunggu, type Beranda, type Tunggu } from "../../../lib/konsol-home";
-import { sebutKelompok } from "../../../lib/konsol-selesai";
+import type { Lang } from "../../../lib/language";
+import { tunggu, type Beranda, type Tunggu } from "../../../lib/console/home";
+import { sebutKelompok } from "../../../lib/console/after-session";
 import { modulLabel } from "../../../lib/labels";
-import { kunciTunggu } from "../../../lib/abaikan";
+import { kunciTunggu } from "../../../lib/ignored";
 import { AbaiCtx, AbaikanSemua, LihatDiabaikan, useAbaikan } from "../../ui/Abaikan";
 import Pager, { usePager } from "../../ui/Pager";
 import HelpRows, { kunciBantuan, useBantuan } from "../HelpCard";

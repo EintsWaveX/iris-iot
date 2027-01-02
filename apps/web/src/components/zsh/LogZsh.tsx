@@ -44,7 +44,13 @@ export default function LogZsh() {
                         ))}
                     </ol>
                 ) : (
-                    <p className="small">{tampil ? "Belum ada baris sejak web dinyalakan." : "Memuat…"}</p>
+                    <p className="small">
+                        {!log
+                            ? "Memuat…"
+                            : log.length
+                              ? "Tidak ada baris dengan tingkat ini."
+                              : "Belum ada baris sejak web dinyalakan."}
+                    </p>
                 )}
             </section>
             <section className="card">

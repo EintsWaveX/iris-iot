@@ -1,5 +1,5 @@
 /**
- * Compression for what this process sends (10 Nov 2026). The site's only way
+ * Compression for what this process sends. The site's only way
  * out is the home uplink, through cloudflared. Cloudflare compresses at ITS
  * edge, i.e. after the bytes have already crossed that uplink, and it does not
  * cache HTML or JSON, so every page and API answer would cross it at full

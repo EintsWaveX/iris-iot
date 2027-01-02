@@ -1,8 +1,8 @@
 /** FITB: for each blank of the text and the code, the answers that count and how strictly they are read. */
 import { useState } from "react";
 import { XIcon } from "@phosphor-icons/react";
-import type { Draft } from "../../../../../lib/recruitment/bank-draft";
-import type { BlankKey } from "../../../../../lib/recruitment/exam-types";
+import type { Draft } from "../../../../../lib/recruitment/exam/bank-draft";
+import type { BlankKey } from "../../../../../lib/recruitment/exam/types";
 import Menu, { Baris } from "../../../../reports/home/Menu";
 import Field from "../../../../ui/Field";
 import Stepper from "../../../../ui/Stepper";

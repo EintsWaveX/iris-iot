@@ -1,5 +1,5 @@
 /**
- * A page-wide click lock that nothing owns any more (10 Nov 2026). A modal dialog (the hand-in
+ * A page-wide click lock that nothing owns any more. A modal dialog (the hand-in
  * confirm, the bonus offer, the violation warning) sets `pointer-events: none` on <body> while it is
  * open and gives it back when it closes. When two of them change in the same moment, or a dialog is
  * moved between the page and the full screen element while open, the give-back can be missed and the

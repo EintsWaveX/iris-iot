@@ -1,5 +1,5 @@
 /**
- * What each action does, for TipLayer's tooltips (2026-10-14), keyed by the
+ * What each action does, for TipLayer's tooltips, keyed by the
  * label a person sees on the control in that language. The explanations
  * live in tips-data.ts; labels made from data (a slot, a count, a name)
  * match the patterns below; a tab, a switch or a filter chip without its

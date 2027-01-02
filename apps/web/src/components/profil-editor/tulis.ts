@@ -1,6 +1,6 @@
 /** The editor's writes: POST /api/profil/<aksi>, with a word on how it went. */
 import { postJson } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { E } from "./editorStrings";
 
 /** A write's answer: { ok } or { ok: false, kode }. */

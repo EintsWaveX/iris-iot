@@ -1,12 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { langForKelas, resolveLang, pathForLang, isKelas } from "../kelas";
-import { bagiKelompok, bolehIsiNilai, jumlahPegangan } from "../penugasan";
-import { buildJadwal, parseGrid, hariDariTanggal, semesterDariTanggal } from "../jadwal-parser";
-import { validasiUmpanBalik, ringkas, sejakBulanLalu } from "../umpan-balik";
-import { langkahBerikutnya } from "../langkah";
-import { SESI_CAP_MENIT } from "../jadwal";
+import { langForKelas, resolveLang, pathForLang, isKelas } from "../language";
+import { bagiKelompok, bolehIsiNilai, jumlahPegangan } from "../schedule/assignment";
+import { buildJadwal, parseGrid, hariDariTanggal, semesterDariTanggal } from "../schedule/parser";
+import { validasiUmpanBalik, ringkas, sejakBulanLalu } from "../session/feedback";
+import { langkahBerikutnya } from "../module/next-step";
+import { SESI_CAP_MENIT } from "../schedule/timetable";
 
 describe("session cap stays in sync with the Module 4 hunt server", () => {
     it("SESI_DURASI_SEC in apps/modul4/server.py equals SESI_CAP_MENIT", () => {

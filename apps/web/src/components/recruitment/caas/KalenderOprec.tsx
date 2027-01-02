@@ -1,9 +1,9 @@
-/** The recruitment calendar a visitor and a CaAs read: one month at a time, as an agenda or as a grid (mockup 13). The server already left out what this viewer may not know. */
+/** The recruitment calendar a visitor and a CaAs read: one month at a time, as an agenda or as a grid. The server already left out what this viewer may not know. */
 import { useMemo, useState } from "react";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { localeOf } from "../../../lib/app";
-import type { Lang } from "../../../lib/kelas";
-import { bulanGrid, geserBulan } from "../../../lib/tp-kalender";
+import type { Lang } from "../../../lib/language";
+import { bulanGrid, geserBulan } from "../../../lib/tp/calendar";
 import type { RecEvent } from "../../../lib/recruitment/types";
 import { judulAcara, tempatAcara } from "../judul";
 import { jamAcara, tgl, useHariIni } from "../waktu";

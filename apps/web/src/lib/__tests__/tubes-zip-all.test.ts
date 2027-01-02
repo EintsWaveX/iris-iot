@@ -3,8 +3,8 @@
  * text file, a .pptx left alone, and the failures counted.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { zipSemuaTubes } from "../recruitment/tubes-client";
-import type { TubesBoardTeam, TubesFileView } from "../recruitment/tubes-api";
+import { zipSemuaTubes } from "../recruitment/tubes/client";
+import type { TubesBoardTeam, TubesFileView } from "../recruitment/tubes/api";
 import { bukaZip } from "../zip";
 import { codeZip } from "./zip-fixture";
 

@@ -1,30 +1,26 @@
 /**
- * /api/auth/:aksi — merges four routes that used to be their own function
- * files (me, student, assistant, logout) behind one dynamic segment, the
- * same consolidation and for the same reason as api/session/[aksi].ts: the
- * Vercel Hobby plan's 12-function ceiling. No URL changes -- the existing
- * rewrites in vercel.json already map /api/auth/praktikan, /api/auth/asisten
- * and /api/auth/keluar onto these exact English paths.
+ * /api/auth/:aksi: who is signed in, signing in and out, passwords. vercel.json also maps the old /api/auth/praktikan,
+ * /api/auth/asisten and /api/auth/keluar onto these.
  *
- * GET  /api/auth/me            — who is signed in, if anyone. P8: an assistant also gets `kode` and `perluAturSandi`.
+ * GET  /api/auth/me            — who is signed in, if anyone. An assistant also gets `kode` and `perluAturSandi`.
  * POST /api/auth/student       { nim, tujuan?, kodeSesi? } — no password; while a session runs, why
  *                              ("praktikum" | "lihat"), and to join it, its 4-digit code.
- * POST /api/auth/assistant     { kode, password } — the three-letter Asisten code (2026-10-09); { nim, password } still works.
+ * POST /api/auth/assistant     { kode, password } — the three-letter Asisten code; { nim, password } still works.
  * POST /api/auth/logout        (no body)
  * POST /api/auth/set-password  { password }         — assistant-only, first-login flow.
- * POST /api/auth/change-password { lama, baru }      — assistant-only, any time (P8 /account). Rate-limited like a login.
+ * POST /api/auth/change-password { lama, baru }      — assistant-only, any time. Rate-limited like a login.
  * POST /api/auth/kuis-tiket   (no body) — signed in: a 60-second one-use ticket to open the Module 4 quiz
  *                              game (games.irisiotlab.com) already signed in.
  * POST /api/auth/atur-ulang    { token, password } — a new password through the link ZSH made.
  * POST /api/auth/kuis-masuk    { tiket } — on the games host: trade the ticket for that host's own cookie.
  * POST /api/auth/galat         { pesan, sumber?, baris?, halaman? } — anyone: the browser reporting its
- *                              own uncaught error (2026-10-05, _lib/galat.ts). Capped per IP.
+ *                              own uncaught error (_lib/shared/errors.ts). Capped per IP.
  */
-import type { ApiRequest, ApiResponse } from "../_lib/http.js";
-import { petaHak } from "../_lib/hak.js";
-import { requireMethod, jsonBody, clientIp, noStore } from "../_lib/http.js";
-import { currentSession, requireRole } from "../_lib/session.js";
-import { pakaiTautan } from "../_lib/zsh-akun.js";
+import type { ApiRequest, ApiResponse } from "../_lib/shared/http.js";
+import { petaHak } from "../_lib/shared/rights.js";
+import { requireMethod, jsonBody, clientIp, noStore } from "../_lib/shared/http.js";
+import { currentSession, requireRole } from "../_lib/shared/session.js";
+import { pakaiTautan } from "../_lib/zsh/accounts.js";
 import {
     verifyPraktikanLogin,
     verifyAsistenLogin,
@@ -44,13 +40,13 @@ import {
 import { getDb } from "../../src/lib/db.js";
 import { asisten } from "../../src/lib/schema.js";
 import { eq } from "drizzle-orm";
-import { denganSiaran } from "../_lib/siaran.js";
-import { catatGalat } from "../_lib/galat.js";
-import { alasanTolakTot } from "../../src/lib/mode-tot.js";
-import { jalankanOtomatis } from "../_lib/retensi.js";
-import { pakaiTiket } from "../_lib/kuis-tiket.js";
-import { akhiriMilik } from "../_lib/seelabs-giliran.js";
-import { currentSesi } from "../../src/lib/sesi.js";
+import { denganSiaran } from "../_lib/shared/broadcast.js";
+import { catatGalat } from "../_lib/shared/errors.js";
+import { alasanTolakTot } from "../../src/lib/session/tot-setting.js";
+import { jalankanOtomatis } from "../_lib/shared/retention.js";
+import { pakaiTiket } from "../_lib/quiz/ticket.js";
+import { akhiriMilik } from "../_lib/seelabs/gate-turns.js";
+import { currentSesi } from "../../src/lib/session/sessions.js";
 
 async function handleMe(req: ApiRequest, res: ApiResponse) {
     if (!requireMethod(req, res, "GET")) return;
@@ -72,7 +68,7 @@ async function handleMe(req: ApiRequest, res: ApiResponse) {
         return;
     }
 
-    // P8: the role badge shows an assistant's code, and the home page reminds
+    // The role badge shows an assistant's code, and the home page reminds
     // anyone still on the starting password. Best effort: /me must keep
     // answering even if this lookup fails.
     let kode: string | undefined;
@@ -98,7 +94,7 @@ async function handleMe(req: ApiRequest, res: ApiResponse) {
             kode = row?.kode;
             perluAturSandi = row ? !row.hash : undefined;
             divisi = row ? { id: row.divisiId, en: row.divisiEn } : undefined;
-            // Phase 9: the tier, badges and every right, so the interface can
+            // The tier, badges and every right, so the interface can
             // hide what the API would refuse anyway.
             // The division's code too, for Akun's Hak Saya (where a right comes from).
             peran = row ? { tier: row.tier, badges: row.badges, kodeDivisi: row.divisi, hak: petaHak(row) } : undefined;
@@ -138,9 +134,7 @@ async function handleStudent(req: ApiRequest, res: ApiResponse) {
         const result = await verifyPraktikanLogin(nim, clientIp(req), kodeSesi, tujuan);
 
         if (!result.ok) {
-            // Asserted, not narrowed: see the old student.ts header comment --
-            // vercel build's type-check fails to narrow this discriminated union
-            // the way astro check's bundler resolution does.
+            // Asserted, not narrowed: not every type check here narrows this union.
             const gagal = result as Extract<PraktikanLoginResult, { ok: false }>;
             res.status(200).json({
                 ok: false,
@@ -254,7 +248,7 @@ async function handleSetPassword(req: ApiRequest, res: ApiResponse) {
     }
 }
 
-/** POST /api/auth/change-password { lama, baru } (Phase 8) -- the /account
+/** POST /api/auth/change-password { lama, baru } -- the /account
  *  page's password change. Unlike set-password (the first-login stage, where
  *  the assistant has just typed the starting password), this re-checks the
  *  current one through verifyAsistenLogin, so it shares login's lockout. */
@@ -288,7 +282,7 @@ async function handleChangePassword(req: ApiRequest, res: ApiResponse) {
     }
 }
 
-/** POST /api/auth/atur-ulang { token, password } -- the page behind ZSH's Atur Ulang Sandi link (api/_lib/zsh-akun.ts). */
+/** POST /api/auth/atur-ulang { token, password } -- the page behind ZSH's Atur Ulang Sandi link (api/_lib/zsh/accounts.ts). */
 async function handleAturUlang(req: ApiRequest, res: ApiResponse) {
     if (!requireMethod(req, res, "POST")) return;
     const { token, password } = jsonBody(req);
@@ -393,5 +387,5 @@ async function handler(req: ApiRequest, res: ApiResponse) {
     res.status(404).json({ ok: false, kode: "tidak_ditemukan" });
 }
 
-// A successful write tells every open page what changed (_lib/siaran.ts).
+// A successful write tells every open page what changed (_lib/shared/broadcast.ts).
 export default denganSiaran("auth", handler);

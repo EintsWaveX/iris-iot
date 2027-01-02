@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { aturKelompokDari } from "../../../../lib/nomor-tampil";
+import { aturKelompokDari } from "../../../../lib/session/group-number";
 import { SC } from "../scoreStrings";
 
 describe("score table group labels", () => {

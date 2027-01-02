@@ -1,6 +1,6 @@
-/** The Lab Profile editor's words (Phase 23, mockup p23-editor). */
+/** The Lab Profile editor's words. */
 import { dict } from "../../lib/app";
-import type { JenisAcara } from "../../lib/profil";
+import type { JenisAcara } from "../../lib/team/lab-profile";
 
 export const E = dict({
     id: {

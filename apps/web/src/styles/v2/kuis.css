@@ -1,13 +1,10 @@
-/* Kuis Modul 4 (mockup 15): a page that is the whole screen, its own bar above and the host's buttons below. The projector is read from
+/* Kuis Modul 4: a page that is the whole screen, its own bar above and the host's buttons below. The projector is read from
    the back of a room, so type and tiles grow with the screen and every phase fits 1280x720 without scrolling; phones from 360. */
 .v2 {
     .kz-app {
         @apply min-h-dvh flex flex-col max-tablet:bg-page;
         margin-bottom: calc(-1 * var(--space-9));
     } /* no footer here, so none of its distance (.page-main) */
-    .kz-app :is(h1, h2, h3, p) {
-        @apply m-0;
-    }
     .kz-app .btn--lg {
         @apply h-13 px-7 text-[1.1rem];
     }
@@ -110,11 +107,6 @@
     }
     .kz-pls h2 {
         @apply text-[1.5rem];
-    }
-    .kz-kgs,
-    .kz-kg ul,
-    .kz-luar ul {
-        @apply m-0 p-0 list-none;
     }
     .kz-kgs {
         @apply grid items-start gap-x-8 gap-y-6 tablet:grid-cols-2 desktop:grid-cols-3 min-[1760px]:grid-cols-6;
@@ -220,7 +212,7 @@
         @apply text-[clamp(1.5rem,5dvh,3.4rem)];
     }
     .kz-ops {
-        @apply m-0 p-0 list-none grid gap-[clamp(0.6rem,1.6dvh,1.25rem)] auto-rows-fr tablet:grid-cols-2;
+        @apply grid gap-[clamp(0.6rem,1.6dvh,1.25rem)] auto-rows-fr tablet:grid-cols-2;
     }
     .kz-ops > li {
         @apply grid min-w-0;
@@ -297,9 +289,6 @@
     .kz-got {
         @apply flex items-center gap-5 text-[clamp(1rem,1.2vw,1.5rem)] text-muted;
     }
-    .kz-got .tile__bar {
-        @apply flex-1 m-0;
-    }
     .kz-got b {
         @apply text-text;
     }
@@ -336,7 +325,7 @@
         @apply px-3 text-muted;
     }
     .kz-rks {
-        @apply m-0 p-0 list-none grid gap-1;
+        @apply m-0 p-0 grid gap-1;
     }
     .kz-rk {
         @apply grid grid-cols-[2.2rem_auto_minmax(0,1fr)_auto_minmax(2.6rem,auto)_auto] items-center gap-3 py-1 px-3 rounded-ctl;
@@ -386,7 +375,7 @@
         @apply text-[clamp(0.85rem,0.95vw,1.3rem)];
     }
     .kz-grp {
-        @apply flex-1 m-0 p-0 list-none grid gap-2 auto-rows-fr text-[clamp(1rem,1.35vw,1.9rem)];
+        @apply flex-1 grid gap-2 auto-rows-fr text-[clamp(1rem,1.35vw,1.9rem)];
     }
     .kz-grp li {
         @apply grid grid-cols-[auto_minmax(0,1fr)_4em] items-center gap-3;
@@ -427,7 +416,7 @@
         @apply p-3 rounded-card border border-hairline bg-surface-1 text-[clamp(1rem,1.15vw,1.5rem)] gap-[clamp(0.25rem,1.4dvh,1rem)];
     }
     .kz-pds {
-        @apply m-0 p-0 list-none grid grid-cols-3 items-end gap-3 tablet:gap-5 w-full max-w-4xl;
+        @apply grid grid-cols-3 items-end gap-3 tablet:gap-5 w-full max-w-4xl;
     }
     .kz-pd {
         @apply grid justify-items-center gap-1 min-w-0 text-center;

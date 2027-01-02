@@ -1,7 +1,7 @@
 /** Kelola TP's question editor: the variant and the language, the ten questions as a list, and one of them open with its parts, key and images. */
 import { useRef, useState } from "react";
 import { ImageIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import {
     BAHASA_TP,
     KODE_VARIAN,
@@ -10,8 +10,8 @@ import {
     type BahasaTp,
     type IsiSoal,
     type SoalTp,
-} from "../../lib/tp";
-import { buangGambar, pasangGambar, tambahVarian, type DrafTp } from "../../lib/tp-editor";
+} from "../../lib/tp/tp";
+import { buangGambar, pasangGambar, tambahVarian, type DrafTp } from "../../lib/tp/editor";
 import { TeksTp } from "../tp/shared";
 import { TPS } from "../tp/tpStrings";
 import Badge from "../ui/Badge";
@@ -24,7 +24,7 @@ const GAMBAR_MAKS = 6;
 const GAMBAR_BYTE = 4 * 1024 * 1024;
 const baris = (v: string, min: number, max: number) => Math.min(max, Math.max(min, v.split("\n").length + 1));
 
-/** A picked image, made small enough for the bank: about 1200 px wide, less when it is still too heavy. The server takes 900,000 characters a picture (BATAS.gambarB in api/_lib/tp.ts). */
+/** A picked image, made small enough for the bank: about 1200 px wide, less when it is still too heavy. The server takes 900,000 characters a picture (BATAS.gambarB in api/_lib/tp/tp.ts). */
 async function gambarDariBerkas(f: File): Promise<string> {
     if (f.size > GAMBAR_BYTE) throw new Error("big");
     const bmp = await createImageBitmap(f);

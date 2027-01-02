@@ -1,8 +1,13 @@
 /** The console's quick choices: numbers for time, ready-made messages, reasons for another draw. */
 import { useState } from "react";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import { isFail, ubahSetelan } from "../../../../../lib/recruitment/client";
-import { KONSOL_DEFAULT, KONSOL_MAKS, checkKonsol, type KonsolSetting } from "../../../../../lib/recruitment/konsol";
+import {
+    KONSOL_DEFAULT,
+    KONSOL_MAKS,
+    checkKonsol,
+    type KonsolSetting,
+} from "../../../../../lib/recruitment/exam/console";
 import Field from "../../../../ui/Field";
 import SetelanDialog from "../../SetelanDialog";
 import { kabar } from "./bantu";

@@ -1,8 +1,8 @@
 /** Who holds the room's buttons: one line in the clock card, and a banner when somebody asks, nobody holds it, or its console went silent. */
 import { useState } from "react";
 import { SlidersHorizontalIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../lib/kelas";
-import type { ConsoleView } from "../../../../../lib/recruitment/room-api";
+import type { Lang } from "../../../../../lib/language";
+import type { ConsoleView } from "../../../../../lib/recruitment/exam/room-api";
 import Confirm from "../../../../ui/Confirm";
 import { RG } from "../ruang/ruangStrings";
 import AturanKonsol from "./AturanKonsol";

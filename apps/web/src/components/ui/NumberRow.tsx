@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import Stepper from "./Stepper";
 
 type Props = Omit<ComponentProps<typeof Stepper>, "lang"> & { lang: Lang; name: string; hint?: ReactNode };

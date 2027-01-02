@@ -1,5 +1,5 @@
 /**
- * The one paginator for every long list in the app (ported from RAMCES, 2026-11-03).
+ * The one paginator for every long list in the app.
  *
  *   const pg = usePager(rows, { id: "kandidat", size: 20, reset: [query, filter] });
  *   ...pg.rows.map(...)
@@ -19,11 +19,9 @@
  * on its first page. A starting size outside the choices (3 cards in a row) joins them.
  */
 import { useEffect, useState } from "react";
-import Dropdown from "./Dropdown";
 import { CaretDoubleLeftIcon, CaretDoubleRightIcon, CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { dict } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
-import "./Pager.css";
+import type { Lang } from "../../lib/language";
 
 const PAGE_SIZES = [5, 10, 20, 50, 100] as const;
 type PageSize = number | "all";
@@ -185,6 +183,11 @@ function windowOf(page: number, pages: number): (number | "…")[] {
     return out;
 }
 
+const PAGE = `inline-flex items-center justify-center min-w-9 min-h-9 px-2 border border-hairline-strong rounded-ctl bg-transparent text-text cursor-pointer
+    hover:bg-[var(--hairline-faint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent
+    aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=page]:text-accent-ink
+    disabled:border-transparent disabled:bg-transparent disabled:text-faint disabled:cursor-not-allowed`;
+
 export default function Pager<T>({
     pg,
     noun = "",
@@ -210,29 +213,32 @@ export default function Pager<T>({
         if (!Number.isNaN(raw)) go(Math.min(Math.max(raw, 1), pg.pages));
     };
     const btn = (label: React.ReactNode, to: number, tip: string, off: boolean) => (
-        <button type="button" className="pager__btn" disabled={off} aria-label={tip} title={tip} onClick={() => go(to)}>
+        <button type="button" className={PAGE} disabled={off} aria-label={tip} title={tip} onClick={() => go(to)}>
             {label}
         </button>
     );
     return (
-        <div className="pager">
-            <p className="pager__count num" aria-live="polite">
+        <div className="pager @container flex flex-wrap items-center gap-x-4 gap-y-3 w-full pt-3 px-1">
+            <p className="text-muted text-[0.8rem] tabular-nums" aria-live="polite">
                 {t.showing(pg.from, pg.to, `${pg.total}${lagi ? "+" : ""}`, noun)}
             </p>
             {pg.pages > 1 && (
-                <nav className="pager__nums" aria-label={t.nav}>
+                <nav
+                    className="flex flex-wrap items-center gap-1 min-[760px]:ml-auto @max-[480px]:-order-1 @max-[480px]:basis-full @max-[480px]:justify-center @max-[480px]:ml-0"
+                    aria-label={t.nav}
+                >
                     {btn(<CaretDoubleLeftIcon size={14} aria-hidden="true" />, 1, t.first, pg.page === 1)}
                     {btn(<CaretLeftIcon size={14} aria-hidden="true" />, pg.page - 1, t.prev, pg.page === 1)}
                     {windowOf(pg.page, pg.pages).map((n, i) =>
                         n === "…" ? (
-                            <span key={`g${i}`} className="pager__gap" aria-hidden="true">
+                            <span key={`g${i}`} className="px-1 text-faint select-none" aria-hidden="true">
                                 …
                             </span>
                         ) : (
                             <button
                                 key={n}
                                 type="button"
-                                className="pager__btn"
+                                className={PAGE}
                                 aria-current={n === pg.page ? "page" : undefined}
                                 aria-label={t.page(n)}
                                 onClick={() => go(n)}
@@ -246,11 +252,11 @@ export default function Pager<T>({
                 </nav>
             )}
             {pg.pages > 3 && (
-                <label className="pager__field">
+                <label className="inline-flex items-center gap-2 text-muted text-[0.8rem] @max-[880px]:hidden">
                     <span>{t.jump}</span>
                     <input
                         type="number"
-                        className="pager__jump"
+                        className="w-16 min-h-9 px-2 rounded-ctl border border-hairline-strong bg-surface-1 text-text font-semibold text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         min={1}
                         max={pg.pages}
                         inputMode="numeric"
@@ -266,24 +272,22 @@ export default function Pager<T>({
                     />
                 </label>
             )}
-            <div className="pager__field">
-                <span aria-hidden="true">{t.perPage}</span>
-                <div className="pager__sizebox">
-                    <Dropdown
-                        id={`pager-size-${pg.id}`}
-                        label={t.perPageLabel}
-                        hideLabel
-                        value={String(pg.size)}
-                        options={[
-                            ...[...new Set([...PAGE_SIZES, pg.awal])]
-                                .sort((a, b) => a - b)
-                                .map((s) => ({ value: String(s), label: String(s) })),
-                            { value: "all", label: t.all },
-                        ]}
-                        onChange={(v) => pg.setSize(v === "all" ? "all" : Number(v))}
-                    />
-                </div>
-            </div>
+            <label className="inline-flex items-center gap-2 text-muted text-[0.8rem] @max-[480px]:ml-auto">
+                <span className="@max-[480px]:sr-only">{t.perPage}</span>
+                <select
+                    className="min-w-24"
+                    aria-label={t.perPageLabel}
+                    value={pg.size}
+                    onChange={(e) => pg.setSize(e.target.value === "all" ? "all" : Number(e.target.value))}
+                >
+                    {[...new Set([...PAGE_SIZES, pg.awal])]
+                        .sort((a, b) => a - b)
+                        .map((s) => (
+                            <option key={s}>{s}</option>
+                        ))}
+                    <option value="all">{t.all}</option>
+                </select>
+            </label>
         </div>
     );
 }

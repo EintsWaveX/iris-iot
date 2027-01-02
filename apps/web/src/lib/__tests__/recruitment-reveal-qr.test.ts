@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_WAIT_MS, msUntilReveal, retryDelay, wakeDelay } from "../recruitment/reveal";
+import { MAX_WAIT_MS, msUntilReveal, retryDelay, wakeDelay } from "../recruitment/admission/reveal";
 import { CODE_ALPHABET, GRACE_MS, PERIOD_MS, acceptedPeriods, periodAt, periodEnd } from "../recruitment/qr";
 
 describe("the reveal countdown", () => {

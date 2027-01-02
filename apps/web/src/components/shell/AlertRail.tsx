@@ -2,12 +2,12 @@
  * One rail for every page alert under the nav (offline, lab, live, TOT).
  * The first alert shows in full; the rest wait behind one chip, so two or
  * three notices never push the page below the first screen on a phone
- * (mockup 01-shell .rail; each notice is a v2/shell/RailRow).
+ * (each notice is a v2/shell/RailRow).
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { dict } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 
 const T = dict({
     id: {

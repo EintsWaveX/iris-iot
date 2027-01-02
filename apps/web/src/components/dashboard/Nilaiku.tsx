@@ -1,16 +1,16 @@
 /** Nilaiku: one row per attended session, the semester's modules, and only scores that were sent (Kirim Nilai). */
 import { useState } from "react";
 import { MODUL_NAMA, href } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { modulLabel } from "../../lib/labels";
-import { NILAI_KOMPONEN } from "../../lib/nilai-komponen";
-import { barisNilai, umpanDi } from "../../lib/praktikum-riwayat";
+import { NILAI_KOMPONEN } from "../../lib/scores/components";
+import { barisNilai, umpanDi } from "../../lib/session/practicum-history";
 import { tanggalPanjang, type TpSaya, useTpSaya } from "../tp/shared";
 import Badge from "../ui/Badge";
 import { DS } from "./dashStrings";
 import { DB } from "./dasborStrings";
 import type { Praktikum, Tampilan } from "./jenis";
-import { poinNomor } from "../../lib/tp";
+import { poinNomor } from "../../lib/tp/tp";
 import Dialog from "../ui/Dialog";
 
 /** One module's TP, a mark and the grader's note per question. */

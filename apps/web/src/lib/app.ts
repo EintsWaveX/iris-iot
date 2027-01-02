@@ -1,40 +1,26 @@
 /**
- * Phase 8 client plumbing shared by every island: typed fetch helpers, the
+ * Client plumbing shared by every island: typed fetch helpers, the
  * signed-in person (/api/auth/me, fetched once per page and shared), the
  * running session banner (/api/session/now, polled), the bilingual string
  * helper, and the module names in both languages.
  */
 import { laluLabel } from "./labels.js";
-import { selisihJam } from "./jam.js";
-import type { HakKey, HakNilai, PresetPeran, Tier } from "./hak.js";
-import { sebagaiPeran } from "./lihat-peran.js";
+import { selisihJam } from "./clock.js";
+import type { HakKey, HakNilai, PresetPeran, Tier } from "./rights.js";
+import { sebagaiPeran } from "./team/view-as-role.js";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { Kelas, Lang } from "./kelas.js";
+import type { Kelas, Lang } from "./language.js";
 import { usePollBersama } from "./hooks.js";
-import { dengar, useBatas } from "./siaran.js";
-import { akhirSesiPada } from "./jadwal.js";
-import { adaBelumSimpan, saatBersih } from "./belum-simpan.js";
-import { aturKelompokDari } from "./nomor-tampil.js";
+import { dengar, useBatas } from "./live/broadcast.js";
+import { akhirSesiPada } from "./schedule/timetable.js";
+import { adaBelumSimpan, saatBersih } from "./unsaved.js";
+import { aturKelompokDari } from "./session/group-number.js";
 
 /* ------------------------------------------------------------ fetching */
 
 export class HttpError extends Error {
     /** Why the server refused (`kode` in its answer), when it said. */
     kode?: string;
-}
-
-/** The HTTP codes the shared error view (ui/ErrorView.tsx) knows. */
-export type ErrorCode = 400 | 401 | 403 | 404 | 408 | 409 | 413 | 429 | 500 | 503;
-const KODE_DIKENAL = new Set([400, 401, 403, 404, 408, 409, 413, 429, 500, 503]);
-
-/**
- * Which error view a failed request deserves: its own status when the view knows it, 408 when it timed out or the
- * network dropped, else 500. A failed fetch carries its status as the message (`getJson`, `leaf`).
- */
-export function kodeGalat(e: unknown): ErrorCode {
-    if (e instanceof TypeError || (e instanceof DOMException && e.name === "AbortError")) return 408;
-    const n = e instanceof Error ? Number(e.message) : 0;
-    return (KODE_DIKENAL.has(n) ? n : 500) as ErrorCode;
 }
 
 /** A request that hangs (a cold function waiting on the database, a dead
@@ -53,7 +39,7 @@ async function fetchWithTimeout(url: string, init: RequestInit, ms = FETCH_TIMEO
 }
 
 /**
- * The running session the Konsol has open when several run (src/lib/sesi-paralel.ts), sent as X-Sesi so the
+ * The running session the Konsol has open when several run (src/lib/session/parallel.ts), sent as X-Sesi so the
  * server answers about it. Kept for the tab (sessionStorage); none picked: the server picks for the asker.
  */
 const KUNCI_SESI_PILIHAN = "iris_sesi_pilihan";
@@ -125,13 +111,13 @@ export interface Me {
     kode?: string;
     perluAturSandi?: boolean;
     divisi?: { id: string; en: string };
-    /** Asisten only (Phase 9): see lib/hak.ts. */
+    /** Asisten only: see lib/rights.ts. */
     tier?: Tier;
     badges?: string[];
     /** The division's code (ASO, ADS, ...); null for the Inti. */
     kodeDivisi?: string | null;
     hak?: Record<HakKey, HakNilai>;
-    /** Set while an Admin previews a role (lib/lihat-peran.ts): the rights
+    /** Set while an Admin previews a role (lib/team/view-as-role.ts): the rights
      *  above are the preset's, not theirs. */
     lihatPeran?: PresetPeran;
 }
@@ -139,7 +125,7 @@ export interface Me {
 let mePromise: Promise<Me | null> | null = null;
 const ME_CHANGED = "iris:me-changed";
 
-/* Whether this browser has had someone signed in (2026-10-23): a 401 then
+/* Whether this browser has had someone signed in: a 401 then
  * says "you are signed out", and a visitor who never signed in is asked to
  * sign in first instead of being told a session ended. */
 const PERNAH_MASUK = "iris-pernah-masuk";
@@ -177,7 +163,7 @@ export function meChanged(): void {
     mePromise = null;
     window.dispatchEvent(new Event(ME_CHANGED));
     // Other tabs share the cookie: tell them now, not at their next 20 s check
-    // (2026-10-07: an Asisten tab kept its pages after a Praktikan signed in
+    // (an Asisten tab kept its pages after a Praktikan signed in
     // in another tab of the same laptop).
     try {
         const ch = new BroadcastChannel(AKUN);
@@ -202,11 +188,11 @@ export function dengarAkunLain(fn: () => void): () => void {
     }
 }
 
-/* Rights change live (2026-10-07): a `tim` broadcast (an Admin changed
+/* Rights change live: a `tim` broadcast (an Admin changed
  * someone's rights, tier or badges) reloads /api/auth/me, and every useMe
  * on the page takes the new rights in place. Losing a right while an editor
  * holds unsaved edits waits, with a notice, until they are saved or
- * discarded (lib/belum-simpan.ts), so a tab doesn't vanish mid-edit. */
+ * discarded (lib/unsaved.ts), so a tab doesn't vanish mid-edit. */
 // A plain table, not dict(): this runs before dict's registry exists.
 const HAK_TAHAN: Record<Lang, string> = {
     id: "Hak aksesmu baru saja berubah. Simpan atau buang perubahanmu, lalu halaman ini menyesuaikan.",
@@ -303,10 +289,10 @@ export interface SesiNow {
     pengumuman: string | null;
     pengumumanPada: string | null;
     kelas: Kelas;
-    /** Phase 9: this session's own length (30 to 150) and group count. */
+    /** This session's own length (30 to 150) and group count. */
     durasiMenit?: number;
     jumlahKelompok?: number;
-    /** Where its groups are stored from; pages show them from 1 (src/lib/nomor-tampil.ts). */
+    /** Where its groups are stored from; pages show them from 1 (src/lib/session/group-number.ts). */
     kelompokDari?: number;
     jenis?: "reguler" | "susulan" | "tot";
     /** Praktikan only: false when their sign-in belongs to an earlier session. */
@@ -331,7 +317,7 @@ export function useSessionNow(enabled = true) {
         "sesi-now",
         () =>
             getJson<{ ok: boolean; sesi: SesiNow | null }>("/api/session/now").then((d) => {
-                // The session in view sets the group numbers people see (src/lib/nomor-tampil.ts).
+                // The session in view sets the group numbers people see (src/lib/session/group-number.ts).
                 aturKelompokDari(d.sesi?.kelompokDari);
                 return d.sesi;
             }),
@@ -363,7 +349,7 @@ export function localeOf(lang: Lang): string {
 }
 
 /** A date written out in full: "Kamis, 1 Oktober 2026", "Thursday 1 October
- *  2026". Takes an ISO date ("2026-10-01") or a UTC timestamp, read as its day in WIB. */
+ *  2026". Takes an ISO date or a UTC timestamp, read as its day in WIB. */
 export function tanggalPanjang(iso: string, lang: Lang): string {
     const utc = iso.endsWith("Z") ? Date.parse(iso) : NaN;
     const hari = Number.isNaN(utc) ? iso : new Date(utc + 7 * 3600_000).toISOString();
@@ -406,7 +392,7 @@ export const MODUL_NAMA: Record<number, string> = {
     4: "LoRa",
 };
 
-export { skemaBawaan } from "./skema-bawaan";
+export { skemaBawaan } from "./module/default-schematic";
 
 export const MODUL_SINGKAT: Record<number, string> = {
     1: "BLE",
@@ -415,7 +401,7 @@ export const MODUL_SINGKAT: Record<number, string> = {
     4: "LoRa",
 };
 
-export { KELOMPOK_NAMA } from "./kelompok-nama";
+export { KELOMPOK_NAMA } from "./session/group-names";
 
 /* ------------------------------------------------------------ time */
 
@@ -429,14 +415,14 @@ export function menitBerjalan(mulaiPada: string | null, now = Date.now(), selisi
 }
 
 /** Turns the Indonesian locale's "15.02" (and "15.02.09") into "15:02":
- *  times keep their colon in every language (Stage 8). */
+ *  times keep their colon in every language. */
 export function titikDua(s: string): string {
     return s.replace(/\b(\d{1,2})\.(\d{2})(?:\.(\d{2}))?\b/g, (_, h: string, m: string, d?: string) =>
         d ? `${h}:${m}:${d}` : `${h}:${m}`,
     );
 }
 
-/** "13:30" in Jakarta time. Every language keeps the colon (Stage 8): the
+/** "13:30" in Jakarta time. Every language keeps the colon: the
  *  Indonesian locale would print "13.30". */
 export function jamMenit(iso: string | Date, _lang?: Lang): string {
     const d = typeof iso === "string" ? new Date(iso) : iso;

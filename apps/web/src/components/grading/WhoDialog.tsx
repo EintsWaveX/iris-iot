@@ -1,10 +1,10 @@
 /**
- * Siapa Sudah dan Belum (mockup 02): who has nothing in for the module, with their session and why (no file, marked as
+ * Siapa Sudah dan Belum: who has nothing in for the module, with their session and why (no file, marked as
  * none, or an extension still running); the ones in are counted, their names are on the group cards. From the groups
  * data the page already polls. Only Praktikan registered in IRIS, without the excepted.
  */
 import { useState } from "react";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { hariJam } from "../tp/shared";
 import { TPS } from "../tp/tpStrings";
 import Badge from "../ui/Badge";

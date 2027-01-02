@@ -1,6 +1,6 @@
 /** A list whose rows are made already, on the one paginator. */
 import type { ReactNode } from "react";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { Paged } from "./Pager";
 
 export default function Beberapa({

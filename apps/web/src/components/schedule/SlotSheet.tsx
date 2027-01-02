@@ -2,14 +2,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { PlusIcon, SwapIcon, TrashIcon } from "@phosphor-icons/react";
 import { postJson, tanggalPanjang } from "../../lib/app";
-import { useTahanPergi } from "../../lib/belum-simpan";
-import { akhirSesiMaks, baseSlot, instanWib, TELAT_MAKS } from "../../lib/hadir-mengajar";
-import { hariDariTanggal, type TagPengganti } from "../../lib/jadwal-parser";
-import { KELOMPOK_MAKS, SLOT_MULAI } from "../../lib/jadwal";
-import type { Lang } from "../../lib/kelas";
+import { useTahanPergi } from "../../lib/unsaved";
+import { akhirSesiMaks, baseSlot, instanWib, TELAT_MAKS } from "../../lib/team/teaching-attendance";
+import { hariDariTanggal, type TagPengganti } from "../../lib/schedule/parser";
+import { KELOMPOK_MAKS, SLOT_MULAI } from "../../lib/schedule/timetable";
+import type { Lang } from "../../lib/language";
 import { hariLabel, slotLabel, statusOrangLabel } from "../../lib/labels";
-import { mingguDepan, orangTanggal, tanggalMinggu } from "../../lib/penugasan-minggu";
-import { kolam, saringModul } from "../../lib/penugasan-modul";
+import { mingguDepan, orangTanggal, tanggalMinggu } from "../../lib/schedule/week";
+import { kolam, saringModul } from "../../lib/schedule/per-module";
 import {
     aturBawaan,
     aturJumlah,
@@ -20,8 +20,8 @@ import {
     pjSah,
     tingkatSlot,
     type SlotDraf,
-} from "../../lib/slot-draf";
-import { jamDariMenit, JENDELA_MAX, JENDELA_MIN } from "../../lib/sesi-mulai";
+} from "../../lib/schedule/slot-draft";
+import { jamDariMenit, JENDELA_MAX, JENDELA_MIN } from "../../lib/session/start-rules";
 import Dialog from "../ui/Dialog";
 import Field from "../ui/Field";
 import Stepper from "../ui/Stepper";

@@ -1,4 +1,4 @@
-/* IRIS web v2: smaller controls shared by many pages (HoldButton, Stepper, Card, Toast, vertical Tabs). Ported from docs/design/v2/console.css, panitia.css, grading.css, server.css and zsh.css; every rule sits under .v2 (DECISIONS 42). */
+/* IRIS web v2: smaller controls shared by many pages (HoldButton, Stepper, Card, Toast, vertical Tabs). Every rule sits under .v2. */
 
 .v2 {
     /* HoldButton: a destructive act fills while held (1.2 s), so a slip of the finger does nothing. */
@@ -102,7 +102,7 @@
         @apply h-11;
     }
 
-    /* Field (.fld, the mockups' form field): label over the control, then a hint or an error. */
+    /* Field (.fld): label over the control, then a hint or an error. */
     .fld {
         @apply grid content-start gap-1.5 font-semibold;
     }
@@ -126,6 +126,67 @@
     }
     .fld__error {
         @apply m-0 text-danger font-normal text-[0.9rem];
+    }
+
+    /* ===== Selects, checkboxes, radios, date and time fields: drawn by IRIS, not by the browser ===== */
+    /* A select stays a real one (keyboard, typing a name, the phone's own list where the browser has no better);
+       browsers that know base-select let the open list be styled too. */
+    select {
+        font: inherit;
+        --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='m213.7 101.7-80 80a8 8 0 0 1-11.4 0l-80-80a8 8 0 0 1 11.4-11.4L128 164.7l74.3-74.4a8 8 0 0 1 11.4 11.4' fill='gray'/%3E%3C/svg%3E");
+        @apply appearance-none h-11 max-w-full min-w-0 pl-3 pr-10 rounded-ctl border border-hairline-strong bg-page text-text font-normal text-left truncate cursor-pointer
+               bg-no-repeat bg-size-[1rem] bg-position-[right_0.75rem_center] bg-(image:--caret) transition-colors duration-150
+               hover:border-accent open:border-accent focus-visible:outline-2 focus-visible:outline-focus aria-invalid:border-danger
+               disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:border-hairline-strong;
+    }
+    @supports (appearance: base-select) {
+        select,
+        select::picker(select) {
+            appearance: base-select;
+        }
+        select {
+            @apply inline-flex items-center;
+        }
+        select::picker-icon {
+            display: none;
+        }
+        select::picker(select) {
+            @apply my-1.5 p-1.5 max-h-[min(24rem,60dvh)] max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-card border border-hairline-strong bg-elevated text-text shadow-panel
+                   opacity-0 -translate-y-1 [transition:opacity_150ms,translate_150ms,overlay_150ms_allow-discrete,display_150ms_allow-discrete] motion-reduce:transition-none;
+        }
+        select:open::picker(select) {
+            @apply opacity-100 translate-y-0 starting:opacity-0 starting:-translate-y-1;
+        }
+        option {
+            @apply flex items-center gap-3 min-h-10 py-2 px-3 rounded-ctl whitespace-normal cursor-pointer outline-none
+                   hover:bg-surface-2 focus-visible:bg-surface-2 checked:bg-accent-soft checked:font-semibold disabled:text-faint disabled:cursor-not-allowed;
+        }
+        option::checkmark {
+            content: "";
+            @apply order-1 ml-auto size-4 flex-none bg-accent mask-(--tick) mask-contain mask-no-repeat mask-center;
+        }
+    }
+    select,
+    input:where([type="checkbox"]) {
+        --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='m232.5 80.5-128 128a12 12 0 0 1-17 0l-56-56a12 12 0 0 1 17-17L96 183 215.5 63.5a12 12 0 0 1 17 17' stroke='black' stroke-width='16'/%3E%3C/svg%3E");
+    }
+    /* --on is the colour of a chosen one; a page whose choice means "right" sets its own. */
+    input:where([type="checkbox"], [type="radio"]):where(:not([role="switch"], .sr)) {
+        @apply appearance-none grid place-items-center size-5 flex-none m-0 p-0 border-2 border-hairline-strong bg-page cursor-pointer transition-colors duration-150
+               hover:border-(--on,var(--accent)) checked:border-(--on,var(--accent)) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus
+               disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:border-hairline-strong
+               before:size-full before:scale-0 before:transition-transform before:duration-150 checked:before:scale-100 motion-reduce:before:transition-none
+               forced-colors:appearance-auto;
+    }
+    input:where([type="checkbox"]:not([role="switch"], .sr)) {
+        @apply rounded-[0.35rem] checked:bg-(--on,var(--accent)) before:bg-accent-ink before:mask-(--tick) before:mask-contain before:mask-no-repeat before:mask-center;
+    }
+    input:where([type="radio"]:not(.sr)) {
+        @apply rounded-full before:size-2.5 before:rounded-full before:bg-(--on,var(--accent));
+    }
+    input[type="search"]::-webkit-search-cancel-button {
+        @apply appearance-none size-4 ml-2 bg-muted cursor-pointer mask-contain mask-no-repeat mask-center;
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='m60 60 136 136M196 60 60 196' stroke='black' stroke-width='24' stroke-linecap='round'/%3E%3C/svg%3E");
     }
     /* A password: the eye inside the field, and how strong a new one is */
     .sandi {
@@ -182,6 +243,29 @@
         @apply text-danger;
     }
 
+    /* ui/Popover.tsx: the panel is drawn on <body> or in the open dialog, so it is a .v2 of its own. */
+    &.popover {
+        @apply z-150 block max-w-[calc(100vw-16px)] max-h-(--radix-popover-content-available-height) p-4.5 overflow-auto outline-none rounded-card border border-hairline-strong bg-surface-2
+               shadow-[var(--shadow-lift)] origin-(--radix-popover-content-transform-origin) animate-[pop-in_220ms_var(--ease-out)];
+    }
+    &.popover[data-state="closed"] {
+        @apply pointer-events-none animate-[pop-out_140ms_var(--ease-out)_forwards];
+    }
+    /* shell/TipLayer.tsx: one tip for the whole page, over everything. Sliding along a toolbar, the next one appears at once. */
+    &.tip {
+        @apply fixed inset-auto m-0 block max-w-[min(280px,calc(100vw-16px))] py-[7px] px-[11px] overflow-visible border-0 rounded-[8px] bg-[var(--invert-bg)] text-[color:var(--invert-ink)]
+               shadow-[0_8px_24px_rgb(var(--rgb-0-0-0)/0.35)] font-body font-semibold text-[13px]/[1.35] text-center pointer-events-none animate-[tip-in_140ms_var(--ease-out)];
+    }
+    &.tip[hidden] {
+        @apply hidden;
+    }
+    &.tip[data-instant] {
+        @apply animate-none;
+    }
+    &.tip[data-out] {
+        @apply animate-[pop-out_100ms_var(--ease-out)_forwards];
+    }
+
     /* Chip as a toggle (aria-pressed), as the grading chips are with aria-selected. */
     .chip[aria-pressed="true"] {
         @apply border-accent bg-accent-soft;
@@ -193,5 +277,36 @@
     }
     dialog.drawer:not([open]) {
         @apply hidden;
+    }
+}
+
+/* ---------- Short movements several components share (reduced motion stops them all, styles/base.css) */
+@keyframes rise {
+    from {
+        opacity: 0;
+        translate: 0 10px;
+    }
+}
+@keyframes draw-down {
+    from {
+        scale: 1 0;
+    }
+}
+@keyframes pop-in {
+    from {
+        opacity: 0;
+        translate: 0 -6px;
+        scale: 0.97;
+    }
+}
+@keyframes pop-out {
+    to {
+        opacity: 0;
+    }
+}
+@keyframes tip-in {
+    from {
+        opacity: 0;
+        translate: 0 4px;
     }
 }

@@ -2,7 +2,7 @@
  * robots.txt, built so the Sitemap line follows the canonical host (lib/hosts.ts).
  */
 import type { APIRoute } from "astro";
-import { SITE_URL } from "../lib/lab";
+import { SITE_URL } from "../lib/contact";
 
 export const GET: APIRoute = () =>
     new Response(

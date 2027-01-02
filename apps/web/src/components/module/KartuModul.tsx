@@ -1,12 +1,12 @@
 /** A module as a card, the whole card its link: the list on /modules and Beranda's four. */
 import type { CSSProperties, ReactNode } from "react";
 import { href, MODUL_NAMA } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { modulLabel } from "../../lib/labels";
 import { MK } from "../home/modulStrings";
-import { ModConstellation } from "../shared/Instruments";
+import { ModConstellation } from "../shared/ModuleSky";
 
-/** Built from the module's content by lib/module-cards.ts. */
+/** Built from the module's content by lib/module/cards.ts. */
 export interface ModulKartu {
     modul: number;
     judul: string;

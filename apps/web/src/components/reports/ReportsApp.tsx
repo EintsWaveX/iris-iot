@@ -1,13 +1,13 @@
 /**
  * Laporan, one island for /reports and /en/reports, asisten only. The address keeps the view, so Back and links
- * work: the home tabs (?tab=, lib/laporan-tab.ts), one session (?sesi=N), the written reports (?dokumen) and one report (?dok=N).
+ * work: the home tabs (?tab=, lib/reports/tabs.ts), one session (?sesi=N), the written reports (?dokumen) and one report (?dok=N).
  */
 import { useCallback, useEffect, useState } from "react";
 import { href, useMe } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
-import { FILTER_AWAL } from "../../lib/laporan";
-import { alamatTab, bacaTabLaporan, type TabLaporan } from "../../lib/laporan-tab";
-import { useDirektori } from "../../lib/people";
+import type { Lang } from "../../lib/language";
+import { FILTER_AWAL } from "../../lib/reports/reports";
+import { alamatTab, bacaTabLaporan, type TabLaporan } from "../../lib/reports/tabs";
+import { useDirektori } from "../../lib/team/people";
 import ErrorView from "../ui/ErrorView";
 import StateView from "../ui/StateView";
 import Builder from "./Builder";

@@ -2,7 +2,7 @@
  * The soft lockdown on the page (EXAM-ENGINE 7, prompt 10). It reports what
  * happened and blocks a few things; it never fails anyone, the Master decides.
  * The rules (merging, the 1.5 s debounce, the cap, the devtools heuristic) are
- * pure in lib/recruitment/seat-lockdown.ts; this file wires them to the
+ * pure in lib/recruitment/exam/seat-lockdown.ts; this file wires them to the
  * browser and to POST test-strike.
  *
  * Signals while a part runs for this seat: fullscreen left (the cover shows),
@@ -14,8 +14,8 @@
  * out with their original server time.
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { jamServer } from "../../../../lib/jam";
-import type { PartKey } from "../../../../lib/recruitment/exam-types";
+import { jamServer } from "../../../../lib/clock";
+import type { PartKey } from "../../../../lib/recruitment/exam/types";
 import {
     FOKUS_GRACE_MS,
     PageWatch,
@@ -28,7 +28,7 @@ import {
     isScreenshotKey,
     type Strike,
     type StrikeEvent,
-} from "../../../../lib/recruitment/seat-lockdown";
+} from "../../../../lib/recruitment/exam/seat-lockdown";
 
 const rid = () => `k${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
@@ -226,7 +226,7 @@ export function useLockdown(o: {
         const onFocus = () => check();
         const watchTimer = setInterval(check, WATCH_MS);
         // Live Coding is written in the page, so copy and cut work there, and a paste is allowed only
-        // when it is the very text last copied in this page (EXAM-ENGINE 7, ruling 2026-10-24).
+        // when it is the very text last copied in this page.
         const coding = () => partRef.current === "livecode";
         const onPaste = (e: ClipboardEvent) => {
             if (coding() && isField(e.target) && copied.current) {

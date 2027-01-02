@@ -59,7 +59,7 @@ function chain(): unknown {
 }
 vi.mock("../db", () => ({ getDb: () => ({ select: () => chain() }) }));
 
-const { jadwalModul4Hari } = await import("../sesi");
+const { jadwalModul4Hari } = await import("../session/sessions");
 
 describe("jadwalModul4Hari next to another session", () => {
     it("lists only the Module 4 session's groups, named from Kelompok 1", async () => {

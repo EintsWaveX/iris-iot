@@ -1,6 +1,6 @@
-/** Penilaian v2 (mockup 02): what the module picker and the TP overview say, from /api/tp/kelompok's answer. */
-import type { Lang } from "../../lib/kelas";
-import { bagiWib, isoWib, tambahHari } from "../../lib/tp";
+/** Penilaian v2: what the module picker and the TP overview say, from /api/tp/kelompok's answer. */
+import type { Lang } from "../../lib/language";
+import { bagiWib, isoWib, tambahHari } from "../../lib/tp/tp";
 import { hariJam } from "../tp/shared";
 import { TPS } from "../tp/tpStrings";
 import { PEN } from "./penilaianStrings";
@@ -24,7 +24,7 @@ export function moduleLine(m: Mod, lang: Lang): { state: string; detail: string;
 
 /** The overview's kind and its stack bar: graded files, files waiting (mine among them) and no file, out of the class.
  *  Counted from the members' files: after the close, Praktikan without a file are marked empty (kosong), which
- *  hitung.dinilai counts as graded; the bar shows them as not handed in, as the mockup does. */
+ *  hitung.dinilai counts as graded; the bar shows them as not handed in. */
 export function overviewOf(d: DataKelompok) {
     const { peserta, perluNilaiku } = d.hitung;
     const members = [...d.slot.flatMap((s) => s.kelompok.flatMap((g) => g.anggota)), ...d.tanpaKelompok].filter(
@@ -125,7 +125,7 @@ export function filterGroups(
         .filter((x) => x.groups.length);
 }
 
-/** The status seg's numbers: members in scope per status, whatever the search says (as the mockup). */
+/** The status seg's numbers: members in scope per status, whatever the search says. */
 export function statusCounts(slots: SlotTp[], f: Pick<GroupFilter, "scope" | "sesi">): Record<StatusFilter, number> {
     const all = inScope(slots, f).flatMap((x) => x.kelompok.flatMap((g) => g.anggota));
     const n = (st: StatusFilter) => all.filter((a) => fitsStatus(a, st)).length;
@@ -153,7 +153,7 @@ export function sessionTiles(slots: SlotTp[]) {
     });
 }
 
-/** Beri Perpanjangan's quick ends (mockup 02): tomorrow 12:00, tomorrow 23:59, the day after 23:59, all WIB. */
+/** Beri Perpanjangan's quick ends: tomorrow 12:00, tomorrow 23:59, the day after 23:59, all WIB. */
 export function extensionPresets(now: number) {
     const today = bagiWib(new Date(now).toISOString()).tanggal;
     return {
@@ -211,7 +211,7 @@ export interface HistoryFilter {
     tally: HistoryTallyKey | null;
 }
 
-/** Histori Praktikum's sessions under the bar and the pressed tally tile (mockup 02's penilaian.js). */
+/** Histori Praktikum's sessions under the bar and the pressed tally tile. */
 export function filterHistory(sesi: SesiNilai[], f: HistoryFilter): SesiNilai[] {
     return sesi.filter(
         (s) =>

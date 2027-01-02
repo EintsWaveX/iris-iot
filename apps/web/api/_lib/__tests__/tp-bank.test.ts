@@ -14,9 +14,9 @@ import {
     soalAkhir,
     totalTp,
     type VarianTp,
-} from "../../../src/lib/tp.js";
-import { PETUNJUK_BAWAAN, TP_BAWAAN } from "../tp-bawaan.js";
-import { periksaPetunjuk, periksaPilih, periksaVarian } from "../tp.js";
+} from "../../../src/lib/tp/tp.js";
+import { PETUNJUK_BAWAAN, TP_BAWAAN } from "../tp/default-bank.js";
+import { periksaPetunjuk, periksaPilih, periksaVarian } from "../tp/question-set.js";
 
 const urut = (seq: number[]) => {
     let i = 0;

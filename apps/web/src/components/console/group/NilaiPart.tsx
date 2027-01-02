@@ -1,10 +1,10 @@
-/** A group's scores in the Konsol (mockup 04): who still has empty boxes, one value for everyone (Isi Sekaligus), a compact row per
+/** A group's scores in the Konsol: who still has empty boxes, one value for everyone (Isi Sekaligus), a compact row per
  *  student, then Kirim Nilai. The boxes, their guide and the sending are page 03's. */
 import { useState } from "react";
 import { HandCoinsIcon } from "@phosphor-icons/react";
 import { jamMenit } from "../../../lib/app";
-import { canEditGroup, emptyLeft } from "../../../lib/score-entry";
-import { namaAsisten } from "../../../lib/people";
+import { canEditGroup, emptyLeft } from "../../../lib/scores/entry";
+import { namaAsisten } from "../../../lib/team/people";
 import Field from "../../ui/Field";
 import { BacaDetail, kirimState, SlChip } from "../../grading/nilai/GroupHead";
 import { CellGuide, useScoreActions } from "../../grading/nilai/scoreActions";
@@ -19,7 +19,7 @@ import SeelabsStrip from "../seelabs/SeelabsStrip";
 import { SL } from "../seelabs/strings";
 import { SIDE } from "../sideStrings";
 import { S } from "../strings";
-import { Lead, type GroupPageProps } from "./GroupPage";
+import { Lead, type GroupPageProps } from "./part";
 import IsiSekaligus from "./IsiSekaligus";
 import Switch from "../../ui/Switch";
 

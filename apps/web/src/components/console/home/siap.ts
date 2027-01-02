@@ -1,10 +1,10 @@
 /** What is ready for a slot, each check with where it is fixed: the Konsol home's readiness list, and Persiapan's count. */
 import { href, jamMenit } from "../../../lib/app";
-import type { Lang } from "../../../lib/kelas";
-import { adaPraktikum, type Beranda } from "../../../lib/konsol-home";
+import type { Lang } from "../../../lib/language";
+import { adaPraktikum, type Beranda } from "../../../lib/console/home";
 import { hariLabel, modulLabel } from "../../../lib/labels";
 import type { Hx } from "../homeStrings";
-import type { PrepTab } from "../../../lib/persiapan";
+import type { PrepTab } from "../../../lib/session/preparation";
 
 /** "1, 2 dan 3" in the page language. */
 export function daftar(items: string[], and: string): string {

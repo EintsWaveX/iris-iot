@@ -92,7 +92,7 @@ describe("v2 primitives", () => {
     it("Dialog is a native dialog in one of four sizes, with its title and a close button", () => {
         const out = html(h(Dialog, { open: false, onClose: noop, title: "Ubah Sesi", size: "wide", children: "isi" }));
         expect(out).toMatch(
-            /^<dialog class="dlg dlg--wide" aria-labelledby="([^"]+)"><div class="dlg__in"><div class="dlg__head"><div><h2 id="\1">Ubah Sesi<\/h2><\/div><span class="acts">/,
+            /^<dialog class="dlg dlg--wide" aria-labelledby="([^"]+)"><div class="dlg__in"><div class="dlg__head"><div><h2 id="\1">Ubah Sesi<\/h2><\/div><button type="button" class="icon-btn/,
         );
         expect(out).toContain('<button type="button" class="icon-btn icon-btn--sm" aria-label="Tutup">'); // no form: Enter in a field never closes it
         expect(html(h(Dialog, { open: false, onClose: noop, title: "A", size: "side", children: "x" }))).toContain(
@@ -115,7 +115,7 @@ describe("v2 primitives", () => {
         );
         expect(out).toContain('class="dlg dlg--sheet"');
         expect(out).toMatch(
-            /Nilai Modul 3<\/h2><p class="small">Selasa<\/p><\/div><span class="acts"><button>Unduh XLSX<\/button><button type="button" class="icon-btn/,
+            /Nilai Modul 3<\/h2><p class="small">Selasa<\/p><\/div><span class="acts"><button>Unduh XLSX<\/button><\/span><button type="button" class="icon-btn/,
         );
     });
 

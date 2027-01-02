@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SOAL_MODUL4 } from "../../content/kuis/modul4";
-import { TIPE_SOAL } from "../kuis/types";
+import { TIPE_SOAL } from "../quiz/types";
 
 describe("Module 4 quiz questions", () => {
     it("has 25 questions, 5 for each Tipe A to E", () => {

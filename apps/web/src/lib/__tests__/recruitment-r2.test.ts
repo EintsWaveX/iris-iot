@@ -12,7 +12,7 @@ import {
     bacaTiketTp,
     kunciRekrutmen,
     tandaiTp,
-} from "../tp-r2";
+} from "../tp/r2";
 import { DOC_KINDS } from "../recruitment/types";
 
 const RAHASIA = "r".repeat(40);

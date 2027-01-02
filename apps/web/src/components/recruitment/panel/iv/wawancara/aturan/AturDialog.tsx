@@ -1,10 +1,9 @@
 /** A few fields of the form in one dialog, saved together and refused when somebody else changed the same fields meanwhile. */
 import { useState, type ReactNode } from "react";
-import type { Lang } from "../../../../../../lib/kelas";
-import { IV_DEFAULT, type IvTemplate } from "../../../../../../lib/recruitment/interview";
-import type { Ajar } from "../../../../../../lib/recruitment/mengajar";
-import { bilang } from "../../../jadwal/bantu";
-import SetelanDialog from "../../../SetelanDialog";
+import type { Lang } from "../../../../../../lib/language";
+import { IV_DEFAULT, type IvTemplate } from "../../../../../../lib/recruitment/interview/interview";
+import type { Ajar } from "../../../../../../lib/recruitment/interview/teaching";
+import SetelanDialog, { hasilUbah } from "../../../SetelanDialog";
 import { cekForm, sama, tahapDari, ubahForm } from "../form";
 import { FK } from "../formKata";
 
@@ -53,11 +52,7 @@ export default function AturDialog<K extends keyof Rata>({
     async function kirim() {
         if (!cekForm(pasang(f, isi))) return (typeof salah === "function" ? salah(isi) : salah) ?? t.dua;
         const r = await ubahForm(tahapDari(f), (k) => (sama(ambil(k), awal) ? pasang(k, isi) : null));
-        if (r === "ok") {
-            segar();
-            bilang(t.disimpan);
-        }
-        return r === "ok" || (r === "basi" ? t.basi : false);
+        return hasilUbah(r, t, segar);
     }
     return (
         <SetelanDialog

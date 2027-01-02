@@ -1,6 +1,6 @@
 /**
  * TP files (2026-10-21): the R2 bucket behind signed tickets from the IRIS
- * API (apps/web/src/lib/tp-r2.ts).
+ * API (apps/web/src/lib/tp/r2.ts).
  *
  *   PUT  /tp/unggah?t=...   a Praktikan's browser, one file
  *   GET  /tp/berkas?t=...   a 10-minute read the API redirected to
@@ -10,7 +10,7 @@
  * A put is checked against its ticket byte for byte (size, SHA-256, the
  * PDF header) before it is kept, so the API can trust what it confirms.
  */
-import { LC_BIN_MAKS, isiCocok, putBebas } from "../../web/src/lib/recruitment/lc-r2.ts";
+import { LC_BIN_MAKS, isiCocok, putBebas } from "../../web/src/lib/recruitment/livecode/r2.ts";
 import {
   TP_BERKAS_MAKS,
   REK_BANK_RE,
@@ -19,7 +19,7 @@ import {
   awalOk,
   bacaTiketTp,
   sha256Hex,
-} from "../../web/src/lib/tp-r2.ts";
+} from "../../web/src/lib/tp/r2.ts";
 
 export interface EnvTp {
   TP?: R2Bucket;

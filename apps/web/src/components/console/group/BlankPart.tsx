@@ -1,15 +1,15 @@
-/** A group's blanks, file by file (mockup 04): the line with the group's answer, its tries, who and when, the key when asked for,
+/** A group's blanks, file by file: the line with the group's answer, its tries, who and when, the key when asked for,
  *  and the way to that blank on the group's Code page. */
 import { useEffect, useRef, useState } from "react";
 import { ArrowSquareOutIcon, WarningIcon } from "@phosphor-icons/react";
 import { getJson, href, jamMenit } from "../../../lib/app";
-import { useAliranAtauTopik } from "../../../lib/aliran-ruang";
-import type { Say } from "../../../lib/konsol-room";
-import { dengar } from "../../../lib/siaran";
+import { useAliranAtauTopik } from "../../../lib/live/session-room";
+import type { Say } from "../../../lib/console/room";
+import { dengar } from "../../../lib/live/broadcast";
 import Badge from "../../ui/Badge";
 import { ROOM } from "../roomStrings";
 import { SIDE } from "../sideStrings";
-import { Lead, type GroupPageProps } from "./GroupPage";
+import { Lead, type GroupPageProps } from "./part";
 import Switch from "../../ui/Switch";
 
 interface Blank {

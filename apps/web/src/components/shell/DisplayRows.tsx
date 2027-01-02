@@ -1,9 +1,9 @@
 /**
- * Tampilan (mockup 01-shell's menu rows): language, theme, the background, the nav clock, sound. Every choice applies in place, so the
+ * Tampilan: language, theme, the background, the nav clock, sound. Every choice applies in place, so the
  * menu stays open while the reader tries things.
  */
 import { dict } from "../../lib/app";
-import { type Lang } from "../../lib/kelas";
+import { type Lang } from "../../lib/language";
 import {
     setBackground,
     setBackgroundMotion,

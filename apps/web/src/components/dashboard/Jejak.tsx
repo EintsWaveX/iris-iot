@@ -1,5 +1,5 @@
 /** The four modules as a trail: done, running, next, not open yet. A done one opens its summary, any other its module. */
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { modulLabel } from "../../lib/labels";
 import { stopWord, type Stop } from "../shared/Instruments";
 import { DS } from "./dashStrings";

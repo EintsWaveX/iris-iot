@@ -31,7 +31,7 @@
         @apply max-w-[78ch] [overflow-wrap:anywhere];
     }
     .soal-md :is(ul, ol) {
-        @apply m-0 pl-6;
+        @apply pl-6;
     }
     .soal-md ul {
         @apply list-disc;
@@ -127,6 +127,22 @@
     .soal-celah[data-isi] {
         @apply shadow-[inset_4px_0_0_var(--ok)];
     }
+    .dropdown__trigger {
+        @apply flex items-center gap-2.5 w-full min-h-11 py-1.5 px-3.5 rounded-ctl border border-hairline-strong bg-sunken font-semibold text-left cursor-pointer transition-[border-color,box-shadow] duration-150
+               hover:shadow-[var(--shadow-lift)] focus-visible:border-accent focus-visible:shadow-[var(--glow-ring)] focus-visible:outline-none aria-expanded:border-accent aria-expanded:shadow-[var(--glow-ring)];
+    }
+    .dropdown__trigger > svg {
+        @apply flex-none fill-faint transition-[rotate] duration-150;
+    }
+    .dropdown__trigger[aria-expanded="true"] > svg {
+        @apply rotate-180;
+    }
+    .dropdown__value {
+        @apply flex-1 min-w-0 leading-[1.3] wrap-break-word;
+    }
+    &.dropdown__popup {
+        @apply max-h-[min(var(--radix-popover-content-available-height),360px)] min-w-(--radix-popover-trigger-width) p-2 rounded-ctl bg-elevated shadow-panel;
+    }
     .soal-celah .dropdown__trigger {
         font: inherit;
         @apply min-h-11 bg-surface-1;
@@ -143,7 +159,7 @@
 
     /* ---------- order the lines ---------- */
     .soal-urut {
-        @apply grid grid-cols-[minmax(0,1fr)] gap-2 m-0 p-0 list-none;
+        @apply grid grid-cols-[minmax(0,1fr)] gap-2;
     }
     .soal-urut li {
         @apply flex items-center gap-3 min-h-12 py-2.5 px-3 rounded-ctl border border-hairline-strong bg-page cursor-grab touch-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;

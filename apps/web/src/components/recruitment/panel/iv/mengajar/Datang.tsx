@@ -1,9 +1,9 @@
 /** The arrival of one CaAs, as a badge that opens its dialog: here, late, excused or not come, with what follows from the rules of Aturan. */
 import { useState } from "react";
-import { jamServer } from "../../../../../lib/jam";
-import type { Lang } from "../../../../../lib/kelas";
+import { jamServer } from "../../../../../lib/clock";
+import type { Lang } from "../../../../../lib/language";
 import { isFail, recPost, type RecFail } from "../../../../../lib/recruitment/client";
-import type { AturanDatang, IvKasus } from "../../../../../lib/recruitment/iv-client";
+import type { AturanDatang, IvKasus } from "../../../../../lib/recruitment/interview/client";
 import Badge from "../../../../ui/Badge";
 import Field from "../../../../ui/Field";
 import Stepper from "../../../../ui/Stepper";

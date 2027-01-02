@@ -1,8 +1,8 @@
 /** The evening itself: the turns by hour, one's own first, with who came. What a group builds opens as a page of its own. */
 import { useTick } from "../../../../lib/app";
-import { selisihJam } from "../../../../lib/jam";
-import type { Lang } from "../../../../lib/kelas";
-import type { TubesGiliran, TubesGiliranJawab } from "../../../../lib/recruitment/tubes-api";
+import { selisihJam } from "../../../../lib/clock";
+import type { Lang } from "../../../../lib/language";
+import type { TubesGiliran, TubesGiliranJawab } from "../../../../lib/recruitment/tubes/api";
 import { useUrlState } from "../../../../lib/recruitment/url-state";
 import Badge from "../../../ui/Badge";
 import StateView from "../../../ui/StateView";

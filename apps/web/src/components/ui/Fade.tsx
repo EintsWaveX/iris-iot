@@ -1,5 +1,5 @@
 /**
- * Every in-page view switch fades (Phase 9 kit). Changing `k` swaps the view:
+ * Every in-page view switch fades. Changing `k` swaps the view:
  * the old one fades out first (120 ms, not clickable meanwhile), then the new
  * one remounts and fades in. Reduced motion and a page without
  * matchMedia switch at once (global motion rules).
@@ -14,7 +14,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { calmMotion } from "../../lib/calm-motion";
 
-/** How long the old view takes to leave. Matches `.fade--out` in app.css. */
+/** How long the old view takes to leave. Matches `.fade--out` in styles/v2/primitives.css. */
 const OUT_MS = 120;
 
 export default function Fade({

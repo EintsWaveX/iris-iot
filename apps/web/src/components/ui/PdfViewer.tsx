@@ -2,10 +2,9 @@
  * One PDF viewer for the whole app: the assistant's slides and the public
  * module handbook on every module page share it.
  *
- * Phase 9 (mockup PdfMock): the app's own viewer on pdf.js instead of the
+ * The app's own viewer on pdf.js instead of the
  * browser's, so it looks and works the same on every browser and phone.
- * 2026-10-07 (user: "follow the same signature as how browsers handle
- * PDF"): the bar now carries what a browser's own viewer has, in its order:
+ * The bar carries what a browser's own viewer has, in its order:
  * contents (outline, or page thumbnails when the file has none), the file
  * name, a page box with previous and next, zoom out, the zoom, zoom in, fit
  * to page or to width, rotate, find, download, print and full screen. Text
@@ -40,12 +39,21 @@ import {
     XIcon,
 } from "@phosphor-icons/react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
-import IconButton from "./IconButton";
+import IconButton, { ICON_BUTTON } from "./IconButton";
 import Popover from "./Popover";
-import Tooltip from "./Tooltip";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { dict } from "../../lib/app";
-import "./PdfViewer.css";
+import {
+    type Pdfjs,
+    loadPdfjs,
+    type TocItem,
+    readOutline,
+    pageText,
+    countIn,
+    highlight,
+    printPages,
+} from "./pdfDocument";
+import Thumb from "./PdfThumb";
 
 const T = dict({
     id: {
@@ -108,212 +116,12 @@ const T = dict({
     },
 });
 
-type Pdfjs = typeof import("pdfjs-dist");
-let pdfjsReady: Promise<Pdfjs> | null = null;
-function loadPdfjs(): Promise<Pdfjs> {
-    pdfjsReady ??= Promise.all([import("pdfjs-dist"), import("pdfjs-dist/build/pdf.worker.min.mjs?url")]).then(
-        ([lib, worker]) => {
-            lib.GlobalWorkerOptions.workerSrc = worker.default;
-            return lib;
-        },
-    );
-    return pdfjsReady;
-}
-
-interface TocItem {
-    title: string;
-    page: number;
-    depth: number;
-}
-
 /** The zoom stops a browser's viewer uses; 100 % is the fit. */
 const ZOOMS = [50, 67, 75, 90, 100, 110, 125, 150, 175, 200, 250, 300];
+
 const PAD_Y = 36;
+
 const PAD_X = 32;
-
-/** The outline as a flat list with page numbers (entries without one are dropped). */
-async function readOutline(doc: PDFDocumentProxy): Promise<TocItem[]> {
-    const outline = await doc.getOutline().catch(() => null);
-    if (!outline) return [];
-    const out: TocItem[] = [];
-    const walk = async (items: typeof outline, depth: number) => {
-        for (const it of items) {
-            try {
-                const dest = typeof it.dest === "string" ? await doc.getDestination(it.dest) : it.dest;
-                const ref = dest?.[0];
-                const page = ref && typeof ref === "object" ? (await doc.getPageIndex(ref)) + 1 : Number(ref) + 1;
-                if (Number.isFinite(page)) out.push({ title: it.title, page, depth });
-            } catch {
-                /* an entry pointing nowhere is left out */
-            }
-            if (it.items?.length && depth < 2) await walk(it.items, depth + 1);
-        }
-    };
-    await walk(outline, 0);
-    return out;
-}
-
-/** A page's text, lower case, for Find. */
-async function pageText(doc: PDFDocumentProxy, n: number): Promise<string> {
-    const pg = await doc.getPage(n);
-    const tc = await pg.getTextContent();
-    return tc.items
-        .map((it) => ("str" in it ? it.str : ""))
-        .join(" ")
-        .toLowerCase();
-}
-
-function countIn(text: string, q: string): number {
-    let n = 0;
-    for (let i = text.indexOf(q); i >= 0; i = text.indexOf(q, i + q.length)) n++;
-    return n;
-}
-
-/** Marks each match of the query inside the text layer, just the matched
- *  letters (the text itself stays transparent over the picture). */
-function highlight(host: ParentNode, q: string) {
-    host.querySelectorAll<HTMLElement>(".textLayer span").forEach((s) => {
-        if (s.classList.contains("highlight")) return;
-        const asli = s.dataset.asli ?? s.textContent ?? "";
-        const low = asli.toLowerCase();
-        if (!q || !low.includes(q)) {
-            if (s.dataset.asli !== undefined) {
-                s.textContent = asli;
-                delete s.dataset.asli;
-            }
-            return;
-        }
-        s.dataset.asli = asli;
-        const parts: Node[] = [];
-        let at = 0;
-        for (let i = low.indexOf(q); i >= 0; i = low.indexOf(q, i + q.length)) {
-            if (i > at) parts.push(document.createTextNode(asli.slice(at, i)));
-            const m = document.createElement("span");
-            m.className = "highlight appended";
-            m.textContent = asli.slice(i, i + q.length);
-            parts.push(m);
-            at = i + q.length;
-        }
-        if (at < asli.length) parts.push(document.createTextNode(asli.slice(at)));
-        s.replaceChildren(...parts);
-    });
-}
-
-const THUMB_W = 116;
-
-/** One page as a small picture in the contents panel, drawn when it scrolls into view. */
-function Thumb({
-    doc,
-    n,
-    ratio,
-    label,
-    current,
-    onClick,
-}: {
-    doc: PDFDocumentProxy;
-    n: number;
-    ratio: number;
-    label: string;
-    current: boolean;
-    onClick: () => void;
-}) {
-    const box = useRef<HTMLSpanElement>(null);
-    const btn = useRef<HTMLButtonElement>(null);
-    useEffect(() => {
-        const host = box.current;
-        if (!host) return;
-        let task: RenderTask | null = null;
-        const io = new IntersectionObserver(async ([e]) => {
-            if (!e?.isIntersecting || host.querySelector("canvas")) return;
-            io.disconnect();
-            const pg = await doc.getPage(n);
-            const base = pg.getViewport({ scale: 1 });
-            const vp = pg.getViewport({ scale: (THUMB_W * 2) / base.width });
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.floor(vp.width);
-            canvas.height = Math.floor(vp.height);
-            task = pg.render({ canvas, viewport: vp });
-            try {
-                await task.promise;
-                host.appendChild(canvas);
-            } catch {
-                /* the panel closed first */
-            }
-        });
-        io.observe(host);
-        return () => {
-            io.disconnect();
-            task?.cancel();
-        };
-    }, [doc, n]);
-    useEffect(() => {
-        if (current) btn.current?.scrollIntoView({ block: "nearest" });
-    }, [current]);
-    return (
-        <button
-            ref={btn}
-            type="button"
-            className="pdfv__thumb"
-            aria-current={current ? "true" : undefined}
-            aria-label={label}
-            onClick={onClick}
-        >
-            <span
-                ref={box}
-                className="pdfv__thumbpage"
-                style={{ width: THUMB_W, height: Math.round(THUMB_W * ratio) }}
-                aria-hidden="true"
-            />
-            <span className="num">{n}</span>
-        </button>
-    );
-}
-
-/** Every page drawn once as an image, then the browser's print dialog for just those. */
-async function printPages(doc: PDFDocumentProxy, rot: number): Promise<void> {
-    const box = document.createElement("div");
-    box.className = "pdfv-print";
-    const urls: string[] = [];
-    for (let i = 1; i <= doc.numPages; i++) {
-        const pg = await doc.getPage(i);
-        const base = pg.getViewport({ scale: 1, rotation: (pg.rotate + rot) % 360 });
-        const vp = pg.getViewport({
-            scale: 1600 / base.width,
-            rotation: (pg.rotate + rot) % 360,
-        });
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.floor(vp.width);
-        canvas.height = Math.floor(vp.height);
-        await pg.render({ canvas, viewport: vp }).promise;
-        const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
-        if (!blob) continue;
-        const u = URL.createObjectURL(blob);
-        urls.push(u);
-        const img = document.createElement("img");
-        img.src = u;
-        img.alt = "";
-        box.appendChild(img);
-    }
-    document.body.appendChild(box);
-    await Promise.all(
-        [...box.querySelectorAll("img")].map((im) =>
-            im.complete ? null : new Promise((r) => im.addEventListener("load", r, { once: true })),
-        ),
-    );
-    const root = document.documentElement;
-    root.classList.add("pdfv-printing");
-    const done = () => {
-        root.classList.remove("pdfv-printing");
-        box.remove();
-        urls.forEach((u) => URL.revokeObjectURL(u));
-    };
-    window.addEventListener("afterprint", done, { once: true });
-    window.print();
-    // Browsers that never fire afterprint still clean up.
-    window.setTimeout(() => {
-        if (box.isConnected && !window.matchMedia("print").matches) done();
-    }, 60_000);
-}
 
 export default function PdfViewer({
     url,
@@ -321,7 +129,6 @@ export default function PdfViewer({
     title,
     lang,
     shape = "slides",
-    className,
     lompat,
     onTeks,
     data,
@@ -334,12 +141,11 @@ export default function PdfViewer({
     lang: Lang;
     /** "slides" opens fitting a whole page; "page" (documents) opens fitting the width. */
     shape?: "slides" | "page";
-    className?: string;
-    /** Phase 13 (the TP grader): go to page `n`; a new `kali` goes again. */
+    /** Go to page `n`; a new `kali` goes again. */
     lompat?: { n: number; kali: number };
-    /** Phase 13: each page's text, with its line breaks, once loaded. */
+    /** Each page's text, with its line breaks, once loaded. */
     onTeks?: (halaman: string[]) => void;
-    /** Phase 13 (Soal TP's preview): the file's bytes, read instead of
+    /** The file's bytes, read instead of
      *  fetching `url` (a blob: address is not fetchable under the CSP; it
      *  still serves the download links). */
     data?: Uint8Array;
@@ -529,7 +335,7 @@ export default function PdfViewer({
 
     const pages = doc?.numPages ?? 0;
 
-    // Phase 13: the text layer, per page with its lines, for the TP grader.
+    // The text layer, per page with its lines, for the TP grader.
     const onTeksRef = useRef(onTeks);
     onTeksRef.current = onTeks;
     useEffect(() => {
@@ -563,7 +369,7 @@ export default function PdfViewer({
     }, []);
     const step = (d: number) => goTo(Math.min(pages, Math.max(1, page + d)));
 
-    // Phase 13: a jump asked for from outside (the grader's Per Soal), once
+    // A jump asked for from outside (the grader's Per Soal), once
     // the pages have their places.
     useEffect(() => {
         if (!lompat || !doc) return;
@@ -770,7 +576,7 @@ export default function PdfViewer({
     return (
         <div
             ref={root}
-            className={"pdfv" + (className ? ` ${className}` : "")}
+            className="pdfv"
             data-shape={shape}
             data-fs={fs ? "yes" : "no"}
             data-idle={fs && idle && !findOpen ? "yes" : "no"}
@@ -782,7 +588,6 @@ export default function PdfViewer({
                     <IconButton
                         icon={ListBulletsIcon}
                         label={t.contents}
-                        sm
                         pressed={tocOpen}
                         disabled={!doc || fs}
                         onClick={() => setTocOpen((o) => !o)}
@@ -813,18 +618,16 @@ export default function PdfViewer({
                             <IconButton
                                 icon={CaretUpIcon}
                                 label={t.findPrev}
-                                sm
                                 disabled={!hits?.length}
                                 onClick={() => nextHit(-1)}
                             />
                             <IconButton
                                 icon={CaretDownIcon}
                                 label={t.findNext}
-                                sm
                                 disabled={!hits?.length}
                                 onClick={() => nextHit(1)}
                             />
-                            <IconButton icon={XIcon} label={t.findClose} sm onClick={closeFind} />
+                            <IconButton icon={XIcon} label={t.findClose} onClick={closeFind} />
                         </div>
                     ) : (
                         !compact && (
@@ -839,7 +642,6 @@ export default function PdfViewer({
                     <IconButton
                         icon={CaretUpIcon}
                         label={t.prev}
-                        sm
                         disabled={!doc || page <= 1}
                         onClick={() => step(-1)}
                     />
@@ -863,7 +665,6 @@ export default function PdfViewer({
                     <IconButton
                         icon={CaretDownIcon}
                         label={t.next}
-                        sm
                         disabled={!doc || page >= pages}
                         onClick={() => step(1)}
                     />
@@ -873,31 +674,27 @@ export default function PdfViewer({
                     <IconButton
                         icon={MagnifyingGlassMinusIcon}
                         label={t.zoomOut}
-                        sm
                         disabled={!doc || zoom <= ZOOMS[0]!}
                         onClick={() => zoomBy(-1)}
                     />
-                    <Tooltip label={t.zoomReset}>
-                        <button
-                            type="button"
-                            className="pdfv__zoom num"
-                            disabled={!doc || zoom === 100}
-                            onClick={() => keep(() => setZoom(100))}
-                        >
-                            {zoom}%
-                        </button>
-                    </Tooltip>
+                    <button
+                        type="button"
+                        className="pdfv__zoom num"
+                        data-tip={t.zoomReset}
+                        disabled={!doc || zoom === 100}
+                        onClick={() => keep(() => setZoom(100))}
+                    >
+                        {zoom}%
+                    </button>
                     <IconButton
                         icon={MagnifyingGlassPlusIcon}
                         label={t.zoomIn}
-                        sm
                         disabled={!doc || zoom >= ZOOMS[ZOOMS.length - 1]!}
                         onClick={() => zoomBy(1)}
                     />
                     <IconButton
                         icon={fit === "page" ? ArrowsOutLineHorizontalIcon : FrameCornersIcon}
                         label={fit === "page" ? t.fitWidth : t.fitPage}
-                        sm
                         disabled={!doc || fs}
                         onClick={() =>
                             keep(() => {
@@ -909,7 +706,6 @@ export default function PdfViewer({
                     <IconButton
                         icon={ArrowCounterClockwiseIcon}
                         label={t.rotate}
-                        sm
                         disabled={!doc}
                         onClick={() => keep(() => setRot((r) => (r + 270) % 360))}
                     />
@@ -919,7 +715,6 @@ export default function PdfViewer({
                     <IconButton
                         icon={MagnifyingGlassIcon}
                         label={t.find}
-                        sm
                         pressed={findOpen}
                         disabled={!doc}
                         onClick={() => (findOpen ? closeFind() : openFind())}
@@ -929,7 +724,6 @@ export default function PdfViewer({
                             <IconButton
                                 icon={fs ? CornersInIcon : CornersOutIcon}
                                 label={fs ? t.fullExit : t.full}
-                                sm
                                 disabled={!doc}
                                 onClick={toggleFull}
                             />
@@ -940,7 +734,7 @@ export default function PdfViewer({
                                 trigger={
                                     <button
                                         type="button"
-                                        className="iconbtn iconbtn--sm"
+                                        className={ICON_BUTTON}
                                         aria-label={t.more}
                                         aria-pressed={moreOpen}
                                         disabled={!doc}
@@ -1037,22 +831,24 @@ export default function PdfViewer({
                     )}
                     {!compact && (
                         <>
-                            <Tooltip label={t.download}>
-                                <a className="iconbtn iconbtn--sm" href={url} download={name} aria-label={t.download}>
-                                    <DownloadSimpleIcon size={18} aria-hidden="true" />
-                                </a>
-                            </Tooltip>
+                            <a
+                                className={ICON_BUTTON}
+                                href={url}
+                                download={name}
+                                aria-label={t.download}
+                                data-tip={t.download}
+                            >
+                                <DownloadSimpleIcon size={18} aria-hidden="true" />
+                            </a>
                             <IconButton
                                 icon={PrinterIcon}
                                 label={printing ? t.printing : t.print}
-                                sm
                                 disabled={!doc || printing}
                                 onClick={() => void doPrint()}
                             />
                             <IconButton
                                 icon={fs ? CornersInIcon : CornersOutIcon}
                                 label={fs ? t.fullExit : t.full}
-                                sm
                                 disabled={!doc}
                                 onClick={toggleFull}
                             />
@@ -1101,7 +897,7 @@ export default function PdfViewer({
                         <div className="pdfv__state">
                             <WarningIcon size={22} aria-hidden="true" />
                             <span>{t.fail}</span>
-                            <a className="btn btn--sm" href={url} download={name}>
+                            <a className="btn" href={url} download={name}>
                                 {t.download}
                             </a>
                         </div>

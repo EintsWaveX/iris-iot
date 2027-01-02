@@ -1,16 +1,16 @@
 /** Laporan, tab Ringkasan: the filtered sessions as four figures, scores per Modul, and the lab's feedback. */
 import { Paged } from "../../ui/Pager";
 import { getJson, tanggalPanjang } from "../../../lib/app";
-import type { Kelas } from "../../../lib/kelas";
+import type { Kelas } from "../../../lib/language";
 import { usePoll } from "../../../lib/hooks";
 import { kelasLabel, modulLabel } from "../../../lib/labels";
-import { ikhtisar, type SesiLaporan } from "../../../lib/laporan";
-import { LABEL_CHIP, type Ringkasan as Umpan } from "../../../lib/umpan-balik";
+import { ikhtisar, type SesiLaporan } from "../../../lib/reports/reports";
+import { LABEL_CHIP, type Ringkasan as Umpan } from "../../../lib/session/feedback";
 import StateView from "../../ui/StateView";
 import { tanggalWib } from "../data";
 import { fmt1, pct, type Ctx } from "./umum";
 
-/** The most sessions the feedback route takes at once (api/_lib/phase8.ts). */
+/** The most sessions the feedback route takes at once (api/_lib/session/assignment.ts). */
 const MAKS = 1000;
 
 function Batang({ label, v, b, c }: { label: string; v: number | null; b?: boolean; c: Ctx }) {

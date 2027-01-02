@@ -1,9 +1,9 @@
 /** The Konsol's full-screen Serial Monitor: a group's boards as their laptop mirrors them, beside the PC Server's rows. */
 import { useMemo, useRef, useState } from "react";
 import { useDetik } from "../../lib/app";
-import { hariWib, selisihJam } from "../../lib/jam";
-import type { Lang } from "../../lib/kelas";
-import { barisPc, catatan, diam, gabung, peranDari, sejak } from "../../lib/serial-ws";
+import { hariWib, selisihJam } from "../../lib/clock";
+import type { Lang } from "../../lib/language";
+import { barisPc, catatan, diam, gabung, peranDari, sejak } from "../../lib/live/serial-workspace";
 import { useModal } from "../ui/Dialog";
 import { BoardRows, useSerialAda } from "./BoardsCard";
 import { PP } from "./boardStrings";

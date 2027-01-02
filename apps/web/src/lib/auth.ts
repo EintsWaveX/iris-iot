@@ -13,11 +13,8 @@
  *   asisten     a lab assistant. Types their NIM plus a password that is
  *               their own NIM with "1715" appended. This is NOT a secret:
  *               the 25 NIMs are printed in the handbook, so anyone holding
- *               one can compute anyone else's assistant password. That is
- *               the trade the user explicitly asked for, and it means the
- *               mitigations here are about ACCOUNTABILITY, not prevention
- *               — see writeAudit() and the rate limiter below, and the
- *               Phase 1 plan's section 6 for the full reasoning.
+ *               one can compute anyone else's assistant password. The mitigations here are therefore about ACCOUNTABILITY, not prevention
+ *               — see writeAudit() and the rate limiter below.
  *
  * Session state is a signed, httpOnly cookie — not localStorage. A static
  * site with serverless API routes has no server-side session store to key
@@ -25,9 +22,7 @@
  * a signed cookie carries its own claims and needs nothing else, at the
  * cost of not being revocable before it expires. TTL is kept short (3
  * hours) specifically because of that trade-off -- but never shorter than
- * one practicum session (SESI_CAP_MENIT, 150 minutes). It used to be 2
- * hours, which signed every student and assistant out 45 minutes before
- * their own session ended.
+ * one practicum session (SESI_CAP_MENIT, 150 minutes), or everybody would be signed out before their own session ends.
  */
 import * as nodeCrypto from "node:crypto";
 import { createHmac, timingSafeEqual, randomBytes, scrypt, scryptSync } from "node:crypto";
@@ -35,11 +30,11 @@ import { promisify } from "node:util";
 import { eq, and, gte, gt, count, desc, inArray, isNull, sql } from "drizzle-orm";
 import { getDb } from "./db.js";
 import { asisten, percobaanMasuk, audit, sesiKejadian } from "./schema.js";
-import { resolvePraktikan, resolvePraktikanTanpaSesi, sesiUntukNim } from "./sesi.js";
-import { totAktif } from "./mode-tot.js";
-import { SESSION_TTL_SEC } from "./sesi-umur.js";
-import { praktikanBolehMasuk, praktikanHanyaLihat } from "./tot.js";
-import { sesiBerikutnya, type SesiBerikutnya } from "./sesi-gerbang.js";
+import { resolvePraktikan, resolvePraktikanTanpaSesi, sesiUntukNim } from "./session/sessions.js";
+import { totAktif } from "./session/tot-setting.js";
+import { SESSION_TTL_SEC } from "./session/cookie-age.js";
+import { praktikanBolehMasuk, praktikanHanyaLihat } from "./session/tot.js";
+import { sesiBerikutnya, type SesiBerikutnya } from "./session/sign-in-gate.js";
 
 export { SESSION_TTL_SEC };
 const ASSISTANT_PASSWORD_SUFFIX = "1715";
@@ -70,8 +65,7 @@ export function getSessionSecret(): string {
 }
 
 // Passwords are hashed, never encrypted: nothing, not even this site, can
-// turn a stored value back into the password. 2026-10-13 (Phase 14, the user
-// asked for the strongest method): new hashes are Argon2id (RFC 9106, OWASP's
+// turn a stored value back into the password. New hashes are Argon2id (RFC 9106, OWASP's
 // first choice) through node:crypto's own argon2 (Node 24.7+), 64 MiB, 3
 // passes. A runtime without it gets scrypt at OWASP's cost (N=2^17). Both
 // come from node:crypto, so no package and its advisories.
@@ -258,7 +252,7 @@ export interface SessionPayload {
      *  identity.js compares its stored `sesi` against the live frame. */
     sesiId?: number;
     /** Only set for a praktikan who signed in to look around while a session
-     *  ran (2026-10-07, user): no code, no attendance, and no nudges to join. */
+     *  ran: no code, no attendance, and no nudges to join. */
     lihat?: true;
     exp: number; // unix seconds
 }
@@ -293,11 +287,7 @@ export function readSessionCookie(value: string | undefined | null): SessionPayl
             reguNomor?: number;
         };
         if (typeof payload.exp !== "number" || payload.exp < Date.now() / 1000) return null;
-        // Stage 21 compat: a cookie already issued when this deployed still
-        // carries the pre-rename key names in its signed JSON body -- renaming
-        // the TS field does nothing to bytes signed before the rename. Safe to
-        // delete once SESSION_TTL_SEC (3h) has passed since that deploy, since
-        // every cookie still valid by then was issued after it.
+        // An old cookie carries the old key names in its signed body.
         if (payload.kelompokId === undefined && payload.reguId !== undefined) {
             payload.kelompokId = payload.reguId;
         }
@@ -312,7 +302,7 @@ export function readSessionCookie(value: string | undefined | null): SessionPayl
 
 /** The quiz game lives on its own host (games.irisiotlab.com), whose cookie jar is not this one's.
  *  A signed-in person clicking "Open Game" carries this ticket across: 60 seconds, used once
- *  (api/_lib/kuis-tiket.ts), and signed under its own label so it can never pass for a session cookie. */
+ *  (api/_lib/quiz/ticket.ts), and signed under its own label so it can never pass for a session cookie. */
 export const KUIS_TIKET_DETIK = 60;
 
 function signKuis(body: string): string {
@@ -444,7 +434,7 @@ async function recordAttempt(
 export const NIM_PATTERN = /^[A-Za-z0-9]{4,20}$/;
 
 /**
- * The session's sign-in code (2026-10-05): four digits on the projector and
+ * The session's sign-in code: four digits on the projector and
  * the Asisten's screen, typed with the NIM while a session runs, so knowing
  * a classmate's NIM is no longer enough to sign them in from elsewhere.
  * Derived from the session's id and start time with the cookie secret, so
@@ -463,7 +453,7 @@ export type PraktikanLoginResult =
           ok: true;
           nim: string;
           nama: string;
-          /** null: signed in while no session runs (Phase 8), for results,
+          /** null: signed in while no session runs, for results,
            *  feedback and journals already done. Not attendance. */
           sesiId: number | null;
           kelompokId: number;
@@ -486,7 +476,7 @@ export type PraktikanLoginResult =
               | "bukan_sesimu";
           /** bukan_sesimu: when this Praktikan's own session opens. */
           sesiBerikutnya?: SesiBerikutnya;
-          /** The code's own lock (2026-10-07): tries left in this round, or
+          /** The code's own lock: tries left in this round, or
            *  seconds until the next round may start. */
           sisaPercobaan?: number;
           sisaDetik?: number;
@@ -548,7 +538,7 @@ export async function statusKode(nim: string, sesiId: number): Promise<{ sisaPer
  * case, and rejecting it on that basis would be a self-inflicted support
  * ticket, not a security measure.
  */
-/** Why a Praktikan signs in while a session runs (2026-10-07, user): to
+/** Why a Praktikan signs in while a session runs: to
  *  join it, or only to look around (the next module's Ringkasan, journal
  *  history, results). Only joining asks for the code and meets the gate. */
 type TujuanMasuk = "praktikum" | "lihat";
@@ -566,14 +556,14 @@ export async function verifyPraktikanLogin(
     }
     if (await terlaluBanyakNim(ip)) return { ok: false, kode: "terkunci" };
 
-    // Mode TOT (2026-10-05): only the dummy accounts while it is on, only
+    // Mode TOT: only the dummy accounts while it is on, only
     // real Praktikan while it is off. Not a failed attempt: it says nothing
     // about whether the NIM is real, so it never counts toward a lockout.
     // A real Praktikan signs in then as usual, without a question, to look
-    // around and hand in their TP (DECISIONS 55); joining a session stays shut.
+    // around and hand in their TP; joining a session stays shut.
     const tot = await totAktif();
     const lihatSaja = praktikanHanyaLihat(nim, tot);
-    // Their own session when several run (src/lib/sesi-paralel.ts): its code is the one that counts.
+    // Their own session when several run (src/lib/session/parallel.ts): its code is the one that counts.
     const running = await sesiUntukNim(nim);
     if (!lihatSaja && !praktikanBolehMasuk(nim, tot)) return { ok: false, kode: "mode_tot" };
 
@@ -582,7 +572,7 @@ export async function verifyPraktikanLogin(
     // yang berjalan" versus "NIM ini tidak terdaftar" -- stay distinguishable
     // here too, rather than collapsing back into one generic failure.
     if (!running || tujuan === "lihat" || lihatSaja) {
-        // Phase 8: with no session running a rostered student may still sign
+        // With no session running a rostered student may still sign
         // in, to see results, give feedback and reopen journals they have
         // done. The attempt row has no sesi_id, so it never counts as having
         // attended anything. Looking around while one runs is the same sign-in.
@@ -599,12 +589,12 @@ export async function verifyPraktikanLogin(
     // The session's code comes first, so a wrong one says nothing about
     // whether the NIM is on the roster. Asking for it is not a failure; a
     // wrong one counts toward the lockout like a wrong NIM.
-    // Someone else's session (2026-10-07, user): right code or wrong, the
+    // Someone else's session: right code or wrong, the
     // answer is when their own opens, and the gate lifts then by itself. If
     // their own slot is open right now they are only missing from this
     // roster, which the Asisten fixes with Tambah Praktikan: fall through.
     // A right code from someone outside this session is flagged for the
-    // Asisten (2026-10-18, user); the answer they get stays the same.
+    // Asisten; the answer they get stays the same.
     const kode = kodeMasuk.trim();
     const kodeBenar = KODE_MASUK_RE.test(kode) && safeEqual(kode, kodeMasukSesi(running));
     let nanti: SesiBerikutnya | null = null;
@@ -628,7 +618,7 @@ export async function verifyPraktikanLogin(
     }
 
     const resolved = await resolvePraktikan(nim);
-    // P6.2/B9: the running session's id, not resolved.sesiId -- both are the
+    // The running session's id, not resolved.sesiId -- both are the
     // same value on a real login (resolvePraktikan() only ever resolves
     // against the currently running session), but recording it here, from
     // `running` directly, keeps this attempt row correct even for a FAILED
@@ -700,7 +690,7 @@ export type AsistenLoginResult =
  * that hash is the ONLY thing checked for them — the derived nim+"1715"
  * scheme stops working entirely, which is the point of moving off it. An
  * unknown NIM or an assistant who hasn't set one yet still compares against
- * the derived scheme, exactly as before Stage 4, and the timing-safe
+ * the derived scheme, and the timing-safe
  * compare against it always runs regardless of which row (if any) exists.
  */
 export async function verifyAsistenLogin(nim: string, password: string, ip: string): Promise<AsistenLoginResult> {
@@ -737,7 +727,7 @@ export async function verifyAsistenLogin(nim: string, password: string, ip: stri
 }
 
 /** The NIM behind a three-letter Asisten code, which is what the sign-in
- *  form asks for (2026-10-09). Null for an unknown or ambiguous code; the
+ *  form asks for. Null for an unknown or ambiguous code; the
  *  caller still runs verifyAsistenLogin on a placeholder so the attempt is
  *  counted and timed like any other miss. */
 export async function nimForKode(kode: string): Promise<string | null> {

@@ -1,6 +1,6 @@
 // Konsol relay check: starts `wrangler dev` (local workerd, no Cloudflare
 // login needed) and walks one room through its whole life. Tickets are
-// signed here with node:crypto, independently of src/lib/konsol.ts, so the
+// signed here with node:crypto, independently of src/lib/pc/pc-console.ts, so the
 // format is checked from both sides.
 //
 //   npm test            (reads KONSOL_RELAY_SECRET from .dev.vars)

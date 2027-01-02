@@ -1,8 +1,8 @@
 /** What happened in the room, newest first. What was there when the console opened counts as read. */
 import { useMemo, useState } from "react";
-import type { Lang } from "../../../../../lib/kelas";
-import { aktivitas, type Baris } from "../../../../../lib/recruitment/konsol";
-import type { ConsoleView, RoomLogLine } from "../../../../../lib/recruitment/room-api";
+import type { Lang } from "../../../../../lib/language";
+import { aktivitas, type Baris } from "../../../../../lib/recruitment/exam/console";
+import type { ConsoleView, RoomLogLine } from "../../../../../lib/recruitment/exam/room-api";
 import { RG } from "../ruang/ruangStrings";
 import { MENIT, depan, lama, pukul } from "./bantu";
 import { KO } from "./konsolStrings";
@@ -71,7 +71,7 @@ export default function Aktivitas({
                                     <time>{pukul(b.at)}</time>
                                     <span>
                                         {kalimat(lang, v, b)}
-                                        {b.at > dibaca && <span className="visually-hidden"> ({t.baru})</span>}
+                                        {b.at > dibaca && <span className="sr"> ({t.baru})</span>}
                                     </span>
                                 </li>
                             ))}

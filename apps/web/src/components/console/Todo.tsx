@@ -1,4 +1,4 @@
-/** Untuk Dikerjakan (mockup 04 .todo): the open work as sentences, mine first, each with the one action that settles it. */
+/** Untuk Dikerjakan: the open work as sentences, mine first, each with the one action that settles it. */
 import { useEffect, useRef, useState } from "react";
 import {
     BellIcon,
@@ -9,8 +9,8 @@ import {
     WarningIcon,
 } from "@phosphor-icons/react";
 import { jamMenit } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
-import { lepas, NANTI_MENIT, susun, type Aksi, type Simpan, type Tugas } from "../../lib/konsol-tugas";
+import type { Lang } from "../../lib/language";
+import { lepas, NANTI_MENIT, susun, type Aksi, type Simpan, type Tugas } from "../../lib/console/tasks";
 import { SIDE } from "./sideStrings";
 
 const jam = (ms: number) => jamMenit(new Date(ms));

@@ -2,9 +2,9 @@
 import { useMemo, useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { MagnifyingGlassIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { hariLabel, kelasLabel } from "../../../lib/labels";
-import type { Anggota, Grup } from "../../../lib/persiapan";
+import type { Anggota, Grup } from "../../../lib/session/preparation";
 import { P } from "../prepStrings";
 import { PS } from "./persiapanStrings";
 import { ImporDialog, TambahDialog } from "./PraktikanDialogs";

@@ -1,14 +1,14 @@
 /**
- * Lihat sebagai Peran (lib/lihat-peran.ts): the account menu's picker of the
+ * Lihat sebagai Peran (lib/team/view-as-role.ts): the account menu's picker of the
  * eight presets, and the bar under the nav while a preview runs.
  */
 import { useState } from "react";
 import { EyeIcon } from "@phosphor-icons/react";
 import Dialog from "../ui/Dialog";
 import { dict, type Me } from "../../lib/app";
-import { PRESET_PERAN, type PresetPeran } from "../../lib/hak";
-import type { Lang } from "../../lib/kelas";
-import { mulaiLihatPeran, selesaiLihatPeran } from "../../lib/lihat-peran";
+import { PRESET_PERAN, type PresetPeran } from "../../lib/rights";
+import type { Lang } from "../../lib/language";
+import { mulaiLihatPeran, selesaiLihatPeran } from "../../lib/team/view-as-role";
 
 export const LP = dict({
     id: {
@@ -77,7 +77,7 @@ export const LP = dict({
     },
 });
 
-/** The picker: one card per preset, then Lihat starts the preview (mockup 01-shell #d-peran). */
+/** The picker: one card per preset, then Lihat starts the preview. */
 export function LihatPeranDialog({
     lang,
     open,
@@ -125,7 +125,7 @@ export function LihatPeranDialog({
     );
 }
 
-/** The rail under the header on every page while a preview runs (mockup 01-shell .rail.peran). */
+/** The rail under the header on every page while a preview runs. */
 export function LihatPeranBar({ lang, me }: { lang: Lang; me: Me }) {
     const t = LP[lang];
     if (!me.lihatPeran) return null;

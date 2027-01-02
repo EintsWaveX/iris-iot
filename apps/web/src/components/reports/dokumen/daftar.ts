@@ -1,6 +1,6 @@
 /** What the list, the editor and the reading view of written reports share. */
 import { getJson } from "../../../lib/app";
-import { blokAwal, type Blok, type JenisDokumen, type StatusDokumen } from "../../../lib/laporan";
+import { blokAwal, type Blok, type JenisDokumen, type StatusDokumen } from "../../../lib/reports/reports";
 import { kirim } from "../data";
 
 export interface Laporan {

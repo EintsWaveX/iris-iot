@@ -1,18 +1,19 @@
 /**
- * One Praktikan's own TP extension (2026-10-21: IRIS keeps it now, the LMS did before): their window reopens until the
+ * One Praktikan's own TP extension (IRIS keeps it now, the LMS did before): their window reopens until the
  * time set here, and they upload from their module page. POST /api/tp/perpanjang. With `semua`, one extension for every
- * Praktikan on a module (the TP right, Admins): POST /api/tp/perpanjang-semua. Mockup 02's dialog: three quick ends,
+ * Praktikan on a module (the TP right, Admins): POST /api/tp/perpanjang-semua. Three quick ends,
  * plus any other time.
  */
 import { useEffect, useMemo, useState } from "react";
 import { postJson } from "../../lib/app";
-import { jamServer } from "../../lib/jam";
-import type { Lang } from "../../lib/kelas";
-import { isianWib, isoWib } from "../../lib/tp";
+import { jamServer } from "../../lib/clock";
+import type { Lang } from "../../lib/language";
+import { isianWib, isoWib } from "../../lib/tp/tp";
 import Dialog from "../ui/Dialog";
 import { TPS } from "../tp/tpStrings";
 import { extensionPresets } from "./derive";
 import { PEN } from "./penilaianStrings";
+import DateInput from "../ui/DateInput";
 
 type Pick = "tomorrowNoon" | "tomorrowEnd" | "dayAfterEnd" | "other";
 /** <input type="datetime-local"> holds a WIB wall time, as v1's date and time fields did. */
@@ -143,7 +144,7 @@ export default function PerpanjangDialog({
             {pick === "other" && (
                 <label className="fld">
                     <span>{p.when}</span>
-                    <input type="datetime-local" value={other} onChange={(e) => setOther(e.target.value)} />
+                    <DateInput type="datetime-local" value={other} onChange={setOther} />
                 </label>
             )}
             <label className="fld">

@@ -3,8 +3,13 @@ import { useRef, useState } from "react";
 import { DownloadSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 import { localeOf } from "../../../../../../lib/app";
 import { useMinWidth } from "../../../../../../lib/hooks";
-import type { Lang } from "../../../../../../lib/kelas";
-import { IV_PRIOS, sortByGroups, type IvPrio, type IvQuestion } from "../../../../../../lib/recruitment/interview";
+import type { Lang } from "../../../../../../lib/language";
+import {
+    IV_PRIOS,
+    sortByGroups,
+    type IvPrio,
+    type IvQuestion,
+} from "../../../../../../lib/recruitment/interview/interview";
 import { useUrlText } from "../../../../../../lib/recruitment/url-state";
 import StateView from "../../../../../ui/StateView";
 import { bilang } from "../../../jadwal/bantu";
