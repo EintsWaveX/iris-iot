@@ -7,8 +7,8 @@
  * POST code-ask     { wanted: [code] }                  my wishes, the most wanted first; none takes them back
  * POST code-decide  { nim, dari, wanted, code } or { nim, dari, wanted, reason }
  *                   gives that code or refuses the wishes. `dari` (the code they have) and `wanted` (empty for who did
- *                   not ask) are what the page showed: the first decision counts. A Pencipta only gets from others what
- *                   they asked for.
+ *                   not ask) are what the page showed: the first decision counts. A Pencipta only gets what they asked
+ *                   for, and nobody decides on their own code.
  *
  * These stay open when the edition is closed: the new practicum year starts long after it.
  */
@@ -121,7 +121,8 @@ async function handleList(_req: ApiRequest, res: ApiResponse, s: SessionPayload)
             .filter((x) => !sudahPergi(x.status))
             .map((x) => ({
                 ...{ nim: x.nim, nama: x.nama, kode: x.kode, wanted: wishes(x.wanted ?? "", used) },
-                fixed: isPencipta(x) && x.nim !== s.nim,
+                fixed: isPencipta(x) || x.nim === s.nim,
+                mine: x.nim === s.nim,
             })),
     } satisfies CodeList);
 }
@@ -194,6 +195,7 @@ async function handleDecide(req: ApiRequest, res: ApiResponse, s: SessionPayload
     const [code, reason] = [normKode(b.code), typeof b.reason === "string" ? b.reason.trim() : ""];
     if (!nim || !shown || !code === !reason || reason.length > REASON_MAX) return void tolak(res, "data_salah", 400);
     if (konteksLatihan()) return void tolak(res, "latihan_tidak_bisa", 403);
+    if (nim === s.nim) return void tolak(res, "kode_sendiri", 403);
     const r = await tulis(res, s, async ({ tx, now }) => {
         await kunciKode(tx);
         const [p] = await tx.select().from(asisten).where(eq(asisten.nim, nim)).for("update");
@@ -205,7 +207,7 @@ async function handleDecide(req: ApiRequest, res: ApiResponse, s: SessionPayload
         if (p.kode !== b.dari || (asked?.wanted ?? "") !== shown.join(",") || (reason && !asked))
             return new Tolak("berubah");
         const askedFor = shown.includes(code);
-        if (code && !askedFor && isPencipta(p) && nim !== s.nim) return new Tolak("tanpa_hak", 403);
+        if (code && !askedFor && isPencipta(p)) return new Tolak("tanpa_hak", 403);
         if (code) {
             const wrong = cekKode([{ id: 0, code }], (await codesInUse(tx)).taken)[0].problem;
             if (wrong) return new Tolak("kode_bermasalah", 409, { masalah: wrong });

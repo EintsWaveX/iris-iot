@@ -1,15 +1,20 @@
 import { useState, type ReactNode } from "react";
 import {
+    CalendarXIcon,
     DatabaseIcon,
     DesktopTowerIcon,
+    FloppyDiskIcon,
     GitCommitIcon,
+    HardDrivesIcon,
     RobotIcon,
     UsersIcon,
     WarningIcon,
 } from "@phosphor-icons/react";
+import { jamServer } from "../../lib/clock";
+import { tanggalPanjang } from "../../lib/app";
 import { VERSION } from "../../lib/versi";
 import Audit from "./Audit";
-import { bilangan, lama, ukuran, useBerkala, usePanel } from "./zsh";
+import { bilangan, lama, ukuran, useBerkala, usePanel, waktu } from "./zsh";
 
 interface Ringkasan {
     pc: { beban: number; ram: number; ramTotal: number; detik: number };
@@ -18,7 +23,12 @@ interface Ringkasan {
     masuk: { asisten: number; halaman: number | null };
     robot: { nyala: boolean; antre: number };
     versi: string | null;
+    cadangan: { pada: number; telat: boolean } | null;
+    disk: { sisa: number; total: number };
+    retensi: { semester: string; berikut: string };
 }
+/** Exports have to be done before the semester is deleted: a warning from this many days on. */
+const EKSPOR_HARI = 30;
 
 const Ubin = (p: { ikon: ReactNode; nama: string; nilai: string; isi: string; nada?: "ok" | "warn" }) => (
     <article className="zsh__tile" data-tone={p.nada}>
@@ -38,6 +48,8 @@ export default function Ringkas() {
     );
 
     const padat = r && (r.pc.beban > 0.9 || r.pc.ram / r.pc.ramTotal > 0.9);
+    const penuh = r && r.disk.sisa / r.disk.total < 0.1;
+    const hariRetensi = r && Math.ceil((Date.parse(`${r.retensi.berikut}T00:00:00+07:00`) - jamServer()) / 86_400_000);
     return (
         <>
             {r ? (
@@ -83,6 +95,33 @@ export default function Ringkas() {
                         nama="Versi Web"
                         nilai={`v${VERSION}`}
                         isi={r.versi?.slice(0, 7) ?? "Yang sedang berjalan"}
+                    />
+                    <Ubin
+                        ikon={<FloppyDiskIcon aria-hidden="true" />}
+                        nama="Cadangan terakhir"
+                        nilai={r.cadangan ? `${lama((jamServer() - r.cadangan.pada) / 1000)} lalu` : "Belum ada"}
+                        nada={r.cadangan && !r.cadangan.telat ? "ok" : "warn"}
+                        isi={
+                            !r.cadangan
+                                ? "Tidak ada cadangan yang terlihat dari web"
+                                : r.cadangan.telat
+                                  ? "Cadangan malam terakhir tidak jadi. Lihat Sistem."
+                                  : waktu(new Date(r.cadangan.pada))
+                        }
+                    />
+                    <Ubin
+                        ikon={<HardDrivesIcon aria-hidden="true" />}
+                        nama="Ruang disk"
+                        nilai={`${ukuran(r.disk.sisa)} kosong`}
+                        nada={penuh ? "warn" : "ok"}
+                        isi={`dari ${ukuran(r.disk.total)}`}
+                    />
+                    <Ubin
+                        ikon={<CalendarXIcon aria-hidden="true" />}
+                        nama="Data semester dihapus"
+                        nilai={tanggalPanjang(r.retensi.berikut, "id")}
+                        nada={hariRetensi! <= EKSPOR_HARI ? "warn" : undefined}
+                        isi={`${hariRetensi} hari lagi · ekspor dulu dari Laporan`}
                     />
                 </div>
             ) : (

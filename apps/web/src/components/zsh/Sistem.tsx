@@ -6,7 +6,6 @@ import { useMemo, useRef, useState } from "react";
 import { ArrowClockwiseIcon, FloppyDiskIcon, TableIcon } from "@phosphor-icons/react";
 import { jamServer } from "../../lib/clock";
 import WebUpgrade, { type Jalur } from "../server/WebUpgrade";
-import Badge from "../ui/Badge";
 import { Paged } from "../ui/Pager";
 import Switch from "../ui/Switch";
 import PulihkanTabel from "./PulihkanTabel";
@@ -28,6 +27,8 @@ export interface Tugas {
 interface KeadaanSistem {
     saklar: { nama: string; nyala: boolean }[];
     layanan: { nama: string; detik: number | null }[];
+    /** How many connections the tunnel holds; null when its numbers cannot be read */
+    tunnel: number | null;
     cadangan: { nama: string; ukuran: number; pada: number }[];
     tugas: Tugas | null;
     pasang: boolean;
@@ -226,6 +227,15 @@ export default function Sistem() {
                                 <span className="flex-1 min-w-0">
                                     <b>{LAYANAN[l.nama] ?? l.nama}</b>{" "}
                                     {l.detik !== null && <span className="small">nyala {lama(l.detik)}</span>}
+                                    {l.nama === "cloudflared" && (
+                                        <span className="small" data-tunnel={s.tunnel ?? "?"}>
+                                            {s.tunnel === null
+                                                ? "keadaannya tidak terbaca"
+                                                : s.tunnel
+                                                  ? `tersambung, ${s.tunnel} jalur`
+                                                  : "tidak tersambung"}
+                                        </span>
+                                    )}
                                 </span>
                                 <button
                                     type="button"
@@ -308,18 +318,17 @@ export default function Sistem() {
                         </div>
                     )}
                 </section>
-                <section className="card">
-                    <div className="card__head">
-                        <div>
-                            <h2>Salinan Uji di PC Lab</h2>
-                            <p className="small">
-                                IRIS kedua di PC yang sama, dengan data fiktif saja, untuk mencoba sebelum dipasang.
-                                Tidak pernah menyentuh data asli.
-                            </p>
+                {s.uji && (
+                    <section className="card">
+                        <div className="card__head">
+                            <div>
+                                <h2>Salinan Uji di PC Lab</h2>
+                                <p className="small">
+                                    IRIS kedua di PC yang sama, dengan data fiktif saja, untuk mencoba sebelum dipasang.
+                                    Tidak pernah menyentuh data asli.
+                                </p>
+                            </div>
                         </div>
-                        <Badge tone={s.uji ? "ok" : "muted"}>{s.uji ? "Terpasang" : "Belum dipasang"}</Badge>
-                    </div>
-                    {s.uji && (
                         <div className="acts">
                             <button
                                 type="button"
@@ -339,8 +348,8 @@ export default function Sistem() {
                                 Setel Ulang ke golden
                             </button>
                         </div>
-                    )}
-                </section>
+                    </section>
+                )}
             </div>
             {tabel && (
                 <PulihkanTabel

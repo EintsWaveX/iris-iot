@@ -16,6 +16,8 @@ Live: <https://irisiotlab.com>
 | [`packages/kosmik`](packages/kosmik) | Colours, fonts and spacing that the apps share | Built into the apps |
 | [`apps/games`](apps/games) | The old Arena bracket. Not used any more; the live quiz is part of `apps/web` | Nowhere |
 
+**[`FLOWS.md`](FLOWS.md) draws how it all works together:** the system, the pages, a session, homework, recruitment, a release.
+
 Each folder has its own README. There is no shared `package.json`: install inside the app you work on.
 
 ## Start here

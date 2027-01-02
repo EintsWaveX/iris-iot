@@ -76,7 +76,7 @@ function ikuti(e: TekanPointer, gerak: (m: PointerEvent) => void, lepas: (m: Poi
     el.addEventListener("pointercancel", selesai, { signal });
 }
 
-export function useLetak(panel: RefObject<HTMLElement | null>, buka: boolean, memilih: boolean) {
+export function useLetak(panel: RefObject<HTMLElement | null>, buka: boolean) {
     const [simpan, setSimpan] = useState(() => bacaLetak(localStorage.getItem(KUNCI_LETAK)));
     const [[lebar, tinggi], setUkuran] = useState(jendela);
     const bayang = useRef<HTMLDivElement>(null);
@@ -88,9 +88,7 @@ export function useLetak(panel: RefObject<HTMLElement | null>, buka: boolean, me
     useEffect(() => localStorage.setItem(KUNCI_LETAK, JSON.stringify(simpan)), [simpan]);
 
     const hp = lebar < 700;
-    let mode: Mode = hp && simpan.mode !== "bawah" ? "penuh" : simpan.mode;
-    // The whole window leaves nothing to pick an element from.
-    if (memilih && mode === "penuh") mode = "bawah";
+    const mode: Mode = hp && simpan.mode !== "bawah" ? "penuh" : simpan.mode;
     const letak: Letak = { ...simpan, ...keDalam(simpan, lebar, tinggi), mode };
 
     /** Also written to the element: back at the same place, React sees nothing to change. */

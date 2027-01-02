@@ -26,6 +26,8 @@ interface Request {
     nama: string;
     now: string;
     wishes: CodeWish[];
+    /** Of whoever looks: somebody else decides */
+    mine?: boolean;
     /** What gives them a code, and what refuses them all */
     give(code: string): [string, object];
     refuse(reason: string): [string, object];
@@ -75,7 +77,7 @@ export default function Requests({ lang, d, boleh, refresh }: HalPn) {
             .map((p) => {
                 const shown = { nim: p.nim, dari: p.kode, wanted: p.wanted.map((x) => x.kode) };
                 return {
-                    ...{ key: p.nim, nama: p.nama, now: t.sekarang(t.siapa, p.kode), wishes: p.wanted },
+                    ...{ key: p.nim, nama: p.nama, now: t.sekarang(t.siapa, p.kode), wishes: p.wanted, mine: p.mine },
                     give: (code: string): [string, object] => ["code-decide", { ...shown, code }],
                     refuse: (reason: string): [string, object] => ["code-decide", { ...shown, reason }],
                 };
@@ -151,18 +153,22 @@ export default function Requests({ lang, d, boleh, refresh }: HalPn) {
                                         <CodeChoices
                                             lang={lang}
                                             wishes={r.wishes}
-                                            disabled={sibuk}
+                                            disabled={sibuk || !!r.mine}
                                             label={(kode) => t.beri(r.nama, kode)}
                                             onPick={(kode) => void kirim(...r.give(kode), t.diberi(r.nama, kode))}
                                         />
-                                        <button
-                                            type="button"
-                                            className="btn btn--small"
-                                            aria-label={t.tolakUntuk(r.nama)}
-                                            onClick={() => setOpen(r)}
-                                        >
-                                            {t.tolak}
-                                        </button>
+                                        {r.mine ? (
+                                            <span className="small">{t.sendiri}</span>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                className="btn btn--small"
+                                                aria-label={t.tolakUntuk(r.nama)}
+                                                onClick={() => setOpen(r)}
+                                            >
+                                                {t.tolak}
+                                            </button>
+                                        )}
                                     </li>
                                 ))}
                             </ul>

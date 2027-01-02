@@ -1,7 +1,6 @@
 /** Puts the ZSH panel over whatever page is open. Loaded only by a browser that has opened /zsh (layouts/Base.astro). */
 import { createRoot } from "react-dom/client";
 import PanelZsh from "./PanelZsh";
-import { pasangRekam } from "./rekam";
 import { BUKA_LAGI } from "./zsh";
 
 /** Set by opening /zsh: this browser gets the ZSH button on every page. */
@@ -10,7 +9,6 @@ let kotak: HTMLElement | null = null;
 
 export function pasangZsh(): void {
     if (kotak) return;
-    pasangRekam();
     const k = document.createElement("div");
     kotak = k;
     k.className = "v2";

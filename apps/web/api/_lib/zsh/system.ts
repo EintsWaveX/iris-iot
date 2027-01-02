@@ -1,14 +1,17 @@
 /** ZSH's Situs, Sistem and Ringkas tabs: maintenance, the announcement, closed parts, switches, services, backups, the test copy. */
 import { randomBytes } from "node:crypto";
-import { access, readdir, readFile, rm, stat, writeFile, constants } from "node:fs/promises";
+import { access, readFile, rm, writeFile, constants } from "node:fs/promises";
 import { loadavg, totalmem, freemem, cpus, uptime } from "node:os";
 import { join } from "node:path";
 import { ACTIONS } from "../../../deploy/upgrade-lib.mjs";
 import { LAYANAN, NAMA_CADANGAN, type Tugas } from "../../../deploy/zsh-job.mjs";
+import { retensiPada } from "../../../src/lib/retention.js";
+import { hariIniWib } from "../../../src/lib/schedule/timetable.js";
 import { KUNCI_ROBOT } from "../../../src/lib/seelabs/robot.js";
 import { mintaPembaruan } from "../pc/updates.js";
 import { KUNCI_SET_GERBANG } from "../seelabs/gate-turns.js";
 import { catatLalu, GalatZsh, tanya, ubah, type Basis, type HasilUbah } from "./database.js";
+import { BACKUP_LATE_MS, backups, disk, tunnelConnections } from "./machine.js";
 import { server } from "./server.js";
 import { AUDIENCES, PARTS, SITE_KEYS, TONES } from "../../../src/lib/site-state.js";
 
@@ -105,7 +108,6 @@ export async function aturSaklar(basis: Basis, nama: string, nyala: boolean, ip:
 // ---------- the machine (deploy/zsh-job.mjs does the work) ----------
 
 const dir = () => process.env.ZSH_DIR || "/var/lib/iris-web/zsh";
-const dirCadangan = () => process.env.IRIS_BACKUP_DIR || "/var/lib/iris-backup";
 const ada = (p: string, mode: number = constants.F_OK) =>
     access(p, mode).then(
         () => true,
@@ -198,26 +200,13 @@ export async function mintaPembaruanZsh(basis: Basis, aksi: unknown, ref: unknow
     });
 }
 
-async function daftarCadangan() {
-    const nama = await readdir(dirCadangan()).catch(() => []);
-    const isi = await Promise.all(
-        nama
-            .filter((n) => NAMA_CADANGAN.test(n))
-            .map(async (n) => {
-                // The nightly backup removes the oldest one, maybe just now.
-                const s = await stat(join(dirCadangan(), n)).catch(() => null);
-                return s && { nama: n, ukuran: s.size, pada: s.mtimeMs };
-            }),
-    );
-    return isi.filter((x) => x !== null).sort((a, b) => b.pada - a.pada);
-}
-
 export async function keadaanSistem(basis: Basis) {
-    const [cadangan, tugas, pasang, uji, pgMulai, ...saklar] = await Promise.all([
-        daftarCadangan(),
+    const [cadangan, tugas, pasang, uji, tunnel, pgMulai, ...saklar] = await Promise.all([
+        backups(),
         bacaTugas(),
         ada(dir(), constants.W_OK),
         ada("/etc/iris-web/uji.env"),
+        tunnelConnections(),
         tanya(basis, "select extract(epoch from now() - pg_postmaster_start_time())::int"),
         ...Object.values(SAKLAR).map((s) => setelan(basis, s.kunci)),
     ]);
@@ -235,6 +224,7 @@ export async function keadaanSistem(basis: Basis) {
                       ? Number(pgMulai.baris[0][0])
                       : null,
         })),
+        tunnel,
         cadangan,
         tugas,
         pasang,
@@ -242,9 +232,10 @@ export async function keadaanSistem(basis: Basis) {
     };
 }
 
-/** The first tab: six facts, each from where it is known. */
+/** The first tab: nine facts, each from where it is known. */
 export async function ringkasan(basis: Basis) {
-    const [db, metrik] = await Promise.all([
+    const { semester, berikut } = retensiPada(hariIniWib());
+    const [db, metrik, [cadangan], ruang] = await Promise.all([
         tanya(
             basis,
             `select pg_database_size(current_database()), (select count(*) from pg_stat_activity where datname = current_database()),
@@ -254,6 +245,8 @@ export async function ringkasan(basis: Basis) {
          (select nilai ->> 'nyala' from pengaturan where kunci = '${KUNCI_ROBOT.robot}')`,
         ),
         server()?.metrik() ?? null,
+        backups(),
+        disk(),
     ]);
     const [ukuran, koneksi, maks, asisten, antre, robot] = db.baris[0];
     const galat = (metrik?.rute ?? []).filter((r) => r.galat > 0);
@@ -276,5 +269,9 @@ export async function ringkasan(basis: Basis) {
         masuk: { asisten: Number(asisten), halaman: metrik?.soket.siaran ?? null },
         robot: { nyala: robot !== "false", antre: Number(antre) },
         versi: process.env.IRIS_BUILD_SHA ?? null,
+        cadangan: cadangan ? { pada: cadangan.pada, telat: Date.now() - cadangan.pada > BACKUP_LATE_MS } : null,
+        disk: ruang,
+        /** On `berikut` everything of this semester is deleted (shared/retention.ts). */
+        retensi: { semester, berikut },
     };
 }

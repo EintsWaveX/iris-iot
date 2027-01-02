@@ -6,6 +6,12 @@ name: Smoke
 # owner, like any failed workflow. (It used to run after each Vercel deploy;
 # the site now deploys on the PC, which GitHub is not told about.)
 #
+# Every hour a second, small job (watch) asks only whether the site and its
+# database answer, last night's backup exists and the disk has room
+# (/api/sehat?db=1&jaga=1). It emails the same way, each hour until it is
+# fixed. GitHub may start it late, and stops schedules after 60 days without
+# a commit: it then says so by email and the Actions page turns it on again.
+#
 # Run by hand (Actions, Smoke, Run workflow, tick "tot") it can also run
 # the TOT rehearsal: Mode TOT on, a TOT session, dummy sign-ins with the
 # session code, end, TOT off, history cleared. That needs the IRIS_NIM and
@@ -16,6 +22,7 @@ name: Smoke
 on:
   schedule:
     - cron: "30 22 * * *"
+    - cron: "7 * * * *"
   workflow_dispatch:
     inputs:
       tot:
@@ -24,7 +31,25 @@ on:
         default: false
 
 jobs:
+  watch:
+    if: github.event.schedule == '7 * * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: The site, its database, last night's backup, the disk
+        run: |
+          # Three tries over four minutes: an update restarts the site for a moment.
+          for try in 1 2 3; do
+            answer=$(curl -s --max-time 20 'https://irisiotlab.com/api/sehat?db=1&jaga=1' || true)
+            echo "$answer" | jq '{ok, db, jaga}' || echo "no answer"
+            if echo "$answer" | jq -e '.ok and .db and .jaga.cadangan and .jaga.disk' >/dev/null; then exit 0; fi
+            [ "$try" = 3 ] || sleep 120
+          done
+          echo "::error::IRIS needs a look: false above is what is wrong (cadangan = last night's backup, disk = room left)"
+          exit 1
+
   smoke:
+    if: github.event.schedule != '7 * * * *'
     concurrency:
       group: smoke
       cancel-in-progress: true
