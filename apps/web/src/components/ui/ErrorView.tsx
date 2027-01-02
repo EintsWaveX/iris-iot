@@ -457,7 +457,7 @@ export default function ErrorView({
                     <span className="text-muted text-[0.8rem]">{t.retryAuto(left)}</span>
                 )}
                 {(onRetry || actions || fallback) && (
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 [&_.btn]:h-auto [&_.btn]:min-h-11 [&_.btn]:whitespace-normal">
                         {/* 409's own Muat Ulang already runs onRetry. */}
                         {onRetry && code !== 409 && (
                             <button

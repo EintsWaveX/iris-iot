@@ -259,8 +259,23 @@ export async function handleHadir(req: ApiRequest, res: ApiResponse, s: SessionP
     if (b.token !== undefined) {
         const t = bacaToken(b.token);
         if (!t) return void tolak(res, "qr_berganti", 400);
-        if (!periode.includes(t.period)) return void tolak(res, "qr_berganti", 409);
         e = events.find((v) => v.id === t.eventId);
+        if (!periode.includes(t.period)) {
+            // That scan counted and only its answer was lost: trying again says so, and writes nothing.
+            const [ada] = await db
+                .select({ id: recAttendance.id })
+                .from(recAttendance)
+                .where(
+                    and(
+                        eq(recAttendance.candidateId, k.id),
+                        eq(recAttendance.eventId, t.eventId),
+                        eq(recAttendance.via, "qr"),
+                    ),
+                )
+                .limit(1);
+            if (!ada || !e) return void tolak(res, "qr_berganti", 409);
+            return void res.status(200).json({ ok: true, sudah: true, event: lite(e) });
+        }
     } else {
         const kode = rapikanKode(b.code);
         if (kode.length !== CODE_LENGTH) return void tolak(res, "data_salah", 400, { field: "code" });

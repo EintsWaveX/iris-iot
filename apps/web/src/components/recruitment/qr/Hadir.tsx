@@ -36,6 +36,8 @@ export default function Hadir({ lang }: { lang: Lang }) {
     const input = useRef<HTMLInputElement>(null);
 
     async function kirim(body: { token: string } | { code: string }) {
+        // A code typed by hand takes the place of the scan, also for Coba Lagi.
+        if ("code" in body) history.replaceState(history.state, "", location.pathname);
         setBusy(true);
         const r = await recPost<AttendResponse>("attend", body);
         setBusy(false);

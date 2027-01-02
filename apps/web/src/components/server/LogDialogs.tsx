@@ -304,16 +304,17 @@ export function HistoryDialog({
 }) {
     const t = S[lang];
     const [h, setH] = useState<Riwayat | null>(null);
+    const [galat, setGalat] = useState(false);
     const segar = useSegar(["server"]);
     useEffect(() => {
         let alive = true;
         getJson<{ ok: boolean } & Riwayat>(`/api/server/${serverId}?aksi=riwayat&rentang=7d`)
-            .then((d) => alive && d.ok && setH(d))
-            .catch(() => alive && !segar && window.Toast?.show(t.fail, "danger"));
+            .then((d) => alive && (d.ok ? setH(d) : setGalat(true)))
+            .catch(() => alive && setGalat(true));
         return () => {
             alive = false;
         };
-    }, [serverId, segar, t.fail]);
+    }, [serverId, segar]);
     const rows = kejadianDari(h, lang);
 
     return (
@@ -356,7 +357,7 @@ export function HistoryDialog({
             }
         >
             {h === null ? (
-                <StateView kind="loading" title={t.histLoad} />
+                <StateView kind={galat ? "error" : "loading"} title={galat ? t.fail : t.histLoad} />
             ) : rows.length === 0 ? (
                 <p className="note">{t.logEmpty}</p>
             ) : (

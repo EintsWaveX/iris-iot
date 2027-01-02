@@ -4,7 +4,7 @@
         @apply pb-16;
     }
     .modv__back {
-        @apply inline-flex items-center gap-1.5 mt-8 text-muted no-underline;
+        @apply flex w-fit min-h-11 items-center gap-1.5 mt-5 -mb-3 text-muted no-underline;
     }
     @media (hover: hover) and (pointer: fine) {
         .modv__back:hover {

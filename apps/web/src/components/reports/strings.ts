@@ -327,6 +327,7 @@ const id = {
     transferLine: (jenis: string, periode: string) => `${jenis} · ${periode}`,
     kotor: "Kotor",
     balik: "Transfer balik",
+    ofN: (a: number, b: number) => `${a} dari ${b}`,
     pdfMeta: (tgl: string) => `Dibuat ${tgl} dari IRIS IoT`,
 };
 
@@ -640,6 +641,7 @@ const en: Strings = {
     transferLine: (jenis, periode) => `${jenis} · ${periode}`,
     kotor: "Gross",
     balik: "Transfer back",
+    ofN: (a: number, b: number) => `${a} of ${b}`,
     pdfMeta: (tgl) => `Made ${tgl} from IRIS IoT`,
 };
 
