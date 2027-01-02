@@ -50,13 +50,13 @@ type Confetti = typeof import("canvas-confetti");
 let lib: Promise<Confetti> | null = null;
 export const loadConfetti = (): Promise<Confetti> => (lib ??= import("canvas-confetti").then((m) => m.default));
 
-/** One canvas for the whole stage; the worker keeps big bursts off the main thread. */
+/** One canvas for the whole stage, drawn without a worker: the CSP refuses it. */
 export async function makeShooter(canvas: HTMLCanvasElement): Promise<{
     shoot: CreateTypes;
     star: ReturnType<Confetti["shapeFromPath"]> | null;
 }> {
     const c = await loadConfetti();
-    const shoot = c.create(canvas, { resize: true, useWorker: true });
+    const shoot = c.create(canvas, { resize: true, useWorker: false });
     let star: ReturnType<Confetti["shapeFromPath"]> | null = null;
     try {
         star = c.shapeFromPath({
