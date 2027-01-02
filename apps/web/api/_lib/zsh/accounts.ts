@@ -24,7 +24,17 @@ interface Akun {
     terakhir: string | null;
 }
 
-const MAKS_AKUN = 200;
+const MAKS_AKUN = 1000;
+/** Every Praktikan once. The loaded groups hold only the slot that started last, so the rest come from the semester's list,
+ *  in the order of their sign-in (resolvePraktikanTanpaSesi). Without a group nobody can sign in. */
+const PRAKTIKAN = `select distinct on (nim) * from (
+         select 1 urut, g.nim, g.nama, k.nomor, k.aktif from anggota g join kelompok k on k.id = g.kelompok_id
+         union all
+         select 2, p.nim, p.nama, r.kelompok_nomor, coalesce(k.aktif, true) from praktikan p
+           left join roster_slot r on r.nim = p.nim and r.semester = p.semester
+           left join roster_kelompok k on (k.semester, k.hari, k.slot, k.nomor) = (r.semester, r.hari, r.slot, r.kelompok_nomor)
+       ) d order by nim, urut`;
+
 /** Read with ZSH's own read login, like everything else it shows. */
 export async function daftarAkun(basis: Basis, jenis: JenisAkun | null, cari: string) {
     const c = pg.escapeLiteral(
@@ -39,11 +49,12 @@ export async function daftarAkun(basis: Basis, jenis: JenisAkun | null, cari: st
         basis,
         `select * from (
        select 'asisten' jenis, a.nim, a.nama, a.kode,
-         concat_ws(' · ', a.tier, a.divisi, (select string_agg(upper(b), ' · ') from jsonb_array_elements_text(a.badges) b)) peran,
+         concat_ws(' · ', initcap(a.tier), a.divisi, (select string_agg(upper(b), ' · ') from jsonb_array_elements_text(a.badges) b)) peran,
          a.status, greatest(a.terakhir_aktif, ${masuk("asisten", "a.nim")}) terakhir from asisten a
        union all
-       select 'praktikan', g.nim, g.nama, null, 'Kelompok ' || k.nomor, case when k.aktif then 'aktif' else 'nonaktif' end,
-         ${masuk("praktikan", "g.nim")} from anggota g join kelompok k on k.id = g.kelompok_id
+       select 'praktikan', g.nim, g.nama, null, concat_ws(' ', case when g.nomor is null then 'Praktikan' else 'Kelompok' end, g.nomor),
+         case when g.nomor is null then 'tanpa kelompok' when g.aktif then 'aktif' else 'nonaktif' end,
+         ${masuk("praktikan", "g.nim")} from (${PRAKTIKAN}) g
        union all
        select 'caas', r.nim, r.nama, null, 'CaAs', 'aktif', r.last_signin_at from rec_account r
      ) x where ${jenis ? `jenis = ${pg.escapeLiteral(jenis)}` : "true"}

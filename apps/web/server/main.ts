@@ -182,7 +182,7 @@ function mulaiPimpinan(): void {
     // The lab clock: sessions start and end on time with no page open. IRIS_JAM_LAB=0 leaves it to the Worker's cron.
     hentiJam = process.env.IRIS_JAM_LAB === "0" ? () => {} : mulaiJamLab({ jalankan: () => jamLabBilaPerlu(getDb()) });
     if (setelanZsh(process.env)) hentiKesehatan = recordHealth(semuaMetrik);
-    if (bus) console.warn(`[server] worker ${idSaya} leads`);
+    if (bus) console.warn(`[INFO] [server] worker ${idSaya} leads`);
 }
 
 async function hentiPimpinan(): Promise<void> {
@@ -300,7 +300,7 @@ const port = Number(process.env.PORT ?? 8787);
 const host = process.env.HOST ?? "127.0.0.1";
 server.listen(port, host, () => {
     console.warn(
-        `[server] IRIS on http://${host}:${port} (${rute.length} API routes, dist ${dist}${bus ? `, worker ${idSaya} gen ${genSaya}` : ""})`,
+        `[INFO] [server] IRIS on http://${host}:${port} (${rute.length} API routes, dist ${dist}${bus ? `, worker ${idSaya} gen ${genSaya}` : ""})`,
     );
     bus?.siap(portDalam);
 });
@@ -321,7 +321,7 @@ server.prependListener("request", (_req, res) => {
 async function henti(sinyal: string): Promise<void> {
     if (berhenti) return;
     berhenti = true;
-    console.warn(`[server] ${sinyal}: draining`);
+    console.warn(`[INFO] [server] ${sinyal}: draining`);
     // No new connections; the ones open finish their request (idle ones are closed every moment).
     const tertutup = new Promise<void>((selesai) => server.close(() => selesai()));
     const sapu = setInterval(() => server.closeIdleConnections(), 250);

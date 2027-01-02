@@ -38,7 +38,7 @@ export default function TampilanSitus({
                 sub="Untuk seluruh situs di peramban ini. Panel ZSH sendiri tetap berbahasa Indonesia."
                 lang="id"
             >
-                <div className="grid pb-4">
+                <div className="grid grid-cols-[minmax(0,1fr)] pb-4">
                     <DisplayRows
                         lang={lang}
                         onLang={(l) => {

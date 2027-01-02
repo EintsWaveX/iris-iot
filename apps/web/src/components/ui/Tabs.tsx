@@ -71,6 +71,7 @@ export default function Tabs(props: {
                     aria-selected={t.id === value}
                     data-tone={t.tone}
                     tabIndex={t.id === value ? 0 : -1}
+                    data-tip={vertical ? (t.id === value ? "" : t.label) : undefined}
                     onClick={() => onChange(t.id)}
                     onKeyDown={(e) => move(e, i)}
                 >

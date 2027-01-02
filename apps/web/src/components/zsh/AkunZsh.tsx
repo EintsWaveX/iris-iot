@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { EyeIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { EyeIcon, KeyIcon, MagnifyingGlassIcon, PencilSimpleIcon, SignOutIcon } from "@phosphor-icons/react";
+import { jamServer } from "../../lib/clock";
 import Badge from "../ui/Badge";
 import Dialog from "../ui/Dialog";
 import { simpanLihat } from "./lihat";
@@ -33,6 +34,8 @@ export default function AkunZsh() {
     const [d, setD] = useState<{ akun: Akun[]; lebih: boolean } | null>(null);
     const [ubah, setUbah] = useState<Akun | null>(null);
     const [tautan, setTautan] = useState<{ nama: string; alamat: string } | null>(null);
+    /** Who was signed out here, and when: until they sign in again there is nothing left to end. */
+    const [keluarPada, setKeluarPada] = useState<Record<string, number>>({});
     const urutan = useRef(0);
 
     async function muat(isi?: Isi) {
@@ -55,16 +58,18 @@ export default function AkunZsh() {
         const r = await z<{ tautan: string }>("akun-sandi", { nim: a.nim });
         if (r.ok) setTautan({ nama: a.nama, alamat: r.tautan });
     }
-    async function keluar(a: Pick<Akun, "jenis" | "nim" | "nama">): Promise<boolean> {
+    async function keluar(a: Pick<Akun, "jenis" | "nim" | "nama">): Promise<void> {
         const ya = await tahan({
             judul: `Keluarkan ${a.nama}?`,
             isi: "Semua perangkatnya keluar dalam beberapa detik. Akunnya tetap ada dan bisa masuk lagi.",
             tombol: "Tahan untuk Keluarkan",
         });
-        if (!ya || !(await z("akun-keluar", { jenis: a.jenis, nim: a.nim })).ok) return false;
+        if (!ya || !(await z("akun-keluar", { jenis: a.jenis, nim: a.nim })).ok) return;
         kabar(`${a.nama} dikeluarkan dari semua perangkat.`);
-        return true;
+        setKeluarPada((k) => ({ ...k, [`${a.jenis}-${a.nim}`]: jamServer() }));
     }
+    const sudahKeluar = (a: Pick<Akun, "jenis" | "nim">, masuk: number) =>
+        masuk <= (keluarPada[`${a.jenis}-${a.nim}`] ?? -1);
 
     return (
         <>
@@ -96,11 +101,11 @@ export default function AkunZsh() {
                 </label>
             </div>
             {online ? (
-                <Online jenis={jenis} cari={cari} onKeluar={keluar} />
+                <Online jenis={jenis} cari={cari} sudahKeluar={sudahKeluar} onKeluar={keluar} />
             ) : !d ? (
                 <Memuat lagi={muat} />
             ) : d.akun.length ? (
-                <Paged items={d.akun} id="zsh-akun" size={20}>
+                <Paged items={d.akun} id="zsh-akun" size={20} reset={[jenis, cari]}>
                     {(hal) => (
                         <div className="tw11">
                             <table className="zsh__grid zsh__people">
@@ -130,37 +135,48 @@ export default function AkunZsh() {
                                                         <button
                                                             type="button"
                                                             className="btn btn--small"
+                                                            title="Lihat Sebagai"
                                                             onClick={() => void lihat(a)}
                                                         >
                                                             <EyeIcon aria-hidden="true" />
-                                                            Lihat Sebagai
+                                                            <span>Lihat Sebagai</span>
                                                         </button>
                                                     )}
                                                     {a.jenis === "asisten" && (
                                                         <button
                                                             type="button"
                                                             className="btn btn--small"
+                                                            title="Ubah"
                                                             onClick={() => setUbah(a)}
                                                         >
-                                                            Ubah
+                                                            <PencilSimpleIcon aria-hidden="true" />
+                                                            <span>Ubah</span>
                                                         </button>
                                                     )}
                                                     {a.jenis === "asisten" && a.status === "aktif" && (
                                                         <button
                                                             type="button"
                                                             className="btn btn--small"
+                                                            title="Atur Ulang Sandi"
                                                             onClick={() => void sandi(a)}
                                                         >
-                                                            Atur Ulang Sandi
+                                                            <KeyIcon aria-hidden="true" />
+                                                            <span>Atur Ulang Sandi</span>
                                                         </button>
                                                     )}
-                                                    <button
-                                                        type="button"
-                                                        className="btn btn--small btn--danger"
-                                                        onClick={() => void keluar(a)}
-                                                    >
-                                                        Keluarkan
-                                                    </button>
+                                                    {sudahKeluar(a, a.terakhir ? dariPg(a.terakhir).getTime() : 0) ? (
+                                                        <Badge tone="muted">Dikeluarkan</Badge>
+                                                    ) : (
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn--small btn--danger"
+                                                            title="Keluarkan"
+                                                            onClick={() => void keluar(a)}
+                                                        >
+                                                            <SignOutIcon aria-hidden="true" />
+                                                            <span>Keluarkan</span>
+                                                        </button>
+                                                    )}
                                                 </span>
                                             </td>
                                         </tr>
@@ -173,7 +189,7 @@ export default function AkunZsh() {
             ) : (
                 <p className="small">Tidak ada akun yang cocok.</p>
             )}
-            {!online && d?.lebih && <p className="small">Hanya 200 akun pertama yang tampil. Cari untuk sisanya.</p>}
+            {!online && d?.lebih && <p className="small">Hanya 1000 akun pertama yang tampil. Cari untuk sisanya.</p>}
             {ubah && (
                 <UbahAsisten
                     a={ubah}

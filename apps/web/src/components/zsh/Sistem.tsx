@@ -144,6 +144,16 @@ export default function Sistem() {
     useBerkala(() => void muat(), berjalan ? 2_000 : 30_000);
 
     async function saklar(nama: string, nyala: boolean) {
+        // The one switch that opens a door to the campus network (DECISIONS 54).
+        const ya =
+            nama !== "GERBANG_SEELABS" ||
+            !nyala ||
+            (await tahan({
+                judul: "Nyalakan Gerbang SeeLabs?",
+                isi: "Semua Asisten aktif bisa membuka SeeLabs dari luar kampus lewat PC Server, satu orang bergiliran. Nyalakan hanya kalau pengelola SeeLabs sudah mengizinkan.",
+                tombol: "Tahan untuk Nyalakan",
+            }));
+        if (!ya) return;
         setSibuk(true);
         if ((await z("saklar", { nama, nyala })).ok) kabar(`${nama} ${nyala ? "nyala" : "mati"}.`);
         await muat();

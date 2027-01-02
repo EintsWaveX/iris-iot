@@ -7,6 +7,7 @@ import {
     UsersIcon,
     WarningIcon,
 } from "@phosphor-icons/react";
+import { VERSION } from "../../lib/versi";
 import Audit from "./Audit";
 import { bilangan, lama, ukuran, useBerkala, usePanel } from "./zsh";
 
@@ -80,8 +81,8 @@ export default function Ringkas() {
                     <Ubin
                         ikon={<GitCommitIcon aria-hidden="true" />}
                         nama="Versi Web"
-                        nilai={r.versi?.slice(0, 8) ?? "–"}
-                        isi="Yang sedang berjalan"
+                        nilai={`v${VERSION}`}
+                        isi={r.versi?.slice(0, 7) ?? "Yang sedang berjalan"}
                     />
                 </div>
             ) : (
