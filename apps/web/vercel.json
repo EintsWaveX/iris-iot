@@ -1,5 +1,4 @@
 {
-  "regions": ["sin1"],
   "redirects": [
     {
       "source": "/((?!api/).*)",
@@ -169,20 +168,8 @@
     }
   ],
   "functions": {
-    "api/modul/[aksi].ts": {
-      "includeFiles": "src/content/sketches/**"
-    },
-    "api/session/[aksi].ts": {
-      "includeFiles": "{scripts/data_asisten.typ,src/content/sketches/**}"
-    },
-    "api/session/index.ts": {
-      "includeFiles": "src/content/sketches/**"
-    },
     "api/tp/[aksi].ts": {
       "maxDuration": 60
-    },
-    "api/presentasi/[aksi].ts": {
-      "includeFiles": "bundled/schematics/**"
     }
   }
 }

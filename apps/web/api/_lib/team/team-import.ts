@@ -15,9 +15,7 @@ import path from "node:path";
 import { parseHandbookRoster, type HandbookAsisten } from "../../../src/lib/team/handbook-roster.js";
 
 /**
- * The vendored handbook roster (scripts/data_asisten.typ), read once per
- * function instance. The literal path lets node-file-trace see the file;
- * vercel.json also lists it in includeFiles for api/session/[aksi].ts.
+ * The vendored handbook roster (scripts/data_asisten.typ), read once per process.
  */
 
 const here = fileURLToPath(new URL(".", import.meta.url));

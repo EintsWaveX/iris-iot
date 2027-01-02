@@ -1,4 +1,6 @@
 /**
+ * What the site's Content-Security-Policy refuses without an error anyone sees.
+ *
  * The CSP allows fonts from the site only (font-src 'self'), so a stylesheet
  * that embeds a font as a data: URL is blocked on every page that loads it
  * and logs a violation. Swiper's own swiper.css does that for its arrow
@@ -31,5 +33,12 @@ describe("fonts under the CSP", () => {
             ),
         );
         expect(hits).toEqual([]);
+    });
+});
+
+describe("confetti under the CSP", () => {
+    // Its worker is a blob, which script-src refuses: the canvas then stays empty.
+    it("never asks for a worker", () => {
+        expect(semua(SRC).filter((f) => /useWorker:\s*true/.test(readFileSync(f, "utf8")))).toEqual([]);
     });
 });
