@@ -2,7 +2,6 @@
 import { getDb, type Db } from "../../../src/lib/db.js";
 import { type SessionPayload } from "../../../src/lib/auth.js";
 import { writeAudit } from "../../../src/lib/auth.js";
-import { graduates } from "../../../src/lib/team/graduates.js";
 import { bebas } from "../../../src/lib/recruitment/free-mode.js";
 import { batasUsul, cekKode, normKode } from "../../../src/lib/recruitment/admission/admission.js";
 import type { PnAkhir } from "../../../src/lib/recruitment/admission/api.js";

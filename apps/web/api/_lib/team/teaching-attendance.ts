@@ -17,7 +17,6 @@ import {
     audit,
     hadirJam,
     hadirMengajar,
-    izin,
     jadwal,
     pengaturan,
     sesi,

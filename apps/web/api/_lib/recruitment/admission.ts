@@ -27,7 +27,6 @@ import { getDb, type Db } from "../../../src/lib/db.js";
 import { type SessionPayload } from "../../../src/lib/auth.js";
 import { writeAudit } from "../../../src/lib/auth.js";
 import { boleh, type Kategori } from "../../../src/lib/rights.js";
-import { graduates } from "../../../src/lib/team/graduates.js";
 import { konteksLatihan } from "./practice-context.js";
 import { jabatanPemegang, recEdition } from "../../../src/lib/schema.js";
 import { revealAtFor } from "../../../src/lib/recruitment/admission/cutting.js";

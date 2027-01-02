@@ -9,7 +9,6 @@ import { asisten } from "../../../src/lib/schema.js";
 import { writeAudit } from "../../../src/lib/auth.js";
 import { isKategori, type Kategori } from "../../../src/lib/rights.js";
 import { sudahPergi } from "../../../src/lib/team/assistant-code.js";
-import { ubah } from "./team-edit.js";
 import { pemegangDari, pasangJabatan, tolakGalat } from "./team-roles.js";
 
 const KUNCI_JABATAN: Record<string, Kategori> = {

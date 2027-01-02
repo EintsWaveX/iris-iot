@@ -7,7 +7,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import type { SessionPayload } from "../../../src/lib/auth.js";
 import type { Db } from "../../../src/lib/db.js";
 import type { SeatSelf } from "../../../src/lib/recruitment/exam/seat-types.js";
-import { PHASE1_PARTS, type Question, type RoomState } from "../../../src/lib/recruitment/exam/types.js";
+import { PHASE1_PARTS, type RoomState } from "../../../src/lib/recruitment/exam/types.js";
 import { bebas } from "../../../src/lib/recruitment/free-mode.js";
 import {
     recExamRoom,
@@ -18,7 +18,6 @@ import {
 } from "../../../src/lib/schema.js";
 import { tolak, type ApiRequest, type ApiResponse } from "../shared/http.js";
 import { sudahMasuk } from "./room-common.js";
-import type { RecQuestionRow } from "../../../src/lib/schema/recruitment-exam.js";
 
 // ===== Types =====
 

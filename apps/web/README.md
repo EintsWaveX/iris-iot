@@ -44,7 +44,7 @@ serves both together with the API. The data is in PostgreSQL.
 | ...                                      | Look in                                                                                      |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------- |
 | a text on the screen                     | `strings.ts` or `...Strings.ts` in the feature's folder: Indonesian and English side by side |
-| who may do something                     | `src/lib/rights.ts`, and `api/_lib/recruitment/rights-settings.ts` for recruitment                          |
+| who may do something                     | `src/lib/rights.ts`, and `api/_lib/recruitment/rights-settings.ts` for recruitment           |
 | the shape of every dialog, tab or button | `src/components/ui` and `src/styles/v2/primitives.css`                                       |
 | the version number and "Yang baru"       | `src/lib/versi.ts`                                                                           |
 | redirects and security headers           | `vercel.json`. The name is old; `server/rules.ts` reads it                                   |

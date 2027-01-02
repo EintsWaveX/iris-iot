@@ -3,7 +3,6 @@
  * question sheet (Oprec 2026). Questions about one group's own topic are written with that group, never here.
  */
 import { both as b } from "../../language.js";
-import type { Bi } from "../interview/interview.js";
 import type { AturTubes } from "./scores.js";
 
 export const TUBES_NILAI: AturTubes = {

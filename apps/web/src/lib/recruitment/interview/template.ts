@@ -4,7 +4,6 @@
  */
 // ===== Imports =====
 
-import { both as b } from "../../language.js";
 import { isObj, wholeIn } from "../../guards.js";
 import type { Ajar } from "./teaching.js";
 import { NO_LISTS, WAW_LISTS } from "./template-defaults.js";

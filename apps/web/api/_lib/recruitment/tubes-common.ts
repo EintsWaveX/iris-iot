@@ -17,7 +17,6 @@ import { muatPelaku, wajibHak } from "./rights.js";
 import { bacaSetting } from "./settings.js";
 import { joined, type Tim } from "./tubes-teams.js";
 import { muatKonteks, muatState, type Konteks } from "./tubes.js";
-import { textIn } from "../../../src/lib/guards.js";
 
 // ===== Functions =====
 
