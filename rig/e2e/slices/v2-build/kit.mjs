@@ -15,8 +15,8 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const until = async (f, want, ms = 6000) => { const t = Date.now(); let v; do { v = await f(); if (want === undefined ? v : JSON.stringify(v) === JSON.stringify(want)) return v; await sleep(200); } while (Date.now() - t < ms); return v; };
 export const fresh = () => rig("restore", "rich");
 export const clock = (wib, hari = "01") => rig("clock", new Date(`2026-12-${hari}T${wib}:00+07:00`).toISOString());
-export const start = async (role, path, { w = 1920, h = 1080, theme, before, wait, live } = {}) => {
-  const s = await open(role, { w, h, theme, live });
+export const start = async (role, path, { w = 1920, h = 1080, theme, before, wait, live, csp } = {}) => {
+  const s = await open(role, { w, h, theme, live, csp });
   s.page.setDefaultTimeout(5000);
   s.page.on("pageerror", (e) => e.message.startsWith("Transition was skipped") || errors.push(e.message));
   await before?.(s.page);
