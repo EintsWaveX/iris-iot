@@ -258,7 +258,10 @@ export default function PanelZsh({
                         ZSH
                     </b>
                     <Badge tone={PRODUKSI ? "danger" : "ok"}>
-                        {PRODUKSI ? `Produksi · ${location.host}` : "Salinan Uji · data fiktif"}
+                        <span>
+                            {PRODUKSI ? "Produksi" : "Salinan Uji"}
+                            <span className="lebar"> · {PRODUKSI ? location.host : "data fiktif"}</span>
+                        </span>
                     </Badge>
                     {keadaan === "terbuka" && <Hitung habis={habis} />}
                     {keadaan === "terbuka" && rawat && (
@@ -384,8 +387,8 @@ function Hitung({ habis }: { habis: number }) {
     }, []);
     const s = Math.min(900, Math.max(0, Math.round((habis - kini) / 1000)));
     return (
-        <span className="small zsh__timer">
-            Terkunci otomatis dalam{" "}
+        <span className="small zsh__timer" title="Terkunci otomatis">
+            <span className="lebar">Terkunci otomatis dalam </span>
             <b className="mono">
                 {String(Math.floor(s / 60)).padStart(2, "0")}:{String(s % 60).padStart(2, "0")}
             </b>

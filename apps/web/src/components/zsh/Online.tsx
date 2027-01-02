@@ -18,16 +18,18 @@ const PERAN = { asisten: "Asisten", praktikan: "Praktikan", caas: "CaAs" };
 export default function Online({
     jenis,
     cari,
+    sudahKeluar,
     onKeluar,
 }: {
     jenis: string;
     cari: string;
-    /** Asks, signs the person out everywhere; true when it was done. */
-    onKeluar(o: Orang): Promise<boolean>;
+    /** Signed out from this panel, and not back since. */
+    sudahKeluar(o: Orang, masuk: number): boolean;
+    /** Asks, then signs the person out everywhere. */
+    onKeluar(o: Orang): Promise<void>;
 }) {
     const { z } = usePanel();
     const [semua, setSemua] = useState<Orang[] | null>(null);
-    const [keluar, setKeluar] = useState<string[]>([]);
     useBerkala(
         () => void z<{ orang: Orang[] }>("online", { diam: true }).then((r) => r.ok && setSemua(r.orang)),
         10_000,
@@ -39,7 +41,7 @@ export default function Online({
     );
     if (!tampil.length) return <p className="small">Tidak ada yang cocok dalam lima menit terakhir.</p>;
     return (
-        <Paged items={tampil} id="zsh-online" size={20}>
+        <Paged items={tampil} id="zsh-online" size={20} reset={[jenis, cari]}>
             {(hal) => (
                 <div className="tw11">
                     <table className="zsh__grid zsh__people">
@@ -66,15 +68,13 @@ export default function Online({
                                     <td className="mono small">{o.halaman || "–"}</td>
                                     <td className="small">{waktu(new Date(o.sejak))}</td>
                                     <td>
-                                        {keluar.includes(o.nim) ? (
+                                        {sudahKeluar(o, o.sejak) ? (
                                             <Badge tone="muted">Dikeluarkan</Badge>
                                         ) : (
                                             <button
                                                 type="button"
                                                 className="btn btn--small btn--danger"
-                                                onClick={async () =>
-                                                    (await onKeluar(o)) && setKeluar((k) => [...k, o.nim])
-                                                }
+                                                onClick={() => void onKeluar(o)}
                                             >
                                                 Keluarkan
                                             </button>

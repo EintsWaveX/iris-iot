@@ -74,14 +74,12 @@
         @apply m-0;
     }
 
-    /* Vertical tabs: the house tab stood up, for a settings rail (the ZSH panel); a row that scrolls sideways on the phone. */
+    /* Vertical tabs: the house tab stood up, for a rail (the ZSH panel, which lays them in a row when it is small). */
     .tabs[aria-orientation="vertical"] {
-        @apply flex flex-col gap-1 p-3 border-b-0 border-r border-hairline overflow-y-auto
-    max-tablet:flex-row max-tablet:overflow-x-auto max-tablet:border-r-0 max-tablet:border-b max-tablet:p-2;
+        @apply flex flex-col gap-1 p-3 border-b-0 border-r border-hairline overflow-y-auto;
     }
     .tabs[aria-orientation="vertical"] [role="tab"] {
-        @apply flex-none justify-start gap-2.5 w-full h-11 rounded-ctl px-3 max-tablet:w-auto max-tablet:shrink-0
-    tablet:mb-0 tablet:border-b-0 tablet:border-l-3;
+        @apply flex-none justify-start gap-2.5 w-full h-11 rounded-ctl px-3 mb-0 border-b-0 border-l-3;
     } /* the house tab, stood up: no stretch, its marker on the left */
     .tabs[aria-orientation="vertical"] [role="tab"][aria-selected="true"] {
         @apply bg-surface-2;

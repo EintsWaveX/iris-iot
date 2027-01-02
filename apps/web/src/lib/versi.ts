@@ -4,4 +4,4 @@
  *
  * Raise it with every release: the last number for fixes, the middle one for something new, the first for a new IRIS.
  */
-export const VERSION = "2.4.1";
+export const VERSION = "2.5.0";

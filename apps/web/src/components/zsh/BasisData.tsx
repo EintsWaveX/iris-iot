@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
     ArrowUUpLeftIcon,
+    CaretDownIcon,
     CaretLeftIcon,
     CaretRightIcon,
     DownloadSimpleIcon,
@@ -10,6 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import { unduhCsv } from "../../lib/csv";
 import Tabs from "../ui/Tabs";
+import DiagramTabel from "./DiagramTabel";
 import PohonTabel, { type Tabel } from "./PohonTabel";
 import Sql, { sebutIkut, type Ikut } from "./Sql";
 import { susunUbahan, type Baris, type Kolom, type Suntingan, type Ubahan } from "./tabel";
@@ -40,6 +42,8 @@ export default function BasisData() {
     const [cari, setCari] = useState("");
     const [pilih, setPilih] = useState("asisten");
     const [bagian, setBagian] = useState("data");
+    /** In a narrow panel the tree is folded under the chosen table's name. */
+    const [pohon, setPohon] = useState(false);
     const [s, setS] = useState<Struktur | null>(null);
     /** Unsaved cells: another table waits until they are saved or dropped. */
     const [kotor, setKotor] = useState(0);
@@ -53,8 +57,19 @@ export default function BasisData() {
     }, [bagian, pilih, s, z]);
 
     return (
-        <div className="grid gap-5 items-start @min-[1100px]/zsh:grid-cols-[21rem_minmax(0,1fr)]">
-            <aside className="zsh__tree" aria-label="Tabel">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 items-start @min-[900px]/zsh:grid-cols-[16rem_minmax(0,1fr)] @min-[900px]/zsh:gap-5 @min-[1440px]/zsh:grid-cols-[21rem_minmax(0,1fr)]">
+            <button
+                type="button"
+                className="btn zsh__lipat"
+                aria-expanded={pohon}
+                aria-controls="zsh-pohon"
+                onClick={() => setPohon(!pohon)}
+            >
+                <span className="mono">{pilih}</span>
+                <span className="small">{pohon ? "Tutup daftar" : `Pilih dari ${tabel.length} tabel`}</span>
+                <CaretDownIcon aria-hidden="true" />
+            </button>
+            <aside id="zsh-pohon" className="zsh__tree" aria-label="Tabel" data-lipat={!pohon || undefined}>
                 <label className="field">
                     <MagnifyingGlassIcon aria-hidden="true" />
                     <input
@@ -74,6 +89,7 @@ export default function BasisData() {
                     terkunci={kotor > 0}
                     onPilih={(nama) => {
                         setPilih(nama);
+                        setPohon(false);
                         // A press on a table that the search hides: the whole tree again, with that table in view.
                         if (!nama.includes(cari.trim().toLowerCase())) setCari("");
                     }}
@@ -86,6 +102,7 @@ export default function BasisData() {
                     tabs={[
                         { id: "z-data", label: "Data" },
                         { id: "z-struktur", label: "Struktur" },
+                        { id: "z-diagram", label: "Diagram" },
                         { id: "z-sql", label: "SQL" },
                     ]}
                     value={`z-${bagian}`}
@@ -108,6 +125,17 @@ export default function BasisData() {
                     hidden={bagian !== "struktur"}
                 >
                     {s ? <LihatStruktur s={s} /> : bagian === "struktur" && <Memuat lagi={muatStruktur} />}
+                </div>
+                <div
+                    role="tabpanel"
+                    id="p-z-diagram"
+                    aria-labelledby="t-z-diagram"
+                    className="zsh__pane"
+                    hidden={bagian !== "diagram"}
+                >
+                    {bagian === "diagram" && tabel.length > 0 && (
+                        <DiagramTabel tabel={tabel} pilih={pilih} terkunci={kotor > 0} onPilih={setPilih} />
+                    )}
                 </div>
                 <div
                     role="tabpanel"
