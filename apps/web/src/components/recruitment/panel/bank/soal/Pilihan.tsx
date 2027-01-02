@@ -1,7 +1,7 @@
 /** The answers of Pilihan Tunggal and Kotak Centang, with the right one marked. */
 import { PlusIcon } from "@phosphor-icons/react";
-import { freshId, type Draft } from "../../../../../lib/recruitment/bank-draft";
-import type { Item } from "../../../../../lib/recruitment/exam-types";
+import { freshId, type Draft } from "../../../../../lib/recruitment/exam/bank-draft";
+import type { Item } from "../../../../../lib/recruitment/exam/types";
 import { BK } from "../../tes/bank/bankStrings";
 import { ganti, idnya, Opsi, type Kunci } from "./bagian";
 import Switch from "../../../../ui/Switch";

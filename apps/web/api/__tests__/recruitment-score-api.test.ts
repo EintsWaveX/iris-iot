@@ -161,12 +161,13 @@ const pelaku = (hak: Record<string, boolean>, duduk = true) => ({
     penuh: false,
 });
 let pelakuNim: Record<string, ReturnType<typeof pelaku> | null> = {};
-vi.mock("../_lib/recruitment-rights", async (orig) => ({
+vi.mock("../_lib/recruitment/rights", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     muatPelaku: async (_db: unknown, _e: number, nim: string) => pelakuNim[nim] ?? null,
 }));
 
-const { handleScore, muatNilaiCutting, nilaiBeku } = await import("../_lib/recruitment-score");
+const { handleScore } = await import("../_lib/recruitment/score");
+const { muatNilaiCutting, nilaiBeku } = await import("../_lib/recruitment/score-data");
 const { getDb } = await import("../../src/lib/db");
 
 const sesi = (nim: string, role: "asisten" | "praktikan" = "asisten") => ({

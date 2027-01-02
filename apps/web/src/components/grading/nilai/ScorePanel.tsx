@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CheckCircleIcon } from "@phosphor-icons/react";
-import { emptyLeft, emptyParts, memberStatus } from "../../../lib/score-entry";
-import { namaAsisten } from "../../../lib/people";
-import type { Lang } from "../../../lib/kelas";
+import { emptyLeft, emptyParts, memberStatus } from "../../../lib/scores/entry";
+import { namaAsisten } from "../../../lib/team/people";
+import type { Lang } from "../../../lib/language";
 import Badge from "../../ui/Badge";
 import Drawer from "../../ui/Drawer";
 import { jam } from "../../tp/shared";
@@ -13,7 +13,7 @@ import PartGuide, { partName } from "./PartGuide";
 import ScoreCell, { PICK } from "./ScoreCell";
 import { sendGroup } from "./send";
 import { SC } from "./scoreStrings";
-import { tampil } from "../../../lib/nomor-tampil";
+import { tampil } from "../../../lib/session/group-number";
 import Switch from "../../ui/Switch";
 
 /**
@@ -72,7 +72,7 @@ const STAGES = [
 const first = (nama: string) => nama.split(" ")[0];
 
 /**
- * One group's scores (mockup 03): Per praktikan fills one student at a time; Sama rata types one value for every
+ * One group's scores: Per praktikan fills one student at a time; Sama rata types one value for every
  * present member (a part where they differ shows ≠ and writes nothing until typed in). The guide explains the box in
  * focus. The way of filling is the Konsol inspector's shared choice (caraNilai).
  */

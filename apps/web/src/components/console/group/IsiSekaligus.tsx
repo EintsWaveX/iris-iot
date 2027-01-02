@@ -1,9 +1,9 @@
-/** Isi Sekaligus (mockup 04 .bulk): one value per part for everyone present. It says what it will fill before it does. */
+/** Isi Sekaligus: one value per part for everyone present. It says what it will fill before it does. */
 import { useId, useState } from "react";
 import { CaretRightIcon, UsersThreeIcon } from "@phosphor-icons/react";
 import { localeOf } from "../../../lib/app";
-import type { Lang } from "../../../lib/kelas";
-import { adaTingkat } from "../../../lib/nilai-rubrik";
+import type { Lang } from "../../../lib/language";
+import { adaTingkat } from "../../../lib/scores/rubric";
 import { MAX } from "../../grading/nilai/PartGuide";
 import ScoreCell from "../../grading/nilai/ScoreCell";
 import { SC } from "../../grading/nilai/scoreStrings";

@@ -1,5 +1,5 @@
 /**
- * The Home banner (PRD 5.1), one shape per viewer, built from the calendar
+ * The Home banner, one shape per viewer, built from the calendar
  * and a few facts about the viewer. Pure: the API gathers the facts with a
  * handful of queries, this decides what to show.
  *
@@ -23,7 +23,7 @@ export type BannerViewer =
               cutAt: Date | null;
               /** Events the candidate is plotted into or offered */
               ownEventIds?: readonly number[];
-              /** A reveal waits to be opened (S2) */
+              /** A reveal waits to be opened */
               envelope?: boolean;
           } | null;
       }
@@ -64,7 +64,7 @@ export function susunBanner(i: BannerInput): BannerResponse {
 
     switch (i.viewer.kind) {
         case "visitor": {
-            // Nothing outside the Panitia until registration opens (user, 2026-10-23).
+            // Nothing outside the Panitia until registration opens.
             if (!daftarBuka) return kosong;
             const e = acaraDaftar(i.events, i.now);
             if (!e) return kosong;

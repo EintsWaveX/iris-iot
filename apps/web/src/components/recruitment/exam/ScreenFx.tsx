@@ -1,12 +1,12 @@
 /**
- * The exam pages' atmosphere (2026-11-07, the user's notes on the FITB screenshot): a few calm
+ * The exam pages' atmosphere (the user's notes on the FITB screenshot): a few calm
  * sparkling stars in the margins, like the QR wall's but slower and fainter, and a glow along the
  * screen edges whose colour and speed follow the time the seat has left. Both are decorative
  * (aria-hidden, no pointer events) and sit behind the questions and dialogs; reduced motion gets a
  * still glow and no stars.
  */
 import type { CSSProperties } from "react";
-import { glowLevel, glowReach, glowShare, glowTint, glowTone } from "../../../lib/recruitment/glow";
+import { glowLevel, glowReach, glowShare, glowTint, glowTone } from "../../../lib/recruitment/exam/glow";
 
 /**
  * A glow around the screen edge. Its colour slides from green to red with the time left (never a

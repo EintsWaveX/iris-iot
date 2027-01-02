@@ -18,7 +18,7 @@ import {
     type JenisAcara,
     type ProfilData,
     type TeksTiga,
-} from "../../lib/profil";
+} from "../../lib/team/lab-profile";
 import Confirm from "../ui/Confirm";
 import Field from "../ui/Field";
 import StateView from "../ui/StateView";
@@ -26,6 +26,7 @@ import { useForm } from "./draf";
 import { E } from "./editorStrings";
 import { BARU, Daftar, PilihFoto, FormSaveBar, TEKS_KOSONG, Tri, usePilihan, type TabProps } from "./fields";
 import { tulis } from "./tulis";
+import DateInput from "../ui/DateInput";
 
 /** A photo not saved yet has no id. */
 type FotoDraf = Omit<FotoAcara, "id"> & { id: number | null };
@@ -237,7 +238,7 @@ function Formulir(
                         dicoba={dicoba}
                     />
                     <Field label={t.tanggal} error={f.galat && !isi.tanggal ? f.galat : undefined}>
-                        <input type="date" value={isi.tanggal} onChange={(e) => set({ tanggal: e.target.value })} />
+                        <DateInput type="date" value={isi.tanggal} onChange={(v) => set({ tanggal: v })} />
                     </Field>
                     <Tri
                         lang={lang}

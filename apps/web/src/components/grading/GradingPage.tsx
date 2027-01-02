@@ -1,10 +1,10 @@
 /**
- * /grading (Phase 13): Penilaian, reachable any time from the Asisten
+ * /grading: Penilaian, reachable any time from the Asisten
  * navbar, only for scores. Tabs: Nilai TP (the groups and the grader),
  * Praktikum (every session's score table this semester) and SeeLabs (Periksa SeeLabs for the full right).
  * The tab is in the hash (#praktikum, #seelabs); ?modul= picks the TP
  * module; the grader is a history entry, so Back returns to the groups.
- * Buat Soal TP and Pengaturan TP moved to Kelola TP (/tp, 2026-10-21), which
+ * Buat Soal TP and Pengaturan TP moved to Kelola TP, which
  * the header's button opens; their old links (#soal, #pengaturan, #lms) go
  * there.
  */
@@ -16,7 +16,7 @@ import PageHeader from "../ui/PageHeader";
 import Tabs from "../ui/Tabs";
 import { getJson, href, useMe } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { TPS } from "../tp/tpStrings";
 import Grader from "./Grader";
 import PraktikumTab from "./PraktikumTab";
@@ -30,7 +30,7 @@ import { ModulePicker, Overview } from "./Overview";
 import WhoDialog from "./WhoDialog";
 
 /**
- * Penilaian › Nilai TP (mockup 02): pick a module, see where it stands (Overview), then its groups by session for that
+ * Penilaian › Nilai TP: pick a module, see where it stands (Overview), then its groups by session for that
  * module's practicum week (Groups). Kelompokku is the groups I hold that week; Semua Kelompok is everyone's, read only for
  * the others.
  */
@@ -191,7 +191,7 @@ export default function GradingPage({ lang }: { lang: Lang }) {
             label: t.tabPraktikum,
             icon: <ClockCounterClockwiseIcon aria-hidden="true" />,
         },
-        // SeeLabs itself is for everyone; the robot and the comparison under it are for the full right (Phase 14).
+        // SeeLabs itself is for everyone; the robot and the comparison under it are for the full right.
         {
             id: "seelabs",
             label: bolehSeelabs ? t.tabSeelabs : "SeeLabs",

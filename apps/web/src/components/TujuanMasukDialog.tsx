@@ -3,7 +3,7 @@
  * session, the gate), or only to look around (the next module's Ringkasan, journal history, results), which signs in at once
  * and counts as no attendance. Picking an option acts; there is nothing to confirm.
  */
-import type { Lang } from "../lib/kelas";
+import type { Lang } from "../lib/language";
 import Dialog from "./ui/Dialog";
 
 interface TujuanMasukT {

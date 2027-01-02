@@ -1,6 +1,6 @@
 /** The words of the panel's Tubes: the groups, the topics with their wheels, and what every group hands in. The evening's are in malamKata.ts. */
 import { dict } from "../../../../lib/app";
-import type { SubmissionStatus } from "../../../../lib/recruitment/tubes";
+import type { SubmissionStatus } from "../../../../lib/recruitment/tubes/tubes";
 
 const ID = {
     bagian: {

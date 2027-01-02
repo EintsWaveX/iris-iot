@@ -1,13 +1,12 @@
 /**
- * A calm banner under the nav while the browser is offline (Phase 9, mockup
- * p-states "offline"). Code answers typed meanwhile stay on the page and
+ * A calm banner under the nav while the browser is offline. Code answers typed meanwhile stay on the page and
  * are sent when the connection returns (BlankFile listens for "online").
  */
 import RailRow from "./RailRow";
 import { useEffect, useState } from "react";
 import { WifiSlashIcon } from "@phosphor-icons/react";
 import { dict } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { usePresence } from "../ui/usePresence";
 
 const T = dict({

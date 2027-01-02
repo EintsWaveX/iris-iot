@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { angka } from "../../src/lib/db.js";
-import { teks } from "../../api/_lib/galat.js";
+import { teks } from "../../api/_lib/shared/errors.js";
 import { pantauJeda } from "../jeda.js";
 
 afterEach(() => vi.useRealTimers());

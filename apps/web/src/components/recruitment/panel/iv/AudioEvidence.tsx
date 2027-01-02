@@ -4,9 +4,9 @@
  * details open (inside `.v2`); the audio itself streams from the gated iv-audio address, with seeking.
  */
 import { useEffect, useRef, useState } from "react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail } from "../../../../lib/recruitment/client";
-import { fetchIvAudio, lamaAudio, urlIvAudio, type IvAudioPart } from "../../../../lib/recruitment/iv-audio";
+import { fetchIvAudio, lamaAudio, urlIvAudio, type IvAudioPart } from "../../../../lib/recruitment/interview/audio";
 import { RK } from "./rekamStrings";
 
 export default function AudioEvidence({ id, lang }: { id: number; lang: Lang }) {

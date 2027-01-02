@@ -1,10 +1,10 @@
 /** A seat's violations: per part the points and the cut they suggest, who decided what, and each violation with a way to forgive it. */
 import { useState } from "react";
-import type { Lang } from "../../../../../lib/kelas";
-import { PART_KEYS, type PartKey } from "../../../../../lib/recruitment/exam-types";
-import { masihKeluar } from "../../../../../lib/recruitment/konsol";
+import type { Lang } from "../../../../../lib/language";
+import { PART_KEYS, type PartKey } from "../../../../../lib/recruitment/exam/types";
+import { masihKeluar } from "../../../../../lib/recruitment/exam/console";
 import Badge from "../../../../ui/Badge";
-import Dialog from "../../../../ui/Dialog";
+import Dialog, { DialogActions } from "../../../../ui/Dialog";
 import Field from "../../../../ui/Field";
 import { RG } from "../ruang/ruangStrings";
 import type { LembarProps } from "./Lembar";
@@ -35,19 +35,13 @@ function UbahPersen({
             title={d.custom}
             onClose={onClose}
             actions={
-                <>
-                    <button type="button" className="btn dlg__left" onClick={onClose}>
-                        {t.cancel}
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn--primary"
-                        disabled={sibuk}
-                        onClick={() => void satu(() => onSimpan(pct, note.trim()))}
-                    >
-                        {d.save}
-                    </button>
-                </>
+                <DialogActions
+                    no={t.cancel}
+                    onNo={onClose}
+                    yes={d.save}
+                    onYes={() => void satu(() => onSimpan(pct, note.trim()))}
+                    busy={sibuk}
+                />
             }
         >
             <NumberRow
@@ -79,19 +73,14 @@ function Maafkan({ lang, onClose, onYa }: { lang: Lang; onClose(): void; onYa(al
             sub={t.forgiveBody}
             onClose={onClose}
             actions={
-                <>
-                    <button type="button" className="btn dlg__left" onClick={onClose}>
-                        {t.cancel}
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn--primary"
-                        disabled={alasan.trim().length < 3 || sibuk}
-                        onClick={() => void satu(() => onYa(alasan.trim()))}
-                    >
-                        {t.forgive}
-                    </button>
-                </>
+                <DialogActions
+                    no={t.cancel}
+                    onNo={onClose}
+                    yes={t.forgive}
+                    onYes={() => void satu(() => onYa(alasan.trim()))}
+                    busy={sibuk}
+                    disabled={alasan.trim().length < 3}
+                />
             }
         >
             <Field label={t.reasonPh}>

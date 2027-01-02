@@ -1,9 +1,9 @@
 /** How many examiners a CaAs gets and how many PJ an hour has. */
 import { useState } from "react";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import { isFail, ubahSetelan } from "../../../../../lib/recruitment/client";
-import { IV_DEFAULT } from "../../../../../lib/recruitment/interview";
-import type { IvCrewResponse } from "../../../../../lib/recruitment/iv-client";
+import { IV_DEFAULT } from "../../../../../lib/recruitment/interview/interview";
+import type { IvCrewResponse } from "../../../../../lib/recruitment/interview/client";
 import { bilang } from "../../jadwal/bantu";
 import SetelanDialog from "../../SetelanDialog";
 import { WV } from "./wawancaraStrings";

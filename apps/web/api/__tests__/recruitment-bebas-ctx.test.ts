@@ -3,8 +3,8 @@
  * practice must see it false, even while a practice request is in flight at the same time.
  */
 import { describe, expect, it } from "vitest";
-import { bebas } from "../../src/lib/recruitment/bebas";
-import { jalankanLatihan, type KonteksLatihan } from "../_lib/recruitment-latihan-ctx";
+import { bebas } from "../../src/lib/recruitment/free-mode";
+import { jalankanLatihan, type KonteksLatihan } from "../_lib/recruitment/practice-context";
 
 const konteks: KonteksLatihan = {
     mode: "caas",

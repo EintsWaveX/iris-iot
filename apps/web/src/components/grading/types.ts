@@ -1,6 +1,6 @@
-/** Penilaian (Phase 13): the shapes /api/tp answers with. */
-import type { GantiKursi } from "../../lib/penugasan-minggu";
-import type { KeadaanJendela, StatusTp } from "../../lib/tp";
+/** Penilaian: the shapes /api/tp answers with. */
+import type { GantiKursi } from "../../lib/schedule/week";
+import type { KeadaanJendela, StatusTp } from "../../lib/tp/tp";
 import type { JendelaInfo } from "../tp/shared";
 
 export interface AnggotaTp {
@@ -59,6 +59,8 @@ export interface DataKelompok {
     /** The question with the lowest share of its points so far; null under five graded files. */
     sulit: { nomor: number; rata: number; maks: number; n: number } | null;
     bolehKelola?: boolean;
+    /** When this module's newest reminder went out */
+    reminded?: string | null;
     /** Grades groups with no Per Modul seat and Tanpa Kelompok (Admin, Pencipta). */
     bolehTanpaPemegang?: boolean;
 }
@@ -89,13 +91,13 @@ export interface DetailPraktikan {
         perpanjangan: string | null;
         terimaTelat: boolean | null;
         tanda: "kosong" | null;
-        /** Handed in through IRIS, or brought over from the LMS (before 2026-10-21). */
+        /** Handed in through IRIS, or brought over from the LMS. */
         sumber: "lms" | "iris";
     } | null;
     skor: Record<string, { skor: number; catatan: string | null; oleh: string; lain?: string | null }>;
-    /** The session TP the SeeLabs read-back copied in (2026-10-17), until graded here. */
+    /** The session TP the SeeLabs read-back copied in, until graded here. */
     tpSeelabs?: number | null;
-    /** Their own extension, if any (2026-10-21). */
+    /** Their own extension, if any. */
     perpanjang?: { sampai: string; alasan: string | null; oleh: string | null } | null;
     boleh: boolean;
     pemegang: string | null;

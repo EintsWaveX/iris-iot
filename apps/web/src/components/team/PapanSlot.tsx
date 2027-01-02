@@ -8,10 +8,10 @@ import {
     WarningIcon,
 } from "@phosphor-icons/react";
 import { postJson } from "../../lib/app";
-import { useTahanPergi } from "../../lib/belum-simpan";
-import { SLOT_MULAI } from "../../lib/jadwal";
+import { useTahanPergi } from "../../lib/unsaved";
+import { SLOT_MULAI } from "../../lib/schedule/timetable";
 import { hariLabel, klpLabel, slotLabel, statusOrangLabel } from "../../lib/labels";
-import type { MingguSlot, StatusSlot } from "../../lib/penugasan-minggu";
+import type { MingguSlot, StatusSlot } from "../../lib/schedule/week";
 import Menu, { Baris } from "../reports/home/Menu";
 import { J, pesanJ } from "../schedule/strings";
 import type { DataJadwal, JadwalRow } from "../schedule/types";

@@ -1,9 +1,9 @@
 /** Publishing a draft, with what still blocks it, and the versions there have been. */
 import { useState } from "react";
-import type { Lang } from "../../../../lib/kelas";
-import type { KodeBerkas } from "../../../../lib/kode-jurnal";
+import type { Lang } from "../../../../lib/language";
+import type { KodeBerkas } from "../../../../lib/module/journal-code";
 import Badge from "../../../ui/Badge";
-import Dialog from "../../../ui/Dialog";
+import Dialog, { DialogActions } from "../../../ui/Dialog";
 import Field from "../../../ui/Field";
 import { kapan } from "../kapan";
 import { K } from "../kodeStrings";
@@ -59,20 +59,14 @@ export function TerbitDialog({
             size={masalah.length ? "wide" : "default"}
             lang={lang}
             actions={
-                <>
-                    <button type="button" className="btn dlg__left" onClick={onClose}>
-                        {PS[lang].cancel}
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn--primary"
-                        disabled={berat.length > 0 || sibuk}
-                        aria-busy={sibuk || undefined}
-                        onClick={() => onTerbit(catatan)}
-                    >
-                        {t.terbitkan}
-                    </button>
-                </>
+                <DialogActions
+                    no={PS[lang].cancel}
+                    onNo={onClose}
+                    yes={t.terbitkan}
+                    onYes={() => onTerbit(catatan)}
+                    busy={sibuk}
+                    disabled={berat.length > 0}
+                />
             }
         >
             {berat.length > 0 && (

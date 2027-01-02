@@ -1,14 +1,14 @@
 /**
- * The session report's Phase 18 blocks: Asisten Attendance (check-in,
+ * The session report's attendance blocks: Asisten Attendance (check-in,
  * status, cut, the PJ's notes), Score Input (each group's Kirim Nilai and
  * SeeLabs times, same day or late) and a plain report text to copy.
- * Data comes with GET /api/session/rekap (api/_lib/hadir-laporan.ts).
+ * Data comes with GET /api/session/rekap (api/_lib/reports/attendance-report.ts).
  */
 import { tanggalPanjang } from "../../lib/app";
 import { kelasLabel, kelompokLabel, modulLabel } from "../../lib/labels";
-import type { Kelas, Lang } from "../../lib/kelas";
-import type { StatusLive } from "../../lib/hadir-mengajar";
-import { nilaiUntukTeks, teksLaporanHadir, rupiahSingkat } from "../../lib/hadir-mengajar";
+import type { Kelas, Lang } from "../../lib/language";
+import type { StatusLive } from "../../lib/team/teaching-attendance";
+import { nilaiUntukTeks, teksLaporanHadir, rupiahSingkat } from "../../lib/team/teaching-attendance";
 import Badge from "../ui/Badge";
 import { jamWib, tanggalWib } from "./data";
 import { H, NADA_HADIR, labelHadir } from "./hadirStrings";

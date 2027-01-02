@@ -1,8 +1,8 @@
-/** What GET /api/session/schedule returns (Phase 9 Stage 4). */
-import type { Kelas } from "../../lib/kelas";
-import type { TagPengganti } from "../../lib/jadwal-parser";
-import type { MingguSlot } from "../../lib/penugasan-minggu";
-import type { StatusOrang } from "../../lib/hak";
+/** What GET /api/session/schedule returns. */
+import type { Kelas } from "../../lib/language";
+import type { TagPengganti } from "../../lib/schedule/parser";
+import type { MingguSlot } from "../../lib/schedule/week";
+import type { StatusOrang } from "../../lib/rights";
 
 export interface JadwalRow {
     id: number;
@@ -14,7 +14,7 @@ export interface JadwalRow {
     warnaKosong: "oranye" | "merah" | null;
     liburTanggal: string | null;
     asisten: string[];
-    /** Per Modul's lists, keyed "1" to "4" (penugasan-modul.ts). */
+    /** Per Modul's lists, keyed "1" to "4" (schedule/per-module.ts). */
     asistenModul?: Partial<Record<string, string[]>>;
     pengganti: { kode: string; tag: TagPengganti }[];
     jumlahKelompok: number;
@@ -36,6 +36,8 @@ export interface PengaturanJendela {
     default: number;
     min: number;
     max: number;
+    /** Silent minutes after which a board counts as stopped. */
+    silence: number;
 }
 
 export interface DataJadwal {

@@ -5,15 +5,15 @@
 import { describe, expect, it, vi } from "vitest";
 
 let running: { id: number; jumlahKelompok: number; kelompokDari: number } | null = null;
-vi.mock("../../src/lib/sesi", () => ({ sesiModul4: async () => running }));
-vi.mock("../../src/lib/beacon-hunt", () => ({
+vi.mock("../../src/lib/session/sessions", () => ({ sesiModul4: async () => running }));
+vi.mock("../../src/lib/hunt/beacon-setting", () => ({
     bacaBeaconHunt: async () => ({ jumlah: 1, pola: "berurutan" }),
 }));
-vi.mock("../_lib/perburuan-api", () => ({
+vi.mock("../_lib/hunt/hunt", () => ({
     kunciPapanSemua: async () => Object.fromEntries(Array.from({ length: 10 }, (_, i) => [String(i + 1), `k${i + 1}`])),
 }));
 
-const { tambahanBeacon } = await import("../_lib/beacon-tambahan");
+const { tambahanBeacon } = await import("../_lib/hunt/beacon-extra");
 const grups = (h: Awaited<ReturnType<typeof tambahanBeacon>>) => (h.ok ? h.tambahan.map((t) => t.grup) : h.kode);
 
 describe("tambahanBeacon next to another session", () => {

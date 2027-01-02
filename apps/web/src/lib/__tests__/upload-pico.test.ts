@@ -6,7 +6,7 @@
  * port will not open. Whatever happens the port ends closed and the failure carries a code.
  */
 import { describe, expect, it } from "vitest";
-import { PICO_WIPE, RAW_BANNER, UploadError, writeMain, type PortLike } from "../upload-serial";
+import { PICO_WIPE, RAW_BANNER, UploadError, writeMain, type PortLike } from "../live/upload-serial";
 
 class FakePico {
     state: "running" | "repl" | "raw" = "running";

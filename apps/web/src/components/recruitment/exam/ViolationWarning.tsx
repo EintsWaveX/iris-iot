@@ -6,9 +6,9 @@
 import { useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 import Dialog from "../../ui/Dialog";
-import type { Lang } from "../../../lib/kelas";
-import type { PartKey } from "../../../lib/recruitment/exam-types";
-import type { PendingWarning, SeatViolationView } from "../../../lib/recruitment/seat-types";
+import type { Lang } from "../../../lib/language";
+import type { PartKey } from "../../../lib/recruitment/exam/types";
+import type { PendingWarning, SeatViolationView } from "../../../lib/recruitment/exam/seat-types";
 import { TS } from "./testStrings";
 
 function Isi({

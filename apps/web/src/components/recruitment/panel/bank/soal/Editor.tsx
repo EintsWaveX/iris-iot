@@ -6,14 +6,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ShuffleIcon, WarningIcon } from "@phosphor-icons/react";
 import { localeOf } from "../../../../../lib/app";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import type {
     ExamConfigResponse,
     QuestionLogLine,
     QuestionSummary,
     SaveResponse,
-} from "../../../../../lib/recruitment/bank-api";
-import { useBankQuestion } from "../../../../../lib/recruitment/bank-client";
+} from "../../../../../lib/recruitment/exam/bank-api";
+import { useBankQuestion } from "../../../../../lib/recruitment/exam/bank-client";
 import {
     blankDraft,
     changeFormat,
@@ -27,9 +27,9 @@ import {
     structureChanged,
     syncBlanks,
     type Draft,
-} from "../../../../../lib/recruitment/bank-draft";
+} from "../../../../../lib/recruitment/exam/bank-draft";
 import { isFail, recPost } from "../../../../../lib/recruitment/client";
-import { defaultQuestionPoints } from "../../../../../lib/recruitment/exam-config";
+import { defaultQuestionPoints } from "../../../../../lib/recruitment/exam/config";
 import {
     FORMATS,
     LANGS_OF_PART,
@@ -38,7 +38,7 @@ import {
     type Format,
     type Phase1Part,
     type Value,
-} from "../../../../../lib/recruitment/exam-types";
+} from "../../../../../lib/recruitment/exam/types";
 import Confirm from "../../../../ui/Confirm";
 import Dialog from "../../../../ui/Dialog";
 import Field from "../../../../ui/Field";

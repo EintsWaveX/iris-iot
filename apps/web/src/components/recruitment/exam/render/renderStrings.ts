@@ -4,7 +4,7 @@
  * them. Title Case on names, sentence case in hints, no em or en dashes.
  */
 import { dict } from "../../../../lib/app";
-import type { Format } from "../../../../lib/recruitment/exam-types";
+import type { Format } from "../../../../lib/recruitment/exam/types";
 
 export const RX = dict({
     id: {

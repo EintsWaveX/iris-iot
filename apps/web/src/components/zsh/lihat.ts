@@ -1,6 +1,6 @@
 /** Who the site is being read as. The cookie that does it cannot be read by a page, so every tab learns it from here. */
 const KUNCI = "zsh-lihat";
-const LAMA_MS = 30 * 60_000; // LIHAT_MENIT, api/_lib/zsh-lihat.ts
+const LAMA_MS = 30 * 60_000; // LIHAT_MENIT, api/_lib/zsh/view-as.ts
 
 export const simpanLihat = (nama: string): void =>
     localStorage.setItem(KUNCI, JSON.stringify({ nama, sampai: Date.now() + LAMA_MS }));

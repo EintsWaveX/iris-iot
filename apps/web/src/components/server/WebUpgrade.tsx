@@ -14,7 +14,7 @@ import Badge from "../ui/Badge";
 import { VERSION } from "../../lib/versi";
 import HoldButton from "../ui/HoldButton";
 import { dict, titikDua } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { samaSha } from "../../../deploy/upgrade-lib.mjs";
 import type { Release, UpgradeLatest, UpgradeStatus } from "../../../deploy/upgrade-lib.mjs";
 import { Paged } from "../ui/Pager";

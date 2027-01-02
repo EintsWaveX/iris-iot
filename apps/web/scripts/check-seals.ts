@@ -8,8 +8,8 @@
  *   sudo systemd-run --pty --wait -p User=iris-web -p EnvironmentFile=/etc/iris-web/env \
  *     -p WorkingDirectory=/opt/iris-web/apps/web /opt/node24/bin/node --import tsx scripts/check-seals.ts
  */
-import { periksaSegel } from "../api/_lib/segel-periksa.js";
-import { dataKunciSiap } from "../api/_lib/rahasia.js";
+import { periksaSegel } from "../api/_lib/seelabs/seal-check.js";
+import { dataKunciSiap } from "../api/_lib/shared/secrets.js";
 import { getDb } from "../src/lib/db.js";
 import { seelabsAkses } from "../src/lib/schema.js";
 

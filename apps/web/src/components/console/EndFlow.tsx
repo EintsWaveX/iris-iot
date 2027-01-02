@@ -1,12 +1,12 @@
 /**
- * Ending a session (P8.6b): "Akhiri" opens a recap first, listing what is
+ * Ending a session: "Akhiri" opens a recap first, listing what is
  * still open (missing scores per group, groups without notes, stuck blanks,
  * my groups not yet sent with Kirim Nilai, the Module 4 hotspot), each one a
  * button that jumps straight to it. "Batalkan sesi" lives here too, behind
  * its own confirm.
  *
  * The recap is the confirmation: its end button is held, not a second
- * dialog on top. v2 (mockup 04 d-akhiri): a bar of what is settled, one card
+ * dialog on top. v2: a bar of what is settled, one card
  * per check (open ones first, each with its count and group chips), Batalkan
  * Sesi behind its own confirm.
  */
@@ -24,12 +24,12 @@ import Dialog from "../ui/Dialog";
 import HoldButton from "../ui/HoldButton";
 import { BAND } from "./bandStrings";
 import { postJson } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
-import type { Part } from "../../lib/konsol-tugas";
+import type { Lang } from "../../lib/language";
+import type { Part } from "../../lib/console/tasks";
 import { pesan, type Strings } from "./strings";
 import type { NilaiData, GroupRow, SesiRunning, Stuck } from "./types";
 import { N } from "../shell/nilaiStrings";
-import { tampil } from "../../lib/nomor-tampil";
+import { tampil } from "../../lib/session/group-number";
 
 interface Cek {
     key: string;
@@ -263,7 +263,11 @@ export default function EndFlow({
                 }
             >
                 <div className="endsum">
-                    <div className="endsum__bar" role="img" aria-label={b.endBeres(beres.length, cek.length)}>
+                    <div
+                        className="progress flex-1 [--c:var(--ok)]"
+                        role="img"
+                        aria-label={b.endBeres(beres.length, cek.length)}
+                    >
                         <i style={{ "--w": `${(beres.length / cek.length) * 100}%` } as CSSProperties} />
                     </div>
                     <b>{b.endBeres(beres.length, cek.length)}</b>
@@ -303,6 +307,7 @@ export default function EndFlow({
                         <button
                             type="button"
                             className="btn btn--danger"
+                            disabled={ending}
                             onClick={async () => {
                                 if (await doEnd("cancel")) setConfirmCancel(false);
                             }}

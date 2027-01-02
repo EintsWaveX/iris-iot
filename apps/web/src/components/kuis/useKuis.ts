@@ -5,7 +5,7 @@
  * hands the components the latest view for this person.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Lihat } from "../../lib/kuis/engine";
+import type { Lihat } from "../../lib/quiz/engine";
 
 export type StatusSambung = "menyambung" | "terhubung" | "putus" | "ditutup";
 export type AlasanTutup = "sesi-selesai" | "dikeluarkan" | "penuh" | "lain";

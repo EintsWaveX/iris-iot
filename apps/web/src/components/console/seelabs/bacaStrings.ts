@@ -1,7 +1,7 @@
-/** The SeeLabs read-back's words (2026-10-17): what the robot found when it
+/** The SeeLabs read-back's words: what the robot found when it
  *  read SeeLabs back. No dashes in copy; SeeLabs' own names stay. */
 import { dict } from "../../../lib/app";
-import { tampil } from "../../../lib/nomor-tampil";
+import { tampil } from "../../../lib/session/group-number";
 
 export const BC = dict({
     id: {

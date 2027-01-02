@@ -1,7 +1,7 @@
 /** What the session's score table and the Konsol's group page share: saving a box, the Hadir switch, and the card under a box. */
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { blankOf } from "../../../lib/score-entry";
-import type { Lang } from "../../../lib/kelas";
+import { blankOf } from "../../../lib/scores/entry";
+import type { Lang } from "../../../lib/language";
 import Dialog from "../../ui/Dialog";
 import { S } from "../../console/strings";
 import { l1Anggota, l1DariSistem, type NilaiLive } from "../../console/data";

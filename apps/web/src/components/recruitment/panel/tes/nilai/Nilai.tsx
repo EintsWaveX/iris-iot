@@ -1,9 +1,9 @@
 /** Penilaian of Tes Tulis: whether the scores are final, what still stops that, and three views (the scores, the questions, how they spread). */
 import { useState } from "react";
 import { GearIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import { useRecSettings, leaf, recGet } from "../../../../../lib/recruitment/client";
-import { PENILAIAN_DEFAULT, type PenilaianSetting } from "../../../../../lib/recruitment/penilaian";
+import { PENILAIAN_DEFAULT, type PenilaianSetting } from "../../../../../lib/recruitment/exam/marking";
 import { useUrlState } from "../../../../../lib/recruitment/url-state";
 import Badge from "../../../../ui/Badge";
 import LoadView, { type Waited } from "../../../../ui/LoadView";
@@ -16,9 +16,9 @@ import Statistik from "./Statistik";
 import TabelNilai from "./TabelNilai";
 import type { CSSProperties } from "react";
 import { localeOf } from "../../../../../lib/app";
-import type { Caps } from "../../../../../lib/recruitment/exam-config";
-import type { ScoreRow, ScoresResponse, StatsResponse } from "../../../../../lib/recruitment/score-api";
-import { histogram } from "../../../../../lib/recruitment/score-table";
+import type { Caps } from "../../../../../lib/recruitment/exam/config";
+import type { ScoreRow, ScoresResponse, StatsResponse } from "../../../../../lib/recruitment/exam/score-api";
+import { histogram } from "../../../../../lib/recruitment/exam/score-table";
 import { tungguJudge } from "./TabelNilai";
 import { usePoll } from "../../../../../lib/hooks";
 

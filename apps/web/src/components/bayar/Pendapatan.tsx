@@ -3,9 +3,9 @@
  * with its two transfers and its attendance cuts.
  */
 import { LockSimpleIcon } from "@phosphor-icons/react";
-import { jumlahkan, namaPeriode, rupiah } from "../../lib/bayar";
-import type { Lang } from "../../lib/kelas";
-import type { Direktori } from "../../lib/people";
+import { jumlahkan, namaPeriode, rupiah } from "../../lib/team/payments";
+import type { Lang } from "../../lib/language";
+import type { Direktori } from "../../lib/team/people";
 import Badge from "../ui/Badge";
 import { belumLunas, periodeKini, potonganDari, type BayarData } from "./data";
 import { B } from "./strings";
@@ -13,7 +13,6 @@ import { Paged } from "../ui/Pager";
 import { tanggalPanjang } from "../../lib/app";
 import type { PotonganRow } from "./data";
 import type { BStrings } from "./strings";
-import "./bayar.css";
 
 /** One average rate across the units shown, for the labels. */
 function persenDari(us: BayarData["units"], dflt: number): string {

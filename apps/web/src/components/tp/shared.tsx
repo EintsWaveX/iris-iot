@@ -1,8 +1,8 @@
-import type { KabarTampil } from "../../lib/tp-kabar";
+import type { KabarTampil } from "../../lib/tp/notices";
 import { getJson, localeOf, useTick } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import { jamServer } from "../../lib/jam";
-import type { Lang } from "../../lib/kelas";
+import { jamServer } from "../../lib/clock";
+import type { Lang } from "../../lib/language";
 import {
     blokTeks,
     isiSoal,
@@ -15,7 +15,7 @@ import {
     type SoalTampil,
     type StatusTp,
     type VarianTp,
-} from "../../lib/tp";
+} from "../../lib/tp/tp";
 import { TPS } from "./tpStrings";
 
 /* ------------------------------------------------------------ the data */
@@ -34,13 +34,13 @@ export interface TpSayaModul {
     dikirimPada: string | null;
     diambilPada: string | null;
     telatMenit: number | null;
-    /** Their own extension's end, when they have one (2026-10-17). */
+    /** Their own extension's end, when they have one. */
     perpanjangan: string | null;
     terkirim: boolean;
     skor: Record<string, { skor: number; catatan: string | null }> | null;
     total: number | null;
     dinilaiOleh: string | null;
-    /** The receipt of the current file (2026-10-21): its code (SHA-256,
+    /** The receipt of the current file: its code (SHA-256,
      *  first 8) and pages. */
     tandaTerima: { kode: string; halaman: number | null } | null;
     bolehUnggah: boolean;
@@ -56,7 +56,7 @@ export interface TpSaya {
     soal?: SoalTampil[];
     petunjuk?: Partial<Record<BahasaTp, string>>;
     modul: TpSayaModul[];
-    /** The TP notices they see now (2026-10-21). */
+    /** The TP notices they see now. */
     kabar?: KabarTampil[];
     /** One module: their own submission history, newest first. */
     riwayat?: { id: number; jenis: string; berkas: string[]; pada: string }[];

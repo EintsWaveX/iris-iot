@@ -1,19 +1,19 @@
 /**
- * Ringkasan, where the panel opens (mockup 14): the one thing this person does next with its button and the steps after it,
+ * Ringkasan, where the panel opens: the one thing this person does next with its button and the steps after it,
  * what comes next and what happens today, what else waits, and how many CaAs are still in at each stage.
  */
 import { useState } from "react";
 import { LihatDiabaikan, TombolAbaikan, useAbaikan } from "../../../ui/Abaikan";
 import { CaretRightIcon } from "@phosphor-icons/react";
-import { jamServer } from "../../../../lib/jam";
-import type { Lang } from "../../../../lib/kelas";
+import { jamServer } from "../../../../lib/clock";
+import type { Lang } from "../../../../lib/language";
 import { useRecCut } from "../../../../lib/recruitment/client";
-import { tahapCuttingAktif } from "../../../../lib/recruitment/cutting";
+import { tahapCuttingAktif } from "../../../../lib/recruitment/admission/cutting";
 import { berkasCounts } from "../../../../lib/recruitment/funnel";
 import { eventStep, nextSteps, roleOf, whereNow, type Fakta, type Step } from "../../../../lib/recruitment/next-step";
 import { alamatCutting, bukaBagian, type Alamat, type PanelTab } from "../../../../lib/recruitment/panel-tab";
-import type { PnListResponse } from "../../../../lib/recruitment/terima-api";
-import { useRecTerima } from "../../../../lib/recruitment/terima-client";
+import type { PnListResponse } from "../../../../lib/recruitment/admission/api";
+import { useRecTerima } from "../../../../lib/recruitment/admission/client";
 import {
     CUT_STAGES,
     type CandidateRow,
@@ -167,7 +167,7 @@ export default function Ringkas({
                                     <div className="grid gap-2">
                                         <p data-maju="">{maju.kata}</p>
                                         <span
-                                            className="tile__bar"
+                                            className="progress h-1.5"
                                             role="progressbar"
                                             aria-label={maju.kata}
                                             aria-valuemin={0}

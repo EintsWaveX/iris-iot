@@ -1,11 +1,11 @@
 /**
- * Alerts on every Asisten page (2026-10-05), from /api/session/waspada:
+ * Alerts on every Asisten page, from /api/session/waspada:
  *
  * - the PC stops sending heartbeats while a session that needs it runs
  *   (every Asisten sees this one);
- * - a burst of server errors (AMBANG_GALAT in api/_lib/galat.ts), for
+ * - a burst of server errors (AMBANG_GALAT in api/_lib/shared/errors.ts), for
  *   those with the Server right, who can act on it;
- * - Panggil DEV (2026-10-10): a call from the lab, for the DEVs, with
+ * - Panggil DEV: a call from the lab, for the DEVs, with
  *   Saya Datang; and, for the caller, who is on the way.
  *
  * Checked every 30 s while a session runs, every 2 min otherwise. When the
@@ -18,8 +18,8 @@ import { ChatCircleTextIcon, PersonSimpleRunIcon, PlugsIcon, WarningIcon, XIcon 
 import { dict, getJson, href, postJson, type Me } from "../../lib/app";
 import { laluLabel, modulLabel } from "../../lib/labels";
 import { usePoll } from "../../lib/hooks";
-import { useBatas } from "../../lib/siaran";
-import type { Lang } from "../../lib/kelas";
+import { useBatas } from "../../lib/live/broadcast";
+import type { Lang } from "../../lib/language";
 
 interface Waspada {
     ok: boolean;

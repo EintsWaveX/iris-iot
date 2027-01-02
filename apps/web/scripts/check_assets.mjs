@@ -3,7 +3,7 @@
  * Verifies every hashed asset a built script or page names (a chunk's
  * stylesheet, an import, a preload) exists in dist/_astro.
  *
- * This exists because of a real outage (2026-10-23, 16:17 to 16:24 WIB):
+ * This exists because of a real outage:
  * the Open Recruitment navbar imported Avatar from the AppNav island, which
  * made AppNav shared code in one of the merged `app` chunks (the
  * codeSplitting groups in astro.config.mjs). The build then had HomePage.js

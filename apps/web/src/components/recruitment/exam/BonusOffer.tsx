@@ -4,8 +4,8 @@
  * The written parts and Live Coding share it; the words come from each one's own strings.
  */
 import Dialog from "../../ui/Dialog";
-import type { Lang } from "../../../lib/kelas";
-import type { BonusOffer as SeatOffer } from "../../../lib/recruitment/bonus";
+import type { Lang } from "../../../lib/language";
+import type { BonusOffer as SeatOffer } from "../../../lib/recruitment/exam/bonus";
 
 interface BonusText {
     title: string;

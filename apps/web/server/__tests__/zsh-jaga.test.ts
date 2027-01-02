@@ -1,21 +1,26 @@
 import type { IncomingMessage } from "node:http";
 import { describe, expect, it, vi } from "vitest";
 import { createSessionCookie, readSessionCookie, SESSION_TTL_SEC } from "../../src/lib/auth";
-import { bacaTokenOprec } from "../../api/_lib/recruitment-akun";
-import { parseCookies } from "../../api/_lib/http";
-import { buatLihat, KUE_LIHAT, type Dilihat } from "../../api/_lib/zsh-lihat";
+import { bacaTokenOprec } from "../../api/_lib/recruitment/accounts";
+import { parseCookies } from "../../api/_lib/shared/http";
+import { buatLihat, KUE_LIHAT, type Dilihat } from "../../api/_lib/zsh/view-as";
+import { readSiteState } from "../../src/lib/site-state";
 import { buatJaga, type KeadaanJaga } from "../zsh-jaga";
 
 process.env.SESSION_SECRET = "x".repeat(40);
 
 const kue = (nim = "1101", role: "asisten" | "praktikan" = "asisten") =>
     `__Host-iris_session=${createSessionCookie({ role, nim, nama: "Uji" })}`;
-const minta = (cookie: string, method = "GET") => ({ method, headers: { cookie } }) as IncomingMessage;
+const minta = (cookie: string, method = "GET", lebih: object = {}) =>
+    ({ method, headers: { cookie, ...lebih } }) as IncomingMessage;
+/** The state as the settings of the database give it. */
+const situs = (setelan: Record<string, unknown>) => ({ situs: readSiteState(setelan, Date.now()) });
+const rawat = (isi: object = {}) => situs({ perawatan: { nyala: true, pesan: "Sebentar", ...isi } });
 const siapa = (q: IncomingMessage) => readSessionCookie(parseCookies(q as never)["__Host-iris_session"])?.nim ?? null;
 const ZSH = `__Host-zsh=${"z".repeat(43)}`;
 
 async function jaga(k: Partial<KeadaanJaga> = {}, sesi: { id: number; terbuka: boolean } | null = null) {
-    const keadaan: KeadaanJaga = { perawatan: null, putus: new Map(), ...k };
+    const keadaan: KeadaanJaga = { ...situs({}), putus: new Map(), ...k };
     const toko = {
         baca: vi.fn(async () => keadaan),
         zsh: vi.fn(async (t?: string) => (t ? sesi : null)),
@@ -77,7 +82,7 @@ describe("Keluarkan", () => {
 });
 
 describe("Mode Perawatan", () => {
-    const tutup = { perawatan: { pesan: "Sebentar" } };
+    const tutup = rawat();
     it.each([
         "/",
         "/dashboard",
@@ -93,6 +98,7 @@ describe("Mode Perawatan", () => {
             status: 503,
             kode: "perawatan",
             pesan: "Sebentar",
+            sampai: null,
         });
     });
     it.each(["/zsh", "/zsh/", "/api/zsh/masuk", "/api/sehat", "/_astro/x.js", "/fonts/a.woff2"])(
@@ -109,6 +115,94 @@ describe("Mode Perawatan", () => {
             const { j } = await jaga(tutup, sesi);
             expect((await j.periksa(minta(ZSH), "/dashboard")).tolak?.status).toBe(503);
         }
+    });
+});
+
+describe("at its time, without anybody doing anything", () => {
+    it("planned maintenance starts and ends", async () => {
+        vi.useFakeTimers({ now: PAGI });
+        const { j } = await jaga(rawat({ mulai: PAGI + 60_000, sampai: PAGI + 120_000 }));
+        const status = async () => (await j.periksa(minta(""), "/")).tolak?.status ?? 200;
+        const kabar = () => j.kabar(minta(""), "/");
+        expect([await status(), await kabar()]).toEqual([
+            200,
+            { shut: false, planned: { from: PAGI + 60_000, until: PAGI + 120_000 }, announcement: null },
+        ]);
+        vi.setSystemTime(PAGI + 60_000);
+        expect([await status(), await kabar()]).toEqual([503, { shut: true, planned: null, announcement: null }]);
+        vi.setSystemTime(PAGI + 120_000);
+        expect([await status(), (await kabar()).shut]).toEqual([200, false]);
+        vi.useRealTimers();
+    });
+});
+
+describe("one part closed", () => {
+    const tutup = situs({ bagian_tutup: { tp: { sampai: null }, kuis: { sampai: null } } });
+    it("its page and its calls, with a code of their own; the rest runs", async () => {
+        const { j } = await jaga(tutup);
+        const tolak = { status: 503, kode: "bagian_tutup", bagian: "tp", sampai: null };
+        expect((await j.periksa(minta(kue()), "/en/tp")).tolak).toEqual(tolak);
+        expect((await j.periksa(minta(kue(), "POST"), "/api/tp/unggah")).tolak).toEqual(tolak);
+        for (const jalur of ["/", "/grading", "/api/tp/kelompok", "/zsh", "/api/zsh/perawatan", "/api/site"])
+            expect((await j.periksa(minta(kue()), jalur)).tolak, jalur).toBeNull();
+    });
+    it("open for ZSH, whose page is not told to go", async () => {
+        const { j } = await jaga(tutup, { id: 7, terbuka: true });
+        expect((await j.periksa(minta(ZSH), "/tp")).tolak).toBeNull();
+        expect((await j.kabar(minta(ZSH), "/tp")).shut).toBe(false);
+        expect((await j.kabar(minta(""), "/tp")).shut).toBe(true);
+    });
+});
+
+describe("the announcement", () => {
+    const untuk = (x: string) =>
+        situs({ pengumuman: { isi: { id: "Halo" }, untuk: x, nada: "info", dibuat: 3, sampai: Date.now() + 60_000 } });
+    const terima = async (x: string) => {
+        const { j } = await jaga(untuk(x));
+        const c = ["", kue(), kue("1", "praktikan")];
+        return Promise.all(c.map(async (k) => (await j.kabar(minta(k), "/")).announcement !== null));
+    };
+    it("reaches whom it is for", async () => {
+        expect(await terima("semua")).toEqual([true, true, true]);
+        expect(await terima("asisten")).toEqual([false, true, false]);
+        expect(await terima("praktikan")).toEqual([false, false, true]);
+    });
+    it("does not say who else it is for", async () => {
+        const { j } = await jaga(untuk("asisten"));
+        expect((await j.kabar(minta(kue()), "/")).announcement).toEqual({
+            id: 3,
+            text: { id: "Halo", en: "" },
+            tone: "info",
+        });
+    });
+});
+
+describe("who is here", () => {
+    const dari = (referer: string) => ({ referer });
+    it("one line per person: the page they are on, and since when", async () => {
+        vi.useFakeTimers({ now: PAGI });
+        const { j } = await jaga();
+        await j.periksa(minta(kue()), "/en/modules/2");
+        vi.setSystemTime(PAGI + 60_000);
+        await j.periksa(minta(kue(), "GET", dari("https://x.test/reports?sesi=1")), "/api/session/now");
+        await j.periksa(minta(""), "/");
+        expect(j.online()).toMatchObject([
+            { role: "asisten", nim: "1101", nama: "Uji", halaman: "/reports", sejak: PAGI, terakhir: PAGI + 60_000 },
+        ]);
+        vi.setSystemTime(PAGI + 7 * 60_000);
+        await j.segarkan();
+        expect(j.online()).toEqual([]);
+        vi.useRealTimers();
+    });
+    it("gone once put out, and ZSH looking as somebody is not them", async () => {
+        const { j, keadaan } = await jaga({}, { id: 7, terbuka: true });
+        await j.periksa(minta(`${ZSH}; ${lihat()}`), "/dashboard");
+        expect(j.online()).toEqual([]);
+        await j.periksa(minta(kue()), "/");
+        keadaan.putus = new Map([["1101", Date.now() + 1000]]);
+        await j.segarkan();
+        await j.periksa(minta(kue()), "/");
+        expect(j.online()).toEqual([]);
     });
 });
 
@@ -172,8 +266,8 @@ describe("open sockets", () => {
     it("a person who is put out loses theirs, others keep them", async () => {
         const { j, keadaan } = await jaga();
         const [a, b] = [soket(), soket()];
-        j.soket(minta(kue("1101")), a as never);
-        j.soket(minta(kue("3303")), b as never);
+        j.soket(minta(kue("1101")), a as never, "/siaran");
+        j.soket(minta(kue("3303")), b as never, "/siaran");
         keadaan.putus = new Map([["1101", Date.now() + 5_000]]);
         await j.segarkan();
         expect(a.destroy).toHaveBeenCalled();
@@ -182,15 +276,32 @@ describe("open sockets", () => {
     it("maintenance closes them all", async () => {
         const { j, keadaan } = await jaga();
         const a = soket();
-        j.soket(minta(""), a as never);
-        keadaan.perawatan = { pesan: "" };
+        j.soket(minta(""), a as never, "/siaran");
+        Object.assign(keadaan, rawat());
         await j.segarkan();
         expect(a.destroy).toHaveBeenCalled();
+    });
+    it("one that ZSH opened meanwhile stays open", async () => {
+        const { j } = await jaga(rawat());
+        const a = soket();
+        j.soket(minta(ZSH), a as never, "/siaran");
+        await j.segarkan();
+        expect(a.destroy).not.toHaveBeenCalled();
+    });
+    it("a closed part closes its own", async () => {
+        const { j, keadaan } = await jaga();
+        const [ujian, siaran] = [soket(), soket()];
+        j.soket(minta(""), ujian as never, "/ujian/3");
+        j.soket(minta(""), siaran as never, "/siaran");
+        Object.assign(keadaan, situs({ bagian_tutup: { rekrutmen: { sampai: null } } }));
+        await j.segarkan();
+        expect(ujian.destroy).toHaveBeenCalled();
+        expect(siaran.destroy).not.toHaveBeenCalled();
     });
 });
 
 it("a database that does not answer changes nothing", async () => {
-    const { j, toko } = await jaga({ perawatan: { pesan: "x" } });
+    const { j, toko } = await jaga(rawat());
     toko.baca.mockRejectedValueOnce(new Error("down"));
     await j.segarkan();
     expect((await j.periksa(minta(""), "/")).tolak?.status).toBe(503);

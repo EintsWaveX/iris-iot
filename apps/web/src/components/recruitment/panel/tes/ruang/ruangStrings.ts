@@ -1,14 +1,13 @@
 /**
- * Open Recruitment S3 (prompt 11): the exam rooms and the Master console.
- * id and en; the copy follows the signed-off mockup (handoffs/08c.md).
+ * The exam rooms and the Master console, id and en.
  * Title Case on headers and buttons, sentence case in body text, no em or en
- * dashes. A strike is a **kejadian** in the UI (EXAM-ENGINE 11.3) so it never
+ * dashes. A strike is a **kejadian** in the UI so it never
  * collides with the pengawas' catatan.
  */
 import { dict } from "../../../../../lib/app";
-import type { PartKey, RoomViewName } from "../../../../../lib/recruitment/exam-types";
-import type { Filter } from "../../../../../lib/recruitment/kejadian";
-import type { RerollReason } from "../../../../../lib/recruitment/room-api";
+import type { PartKey, RoomViewName } from "../../../../../lib/recruitment/exam/types";
+import type { Filter } from "../../../../../lib/recruitment/exam/incidents";
+import type { RerollReason } from "../../../../../lib/recruitment/exam/room-api";
 
 const partId: Record<PartKey, { l: string; s: string }> = {
     logika: { l: "PU dan Dasar IoT", s: "PU & IoT" },

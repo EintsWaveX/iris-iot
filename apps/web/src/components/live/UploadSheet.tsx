@@ -1,4 +1,4 @@
-/** One board's upload (mockup 05-live): its settings, then every stage as it happens, and what to do when one fails. Closing it stops nothing:
+/** One board's upload: its settings, then every stage as it happens, and what to do when one fails. Closing it stops nothing:
  *  the upload belongs to the board (useUploadBoard). */
 import { useId, useRef, useState } from "react";
 import {
@@ -10,12 +10,12 @@ import {
     WarningIcon,
     XIcon,
 } from "@phosphor-icons/react";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { kelompokLabel } from "../../lib/labels";
-import { uploadFile, validateUploadValues, type UploadValues } from "../../lib/live-build";
-import { tampil } from "../../lib/nomor-tampil";
-import type { BoardRole } from "../../lib/serial-lines";
-import { tahap, type Tahap } from "../../lib/upload-tahap";
+import { uploadFile, validateUploadValues, type UploadValues } from "../../lib/live/upload-build";
+import { tampil } from "../../lib/session/group-number";
+import type { BoardRole } from "../../lib/live/serial-lines";
+import { tahap, type Tahap } from "../../lib/live/upload-stages";
 import Dialog, { CLOSE } from "../ui/Dialog";
 import Field from "../ui/Field";
 import { PP } from "./boardStrings";
@@ -235,7 +235,7 @@ export default function UploadSheet({
                             <span>{kata[k]}</span>
                             {k === "write" && (s === "now" || s === "fail") && (
                                 <span
-                                    className="upbar"
+                                    className="progress col-start-2"
                                     role="progressbar"
                                     aria-label={nama}
                                     aria-valuemin={0}

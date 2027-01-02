@@ -1,6 +1,6 @@
 /**
  * Who may do what in recruitment, PRD section 4 as a table. Pure: the API
- * checks it in api/_lib/recruitment-rights.ts and the pages only hide what
+ * checks it in api/_lib/recruitment/rights.ts and the pages only hide what
  * the API already refuses.
  *
  * A person's rights come from their seat on the live edition's committee
@@ -9,13 +9,13 @@
  * has exactly their division's rights (the star is a badge).
  * Overrides of other rights (hak_override) never widen recruitment.
  *
- * The table below is only the default (2026-11-09). The Ketua and the
+ * The table below is only the default. The Ketua and the
  * Pencipta can change it from the Panitia tab (HakConfig): a switch that
  * opens every right to every active Asisten, and a matrix of which role
  * holds which right, "no seat" included. It is saved in `pengaturan`
- * (api/_lib/recruitment-hak.ts) and never reduces hakPenuh.
+ * (api/_lib/recruitment/rights-settings.ts) and never reduces hakPenuh.
  */
-import { hakPenuh, isPencipta, type Orang } from "../hak.js";
+import { hakPenuh, isPencipta, type Orang } from "../rights.js";
 import { RIGHTS_KEYS, type CommitteeDivision, type RecRights } from "./types.js";
 
 interface Kursi {
@@ -39,13 +39,13 @@ export type Peran = CommitteeDivision | "tanpa";
 export const PERAN: readonly Peran[] = [...SEMUA, "tanpa"];
 
 /**
- * The seats that run the edition (5 Nov 2026): the Ketua, and the Akademik
+ * The seats that run the edition: the Ketua, and the Akademik
  * and Admin seats with the same control rules (lock, unlock and roll back a
  * stage, Penerimaan, hide Oprec, calendar, kit loans, seat the committee).
  */
 export const KURSI_KENDALI: readonly CommitteeDivision[] = ["ketua", "akademik", "admin"];
 
-/** Each right and the committee divisions that hold it by default (PRD 4). */
+/** Each right and the committee divisions that hold it by default. */
 const TABEL: Record<keyof RecRights, readonly CommitteeDivision[]> = {
     calendar: [...KURSI_KENDALI, "acara"],
     board: KURSI_KENDALI,
@@ -151,8 +151,8 @@ export function hakRekrutmen(p: Pelaku, config: HakConfig = HAK_BAWAAN): RecRigh
 }
 
 /**
- * Who may change the config: the Ketua seat and the Pencipta, nobody else
- * (user, 2026-11-09). Not the Admin tier, and not through the switch itself.
+ * Who may change the config: the Ketua seat and the Pencipta, nobody else.
+ * Not the Admin tier, and not through the switch itself.
  */
 export function bolehAturHak(orang: Pick<Orang, "badges">, kursi: { division: CommitteeDivision } | null): boolean {
     return isPencipta(orang) || kursi?.division === "ketua";
@@ -160,15 +160,14 @@ export function bolehAturHak(orang: Pick<Orang, "badges">, kursi: { division: Co
 
 /**
  * Who may sit on the committee and use its rights: an Asisten still with
- * the lab. On leave counts like active (user, 2026-10-23: MCU stays seated);
+ * the lab. On leave counts like active (MCU stays seated);
  * the same set the Ketua picks from.
  */
 export const bolehDuduk = (status: string | null | undefined): boolean => status === "aktif" || status === "cuti";
 
 /**
  * Who may press Jadi Master on a test evening: any active Asisten, the
- * Pencipta included (user, 2026-11-06: PRD 7.8 used to exclude the Pencipta,
- * which hid real-room bugs from the one person testing them). Whether they
+ * Pencipta included, or real-room bugs would stay hidden from whoever tests them. Whether they
  * were plotted as pengawas that evening is the exam engine's check.
  */
 export function bolehJadiMaster(o: Pick<Orang, "badges"> & { status?: string }): boolean {

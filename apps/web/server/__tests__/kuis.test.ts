@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { WebSocket } from "ws";
 import { SOAL_MODUL4 } from "../../src/content/kuis/modul4.js";
 import type { SessionPayload } from "../../src/lib/auth.js";
-import type { LihatHost, Simpanan } from "../../src/lib/kuis/engine.js";
-import { ATURAN_BAWAAN, type AturanKuis } from "../../src/lib/kuis/aturan.js";
-import type { SoalKuis } from "../../src/lib/kuis/types.js";
+import type { LihatHost, Simpanan } from "../../src/lib/quiz/room-types.js";
+import { ATURAN_BAWAAN, type AturanKuis } from "../../src/lib/quiz/rules.js";
+import type { SoalKuis } from "../../src/lib/quiz/types.js";
 import { pasangKuis, type KonteksKuis, type PasangKuis, type SesiKuis } from "../kuis.js";
 
 /** The cookie is "role:nim:nama:kelompok:sesiId[:lihat]" so a test can mint anyone. */

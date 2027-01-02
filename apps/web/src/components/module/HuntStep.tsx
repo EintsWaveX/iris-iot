@@ -1,5 +1,5 @@
 /**
- * Module 4's sixth step, Perburuan (ruled 2026-10-04). Since 2026-11-10 the
+ * Module 4's sixth step, Perburuan. The
  * scoreboard is at hunt.irisiotlab.com and phones use their own mobile data;
  * one phone of the group turns on the hotspot (name and password shown here)
  * for the Beacon and Hunter. The group's one laptop hands the scoreboard to
@@ -13,11 +13,11 @@ import qrcode from "qrcode-generator";
 import { CopyIcon, ExamIcon, FlagCheckeredIcon, WarningIcon } from "@phosphor-icons/react";
 import { getJson, KELOMPOK_NAMA } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { kelompokLabel } from "../../lib/labels";
-import { tampil } from "../../lib/nomor-tampil";
-import type { KeadaanHunt, Penghargaan, PeristiwaRingkas } from "../../lib/perburuan";
-import { bukaKuis, tautanKuis } from "../../lib/kuis";
+import { tampil } from "../../lib/session/group-number";
+import type { KeadaanHunt, Penghargaan, PeristiwaRingkas } from "../../lib/hunt/hunt";
+import { bukaKuis, tautanKuis } from "../../lib/quiz/links";
 import { salinTeks } from "../console/seelabs/data";
 import { useWifiDiketik } from "../live/useUploadSettings";
 import Badge from "../ui/Badge";
@@ -32,7 +32,7 @@ interface PerburuanData {
     pcTerhubung?: boolean;
     terdaftar?: boolean;
     url?: string;
-    /** Which network the hunt runs on (src/lib/jaringan.ts). */
+    /** Which network the hunt runs on (src/lib/hunt/network.ts). */
     jaringan?: "internet" | "iris_iot";
     /** internet: the hotspot one phone of the group turns on for the Beacon and
      *  Hunter. */
@@ -64,7 +64,7 @@ interface PerburuanData {
 }
 
 /** The step's data while Module 4 runs: fetched again whenever the PC's
- *  hunt summary changes (buru, 2026-10-07), with a slow poll behind it. */
+ *  hunt summary changes, with a slow poll behind it. */
 export function usePerburuan(enabled: boolean, wakilNomor?: number) {
     const url = `/api/session/perburuan${wakilNomor ? `?kelompok=${wakilNomor}` : ""}`;
     return usePoll(() => getJson<PerburuanData>(url), 60_000, enabled, ["sesi", "buru"], 0, url);
@@ -185,7 +185,7 @@ export default function HuntStep({
         );
     const k = data.kelompok;
     const keadaan = data.aktif ? (data.keadaan ?? "tunggu") : "tunggu";
-    // "belum": the Asisten hasn't pressed Mulai Perburuan yet (2026-10-08)
+    // "belum": the Asisten hasn't pressed Mulai Perburuan yet
     if (!k || keadaan === "tunggu" || keadaan === "belum")
         return <Menunggu lang={lang} diam={keadaan === "tunggu" && !data.pcTerhubung} />;
     if (keadaan === "selesai") return <Hasil lang={lang} data={data} k={k} />;

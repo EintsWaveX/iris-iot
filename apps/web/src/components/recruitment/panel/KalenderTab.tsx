@@ -1,16 +1,16 @@
 /**
- * The panel's Kalender (mockup 14-panel): the month or the agenda, what comes next, and for whoever may change it the dialog and the drag.
+ * The panel's Kalender: the month or the agenda, what comes next, and for whoever may change it the dialog and the drag.
  * Every change is one request. A stage that has begun is asked about first (the server answers `perlu_konfirmasi`, with the sealed envelopes
  * that move along), an older version than the server's is refused with `berubah`, and a change can be taken back with Urungkan.
  */
 import { useEffect, useState } from "react";
 import { CaretLeftIcon, CaretRightIcon, PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 import { localeOf } from "../../../lib/app";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { bisaGeser } from "../../../lib/recruitment/calendar";
 import { isFail, recPost, type RecFail } from "../../../lib/recruitment/client";
 import { STAGES, type EventResponse, type EventSaveRequest, type RecEvent } from "../../../lib/recruitment/types";
-import { geserBulan } from "../../../lib/tp-kalender";
+import { geserBulan } from "../../../lib/tp/calendar";
 import Confirm from "../../ui/Confirm";
 import { AC } from "../calendar/acaraStrings";
 import Bulan, { warnaAcara } from "../calendar/Bulan";

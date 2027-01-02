@@ -1,8 +1,8 @@
-/** The eight stages as a calm list, done to next (mockup 13), each with the date that matters; a date the server holds back reads "belum diumumkan". */
+/** The eight stages as a calm list, done to next, each with the date that matters; a date the server holds back reads "belum diumumkan". */
 import { CheckIcon, StarIcon, XIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { bisaGeser } from "../../../lib/recruitment/calendar";
-import { tahapan } from "../../../lib/recruitment/sekarang";
+import { tahapan } from "../../../lib/recruitment/now-card";
 import type { CandidateSelf, RecEvent } from "../../../lib/recruitment/types";
 import { REC } from "../recruitmentStrings";
 import { kapanAcara, tgl } from "../waktu";

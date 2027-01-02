@@ -8,10 +8,10 @@
 import { createElement, act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { Question, Value, View } from "../recruitment/exam-types";
-import { checkValue, credit, makePerm, toView } from "../recruitment/formats";
-import { fracText } from "../recruitment/frac";
-import { rngFrom } from "../recruitment/draw";
+import type { Question, Value, View } from "../recruitment/exam/types";
+import { checkValue, credit, makePerm, toView } from "../recruitment/exam/formats";
+import { fracText } from "../recruitment/exam/frac";
+import { rngFrom } from "../recruitment/exam/draw";
 import { QuestionBody } from "../../components/recruitment/exam/render";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

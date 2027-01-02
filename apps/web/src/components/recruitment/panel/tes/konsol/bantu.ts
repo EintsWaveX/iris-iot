@@ -1,14 +1,14 @@
 /** What the parts of the console share: the guard of every Master button, the write behind it, and how times are written. */
 import { useMemo, useState } from "react";
 import { isFail, recPost } from "../../../../../lib/recruitment/client";
-import type { PartKey } from "../../../../../lib/recruitment/exam-types";
+import type { PartKey } from "../../../../../lib/recruitment/exam/types";
 import { tanggalWib } from "../../../../../lib/recruitment/gates";
-import type { Lang } from "../../../../../lib/kelas";
-import { act, roomView, type Action, type ActCtx } from "../../../../../lib/recruitment/room";
-import type { Tile } from "../../../../../lib/recruitment/kejadian";
-import type { ConsoleSeat, ConsoleView } from "../../../../../lib/recruitment/room-api";
-import type { LiveStatus } from "../../../../../lib/live-socket";
-import type { Hadir } from "../../../../../lib/recruitment/room-client";
+import type { Lang } from "../../../../../lib/language";
+import { act, roomView, type Action, type ActCtx } from "../../../../../lib/recruitment/exam/room";
+import type { Tile } from "../../../../../lib/recruitment/exam/incidents";
+import type { ConsoleSeat, ConsoleView } from "../../../../../lib/recruitment/exam/room-api";
+import type { LiveStatus } from "../../../../../lib/live/socket";
+import type { Hadir } from "../../../../../lib/recruitment/exam/room-client";
 import { RG } from "../ruang/ruangStrings";
 import { KO } from "./konsolStrings";
 

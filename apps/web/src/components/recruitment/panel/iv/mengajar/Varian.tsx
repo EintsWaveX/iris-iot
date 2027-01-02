@@ -1,7 +1,7 @@
 /** The code variant a CaAs teaches with: a letter that opens the list of letters, each with who has it in this session. */
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import { isFail, recPost } from "../../../../../lib/recruitment/client";
-import type { JadwalSlot } from "../../../../../lib/recruitment/iv-jadwal";
+import type { JadwalSlot } from "../../../../../lib/recruitment/interview/shifts";
 import Menu, { Baris } from "../../../../reports/home/Menu";
 import { bilang } from "../../jadwal/bantu";
 import { WV } from "../wawancara/wawancaraStrings";

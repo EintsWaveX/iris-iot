@@ -3,8 +3,8 @@
  * with levels missing cannot be sent. Free mode (practice) lifts both.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { setBebasHook } from "../../src/lib/recruitment/bebas";
-import { sheetBolehKirim, sheetTertutup } from "../_lib/recruitment-s4";
+import { setBebasHook } from "../../src/lib/recruitment/free-mode";
+import { sheetBolehKirim, sheetTertutup } from "../_lib/recruitment/interview-common";
 
 afterEach(() => setBebasHook(() => false));
 

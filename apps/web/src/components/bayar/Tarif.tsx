@@ -1,9 +1,9 @@
 /** The rates per group and the attendance cuts. Only what I touched is a draft; a colleague's change to the rest shows at once and is never sent back. */
 import { useState, type RefObject } from "react";
-import { useTahanPergi } from "../../lib/belum-simpan";
-import { rupiah } from "../../lib/bayar";
-import { TELAT_MAKS } from "../../lib/hadir-mengajar";
-import type { Lang } from "../../lib/kelas";
+import { useTahanPergi } from "../../lib/unsaved";
+import { rupiah } from "../../lib/team/payments";
+import { TELAT_MAKS } from "../../lib/team/teaching-attendance";
+import type { Lang } from "../../lib/language";
 import { useJaga, type Jaga } from "../schedule/fokus";
 import Stepper from "../ui/Stepper";
 import { kirimBayar, type BayarData } from "./data";

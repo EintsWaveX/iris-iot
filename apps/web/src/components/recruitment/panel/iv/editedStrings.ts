@@ -4,7 +4,7 @@
  * CaAs never CaA.
  */
 import { dict, localeOf } from "../../../../lib/app";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 
 interface Words {
     /** On the sheet itself and on a chip */

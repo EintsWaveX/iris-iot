@@ -73,7 +73,7 @@ vi.mock("esptool-js", () => ({
     },
 }));
 
-import { ESP32_ATTEMPTS, UploadError, flashEsp32, type PortLike } from "../upload-serial";
+import { ESP32_ATTEMPTS, UploadError, flashEsp32, type PortLike } from "../live/upload-serial";
 
 function port(failOpen = false): PortLike & { isOpen: boolean } {
     const p = {

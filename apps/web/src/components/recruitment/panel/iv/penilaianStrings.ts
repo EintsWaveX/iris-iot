@@ -1,4 +1,4 @@
-/** The words of Penilaian and Lembarku (mockup r4-nilai): the tally, the table, the Rincian, Rata-Rata per Penguji. */
+/** The words of Penilaian and Lembarku: the tally, the table, the Rincian, Rata-Rata per Penguji. */
 import { dict } from "../../../../lib/app";
 
 interface PnWords {

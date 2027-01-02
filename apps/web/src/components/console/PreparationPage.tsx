@@ -1,10 +1,9 @@
 /** /preparation: Persiapan as its own page, one nav link away from anywhere. For asisten only. */
 import { useMe } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import ErrorView from "../ui/ErrorView";
 import Persiapan from "./prep/Persiapan";
 import { S } from "./strings";
-import "./console.css";
 
 export default function PreparationPage({ lang }: { lang: Lang }) {
     const t = S[lang];

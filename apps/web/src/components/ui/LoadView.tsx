@@ -1,7 +1,7 @@
 /** A part of a page before its data is there: loading, or what went wrong with its code and a way to try again. */
 import type { ReactNode } from "react";
 import type { PollState } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import ErrorView from "./ErrorView";
 import StateView from "./StateView";
 

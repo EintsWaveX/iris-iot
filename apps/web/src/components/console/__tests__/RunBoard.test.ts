@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { aturKelompokDari } from "../../../lib/nomor-tampil";
+import { aturKelompokDari } from "../../../lib/session/group-number";
 import { kolomDari, type Matriks } from "../RunBoard";
 
 const file = (slug: string) => ({

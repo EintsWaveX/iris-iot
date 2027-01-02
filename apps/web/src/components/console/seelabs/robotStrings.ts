@@ -1,4 +1,4 @@
-/** The SeeLabs robot's words (Phase 14, mockup s14). No dashes in copy;
+/** The SeeLabs robot's words. No dashes in copy;
  *  SeeLabs' own labels (Simpan Penilaian, Input Jaga, Token Khusus, KLP,
  *  TelU-Connect) stay as SeeLabs and the campus write them. */
 import { dict } from "../../../lib/app";

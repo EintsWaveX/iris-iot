@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
  * hear when that data changes, through a topic (usePoll with topics,
  * useSiaran, useSegar, dengar), the session room (useAliran) or a deadline
  * (useBatas). A timer that fetches is only allowed as the safety net in
- * lib/siaran.ts, and a usePoll's own interval is the 60 s net, not the way
+ * lib/live/broadcast.ts, and a usePoll's own interval is the 60 s net, not the way
  * it stays current. Exceptions are listed below with their reason.
  */
 
@@ -26,8 +26,10 @@ const SEKALI: Record<string, string> = {
     "components/KodeSesiDialog.tsx": "the session code check, typed by the person",
     "components/console/StartCheck.tsx": "the readiness check runs when Start is pressed",
     "components/console/Console.tsx": "asks once how a session ended, when the live data loses it",
-    "lib/unduh-sketsa.ts": "a download the person starts",
-    "lib/module-access.ts": "reads just before the write a module switch makes",
+    "lib/module/download-sketches.ts": "a download the person starts",
+    "components/module/BlankFile.tsx":
+        "the key follows the sketch CodeStep hands over; the group's answers are live in useBlankAnswers.ts",
+    "lib/module/open-close.ts": "reads just before the write a module switch makes",
     "components/console/EndFlow.tsx": "the wrap up reads once per step it opens",
     "components/reports/dokumen/daftar.ts": "one written report; Builder.tsx, which reads it, subscribes",
     "components/console/prep/KlpDialog.tsx": "the robot's KLP pull, read once when the button is pressed",
@@ -37,29 +39,29 @@ const SEKALI: Record<string, string> = {
     "components/server/data.ts": "the commands a button sends",
     "components/server/ops.tsx": "the commands a button sends",
     "components/server/konsol/data.ts": "Konsol PC has its own relay room",
-    "lib/telemetry-live.ts": "the backlog read behind the session room",
-    "lib/siaran.ts": "the live updates themselves",
-    "lib/aliran-ruang.ts": "the session room itself (its ticket)",
-    "lib/recruitment/seat-client.ts": "the exam room itself, a seat's socket (its ticket)",
+    "lib/live/telemetry-live.ts": "the backlog read behind the session room",
+    "lib/live/broadcast.ts": "the live updates themselves",
+    "lib/live/session-room.ts": "the session room itself (its ticket)",
+    "lib/recruitment/exam/seat-client.ts": "the exam room itself, a seat's socket (its ticket)",
     "lib/app.ts": "getJson itself; useSessionNow polls with topics",
     "lib/auth.ts": "sign in and out",
     "lib/pdf.ts": "fetches fonts for a PDF",
-    "lib/tp-pdf.ts": "fetches the font and the IRIS mark for a TP paper",
-    "lib/recruitment/iv-lembar-pdf.ts": "fetches the IRIS mark for a Lembar PDF",
+    "lib/tp/pdf.ts": "fetches the font and the IRIS mark for a TP paper",
+    "lib/recruitment/interview/sheet-pdf.ts": "fetches the IRIS mark for a Lembar PDF",
     "components/grading/Groups.tsx":
         "downloads a group's files and takes a group when asked; its data is GradingPage's",
     "lib/xlsx.ts": "builds a file on demand",
-    "lib/laporan.ts": "builds a file on demand",
+    "lib/reports/reports.ts": "builds a file on demand",
     "scripts/lapor-galat.ts": "reports an error",
     "scripts/modul-akses.ts": "module access for the static module pages, read on load",
 };
 
 /** Timers that may fetch */
 const TIMER_BOLEH: Record<string, string> = {
-    "lib/siaran.ts": "the 60 s safety net and the 30 s net while the socket is down",
+    "lib/live/broadcast.ts": "the 60 s safety net and the 30 s net while the socket is down",
     "lib/hooks.ts": "usePoll's own interval, held to 60 s by the test below",
     "components/shell/PracticumHeader.tsx": "an Asisten's presence stamp, once a minute while in view",
-    "lib/aliran-ruang.ts": "useCadangan, the poll that stands in only while a room is down",
+    "lib/live/session-room.ts": "useCadangan, the poll that stands in only while a room is down",
     "components/recruitment/livecode/LccPage.tsx":
         "a 2.5 s net while a Run Sample or Submit waits at the judge; the relay's judge message normally comes first",
 };

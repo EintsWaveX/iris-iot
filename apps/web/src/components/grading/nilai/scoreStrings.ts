@@ -1,7 +1,7 @@
-/** The words of the v2 session score table and its group panel (mockups 02 d-sesi and 03). Toasts and the Tidak Hadir
+/** The words of the v2 session score table and its group panel. Toasts and the Tidak Hadir
  *  confirm keep v1's words (console/strings.ts), which the Konsol inspector shares. */
 import { dict } from "../../../lib/app";
-import { tampil } from "../../../lib/nomor-tampil";
+import { tampil } from "../../../lib/session/group-number";
 
 export const SC = dict({
     id: {

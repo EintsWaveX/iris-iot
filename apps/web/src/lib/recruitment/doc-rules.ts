@@ -4,7 +4,7 @@
  * into what the screens need and falls back to the 2026 defaults while it is
  * not loaded. Browser safe.
  */
-import type { Lang } from "../kelas";
+import type { Lang } from "../language";
 import { useRecEdition } from "./client";
 import { DOCS_DEFAULT, type DocSetting } from "./settings";
 import { DOC_MAX_BYTES, type DocKind } from "./types";

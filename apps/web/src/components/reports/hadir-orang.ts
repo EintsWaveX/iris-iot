@@ -4,12 +4,12 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { getJson, tanggalPanjang } from "../../lib/app";
-import type { StatusLive } from "../../lib/hadir-mengajar";
-import type { Lang } from "../../lib/kelas";
-import { useSiaran } from "../../lib/siaran";
+import type { StatusLive } from "../../lib/team/teaching-attendance";
+import type { Lang } from "../../lib/language";
+import { useSiaran } from "../../lib/live/broadcast";
 import { jamWib, tanggalWib } from "./data";
 import { H } from "./hadirStrings";
-import { rupiahSingkat } from "../../lib/hadir-mengajar";
+import { rupiahSingkat } from "../../lib/team/teaching-attendance";
 
 export interface RiwayatHadirOrang {
     sesiId: number;
@@ -99,7 +99,7 @@ export function useHadirOrang(
     return { data, ulang: muat };
 }
 
-/** The tile labels, in the order of the mockup. */
+/** The tile labels. */
 export function ubin(lang: Lang, r: RekapOrang) {
     const t = H[lang];
     return [

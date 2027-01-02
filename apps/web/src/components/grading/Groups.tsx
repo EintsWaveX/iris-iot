@@ -1,5 +1,5 @@
 /**
- * Penilaian v2, Nilai TP's body (mockup 02): a tile per session (files in, press to narrow to it), the filter bar
+ * Penilaian v2, Nilai TP's body: a tile per session (files in, press to narrow to it), the filter bar
  * (Kelompokku or Semua Kelompok, a name or NIM, the status), then the groups under their session, each a card with its
  * members and a foot by who holds it: mine (Unduh semua, Nilai), another's (Lihat), nobody's (Pegang Kelompok Ini).
  */
@@ -12,9 +12,10 @@ import {
     WarningIcon,
 } from "@phosphor-icons/react";
 import { localeOf, postJson, tanggalPanjang } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { kelompokLabel } from "../../lib/labels";
-import { buatZip, simpanBlob } from "../../lib/zip";
+import { simpanBlob } from "../../lib/save-file";
+import { buatZip } from "../../lib/zip";
 import Badge from "../ui/Badge";
 import { gantiLabel } from "../ui/PillGanti";
 import StateView from "../ui/StateView";
@@ -54,7 +55,9 @@ export default function Groups(props: {
     const set = (x: Partial<GroupFilter>) => setF((old) => ({ ...old, ...x }));
 
     if (!data.slot.length && !data.tanpaKelompok.length) return <StateView kind="empty" title={t.kosongRoster} />;
-    if (!data.hitung.masuk) return <StateView kind="empty" title={p.noFiles(modul)} body={p.noFilesLine} />;
+    // Once it is closed the cards stand there also without one file: who sent nothing is marked there.
+    if (!data.hitung.masuk && data.keadaan !== "tutup")
+        return <StateView kind="empty" title={p.noFiles(modul)} body={p.noFilesLine} />;
 
     const tiles = sessionTiles(data.slot);
     const label = (s: { hari: number; slot: number }) => t.sesiPilihan(t.hari[s.hari] ?? "", s.slot);
@@ -96,7 +99,7 @@ export default function Groups(props: {
                             <b>{label(x)}</b>
                             <span className="small">{shortDate(x.tanggal, lang)}</span>
                         </span>
-                        <span className="tile__bar">
+                        <span className="progress h-1.5">
                             <i style={pct(x.masuk, x.total)} />
                         </span>
                         <span className="mono small">
@@ -251,7 +254,7 @@ function GroupCard(props: {
         }
         setBusy(null);
         if (!files.length) return window.Toast?.show(t.berkasGagal, "warn");
-        simpanBlob(buatZip(files), `TP${modul}_${g.nomor ? `K${g.nomor}` : "lain"}${g.klp ? `_KLP${g.klp}` : ""}.zip`);
+        simpanBlob(`TP${modul}_${g.nomor ? `K${g.nomor}` : "lain"}${g.klp ? `_KLP${g.klp}` : ""}.zip`, buatZip(files));
     };
 
     const hold = async () => {

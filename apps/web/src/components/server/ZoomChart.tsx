@@ -1,5 +1,5 @@
 /**
- * The Server page's time chart (Phase 9 Stage 5, mockup v-over "Chart").
+ * The Server page's time chart.
  * Small multiples, never two scales on one plot: each metric gets its own
  * stacked panel with its own range, and zoom and pan move every panel
  * together. Scroll to zoom, drag to pan, double click to reset; the card's
@@ -8,8 +8,7 @@
  */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { localeOf } from "../../lib/app";
-import "./ZoomChart.css";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import Nil from "../ui/Nil";
 
 export interface Titik {
@@ -138,8 +137,9 @@ export default function ZoomChart({
         );
     }
 
+    /** The line and the fill under it, in one piece for every stretch without a gap. */
     const path = (p: Panel, top: number) => {
-        let d = "";
+        const runs: [x: string, y: string][][] = [];
         let pen = false;
         const y = (v: number) => top + ph - ((Math.min(p.hi, Math.max(p.lo, v)) - p.lo) / (p.hi - p.lo)) * ph;
         vis.forEach((pt, i) => {
@@ -148,10 +148,13 @@ export default function ZoomChart({
                 pen = false;
                 return;
             }
-            d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+            if (!pen) runs.push([]);
+            runs.at(-1)!.push([x(i).toFixed(1), y(v).toFixed(1)]);
             pen = true;
         });
-        return { d, y };
+        const d = runs.map((r) => `M${r.join("L")}`).join("");
+        const area = runs.map((r) => `M${r[0][0]},${top + ph}L${r.join("L")}L${r.at(-1)![0]},${top + ph}Z`).join("");
+        return { d, area, y };
     };
 
     // The hovered point, resolved against the window shown now (a zoom can
@@ -195,7 +198,7 @@ export default function ZoomChart({
                 <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
                     {panels.map((p, pc) => {
                         const top = pc * (ph + GAP);
-                        const { d, y } = path(p, top);
+                        const { d, area, y } = path(p, top);
                         const by = p.batas !== undefined ? y(p.batas) : null;
                         return (
                             <g key={p.k} style={{ "--c": p.c } as CSSProperties}>
@@ -217,10 +220,7 @@ export default function ZoomChart({
                                 )}
                                 {d && (
                                     <>
-                                        <path
-                                            d={`${d} L${x(vis.length - 1)},${top + ph} L0,${top + ph} Z`}
-                                            className="zchart__area"
-                                        />
+                                        <path d={area} className="zchart__area" />
                                         <path d={d} className="zchart__line" />
                                     </>
                                 )}

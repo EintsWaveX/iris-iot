@@ -31,8 +31,8 @@ vi.mock("../../../src/lib/auth.js", async (asli) => ({
     writeAudit: async () => undefined,
 }));
 
-import { handleDokumenPost } from "../dokumen";
-import { handleRekapPost } from "../laporan-data";
+import { handleDokumenPost } from "../reports/documents";
+import { handleRekapPost } from "../reports/session-recap";
 
 const sesiku = { nim: "2", role: "asisten" } as never;
 async function kirim(f: typeof handleRekapPost, body: object) {

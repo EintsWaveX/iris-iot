@@ -1,4 +1,4 @@
-/** Sambungkan Papan (mockup 05-live): every board of the module on this laptop, what it is doing, and the one thing to press next. The Konsol's
+/** Sambungkan Papan: every board of the module on this laptop, what it is doing, and the one thing to press next. The Konsol's
  *  sheet shows the same rows for a group the asisten holds. */
 import { useEffect, useState } from "react";
 import {
@@ -10,9 +10,9 @@ import {
     UsbIcon,
     WarningIcon,
 } from "@phosphor-icons/react";
-import { jamServer } from "../../lib/jam";
-import type { Lang } from "../../lib/kelas";
-import type { BoardRole } from "../../lib/serial-lines";
+import { jamServer } from "../../lib/clock";
+import type { Lang } from "../../lib/language";
+import type { BoardRole } from "../../lib/live/serial-lines";
 import Badge from "../ui/Badge";
 import Dialog from "../ui/Dialog";
 import { PP } from "./boardStrings";

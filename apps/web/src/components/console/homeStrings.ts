@@ -1,4 +1,4 @@
-/** The Console home's words (Phase 9 Stage 3, mockup c-home). */
+/** The Console home's words. */
 import { dict } from "../../lib/app";
 
 export const H = dict({

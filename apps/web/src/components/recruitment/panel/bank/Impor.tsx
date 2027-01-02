@@ -1,9 +1,9 @@
 /** Impor Soal: one .md file, checked as soon as it is chosen (a dry run on the server), then the clean questions are saved. Live Coding has its own action, sample and words. */
 import { useState } from "react";
-import type { Lang } from "../../../../lib/kelas";
-import type { ImportItem, ImportResponse } from "../../../../lib/recruitment/bank-api";
+import type { Lang } from "../../../../lib/language";
+import type { ImportItem, ImportResponse } from "../../../../lib/recruitment/exam/bank-api";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
-import { FileDrop } from "../../../ui/Controls";
+import FileDrop from "../../../ui/FileDrop";
 import { NOUN, Paged } from "../../../ui/Pager";
 import Badge from "../../../ui/Badge";
 import Dialog from "../../../ui/Dialog";
@@ -12,6 +12,7 @@ import { BK } from "../tes/bank/bankStrings";
 import { SAMPLE_PROBLEM_MD } from "../tes/bank/problemSample";
 import { PR } from "../tes/bank/problemStrings";
 import { BW } from "./bankKata";
+import { simpanTeks } from "../../../../lib/save-file";
 
 /** The small sample file Impor offers: one question of two formats, in the syntax the dry run reads. */
 const SAMPLE_MD = `---
@@ -60,12 +61,7 @@ const MAKS = 2_500_000;
 const NADA = { create: "ok", update: "accent", same: "muted", error: "danger" } as const;
 
 export function unduhContoh(lang: Lang, live: boolean) {
-    const url = URL.createObjectURL(new Blob([live ? SAMPLE_PROBLEM_MD : SAMPLE_MD], { type: "text/markdown" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = live ? PR[lang].sampleName : BK[lang].sampleName;
-    a.click();
-    URL.revokeObjectURL(url);
+    simpanTeks(live ? PR[lang].sampleName : BK[lang].sampleName, live ? SAMPLE_PROBLEM_MD : SAMPLE_MD, "text/markdown");
 }
 
 export default function Impor({

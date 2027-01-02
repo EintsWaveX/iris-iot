@@ -12,19 +12,19 @@ import {
     UsersThreeIcon,
 } from "@phosphor-icons/react";
 import { getJson, tanggalPanjang, type Me } from "../../../lib/app";
-import { seninDari } from "../../../lib/penugasan-modul";
+import { seninDari } from "../../../lib/schedule/per-module";
 import { LihatDiabaikan, TombolAbaikan, useAbaikan } from "../../ui/Abaikan";
-import { useTahanPergi } from "../../../lib/belum-simpan";
+import { useTahanPergi } from "../../../lib/unsaved";
 import { usePoll } from "../../../lib/hooks";
-import { hariIniWib, SESI_CAP_MENIT, SLOT_MULAI } from "../../../lib/jadwal";
-import { hariDariTanggal, semesterDariTanggal } from "../../../lib/jadwal-parser";
-import { menitWib, jamServer } from "../../../lib/jam";
-import type { Kelas, Lang } from "../../../lib/kelas";
-import type { Beranda } from "../../../lib/konsol-home";
+import { hariIniWib, SESI_CAP_MENIT, SLOT_MULAI } from "../../../lib/schedule/timetable";
+import { hariDariTanggal, semesterDariTanggal } from "../../../lib/schedule/parser";
+import { menitWib, jamServer } from "../../../lib/clock";
+import type { Kelas, Lang } from "../../../lib/language";
+import type { Beranda } from "../../../lib/console/home";
 import { hariLabel, slotLabel } from "../../../lib/labels";
-import { mengajarDi, type MingguSlot } from "../../../lib/penugasan-minggu";
-import { hakRoster, PREP_TABS, pilihAwal, type PrepTab } from "../../../lib/persiapan";
-import { menitDariJam } from "../../../lib/sesi-mulai";
+import { mengajarDi, type MingguSlot } from "../../../lib/schedule/week";
+import { hakRoster, PREP_TABS, pilihAwal, type PrepTab } from "../../../lib/session/preparation";
+import { menitDariJam } from "../../../lib/session/start-rules";
 import Dialog from "../../ui/Dialog";
 import PageHeader from "../../ui/PageHeader";
 import StateView from "../../ui/StateView";
@@ -135,7 +135,7 @@ export default function Persiapan({ lang, me }: { lang: Lang; me: Me }) {
         .filter((j) => j.status === "aktif" && j.asisten.length > 0)
         .sort((x, y) => urut(x) - urut(y));
 
-    // The roster to open first, once: the address, else the rule in lib/persiapan.ts.
+    // The roster to open first, once: the address, else the rule in lib/session/preparation.ts.
     if (sel === null && jadwal.data && (draf.data || draf.errors) && (current.data || current.errors)) {
         const minta = new URLSearchParams(location.search).get("pilih") ?? "";
         const sah = /^[1-6]-[1-4]$/.test(minta) || drafs.some((d) => `d${d.id}` === minta);

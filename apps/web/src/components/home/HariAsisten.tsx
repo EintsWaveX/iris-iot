@@ -1,13 +1,13 @@
 /** An asisten's top on Beranda: today's slots as the Konsol draws them, and one card for what matters now. Everything else is in the Konsol. */
 import { getJson, href, MODUL_NAMA, tanggalPanjang, type Me } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import { SLOT_MULAI } from "../../lib/jadwal";
-import { hariDariTanggal } from "../../lib/jadwal-parser";
-import { jamServer, useMenitWib } from "../../lib/jam";
-import type { Lang } from "../../lib/kelas";
-import { hariKonsol, slotKini, tunggu, type Beranda } from "../../lib/konsol-home";
+import { SLOT_MULAI } from "../../lib/schedule/timetable";
+import { hariDariTanggal } from "../../lib/schedule/parser";
+import { jamServer, useMenitWib } from "../../lib/clock";
+import type { Lang } from "../../lib/language";
+import { hariKonsol, slotKini, tunggu, type Beranda } from "../../lib/console/home";
 import { hariLabel, kelasLabel, modulLabel } from "../../lib/labels";
-import { useDirektori } from "../../lib/people";
+import { useDirektori } from "../../lib/team/people";
 import { jumlahBantuan, useBantuan } from "../console/HelpCard";
 import { H as HX } from "../console/homeStrings";
 import { D } from "../console/dayStrings";

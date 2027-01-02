@@ -17,6 +17,8 @@ const DOCUMENT_LEVEL = [
     /^body\.has-drawer$/,
     // printing the Tubes recap leaves nothing else on the paper, the page frame outside .v2 included (panitia.css)
     /^body:has\(\.pan-tbrekap\) :not\(:has\(\.pan-tbrekap\), \.pan-tbrekap, \.pan-tbrekap \*\)$/,
+    // printing a file leaves only its pages, which stand on <body> (pdf.css)
+    /^(html\.pdfv-printing body > :not\(\.pdfv-print\)|(html\.pdfv-printing )?\.pdfv-print( img(:last-child)?)?)$/,
     // ZSH's Inspeksi marks an element of any page, v2 or not (zsh.css)
     /^\.zsh-(hover|picked)$/,
     /^body\.zsh-picking > :not\(:has\(\.zsh\)\) \*$/,

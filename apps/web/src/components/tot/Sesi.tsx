@@ -2,17 +2,17 @@
 import { useState } from "react";
 import { ClockIcon, LockSimpleIcon, PlayIcon, StopIcon } from "@phosphor-icons/react";
 import { href, HttpError, jamMenit, menitBerjalan, MODUL_NAMA, postJson, useTick } from "../../lib/app";
-import { SESI_CAP_MENIT, SESI_MIN_MENIT } from "../../lib/jadwal";
-import type { Lang } from "../../lib/kelas";
+import { SESI_CAP_MENIT, SESI_MIN_MENIT } from "../../lib/schedule/timetable";
+import type { Lang } from "../../lib/language";
 import { menitLabel, modulLabel } from "../../lib/labels";
-import { durasiPalingPendek } from "../../lib/sesi-mulai";
+import { durasiPalingPendek } from "../../lib/session/start-rules";
 import { ModulPick } from "../console/home/Luncur";
 import { useMulai } from "../console/home/useMulai";
 import { pesan, S } from "../console/strings";
 import { tglWib } from "../team/data";
 import Badge from "../ui/Badge";
 import Confirm from "../ui/Confirm";
-import Dialog from "../ui/Dialog";
+import Dialog, { DialogActions } from "../ui/Dialog";
 import StateView from "../ui/StateView";
 import Stepper from "../ui/Stepper";
 import type { Berjalan, CTot } from "./data";
@@ -260,26 +260,19 @@ function Jalan({ c, b, lang }: { c: CTot; b: Berjalan; lang: Lang }) {
                     sub={k.extendSub}
                     lang={lang}
                     actions={
-                        <>
-                            <button type="button" className="btn dlg__left" onClick={() => setTanya(null)}>
-                                {k.cancel}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn--primary"
-                                disabled={busy}
-                                aria-busy={busy || undefined}
-                                onClick={() =>
-                                    void perintah(
-                                        "/api/session/durasi",
-                                        { menit: b.durasiMenit + tambahKini, dari: b.durasiMenit },
-                                        (r) => k.extended(r.durasiMenit ?? b.durasiMenit + tambahKini),
-                                    )
-                                }
-                            >
-                                {k.extend}
-                            </button>
-                        </>
+                        <DialogActions
+                            no={k.cancel}
+                            onNo={() => setTanya(null)}
+                            yes={k.extend}
+                            onYes={() =>
+                                void perintah(
+                                    "/api/session/durasi",
+                                    { menit: b.durasiMenit + tambahKini, dari: b.durasiMenit },
+                                    (r) => k.extended(r.durasiMenit ?? b.durasiMenit + tambahKini),
+                                )
+                            }
+                            busy={busy}
+                        />
                     }
                 >
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-3">

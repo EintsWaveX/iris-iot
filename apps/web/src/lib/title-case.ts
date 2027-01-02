@@ -1,7 +1,6 @@
 /**
- * Title Case for interface labels, the same rule as the mockup's `P9.title`
- * (round 3 ruling: buttons, chips, tabs, menu items and dropdowns read in
- * Title Case, not only headers). Small joining words stay lower case unless
+ * Title Case for interface labels: buttons, chips, tabs, menu items and dropdowns read in
+ * Title Case, not only headers. Small joining words stay lower case unless
  * they start the text or follow a colon, dot or a dot between the words.
  * Chinese text, and words with digits, slashes, underscores or dots, are left alone.
  */

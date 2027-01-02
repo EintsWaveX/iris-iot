@@ -1,6 +1,6 @@
 /**
- * "Lab Belum Siap" (2026-10-05): what a session start answers when the lab
- * check finds a problem (src/lib/siap-mulai.ts). Lists every check, offers
+ * "Lab Belum Siap": what a session start answers when the lab
+ * check finds a problem (src/lib/session/start-check.ts). Lists every check, offers
  * the fix it can (start a stopped service, open the Server page), and lets the Asisten start anyway with a
  * reason, the same way Konsol is forced during a session.
  *
@@ -11,8 +11,8 @@ import { ArrowClockwiseIcon, CheckCircleIcon, MinusCircleIcon, WarningIcon } fro
 import Dialog from "../ui/Dialog";
 import Field from "../ui/Field";
 import { dict, href, postJson } from "../../lib/app";
-import { ALASAN_PAKSA_MIN, type CekMulai } from "../../lib/siap-mulai";
-import type { Lang } from "../../lib/kelas";
+import { ALASAN_PAKSA_MIN, type CekMulai } from "../../lib/session/start-check";
+import type { Lang } from "../../lib/language";
 
 export interface BelumSiap {
     cek: CekMulai[];

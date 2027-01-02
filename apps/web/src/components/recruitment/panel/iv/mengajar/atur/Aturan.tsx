@@ -1,9 +1,9 @@
 /** The rules of Mengajar: the rows of the rubric, and every number, name and list behind the sheet, the session and the arrival. */
 import { useState, type ReactNode } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../../lib/kelas";
-import { idBaru, IV_DEFAULT, PARAMS_MAX, type IvParam } from "../../../../../../lib/recruitment/interview";
-import type { VarianSetting } from "../../../../../../lib/recruitment/mengajar";
+import type { Lang } from "../../../../../../lib/language";
+import { idBaru, IV_DEFAULT, PARAMS_MAX, type IvParam } from "../../../../../../lib/recruitment/interview/interview";
+import type { VarianSetting } from "../../../../../../lib/recruitment/interview/teaching";
 import Field from "../../../../../ui/Field";
 import Stepper from "../../../../../ui/Stepper";
 import { bi } from "../../ivStrings";
@@ -19,7 +19,7 @@ import NumberRow from "../../../../../ui/NumberRow";
 import Switch from "../../../../../ui/Switch";
 import SettingsPage, { OrderedRow, RuleCard, SettingRow, useQueue } from "../../../SettingsPage";
 import { isFail, ubahSetelan } from "../../../../../../lib/recruitment/client";
-import { VARIAN_MAX } from "../../../../../../lib/recruitment/mengajar";
+import { VARIAN_MAX } from "../../../../../../lib/recruitment/interview/teaching";
 import { bilang } from "../../../jadwal/bantu";
 import SetelanDialog from "../../../SetelanDialog";
 import { LK } from "../lembar/lembarKata";

@@ -1,4 +1,4 @@
-/* IRIS web v2: Drawer (a side panel over the page; full screen on the phone) and the grading panel parts inside it. Ported from docs/design/v2/drawer.css; every rule sits under .v2 (DECISIONS 42). */
+/* IRIS web v2: Drawer (a side panel over the page; full screen on the phone) and the grading panel parts inside it. Every rule sits under .v2. */
 
 .v2 {
     .scrim {

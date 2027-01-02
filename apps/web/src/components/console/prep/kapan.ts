@@ -1,6 +1,6 @@
 import { jamMenit, tanggalPanjang } from "../../../lib/app";
-import { jamServer } from "../../../lib/jam";
-import type { Lang } from "../../../lib/kelas";
+import { jamServer } from "../../../lib/clock";
+import type { Lang } from "../../../lib/language";
 
 const hari = (ms: number) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 

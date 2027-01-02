@@ -16,9 +16,9 @@ import {
     sesiAsisten,
 } from "../../../src/lib/schema";
 
-vi.mock("../seelabs", () => ({ muatSeelabs: async () => null }));
+vi.mock("../seelabs/export", () => ({ muatSeelabs: async () => null }));
 
-const { muatNilaiTerbuka } = await import("../lupa-nilai");
+const { muatNilaiTerbuka } = await import("../reports/missing-scores");
 
 const TANPA_L1 = ["TP", "TA", "D1", "D2", "D3", "D4", "L2"];
 

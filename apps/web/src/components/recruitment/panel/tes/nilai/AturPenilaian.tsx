@@ -1,8 +1,8 @@
 /** The rules of Penilaian: when a question asks for a second look at its key, and how long a silent judge is waited for. */
 import { useState } from "react";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import { isFail, ubahSetelan } from "../../../../../lib/recruitment/client";
-import { PENILAIAN_BATAS, PENILAIAN_DEFAULT, type PenilaianSetting } from "../../../../../lib/recruitment/penilaian";
+import { PENILAIAN_BATAS, PENILAIAN_DEFAULT, type PenilaianSetting } from "../../../../../lib/recruitment/exam/marking";
 import SetelanDialog from "../../SetelanDialog";
 import { PN } from "../penilaian/penilaianStrings";
 import NumberRow from "../../../../ui/NumberRow";

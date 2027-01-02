@@ -1,12 +1,12 @@
 /**
- * Live Upload's settings kept between visits (2026-11-13): the Wi-Fi name and
+ * Live Upload's settings kept between visits: the Wi-Fi name and
  * the group on this laptop for good (a per-person convenience), the Wi-Fi
  * password for this tab only. The group defaults to the person's own; the
  * Module 4 board key is filled from the Hunt step when a hunt is open.
  * Every storage call is guarded: private windows and blocked site data throw.
  */
 import { useEffect, useRef, useState } from "react";
-import type { UploadValues } from "../../lib/live-build";
+import type { UploadValues } from "../../lib/live/upload-build";
 
 const KEEP = "iris.upload.v1";
 const PW = "iris.upload.pw";

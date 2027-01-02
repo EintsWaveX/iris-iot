@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { kodeV1, PIN_BAWAAN } from "../kode-aktif";
-import { buatTemplat, periksaBerkas, type KodeBerkas } from "../../../src/lib/kode-jurnal";
+import { kodeV1, PIN_BAWAAN } from "../module/active-code";
+import { buatTemplat, periksaBerkas, type KodeBerkas } from "../../../src/lib/module/journal-code";
 import {
     angkaPin,
     cekBarisPin,
@@ -11,8 +11,8 @@ import {
     PIN_KODE,
     terapkanPin,
     type BarisPin,
-} from "../../../src/lib/pin-kode";
-import { cekPad, PAPAN, padBoleh, PAPAN_ID } from "../../../src/lib/papan";
+} from "../../../src/lib/module/pin-code";
+import { cekPad, PAPAN, padBoleh, PAPAN_ID } from "../../../src/lib/module/boards";
 
 /** The bundled table with one cell changed */
 function dengan(modul: number, r: number, k: number, v: string): BarisPin {

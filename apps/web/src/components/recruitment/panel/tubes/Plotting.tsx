@@ -9,7 +9,7 @@ import {
     ShuffleIcon,
     WarningIcon,
 } from "@phosphor-icons/react";
-import type { TubesBoard, TubesBoardTable, TubesBoardTeam } from "../../../../lib/recruitment/tubes-api";
+import type { TubesBoard, TubesBoardTable, TubesBoardTeam } from "../../../../lib/recruitment/tubes/api";
 import Menu, { Baris } from "../../../reports/home/Menu";
 import Confirm from "../../../ui/Confirm";
 import StateView from "../../../ui/StateView";
@@ -20,7 +20,7 @@ import { ML } from "./malamKata";
 import { TB } from "./tubesKata";
 import { Paged } from "../../../ui/Pager";
 import OrderButtons from "../../../ui/OrderButtons";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import PilihOrang from "../tes/malam/PilihOrang";
 import SetelanDialog from "../SetelanDialog";
 

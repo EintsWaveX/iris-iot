@@ -1,18 +1,18 @@
-/** What a group's board sends (mockup 04): the sentence, the figures that matter, and why it went quiet, from the laptop's own serial. */
+/** What a group's board sends: the sentence, the figures that matter, and why it went quiet, from the laptop's own serial. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CameraIcon, ChartBarIcon, CodeIcon, TableIcon } from "@phosphor-icons/react";
 import { getJson, jamMenit, localeOf, useDetik } from "../../../lib/app";
 import { usePoll } from "../../../lib/hooks";
-import { selisihJam } from "../../../lib/jam";
-import { berhenti, sebabSerial } from "../../../lib/konsol-room";
-import { LiveRecords, recordStats } from "../../../lib/live-records";
+import { selisihJam } from "../../../lib/clock";
+import { berhenti, sebabSerial } from "../../../lib/console/room";
+import { LiveRecords, recordStats } from "../../../lib/live/records";
 import { CaptureDialog, useTangkapan } from "../../live/Capture";
 import DataModal, { type DataKind } from "../../live/DataModal";
 import SerialSheet from "../../live/SerialSheet";
 import { useTelemetry } from "../../live/useTelemetry";
 import { SIDE } from "../sideStrings";
 import Bandingkan from "./Bandingkan";
-import { Lead, type GroupPageProps } from "./GroupPage";
+import { Lead, type GroupPageProps } from "./part";
 
 /** The module's own reading: its key in a record, its unit and its chart. */
 const NILAI: Record<number, { k: string; unit: string; kind?: DataKind }> = {
@@ -47,7 +47,7 @@ export default function DataPart({ lang, g, groups, sesi, facts, ended, mine }: 
     const laporan = facts.data?.terakhir ? Date.parse(facts.data.terakhir) : 0;
     const terakhir = Math.max(laporan, segar ? segar + selisihJam() : 0);
     const ada = terakhir > 0 || records.length > 0;
-    const diam = terakhir > 0 && berhenti(new Date(terakhir).toISOString(), now);
+    const diam = terakhir > 0 && berhenti({ ...facts.data, terakhir: new Date(terakhir).toISOString() }, now);
     const jalan = ada && !diam && !ended;
 
     const rows = records.slice(-40);

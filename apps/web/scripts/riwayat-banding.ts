@@ -1,5 +1,5 @@
 /**
- * Checks that the Servers page history worked out in Postgres (api/_lib/server-riwayat.ts) answers exactly what
+ * Checks that the Servers page history worked out in Postgres (api/_lib/pc/history.ts) answers exactly what
  * the old code did (fetch every row, then downsample/detectReboots/detectGaps/hitungKetersediaan/
  * bangunTimelineLayanan in Node). Builds random heartbeat histories in a scratch table, runs both, compares.
  *
@@ -11,7 +11,7 @@
 import { deepStrictEqual } from "node:assert";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
-import { ringkasRiwayat } from "../api/_lib/server-riwayat.js";
+import { ringkasRiwayat } from "../api/_lib/pc/history.js";
 import {
     RIWAYAT_MAX_POINTS,
     bangunTimelineLayanan,
@@ -19,7 +19,7 @@ import {
     detectReboots,
     downsample,
     hitungKetersediaan,
-} from "../src/lib/server-lib.js";
+} from "../src/lib/pc/uptime.js";
 import type { Db } from "../src/lib/db.js";
 
 const url = process.env.DATABASE_URL;

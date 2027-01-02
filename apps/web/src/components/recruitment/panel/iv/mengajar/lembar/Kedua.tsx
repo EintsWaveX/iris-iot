@@ -1,7 +1,7 @@
 /** The second part of the sheet: the questions by group, what was asked of each, and one answer for the group. */
-import type { Lang } from "../../../../../../lib/kelas";
-import type { IvGroup } from "../../../../../../lib/recruitment/interview";
-import { berlaku } from "../../../../../../lib/recruitment/mengajar";
+import type { Lang } from "../../../../../../lib/language";
+import type { IvGroup } from "../../../../../../lib/recruitment/interview/interview";
+import { berlaku } from "../../../../../../lib/recruitment/interview/teaching";
 import Badge from "../../../../../ui/Badge";
 import { bi } from "../../ivStrings";
 import { LM } from "../../lembarStrings";

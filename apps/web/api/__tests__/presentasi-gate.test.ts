@@ -17,9 +17,9 @@ function chain(): unknown {
 }
 
 vi.mock("../../src/lib/db", () => ({ getDb: () => ({ select: () => chain() }) }));
-vi.mock("../../src/lib/akses", () => ({ modulDiikuti: async () => diikuti }));
-vi.mock("../_lib/siaran", () => ({ denganSiaran: (_t: string, h: unknown) => h }));
-vi.mock("../_lib/session", () => ({
+vi.mock("../../src/lib/module/access", () => ({ modulDiikuti: async () => diikuti }));
+vi.mock("../_lib/shared/broadcast", () => ({ denganSiaran: (_t: string, h: unknown) => h }));
+vi.mock("../_lib/shared/session", () => ({
     tolakPraktikanTot: async () => false,
     requireAnyRole: (_req: unknown, res: { status: (n: number) => { json: (b: unknown) => void } }) => {
         if (!sesiKini) res.status(401).json({ ok: false, kode: "belum_masuk" });

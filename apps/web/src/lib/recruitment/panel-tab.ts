@@ -4,7 +4,7 @@
  * Cutting part for every stage (`?bagian=cutting&cut=tes_tulis`); those addresses open that stage's Cutting tab.
  */
 import { useEffect, useRef, useState } from "react";
-import { adaBelumSimpan } from "../belum-simpan.js";
+import { adaBelumSimpan } from "../unsaved.js";
 import { CUT_STAGES, type CutStage } from "./types.js";
 import { alamatTerakhir, catatAlamat } from "./url-state.js";
 
@@ -25,7 +25,7 @@ export const PANEL_TABS = [
 ] as const;
 export type PanelTab = (typeof PANEL_TABS)[number];
 
-export const PANEL_TAB_EVENT = "rec:bagian";
+const PANEL_TAB_EVENT = "rec:bagian";
 
 function isPanelTab(v: unknown): v is PanelTab {
     return typeof v === "string" && (PANEL_TABS as readonly string[]).includes(v);
@@ -61,7 +61,7 @@ let tanya: Tanya | null = null;
 /** Runs `ke` now, or after the page asked whether what is typed here may go. */
 export const pergi = (ke: () => void): void => (tanya && adaBelumSimpan() ? tanya(ke) : ke());
 
-/** Opens a place without leaving the page; `lain` sets more of the address (null removes). The state is null on purpose: Astro's router then leaves Back to us. */
+/** Opens a place without leaving the page; `lain` sets more of the address (null removes). */
 export function bukaBagian(tab: PanelTab, sub: Alamat["sub"] = null, lain: Record<string, string | null> = {}): void {
     const kini = bacaAlamat();
     const ke = () => pindah(tab, sub, lain);
@@ -80,8 +80,28 @@ function pindah(tab: PanelTab, sub: Alamat["sub"], lain: Record<string, string |
     for (const [k, v] of Object.entries(lain))
         if (v === null) u.searchParams.delete(k);
         else u.searchParams.set(k, v);
-    if (u.href !== location.href) history.pushState(null, "", u);
+    keAlamat(u);
+}
+
+/** Writes the panel's address, as a step for Back or in place, and tells the parts. The state is null on purpose: Astro's router then leaves Back to us. */
+export function keAlamat(u: URL, ganti = false): void {
+    if (u.href !== location.href) history[ganti ? "replaceState" : "pushState"](null, "", u);
     window.dispatchEvent(new Event(PANEL_TAB_EVENT));
+}
+
+/** What `baca` finds in the address, kept in step with it. */
+export function useDariAlamat<T>(baca: () => T): T {
+    const [kini, setKini] = useState(baca);
+    useEffect(() => {
+        const on = () => setKini(baca);
+        window.addEventListener(PANEL_TAB_EVENT, on);
+        window.addEventListener("popstate", on);
+        return () => {
+            window.removeEventListener(PANEL_TAB_EVENT, on);
+            window.removeEventListener("popstate", on);
+        };
+    }, []);
+    return kini;
 }
 
 /**

@@ -1,34 +1,37 @@
 /**
- * Editable oprec settings (user, 2026-10-28: anything that can reasonably be
+ * Editable oprec settings (anything that can reasonably be
  * edited is editable by the right Panitia role). One registry: each key has a
  * default, a checker that returns the cleaned value or null, and the right (Hak
  * Akses) its editors hold. The values live in `pengaturan` (no
  * migration); no row means the default. Pure, so the API and the pages share
- * the checks. The API (api/_lib/recruitment-settings.ts) writes an audit line
+ * the checks. The API (api/_lib/recruitment/settings.ts) writes an audit line
  * with the before and after of every change.
  *
  * Events (Kalender), rooms (Plotting), the exam parts config and the bank
  * already have their own edit surfaces; this registry holds the rest.
  */
-import { EXAM_BATAS } from "./exam-config.js";
-import { TOTAL_SCORE } from "./exam-types.js";
-import { NEAR_LINE } from "./cutting.js";
-import { AKHIR_MENIT } from "./gates.js";
-import { IV_DEFAULT, checkTemplate, type IvTemplate } from "./interview.js";
-import { TUBES_NILAI } from "./tubes-bawaan.js";
-import { cekTubesNilai, type AturTubes } from "./tubes-nilai.js";
-import { TUBES_DEFAULT, checkTubes, type TubesSetting } from "./tubes.js";
-import { QR_DEFAULT, cekQrMap, type QrMap } from "./qr-luar.js";
-import { KODE_CAAS_DEF, cekKodeCaas, type KodeCaas } from "./kode-caas.js";
-import { cekMengajar, cekVarian, type VarianSetting } from "./mengajar.js";
-import { KONSOL_DEFAULT, checkKonsol, type KonsolSetting } from "./konsol.js";
-import { PENILAIAN_DEFAULT, checkPenilaian, type PenilaianSetting } from "./penilaian.js";
-import { PENDAFTARAN_DEF, cekPendaftaran, type PendaftaranSetting } from "./pendaftaran.js";
-import { PLOTTING_DEFAULT, checkPlotting, type PlottingSetting } from "./slots.js";
-import type { DocKind, RecRights } from "./types.js";
-import { isObj } from "../guards.js";
+// ===== Imports =====
 
-export const SETTING_PREFIX = "rec_cfg_";
+import { isObj, wholeIn } from "../guards.js";
+import { NEAR_LINE } from "./admission/cutting.js";
+import { cekKodeCaas, KODE_CAAS_DEF, type KodeCaas } from "./caas-code.js";
+import { EXAM_BATAS } from "./exam/config.js";
+import { checkKonsol, KONSOL_DEFAULT, type KonsolSetting } from "./exam/console.js";
+import { checkPenilaian, PENILAIAN_DEFAULT, type PenilaianSetting } from "./exam/marking.js";
+import { TOTAL_SCORE } from "./exam/types.js";
+import { AKHIR_MENIT } from "./gates.js";
+import { checkTemplate, IV_DEFAULT, type IvTemplate } from "./interview/interview.js";
+import { cekMengajar, cekVarian, type VarianSetting } from "./interview/teaching.js";
+import { cekQrMap, QR_DEFAULT, type QrMap } from "./outside-qr.js";
+import { cekPendaftaran, PENDAFTARAN_DEF, type PendaftaranSetting } from "./registration.js";
+import { checkPlotting, PLOTTING_DEFAULT, type PlottingSetting } from "./slots.js";
+import { TUBES_NILAI } from "./tubes/defaults.js";
+import { cekTubesNilai, type AturTubes } from "./tubes/scores.js";
+import { checkTubes, TUBES_DEFAULT, type TubesSetting } from "./tubes/tubes.js";
+import { CODE_WINDOW_OFF, checkCodeWindow, type CodeWindow } from "../team/assistant-code.js";
+import type { DocKind, RecRights } from "./types.js";
+
+// ===== Types =====
 
 export type SettingKey =
     | "docs"
@@ -47,7 +50,8 @@ export type SettingKey =
     | "konsol"
     | "penilaian"
     | "pendaftaran"
-    | "kehadiran";
+    | "kehadiran"
+    | "codeWindow";
 
 export interface DocSetting {
     /** One of DOC_KINDS; the `kind` stored with an upload. The keys never change once stored. */
@@ -70,23 +74,17 @@ export interface WordSide {
     gagalTitle?: string;
     gagalLine?: string;
 }
+
 export interface WordSetting {
     id?: WordSide;
     en?: WordSide;
 }
-export const WORD_FIELDS = ["lolosTitle", "lolosLine", "gagalTitle", "gagalLine"] as const;
+
 export type WordField = (typeof WORD_FIELDS)[number];
-/** The longest heading and line an editor may write. */
-export const WORD_MAX: Record<WordField, number> = {
-    lolosTitle: 60,
-    lolosLine: 400,
-    gagalTitle: 60,
-    gagalLine: 400,
-};
 
 /**
  * Where a Cutting starts: the Top N and the minimum score the threshold card
- * opens on, and the range of CaAs the deck aims to pass (PRD 3, Targets).
+ * opens on, and the range of CaAs the deck aims to pass.
  */
 export interface CuttingSetting {
     top: number;
@@ -97,9 +95,8 @@ export interface CuttingSetting {
     near: number;
 }
 
-const ENVELOPE_KEYS = ["berkas", "tulis", "wawancara", "tubes", "mengajar", "penerimaan"] as const;
 export type EnvelopeKey = (typeof ENVELOPE_KEYS)[number];
-export const CUTTING_STAGES = ["berkas", "tes_tulis", "wawancara", "tubes", "mengajar"] as const;
+
 export type CuttingStageKey = (typeof CUTTING_STAGES)[number];
 
 export interface SettingMap {
@@ -119,7 +116,7 @@ export interface SettingMap {
     /** Tubes teams, the topic mode and the submission's parts */
     tim: TubesSetting;
     penerimaan: AcceptSetting;
-    /** Which QR each event shows: the IRIS one or one made from a pasted link (qr-luar.ts) */
+    /** Which QR each event shows: the IRIS one or one made from a pasted link (recruitment/outside-qr.ts) */
     qr: QrMap;
     /** What a new room starts from, and until when a CaAs may ask or answer */
     plotting: PlottingSetting;
@@ -128,13 +125,10 @@ export interface SettingMap {
     pendaftaran: PendaftaranSetting;
     /** How many minutes before its end a gathering starts to take attendance */
     kehadiran: { menit: number };
+    /** When every Asisten may ask for another code */
+    codeWindow: CodeWindow;
 }
 
-/** The fewest and the most minutes of `kehadiran`. */
-export const HADIR_MENIT = [5, 240] as const;
-
-/** How long an edition's data may be kept, in either unit: five years. */
-export const KEEP_MAX = { hari: 1825, bulan: 60 } as const;
 export type KeepUnit = keyof typeof KEEP_MAX;
 
 /** Penerimaan: the target number of new Asisten, when the edition closes by itself, and how long the data is kept. */
@@ -154,33 +148,6 @@ export interface AcceptSetting {
     alumniYear: number;
 }
 
-export const ACCEPT_DEFAULT: AcceptSetting = {
-    quota: 24,
-    closeDays: 14,
-    keep: 6,
-    keepUnit: "bulan",
-    autoClose: true,
-    proposeDays: 7,
-    alumniYear: 4,
-};
-
-function checkAccept(v: unknown): AcceptSetting | null {
-    if (!isObj(v)) return null;
-    const quota = int(v.quota, 1, 200);
-    const closeDays = int(v.closeDays, 0, 365);
-    // Rows saved before the unit existed count in months.
-    const keepUnit = (v.keepUnit ?? "bulan") as KeepUnit;
-    if (keepUnit !== "hari" && keepUnit !== "bulan") return null;
-    const keep = int(v.keep ?? v.retentionMonths, 1, KEEP_MAX[keepUnit]);
-    // Rows saved before the last three existed have none of them: the default stands in.
-    const proposeDays = int(v.proposeDays ?? ACCEPT_DEFAULT.proposeDays, 0, 60);
-    const alumniYear = int(v.alumniYear ?? ACCEPT_DEFAULT.alumniYear, 0, 8);
-    if (quota === null || closeDays === null || keep === null || proposeDays === null || alumniYear === null)
-        return null;
-    if (v.autoClose !== undefined && typeof v.autoClose !== "boolean") return null;
-    return { quota, closeDays, keep, keepUnit, autoClose: v.autoClose ?? true, proposeDays, alumniYear };
-}
-
 interface SettingDef<K extends SettingKey> {
     key: K;
     /** Short name for the audit line and the edit surface. */
@@ -195,13 +162,39 @@ interface SettingDef<K extends SettingKey> {
     rahasia?: true;
 }
 
-const txt = (v: unknown, max: number): string | null => {
-    if (typeof v !== "string") return null;
-    const t = v.trim();
-    return t.length > 0 && t.length <= max ? t : null;
+// ===== Constants =====
+
+export const SETTING_PREFIX = "rec_cfg_";
+
+export const WORD_FIELDS = ["lolosTitle", "lolosLine", "gagalTitle", "gagalLine"] as const;
+
+/** The longest heading and line an editor may write. */
+export const WORD_MAX: Record<WordField, number> = {
+    lolosTitle: 60,
+    lolosLine: 400,
+    gagalTitle: 60,
+    gagalLine: 400,
 };
-const int = (v: unknown, lo: number, hi: number): number | null =>
-    typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi ? v : null;
+
+const ENVELOPE_KEYS = ["berkas", "tulis", "wawancara", "tubes", "mengajar", "penerimaan"] as const;
+
+export const CUTTING_STAGES = ["berkas", "tes_tulis", "wawancara", "tubes", "mengajar"] as const;
+
+/** The fewest and the most minutes of `kehadiran`. */
+export const HADIR_MENIT = [5, 240] as const;
+
+/** How long an edition's data may be kept, in either unit: five years. */
+export const KEEP_MAX = { hari: 1825, bulan: 60 } as const;
+
+export const ACCEPT_DEFAULT: AcceptSetting = {
+    quota: 24,
+    closeDays: 14,
+    keep: 6,
+    keepUnit: "bulan",
+    autoClose: true,
+    proposeDays: 7,
+    alumniYear: 4,
+};
 
 const DOC_LABELS: Partial<Record<DocKind, [string, string]>> = {
     biodata: ["Biodata", "Biodata"],
@@ -224,119 +217,15 @@ export const DOCS_DEFAULT: DocSetting[] = (Object.entries(DOC_LABELS) as [DocKin
     }),
 );
 
-function checkDocs(v: unknown): DocSetting[] | null {
-    if (!Array.isArray(v) || v.length < 1 || v.length > 20) return null;
-    const out: DocSetting[] = [];
-    const seen = new Set<string>();
-    for (const r of v) {
-        if (!isObj(r) || !isObj(r.label)) return null;
-        const kind = typeof r.kind === "string" && /^[a-z][a-z0-9_]{1,23}$/.test(r.kind) ? r.kind : null;
-        const id = txt(r.label.id, 40);
-        const en = txt(r.label.en, 40);
-        const maxMb = int(r.maxMb, 1, 25);
-        if (!kind || !id || !en || maxMb === null || seen.has(kind)) return null;
-        if (typeof r.required !== "boolean" || (r.mode !== "pdf" && r.mode !== "typed")) return null;
-        seen.add(kind);
-        out.push({
-            kind: kind as DocKind,
-            label: { id, en },
-            required: r.required,
-            mode: r.mode,
-            maxMb,
-        });
-    }
-    return out;
-}
-
-function checkSide(s: unknown): WordSide | null {
-    if (!isObj(s)) return null;
-    const out: WordSide = {};
-    for (const [k, v] of Object.entries(s)) {
-        if (!(WORD_FIELDS as readonly string[]).includes(k)) return null;
-        const t = txt(v, WORD_MAX[k as WordField]);
-        if (t === null) return null;
-        out[k as WordField] = t;
-    }
-    return out;
-}
-
-function checkWords(v: unknown): SettingMap["words"] | null {
-    if (!isObj(v)) return null;
-    const out: SettingMap["words"] = {};
-    for (const [k, w] of Object.entries(v)) {
-        if (!(ENVELOPE_KEYS as readonly string[]).includes(k) || !isObj(w)) return null;
-        const entry: WordSetting = {};
-        for (const lang of ["id", "en"] as const) {
-            if (w[lang] === undefined) continue;
-            const side = checkSide(w[lang]);
-            if (!side) return null;
-            if (Object.keys(side).length) entry[lang] = side;
-        }
-        if (entry.id || entry.en) out[k as EnvelopeKey] = entry;
-    }
-    return out;
-}
-
-/** The setting key of a stage's envelope (the Written Test is "tulis"). */
-export const envelopeKey = (stage: string): EnvelopeKey | null =>
-    stage === "tes_tulis"
-        ? "tulis"
-        : (ENVELOPE_KEYS as readonly string[]).includes(stage)
-          ? (stage as EnvelopeKey)
-          : null;
-
-/** The wording the editors set for one stage's envelope in one language; empty where the built-in text stands. */
-export function wordsFor(words: SettingMap["words"] | undefined, stage: string, lang: "id" | "en"): WordSide {
-    const k = envelopeKey(stage);
-    return (k && words?.[k]?.[lang]) || {};
-}
-
-/** A line with `{nama}` filled in. */
-export const isiNama = (line: string, nama: string): string => line.replaceAll("{nama}", nama);
-
 /** The built-in start of each Cutting (the 2026 numbers, PRD 3 Targets). */
 export const CUTTING_DEFAULT: Record<(typeof CUTTING_STAGES)[number], CuttingSetting> = {
     berkas: { top: 90, minScore: 0, targetMin: 80, targetMax: 100, near: NEAR_LINE },
     tes_tulis: { top: 60, minScore: 2000, targetMin: 60, targetMax: 80, near: NEAR_LINE },
-    // Wawancara and Mengajar score out of 100 (the examiners' sheets); the Mengajar start is the top 24 (user, 2026-10-28).
+    // Wawancara and Mengajar score out of 100 (the examiners' sheets); the Mengajar start is the top 24.
     wawancara: { top: 40, minScore: 50, targetMin: 40, targetMax: 50, near: NEAR_LINE },
     tubes: { top: 35, minScore: 0, targetMin: 30, targetMax: 40, near: NEAR_LINE },
     mengajar: { top: 24, minScore: 52, targetMin: 20, targetMax: 23, near: NEAR_LINE },
 };
-
-function checkCutting(v: unknown): SettingMap["cutting"] | null {
-    if (!isObj(v)) return null;
-    const out: SettingMap["cutting"] = {};
-    for (const [stage, c] of Object.entries(v)) {
-        if (!(CUTTING_STAGES as readonly string[]).includes(stage) || !isObj(c)) return null;
-        const top = int(c.top, 1, 500);
-        const minScore = int(c.minScore, 0, EXAM_BATAS.total[1]);
-        const targetMin = int(c.targetMin, 1, 500);
-        const targetMax = int(c.targetMax, 1, 500);
-        const near = int(c.near ?? NEAR_LINE, 0, 50);
-        if (top === null || minScore === null || targetMin === null || targetMax === null || near === null) return null;
-        if (targetMin > targetMax) return null;
-        out[stage] = { top, minScore, targetMin, targetMax, near };
-    }
-    return out;
-}
-
-/**
- * The start of one Cutting: what the editors set, or the built-in numbers; null where a stage has none.
- * `total`: what the test is out of, which the built-in line of Tes Tulis is a half of.
- */
-export function cuttingFor(
-    map: SettingMap["cutting"] | undefined,
-    stage: string,
-    total: number = TOTAL_SCORE,
-): CuttingSetting | null {
-    if (!(CUTTING_STAGES as readonly string[]).includes(stage)) return null;
-    const k = stage as (typeof CUTTING_STAGES)[number];
-    // A setting saved before `near` existed has none.
-    const bawaan = { ...CUTTING_DEFAULT[k] };
-    if (k === "tes_tulis") bawaan.minScore = Math.round((bawaan.minScore * total) / TOTAL_SCORE);
-    return { ...bawaan, ...map?.[k] };
-}
 
 export const SETTINGS: { [K in SettingKey]: SettingDef<K> } = {
     docs: {
@@ -458,15 +347,153 @@ export const SETTINGS: { [K in SettingKey]: SettingDef<K> } = {
         hak: "attendance",
         def: { menit: AKHIR_MENIT },
         check: (v) => {
-            const menit = isObj(v) ? int(v.menit, ...HADIR_MENIT) : null;
+            const menit = isObj(v) ? wholeIn(v.menit, ...HADIR_MENIT) : null;
             return menit === null ? null : { menit };
         },
+    },
+    codeWindow: {
+        key: "codeWindow",
+        label: { id: "Ganti kode asisten", en: "Changing an assistant code" },
+        hak: "accept",
+        def: CODE_WINDOW_OFF,
+        check: checkCodeWindow,
     },
 };
 
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];
+
+// ===== Functions =====
+
+function checkAccept(v: unknown): AcceptSetting | null {
+    if (!isObj(v)) return null;
+    const quota = wholeIn(v.quota, 1, 200);
+    const closeDays = wholeIn(v.closeDays, 0, 365);
+    // Rows saved before the unit existed count in months.
+    const keepUnit = (v.keepUnit ?? "bulan") as KeepUnit;
+    if (keepUnit !== "hari" && keepUnit !== "bulan") return null;
+    const keep = wholeIn(v.keep ?? v.retentionMonths, 1, KEEP_MAX[keepUnit]);
+    // Rows saved before the last three existed have none of them: the default stands in.
+    const proposeDays = wholeIn(v.proposeDays ?? ACCEPT_DEFAULT.proposeDays, 0, 60);
+    const alumniYear = wholeIn(v.alumniYear ?? ACCEPT_DEFAULT.alumniYear, 0, 8);
+    if (quota === null || closeDays === null || keep === null || proposeDays === null || alumniYear === null)
+        return null;
+    if (v.autoClose !== undefined && typeof v.autoClose !== "boolean") return null;
+    return { quota, closeDays, keep, keepUnit, autoClose: v.autoClose ?? true, proposeDays, alumniYear };
+}
+
+const txt = (v: unknown, max: number): string | null => {
+    if (typeof v !== "string") return null;
+    const t = v.trim();
+    return t.length > 0 && t.length <= max ? t : null;
+};
+
+function checkDocs(v: unknown): DocSetting[] | null {
+    if (!Array.isArray(v) || v.length < 1 || v.length > 20) return null;
+    const out: DocSetting[] = [];
+    const seen = new Set<string>();
+    for (const r of v) {
+        if (!isObj(r) || !isObj(r.label)) return null;
+        const kind = typeof r.kind === "string" && /^[a-z][a-z0-9_]{1,23}$/.test(r.kind) ? r.kind : null;
+        const id = txt(r.label.id, 40);
+        const en = txt(r.label.en, 40);
+        const maxMb = wholeIn(r.maxMb, 1, 25);
+        if (!kind || !id || !en || maxMb === null || seen.has(kind)) return null;
+        if (typeof r.required !== "boolean" || (r.mode !== "pdf" && r.mode !== "typed")) return null;
+        seen.add(kind);
+        out.push({
+            kind: kind as DocKind,
+            label: { id, en },
+            required: r.required,
+            mode: r.mode,
+            maxMb,
+        });
+    }
+    return out;
+}
+
+function checkSide(s: unknown): WordSide | null {
+    if (!isObj(s)) return null;
+    const out: WordSide = {};
+    for (const [k, v] of Object.entries(s)) {
+        if (!(WORD_FIELDS as readonly string[]).includes(k)) return null;
+        const t = txt(v, WORD_MAX[k as WordField]);
+        if (t === null) return null;
+        out[k as WordField] = t;
+    }
+    return out;
+}
+
+function checkWords(v: unknown): SettingMap["words"] | null {
+    if (!isObj(v)) return null;
+    const out: SettingMap["words"] = {};
+    for (const [k, w] of Object.entries(v)) {
+        if (!(ENVELOPE_KEYS as readonly string[]).includes(k) || !isObj(w)) return null;
+        const entry: WordSetting = {};
+        for (const lang of ["id", "en"] as const) {
+            if (w[lang] === undefined) continue;
+            const side = checkSide(w[lang]);
+            if (!side) return null;
+            if (Object.keys(side).length) entry[lang] = side;
+        }
+        if (entry.id || entry.en) out[k as EnvelopeKey] = entry;
+    }
+    return out;
+}
+
+/** The setting key of a stage's envelope (the Written Test is "tulis"). */
+export const envelopeKey = (stage: string): EnvelopeKey | null =>
+    stage === "tes_tulis"
+        ? "tulis"
+        : (ENVELOPE_KEYS as readonly string[]).includes(stage)
+          ? (stage as EnvelopeKey)
+          : null;
+
+/** The wording the editors set for one stage's envelope in one language; empty where the built-in text stands. */
+export function wordsFor(words: SettingMap["words"] | undefined, stage: string, lang: "id" | "en"): WordSide {
+    const k = envelopeKey(stage);
+    return (k && words?.[k]?.[lang]) || {};
+}
+
+/** A line with `{nama}` filled in. */
+export const isiNama = (line: string, nama: string): string => line.replaceAll("{nama}", nama);
+
+function checkCutting(v: unknown): SettingMap["cutting"] | null {
+    if (!isObj(v)) return null;
+    const out: SettingMap["cutting"] = {};
+    for (const [stage, c] of Object.entries(v)) {
+        if (!(CUTTING_STAGES as readonly string[]).includes(stage) || !isObj(c)) return null;
+        const top = wholeIn(c.top, 1, 500);
+        const minScore = wholeIn(c.minScore, 0, EXAM_BATAS.total[1]);
+        const targetMin = wholeIn(c.targetMin, 1, 500);
+        const targetMax = wholeIn(c.targetMax, 1, 500);
+        const near = wholeIn(c.near ?? NEAR_LINE, 0, 50);
+        if (top === null || minScore === null || targetMin === null || targetMax === null || near === null) return null;
+        if (targetMin > targetMax) return null;
+        out[stage] = { top, minScore, targetMin, targetMax, near };
+    }
+    return out;
+}
+
+/**
+ * The start of one Cutting: what the editors set, or the built-in numbers; null where a stage has none.
+ * `total`: what the test is out of, which the built-in line of Tes Tulis is a half of.
+ */
+export function cuttingFor(
+    map: SettingMap["cutting"] | undefined,
+    stage: string,
+    total: number = TOTAL_SCORE,
+): CuttingSetting | null {
+    if (!(CUTTING_STAGES as readonly string[]).includes(stage)) return null;
+    const k = stage as (typeof CUTTING_STAGES)[number];
+    // A setting saved before `near` existed has none.
+    const bawaan = { ...CUTTING_DEFAULT[k] };
+    if (k === "tes_tulis") bawaan.minScore = Math.round((bawaan.minScore * total) / TOTAL_SCORE);
+    return { ...bawaan, ...map?.[k] };
+}
+
 export const isSettingKey = (k: unknown): k is SettingKey =>
     typeof k === "string" && (SETTING_KEYS as string[]).includes(k);
+
 export const settingRow = (k: SettingKey) => `${SETTING_PREFIX}${k}`;
 
 /** Whether somebody with these rights may change this setting. */

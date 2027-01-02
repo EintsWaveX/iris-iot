@@ -1,9 +1,9 @@
 /** The scores of a sheet: a card per member, and one for what the whole group gets. A level's meaning stands under its row. */
 import { useId, useState, type ReactNode } from "react";
-import type { Lang } from "../../../../../lib/kelas";
-import type { Bi } from "../../../../../lib/recruitment/interview";
-import type { TubesGiliran, TubesLembarJawab } from "../../../../../lib/recruitment/tubes-api";
-import { datar, sistemIot, totalAnggota, type IsiTb, type TambalTb } from "../../../../../lib/recruitment/tubes-nilai";
+import type { Lang } from "../../../../../lib/language";
+import type { Bi } from "../../../../../lib/recruitment/interview/interview";
+import type { TubesGiliran, TubesLembarJawab } from "../../../../../lib/recruitment/tubes/api";
+import { datar, sistemIot, totalAnggota, type IsiTb, type TambalTb } from "../../../../../lib/recruitment/tubes/scores";
 import { bi } from "../../iv/ivStrings";
 import { LT } from "./lembarKata";
 

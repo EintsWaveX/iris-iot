@@ -1,6 +1,5 @@
 /**
- * The module page below its head (Phase 9 Stage 7, mockups m-browse and
- * p-module). Who is looking decides the steps:
+ * The module page below its head. Who is looking decides the steps:
  *
  * - browse (a guest, a Praktikan who has not done this module, or one
  *   whose session of another module is running):
@@ -17,23 +16,21 @@
  *   holds N fills blanks, connects ports and captures for it; any other
  *   Asisten only looks.
  *
- * Phase 13 adds Tugas Pendahuluan after Ringkasan for anyone signed in
+ * Tugas Pendahuluan after Ringkasan for anyone signed in
  * (TpStep.tsx): the week before's work, so it never locks and never waits.
  *
- * Module 4 adds a sixth step in a running session, Perburuan (ruled
- * 2026-10-04): the hand-off from the laptop to the phones for the LoRa
+ * Module 4 adds a sixth step in a running session, Perburuan: the hand-off from the laptop to the phones for the LoRa
  * hunt, locked until the Asisten starts a session in the hunt's control
  * room, then the group's result.
  *
- * A Praktikan in the running session goes through the steps in order
- * (2026-10-12, useLangkah.ts): Persiapan Alat opens Kode, Kode opens Live.
- * The steps are cards that say how each stands (v2, 2026-12-22); nobody
+ * A Praktikan in the running session goes through the steps in order: Persiapan Alat opens Kode, Kode opens Live.
+ * The steps are cards that say how each stands; nobody
  * else has an order to keep.
  *
  * The step is mirrored into ?step= so a step is bookmarkable, and
  * `iris:go-step` (detail: a step id) moves to it from anywhere on the page.
  * Each move is a history entry, so the browser's Back goes to the previous
- * step before it leaves the module (2026-10-07, user).
+ * step before it leaves the module.
  */
 import { hariJam, useTpSaya } from "../tp/shared";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
@@ -47,43 +44,38 @@ import {
 } from "@phosphor-icons/react";
 import PdfViewer from "../ui/PdfViewer";
 import Fade from "../ui/Fade";
-import StateView from "../ui/StateView";
 import CodeStep, { type CodeProps } from "./CodeStep";
-import PinSchematic, { type PinData } from "./PinSchematic";
+import type { PinData } from "./PinDiagram";
+import PinSchematic from "./PinSchematic";
 import SetupChecklist from "./SetupChecklist";
 import LiveStep from "../live/LiveStep";
-import { CaptureList, useTangkapan } from "../live/Capture";
+import { useTangkapan } from "../live/Capture";
 import { useLangkah, type StepId } from "./useLangkah";
 import StepCards, { type Keadaan } from "./StepCards";
-import { tetangga } from "../../lib/langkah-garis";
-import { TP_MENUNGGU } from "../../lib/tp";
-import { CV } from "../live/captureStrings";
+import { tetangga } from "../../lib/module/step-nav";
+import { TP_MENUNGGU } from "../../lib/tp/tp";
 import BriefStep from "./BriefStep";
 import HuntStep, { Hari4, usePerburuan } from "./HuntStep";
 import { H } from "./huntStrings";
 import TpStep from "../tp/TpStep";
-import { kunciPanel } from "../../lib/kunci-panel";
+import { kunciPanel } from "../../lib/module/panel-key";
 import { TPS } from "../tp/tpStrings";
 import { getJson, href, tanggalPanjang, useMe, useSessionNow } from "../../lib/app";
 import { getAksesState, type AksesState } from "../../scripts/modul-akses";
-import { useProyektor } from "../../lib/proyektor";
-import { setModuleAccess } from "../../lib/module-access";
-import { modulLabel } from "../../lib/labels";
-import type { Lang } from "../../lib/kelas";
-import { NILAI_KOMPONEN } from "../../lib/nilai-komponen";
-import { umpanDi } from "../../lib/praktikum-riwayat";
-import { unduhSketsa } from "../../lib/unduh-sketsa";
-import { DS } from "../dashboard/dashStrings";
-import { DB } from "../dashboard/dasborStrings";
+import { useProyektor } from "../../lib/session/projector";
+import { setModuleAccess } from "../../lib/module/open-close";
+import type { Lang } from "../../lib/language";
+import { umpanDi } from "../../lib/session/practicum-history";
 import type { Praktikum } from "../dashboard/jenis";
-import Badge from "../ui/Badge";
 import { M } from "./moduleStrings";
-import { openSignIn } from "../../lib/signin";
-import { dengar, useSegar } from "../../lib/siaran";
-import { useAliranAtauTopik } from "../../lib/aliran-ruang";
+import { dengar, useSegar } from "../../lib/live/broadcast";
+import { useAliranAtauTopik } from "../../lib/live/session-room";
 import Switch from "../ui/Switch";
+import { useWakil } from "./useStandIn";
+import { Hands, Done } from "./LastStep";
 
 type Mode = "browse" | "now" | "done" | "asisten";
+
 type Step = StepId;
 
 interface Props {
@@ -101,67 +93,6 @@ interface Props {
     mcu: string;
     layers: ComponentProps<typeof LiveStep>["layers"];
     code: CodeProps;
-}
-
-/** Lihat Sebagai Praktikan: the group an Asisten views the page as. */
-interface Wakil {
-    nomor: number;
-    /** This Asisten holds the group: full control. */
-    own: boolean;
-    sesiId: number;
-    /** "Name (CODE)" of whoever holds it. */
-    pemegang: string | null;
-}
-
-interface LabSaya {
-    ok: boolean;
-    sesi: { modul: number; kelompok: number; dari: number } | null;
-    pegang?: number[];
-    sesiId?: number;
-    pemegang?: Record<string, string>;
-}
-
-/** `?lihat=N` for an Asisten: undefined while loading, null when it does not apply. */
-function useWakil(modul: number, asisten: boolean, pro: number | null): Wakil | null | undefined {
-    const [dariUrl] = useState(() =>
-        typeof location === "undefined" ? NaN : Number(new URLSearchParams(location.search).get("lihat")),
-    );
-    // Projector mode shows the group the Asisten holds, without ?lihat=.
-    const lihat = pro ?? dariUrl;
-    const minta = asisten && Number.isInteger(lihat) && lihat >= 1;
-    const [w, setW] = useState<Wakil | null | undefined>(undefined);
-    // Asked again when the session or a group's holder changes (2026-10-07:
-    // after the session ended or another Asisten took the group, the
-    // projector kept the live session and acted as the group's holder).
-    const [kali, setKali] = useState(0);
-    useEffect(() => {
-        if (!minta) return;
-        return dengar(["sesi", "nilai"], () => setKali((n) => n + 1));
-    }, [minta]);
-    useEffect(() => {
-        if (!minta) return;
-        let alive = true;
-        getJson<LabSaya>("/api/session/lab?saya=1")
-            .then((d) => {
-                if (!alive) return;
-                const s = d.ok ? d.sesi : null;
-                setW(
-                    s && s.modul === modul && lihat > s.dari && lihat <= s.dari + s.kelompok && d.sesiId
-                        ? {
-                              nomor: lihat,
-                              own: (d.pegang ?? []).includes(lihat),
-                              sesiId: d.sesiId,
-                              pemegang: d.pemegang?.[lihat] ?? null,
-                          }
-                        : null,
-                );
-            })
-            .catch(() => alive && setW(null));
-        return () => {
-            alive = false;
-        };
-    }, [minta, modul, lihat, kali]);
-    return minta ? w : null;
 }
 
 function stepFromUrl(steps: Step[]): Step | null {
@@ -239,7 +170,7 @@ export default function ModuleSteps(p: Props) {
     const sesi = now.data;
     const mySession = me?.role === "praktikan" && sesi && sesi.milikSaya !== false ? sesi : null;
     // The moment their session ends, a Praktikan goes to its summary on the
-    // Dasbor, as there (2026-10-22: they stayed on a step gone read-only).
+    // Dasbor, as there (They stayed on a step gone read-only).
     const jalan = useRef<number | null>(null);
     useEffect(() => {
         if (mySession && mySession.modul === modul) {
@@ -275,7 +206,7 @@ export default function ModuleSteps(p: Props) {
                 : "browse";
 
     const berburu = modul === 4 && mode === "now";
-    // Phase 13: TP between Ringkasan and the practicum, for anyone signed in
+    // TP between Ringkasan and the practicum, for anyone signed in
     // (not the projector's Praktikan view, nor Lihat Sebagai Praktikan).
     const adaTp = !!me && !pro && !wakil;
     const tp: Step[] = adaTp ? ["tp"] : [];
@@ -319,7 +250,7 @@ export default function ModuleSteps(p: Props) {
         tangkapan: tangkapanSaya.rows ? tangkapanSaya.rows.length : null,
         huntSelesai: keadaan === "selesai",
     });
-    // A Praktikan's TP opens with its window (2026-10-14): before that, and
+    // A Praktikan's TP opens with its window: before that, and
     // while no window is set, the step is locked.
     const tpSaya = useTpSaya(adaTp && me?.role === "praktikan", modul);
     const tpM = tpSaya.data?.modul[0];
@@ -622,7 +553,7 @@ export default function ModuleSteps(p: Props) {
 
 function Setup(p: Props) {
     const t = M[p.lang];
-    // Each tool once (Phase 21, f4), with what it is used for.
+    // Each tool once, with what it is used for.
     const tools = [...new Set(p.toolchain.map((tc) => tc.alat))];
     return (
         <div className="modalat">
@@ -653,171 +584,6 @@ function Setup(p: Props) {
             </section>
             <PinSchematic lang={p.lang} modul={p.modul} pin={p.pin} mcu={p.mcu} />
             <SetupChecklist lang={p.lang} modul={p.modul} items={p.persiapan} title={t.checklist} />
-        </div>
-    );
-}
-
-function Hands({
-    lang,
-    modul,
-    guest,
-    sesiModul,
-    riwayatTunggu = false,
-    bisaIkut = false,
-}: {
-    lang: Lang;
-    modul: number;
-    guest: boolean;
-    sesiModul?: number;
-    /** They did this practicum, but its history isn't open yet (2026-10-06). */
-    riwayatTunggu?: boolean;
-    /** This module's session is theirs and runs, but they signed in without
-     *  joining it, e.g. only to look around (2026-10-07). */
-    bisaIkut?: boolean;
-}) {
-    const t = M[lang];
-    if (sesiModul && sesiModul !== modul)
-        return (
-            <StateView
-                kind="forbidden"
-                title={t.inSessionTitle(modulLabel(sesiModul, lang))}
-                body={t.inSessionBody}
-                action={
-                    <a className="btn btn--primary" href={href(lang, `/modules/${sesiModul}?step=code`)}>
-                        {t.goPracticum}
-                    </a>
-                }
-            />
-        );
-    return (
-        <StateView
-            kind="forbidden"
-            title={riwayatTunggu ? t.histTitle(modulLabel(modul, lang)) : t.lockedTitle(modulLabel(modul, lang))}
-            body={
-                guest
-                    ? t.lockedBody
-                    : riwayatTunggu
-                      ? modul >= 4
-                          ? t.histLast
-                          : t.histBody(modulLabel(modul + 1, lang))
-                      : t.lockedBodyP(modulLabel(modul, lang))
-            }
-            action={
-                guest ? (
-                    <button type="button" className="btn btn--primary" onClick={() => openSignIn()}>
-                        {t.signIn}
-                    </button>
-                ) : (
-                    <span className="acts">
-                        <button
-                            type="button"
-                            className="btn"
-                            onClick={() => window.dispatchEvent(new CustomEvent("iris:go-step", { detail: "modul" }))}
-                        >
-                            {t.readModule}
-                        </button>
-                        {bisaIkut && (
-                            <button
-                                type="button"
-                                className="btn btn--primary"
-                                onClick={() => openSignIn(undefined, { ikut: true })}
-                            >
-                                {t.joinSession}
-                            </button>
-                        )}
-                    </span>
-                )
-            }
-        />
-    );
-}
-
-/** A module they did: what was sent of the scores, the feedback, the sketches and the journal's captures. */
-function Done({
-    lang,
-    info,
-    done,
-    belum,
-    onCoba,
-    umpan,
-}: {
-    lang: Lang;
-    info: { modul: number; berkas: { slug: string }[] };
-    done?: Praktikum;
-    /** The scores are not read yet, or could not be. */ belum: "muat" | "gagal" | null;
-    onCoba: () => void;
-    umpan: boolean;
-}) {
-    const d = DS[lang];
-    const v = DB[lang];
-    const cap = useTangkapan(info.modul, true);
-    return (
-        <div className="grid grid-cols-2 gap-5 max-desktop:grid-cols-1">
-            <section className="card modnilai">
-                <div className="card__head">
-                    <h2>{d.nilaiH}</h2>
-                    {done?.rataRata != null && (
-                        <p className="das-rata10">
-                            <b className="mono">{done.rataRata}</b> <span className="small">{d.rataSingkat}</span>
-                        </p>
-                    )}
-                </div>
-                {done?.skor ? (
-                    <dl className="das-skor">
-                        {NILAI_KOMPONEN.map((k) => (
-                            <div key={k}>
-                                <dt>{v.komponen[k]}</dt>
-                                <dd className="mono">{done.skor?.[k] ?? "-"}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                ) : belum === "muat" ? (
-                    <span className="das-skel" aria-busy="true" />
-                ) : belum ? (
-                    <p className="small" role="alert">
-                        {d.nilaiGagal}{" "}
-                        <button type="button" className="linkbtn" onClick={onCoba}>
-                            {d.coba}
-                        </button>
-                    </p>
-                ) : (
-                    <p className="small">{d.nilaiNanti}</p>
-                )}
-                <div className="endrow">
-                    {done?.sudahUmpanBalik ? <Badge tone="ok">{d.umpanTerkirim}</Badge> : <span />}
-                    <span className="acts">
-                        <button
-                            type="button"
-                            className="btn"
-                            onClick={() =>
-                                void unduhSketsa(info, lang).then(
-                                    (n) => n < info.berkas.length && window.Toast?.show(v.unduhGagal, "danger"),
-                                )
-                            }
-                        >
-                            {d.unduhSketsa}
-                        </button>
-                        {done && umpan && (
-                            <a
-                                className="btn btn--primary"
-                                href={href(lang, `/dashboard?view=feedback&session=${done.sesiId}`)}
-                            >
-                                {d.beriUmpan}
-                            </a>
-                        )}
-                    </span>
-                </div>
-            </section>
-            <section className="card modcap">
-                <div className="card__head">
-                    <h2>{CV[lang].listTitle}</h2>
-                </div>
-                {cap.rows === null ? (
-                    <div className="das-skel" aria-busy="true" />
-                ) : (
-                    <CaptureList lang={lang} modul={info.modul} rows={cap.rows} />
-                )}
-            </section>
         </div>
     );
 }

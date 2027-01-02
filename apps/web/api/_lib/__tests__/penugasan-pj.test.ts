@@ -45,7 +45,7 @@ vi.mock("../../../src/lib/auth", async (orig) => ({
 }));
 
 const { asisten, jadwal } = await import("../../../src/lib/schema");
-const { handleSchedulePost } = await import("../penugasan-api");
+const { handleSchedulePost } = await import("../schedule/schedule");
 
 const SLOT = ["YEN", "ADD", "REG", "NUE", "MAP"];
 

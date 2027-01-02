@@ -11,7 +11,7 @@ vi.stubEnv("IRIS_LAMBAT_MS", "1");
 const { buatApp } = await import("../app.js");
 const { buatPengarah } = await import("../upgrade.js");
 const { mentah } = await import("../metrik.js");
-const { lingkupKini } = await import("../../src/lib/lingkup-query.js");
+const { lingkupKini } = await import("../../src/lib/query-count.js");
 
 const AKAR = resolve(__dirname, "..", "..");
 const config = JSON.parse(readFileSync(join(AKAR, "vercel.json"), "utf8"));

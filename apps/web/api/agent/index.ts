@@ -1,103 +1,53 @@
 /**
- * POST /api/agent   { kode, token }                                (enroll)
- *                | { serverId, agenKunci, cpu, memori, disk, suhu,
- *                    uptimeSec, jamSelaras, modeJaringan, layanan,
- *                    telemetri, hasilPerintah,
- *                    agenVersi?, infoSistem?, alamatLan?,
- *                    perburuan?, hotspot?, jamPc?, hasilSeelabs? } (heartbeat)
- *                | { serverId, agenKunci, bundel: sha256 }       (fetch, 2026-10-07)
- *                | { serverId, agenKunci, tpDaftar: true }       (TP mirror list)
- *                | { serverId, agenKunci, tpUnduh: { id, i } }   (one TP file, bytes)
- *                | { tipe: "bundel_pasang", kode, token, ringkas? } (one-line install)
- *                | { tipe: "pasang_kabar", kode, token, tahap, ulang?, gagal? }
- *                  (the install's progress, for the wizard)
- *                | { tipe: "bundel_terbit", aso, iot, sha256, isi, tanda }
- *                  with Authorization: Bearer BUNDEL_TERBIT       (CI publish)
+ * POST /api/agent: everything the PC's agent asks. It always calls out; no inbound port on the PC is ever needed.
  *
- * Two very different operations sharing one file, dispatched on whether
- * `token` is present -- an enrollment body always has one, a heartbeat
- * body never does, so there is no ambiguity. Merged here rather than kept
- * as api/agent/daftar.ts + api/agent/denyut.ts purely because the Vercel
- * Hobby plan caps a deployment at 12 serverless functions (see
- * api/action.ts's header for the other half of this consolidation, and
- * the same note on splitting them back apart later).
+ * { kode, token }                                     enroll
+ * { serverId, agenKunci, cpu, memori, disk, suhu, uptimeSec, jamSelaras, modeJaringan, layanan, telemetri, hasilPerintah,
+ *   agenVersi?, infoSistem?, alamatLan?, perburuan?, hotspot?, jamPc?, hasilSeelabs? }   heartbeat
+ * { serverId, agenKunci, bundel: sha256 }             fetch the update bundle
+ * { serverId, agenKunci, tpDaftar: true }             the TP mirror's list
+ * { serverId, agenKunci, tpUnduh: { id, i } }         one TP file, bytes
+ * { tipe: "bundel_pasang", kode, token, ringkas? }    one-line install
+ * { tipe: "pasang_kabar", kode, token, tahap, ulang?, gagal? }   the install's progress, for the wizard
+ * { tipe: "bundel_terbit", aso, iot, sha256, isi, tanda }  with Authorization: Bearer BUNDEL_TERBIT: CI publishes a bundle
  *
- * Enroll: exchanges a one-time token for the long-lived agent key the
- * agent presents on every heartbeat afterward. No session cookie -- this
- * runs once, from the PC itself, before the agent has any other credential.
+ * Enroll exchanges a one-time token for the long-lived agent key the agent presents on every heartbeat afterwards. No
+ * session cookie: it runs once, from the PC itself, before the agent has any other credential. An enrollment body always
+ * has `token`, a heartbeat never does.
  *
- * Heartbeat: one round trip does five things -- records this cycle's
- * health (Phase 9 stopped storing the devices the agent still lists under
- * `perangkat`; the Devices tab is gone and the field is ignored), records whatever
- * real telemetry it collected (Stage 20 -- Module 2's journalctl parse,
- * Module 3's mosquitto_sub read, or Module 4's own /telemetri.json),
- * reports the outcome of any commands it ran since the last beat, hands
- * back whatever is queued for it now (claimed atomically -- see
- * claimPerintahMenunggu()'s own comment for the race this closes, P6.2/B7 --
- * and swept for anything that expired since the last beat, from ANY
- * server, not just this one), and -- only on a day with a Module 4
- * session -- today's schedule (`jadwal`, see sesi.ts's jadwalModul4Hari())
- * so the scoreboard's roster reaches the PC before the hotspot ever has to
- * go up, and `jaringanHunt` (2026-11-11: "iris_iot" or "internet", see
- * src/lib/jaringan.ts) beside it. `agenVersi`/`infoSistem` (P6.2, sent by an agent built from P6.1
- * onward) are stored on the server row when present and simply omitted
- * otherwise, so an older agent's heartbeat needs no special casing here.
- * `alamatLan` (Phase 9) works the same way, and so do `perburuan` (the
- * Module 4 hunt's /ringkas.json) and `hotspot` (the SSID and passphrase the
- * agent reads from the PC's own hostapd file), both for the Perburuan step.
- * No inbound port on the PC is ever needed -- the agent always calls out,
- * and commands ride the response of the call it was always going to make
- * anyway. Each reply carries the site's clock (`waktu`), and `jamPc` (the
- * PC's) becomes kondisi.selisihDetik, so a PC with a wrong clock is shown
- * as such and its Konsol still gets the full time.
+ * A heartbeat is one round trip:
+ * - records the PC's health and the kits' telemetry (Module 2's journalctl parse, Module 3's mosquitto_sub read, Module 4's
+ *   /telemetri.json);
+ * - takes the outcome of the commands run since the last beat and hands back what is queued now, claimed in one statement
+ *   (claimPerintahMenunggu) and swept of anything that expired, from any server;
+ * - on a day with a Module 4 session, gives today's schedule (`jadwal`, src/lib/session/sessions.ts's jadwalModul4Hari), so
+ *   the scoreboard's roster reaches the PC before the hotspot has to go up, and `jaringanHunt` ("iris_iot" or "internet",
+ *   src/lib/hunt/network.ts);
+ * - carries the site's clock (`waktu`); `jamPc` (the PC's) becomes kondisi.selisihDetik, so a PC with a wrong clock is shown
+ *   as such and its Konsol still gets the full time.
  *
- * The TP mirror (2026-10-14): an agent that sends `tpCermin` (its folder,
- * counts and the stamp it last saw) gets `tpCermin.segarkan` when a TP file
- * changed since, then asks for the list (`tpDaftar`) and fetches each new
- * file (`tpUnduh`, the raw bytes). See _lib/tp-cermin.ts.
+ * Optional fields are stored when present and left out otherwise, so an older agent needs no special case. `perburuan` is the
+ * Module 4 hunt's /ringkas.json and `hotspot` the SSID and passphrase from the PC's own hostapd file, both for the
+ * Perburuan step.
  *
- * The Updates card (2026-10-07): CI publishes the signed bundle here, and
- * the agent fetches it here when someone presses Update (see
- * _lib/bundel.ts). Both ride this route for the same 12-function cap.
+ * The TP mirror: an agent that sends `tpCermin` (its folder, counts and the stamp it last saw) gets `tpCermin.segarkan` when a
+ * TP file changed since, then asks for the list and fetches each new file (_lib/tp/mirror.ts). The Updates card: the agent
+ * fetches the signed bundle when someone presses Update (_lib/pc/bundle.ts).
  */
-import { konsolSiaga, terimaLaporanKonsol } from "../_lib/konsol.js";
-import { ambilBundel, bundelUntukPasang, terbitkan } from "../_lib/bundel.js";
-import type { ApiRequest, ApiResponse } from "../_lib/http.js";
-import { denganGalat } from "../_lib/galat.js";
-import { siarkan } from "../_lib/siaran.js";
-import { waitUntil } from "../_lib/tunggu.js";
+// ===== Imports =====
+
 import { Readable } from "node:stream";
-import { aliranR2, ambilIsiTp } from "../_lib/tp-unggah.js";
-import { daftarCermin, saringCermin, simpanStatusCermin, stempelCermin } from "../_lib/tp-cermin.js";
-import { jamLabBilaPerlu } from "../_lib/jam-lab.js";
-import { adaTugasRobot, ambilTugas, harianBilaPerlu, terimaHasil } from "../_lib/seelabs-robot.js";
-import { bacaBilaPerlu } from "../_lib/seelabs-baca.js";
-import {
-    ambilJudge,
-    judgeSiaga,
-    kapJudgeConfig,
-    terimaHasilJudge,
-    tesTulisJalan,
-    ujianBuka,
-} from "../_lib/recruitment-lc-judge.js";
-import { kirimRelay } from "../_lib/aliran.js";
-import { ruangSesi } from "../../src/lib/aliran.js";
-import type { PesanAliran } from "../../src/lib/aliran.js";
-import { catatKabar } from "../_lib/pasang.js";
-import type { Topik } from "../../src/lib/siaran-topik.js";
-import { requireMethod, jsonBody, noStore } from "../_lib/http.js";
+import { and, eq } from "drizzle-orm";
 import { getDb } from "../../src/lib/db.js";
-import { server, denyut, perintah, tpKiriman } from "../../src/lib/schema.js";
+import { saringHotspot, saringPerburuan } from "../../src/lib/hunt/hunt.js";
+import { bacaJaringanHunt } from "../../src/lib/hunt/network-setting.js";
+import { ruangSesi, type PesanAliran } from "../../src/lib/live/session-stream.js";
+import type { Topik } from "../../src/lib/live/topics.js";
+import { adaPerintahBaru, claimPerintahMenunggu, sweepPerintahKedaluwarsa } from "../../src/lib/pc/commands.js";
 import {
+    batasLuringDetik,
     consumeEnrollToken,
     generateAgentKey,
-    sha256,
-    verifyAgentKey,
-    pruneOldHeartbeatsOccasionally,
-    rekamTelemetri,
-    pruneOldTelemetryOccasionally,
-    claimPerintahMenunggu,
-    sweepPerintahKedaluwarsa,
     INTERVAL_AKTIF_SEC,
     INTERVAL_IDLE_SEC,
     INTERVAL_SIAGA_SEC,
@@ -105,19 +55,41 @@ import {
     INTERVAL_TES_TULIS_SEC,
     INTERVAL_UJIAN_SEC,
     MODUL_TELEMETRI_PC,
-    adaPerintahBaru,
-    batasLuringDetik,
-} from "../../src/lib/server-lib.js";
-import { jadwalModul4Hari, sesiBerjalanSemua } from "../../src/lib/sesi.js";
-import { pilihUntukNomor } from "../../src/lib/sesi-paralel.js";
-import { hariIniWib } from "../../src/lib/jadwal.js";
-import { bacaJaringanHunt } from "../../src/lib/jaringan-hunt.js";
-import { bacaKondisi, saringKondisi } from "../../src/lib/server-shared.js";
-import { saringHotspot, saringPerburuan } from "../../src/lib/perburuan.js";
-import { eq, and } from "drizzle-orm";
+    pruneOldHeartbeatsOccasionally,
+    sha256,
+    verifyAgentKey,
+} from "../../src/lib/pc/registry.js";
+import { bacaKondisi, saringKondisi } from "../../src/lib/pc/server-facts.js";
+import { pruneOldTelemetryOccasionally, rekamTelemetri } from "../../src/lib/pc/telemetry.js";
+import { hariIniWib } from "../../src/lib/schedule/timetable.js";
+import { denyut, perintah, server, tpKiriman } from "../../src/lib/schema.js";
+import { pilihUntukNomor } from "../../src/lib/session/parallel.js";
+import { jadwalModul4Hari, sesiBerjalanSemua } from "../../src/lib/session/sessions.js";
+import { ambilBundel, bundelUntukPasang, terbitkan } from "../_lib/pc/bundle.js";
+import { catatKabar } from "../_lib/pc/install.js";
+import { konsolSiaga, terimaLaporanKonsol } from "../_lib/pc/pc-console-agent.js";
+import { kirimRelay } from "../_lib/pc/streams.js";
+import {
+    ambilJudge,
+    judgeSiaga,
+    kapJudgeConfig,
+    terimaHasilJudge,
+    tesTulisJalan,
+    ujianBuka,
+} from "../_lib/recruitment/livecode-judge.js";
+import { bacaBilaPerlu } from "../_lib/seelabs/readback-queue.js";
+import { harianBilaPerlu } from "../_lib/seelabs/robot-duty.js";
+import { adaTugasRobot, ambilTugas, terimaHasil } from "../_lib/seelabs/robot-pc.js";
+import { jamLabBilaPerlu } from "../_lib/session/lab-clock.js";
+import { waitUntil } from "../_lib/shared/after-response.js";
+import { siarkan } from "../_lib/shared/broadcast.js";
+import { denganGalat } from "../_lib/shared/errors.js";
+import { jsonBody, noStore, requireMethod, type ApiRequest, type ApiResponse } from "../_lib/shared/http.js";
+import { daftarCermin, saringCermin, simpanStatusCermin, stempelCermin } from "../_lib/tp/mirror.js";
+import { aliranR2, ambilIsiTp } from "../_lib/tp/upload.js";
+import { isObj } from "../../src/lib/guards.js";
 
-/** The pace while a Live Coding run waits for the judge */
-const INTERVAL_JUDGE_SEC = 2;
+// ===== Types =====
 
 interface HasilPerintahMasuk {
     id: number;
@@ -125,9 +97,43 @@ interface HasilPerintahMasuk {
     keluaran?: string;
 }
 
+// ===== Constants =====
+
+/** The pace while a Live Coding run waits for the judge */
+const INTERVAL_JUDGE_SEC = 2;
+
 // The PC's LAN address as the agent saw it (its default route's source
 // address). An IPv4 or IPv6 literal, nothing else.
 const ALAMAT_LAN_RE = /^[0-9A-Fa-f:.]{2,45}$/;
+
+// ===== Helpers =====
+
+/** An agent's own key, or the refusal already sent. */
+async function agenSah(res: ApiResponse, body: Record<string, unknown>): Promise<boolean> {
+    const serverId = Number(body.serverId);
+    const agenKunci = typeof body.agenKunci === "string" ? body.agenKunci : "";
+    if (!Number.isInteger(serverId) || serverId <= 0 || !agenKunci) {
+        res.status(200).json({ ok: false, kode: "format_salah" });
+        return false;
+    }
+    if (!(await verifyAgentKey(serverId, agenKunci))) {
+        res.status(401).json({ ok: false, kode: "kunci_tidak_sah" });
+        return false;
+    }
+    return true;
+}
+
+function numOrNull(value: unknown): number | null {
+    return typeof value === "number" && Number.isFinite(value) ? Math.round(value) : null;
+}
+
+function isHasilPerintahMasuk(value: unknown): value is HasilPerintahMasuk {
+    if (typeof value !== "object" || value === null) return false;
+    const v = value as Record<string, unknown>;
+    return typeof v.id === "number" && (v.status === "selesai" || v.status === "gagal");
+}
+
+// ===== Handlers =====
 
 async function handleDaftar(req: ApiRequest, res: ApiResponse) {
     const body = jsonBody(req);
@@ -194,7 +200,7 @@ async function handleDenyut(req: ApiRequest, res: ApiResponse) {
             return;
         }
 
-        // Phase 9: the network rate (in + out) gets a series like CPU and memory.
+        // The network rate (in + out) gets a series like CPU and memory.
         const net = bacaKondisi(body.kondisi)?.jaringan;
         const [beat] = await db
             .insert(denyut)
@@ -208,25 +214,25 @@ async function handleDenyut(req: ApiRequest, res: ApiResponse) {
                 uptimeSec: numOrNull(body.uptimeSec),
                 jamSelaras: body.jamSelaras === true,
                 modeJaringan: typeof body.modeJaringan === "string" ? body.modeJaringan : null,
-                layanan: isPlainObject(body.layanan) ? body.layanan : null,
+                layanan: isObj(body.layanan) ? (body.layanan as Record<string, string>) : null,
             })
             .returning();
 
         // What this beat changed that a page shows, broadcast once it is
-        // answered (2026-10-07). A beat that changes nothing sends nothing.
+        // answered. A beat that changes nothing sends nothing.
         const berubah = new Set<Topik>();
 
         // The PC's clock against the site's, measured here on every beat.
         const jamPc = typeof body.jamPc === "number" && Number.isFinite(body.jamPc) ? body.jamPc : null;
         const kondisi = saringKondisi({
-            ...(isPlainObject(body.kondisi) ? body.kondisi : {}),
+            ...(isObj(body.kondisi) ? body.kondisi : {}),
             selisihDetik: jamPc === null ? null : Math.round(jamPc - Date.now() / 1000),
         });
 
-        // Phase 12: the readings first, then the beat and the readings go to the
+        // The readings first, then the beat and the readings go to the
         // Server pages and the session's Live rooms at once, in one request,
         // before the rest of the beat's work (commands, sweeps, state).
-        // Several sessions may run (src/lib/sesi-paralel.ts): each reading belongs to its group's own.
+        // Several sessions may run (src/lib/session/parallel.ts): each reading belongs to its group's own.
         const berjalan = await sesiBerjalanSemua();
         const sesiUntuk = (nomor: number) => pilihUntukNomor(berjalan, nomor)?.id ?? null;
         const bacaan = await rekamTelemetri(serverId, sesiUntuk, body.telemetri);
@@ -265,7 +271,7 @@ async function handleDenyut(req: ApiRequest, res: ApiResponse) {
                 .where(and(eq(perintah.id, item.id), eq(perintah.serverId, serverId)));
         }
 
-        // Phase 9 Stage 9: the PC bridge's Konsol reports (joined, ended).
+        // The PC bridge's Konsol reports (joined, ended).
         await terimaLaporanKonsol(serverId, body.konsol);
         if (Array.isArray(body.konsol) && body.konsol.length) berubah.add("server");
 
@@ -278,14 +284,14 @@ async function handleDenyut(req: ApiRequest, res: ApiResponse) {
             cerminSegarkan = (await stempelCermin(db)) !== (typeof stempelPc === "string" ? stempelPc : null);
         }
 
-        // Phase 14: the SeeLabs robot's results, then its next jobs (only for
+        // The SeeLabs robot's results, then its next jobs (only for
         // the approved robot PC; every other server gets none).
         await terimaHasil(db, serverId, body.hasilSeelabs);
-        // Live Coding in C (B7.3): the judge's answers, then its next jobs. The agent says how
+        // Live Coding in C: the judge's answers, then its next jobs. The agent says how
         // many it can run at once (judge.workers) and how many it holds (judge.held).
         await terimaHasilJudge(db, serverId, body.hasilJudge);
-        const kapJudge = isPlainObject(body.judge) ? (body.judge as Record<string, unknown>) : {};
-        // The exam settings' "workers" can lower what the lab PC offers, never raise it (B7.3, 7 Nov 2026).
+        const kapJudge = isObj(body.judge) ? (body.judge as Record<string, unknown>) : {};
+        // The exam settings' "workers" can lower what the lab PC offers, never raise it.
         const kapAgen = numOrNull(kapJudge.workers) ?? 2;
         const kapConfig = await kapJudgeConfig(db);
         const bebasJudge = Math.max(
@@ -295,26 +301,25 @@ async function handleDenyut(req: ApiRequest, res: ApiResponse) {
         const kerjaJudge = await ambilJudge(db, serverId, bebasJudge);
         const judgeJalan = kerjaJudge.length > 0 || (await judgeSiaga(db));
 
-        // A single atomic claim (P6.2/B7) -- see claimPerintahMenunggu's own
-        // comment for the race this replaces.
+        // One atomic claim: two beats never get the same command (see claimPerintahMenunggu).
         const pending = await claimPerintahMenunggu(serverId);
         const tugasSeelabs = await ambilTugas(db, serverId);
 
         await sweepPerintahKedaluwarsa();
 
-        // Phase 9: the agent's own LAN address wins over a hand-typed one; it
+        // The agent's own LAN address wins over a hand-typed one; it
         // is the address the PC actually has right now.
         const alamatLan =
             typeof body.alamatLan === "string" && ALAMAT_LAN_RE.test(body.alamatLan) ? body.alamatLan : null;
-        // Phase 9: the Module 4 hunt's summary and the PC's hotspot, for the
+        // The Module 4 hunt's summary and the PC's hotspot, for the
         // Praktikan's Perburuan step. Only the newest of each is kept.
         const perburuanMasuk = saringPerburuan(body.perburuan);
         const hotspot = saringHotspot(body.hotspot);
         const serverSet = {
             ...(typeof body.agenVersi === "string" ? { agenVersi: body.agenVersi } : {}),
-            ...(isPlainObject(body.infoSistem) ? { infoSistem: body.infoSistem, infoSistemPada: new Date() } : {}),
+            ...(isObj(body.infoSistem) ? { infoSistem: body.infoSistem, infoSistemPada: new Date() } : {}),
             ...(alamatLan && alamatLan !== row.alamatLan ? { alamatLan } : {}),
-            // Stage 5: the newest "PC right now" numbers; only the known keys.
+            // The newest "PC right now" numbers; only the known keys.
             ...(kondisi ? { kondisi, kondisiPada: new Date() } : {}),
             ...(perburuanMasuk
                 ? {
@@ -360,7 +365,7 @@ async function handleDenyut(req: ApiRequest, res: ApiResponse) {
                 : berjalan.length > 0 || robot === "baca" || tugasSeelabs.length > 0
                   ? INTERVAL_AKTIF_SEC
                   : // An open exam room keeps the PC close: its first Submit is claimed at once
-                    // instead of waiting out the resting beat (2026-11-07).
+                    // instead of waiting out the resting beat.
                     (await ujianBuka(db))
                     ? INTERVAL_UJIAN_SEC
                     : // Inside a Tes Tulis slot's own window (before the room opens): the quick beat.
@@ -396,17 +401,17 @@ async function handleDenyut(req: ApiRequest, res: ApiResponse) {
         });
         // After the answer, kept alive with waitUntil: awaited after the response
         // alone, the instance froze and its calls only timed out at the next beat
-        // (2026-10-13: every sync from 19:27 "failed" after 60 s).
+        // (every sync from 19:27 "failed" after 60 s).
         waitUntil(
             (async () => {
                 // The topics this beat changed, as before (most beats change none).
                 await Promise.all([siarkan([...berubah]), terbitAwal]);
-                // Phase 18: the lab clock's backup when the relay's minute is
+                // The lab clock's backup when the relay's minute is
                 // late; once a minute at most across both (never throws).
                 await jamLabBilaPerlu(db);
-                // Phase 14: the robot's daily KLP pull and Input Jaga check.
+                // The robot's daily KLP pull and Input Jaga check.
                 await harianBilaPerlu(db);
-                // The SeeLabs read-back (2026-10-17): each connected account's read
+                // The SeeLabs read-back: each connected account's read
                 // when it is due (every minute, around the clock, and nightly).
                 await bacaBilaPerlu(db);
             })().catch((err) => console.error("[api/agent denyut] after the beat:", err)),
@@ -439,11 +444,11 @@ async function handler(req: ApiRequest, res: ApiResponse) {
     if (typeof body.token === "string") return handleDaftar(req, res);
     if (typeof body.bundel === "string") return handleUnduh(res, body);
     if (body.tpDaftar === true) return handleCerminDaftar(res, body);
-    if (isPlainObject(body.tpUnduh)) return handleCerminUnduh(res, body);
+    if (isObj(body.tpUnduh)) return handleCerminUnduh(res, body);
     return handleDenyut(req, res);
 }
 
-/** CI publishes a signed bundle (2026-10-07). */
+/** CI publishes a signed bundle. */
 async function handleTerbit(req: ApiRequest, res: ApiResponse, body: Record<string, unknown>) {
     const auth = req.headers.authorization;
     const rahasia = typeof auth === "string" && auth.startsWith("Bearer ") ? auth.slice(7) : "";
@@ -469,22 +474,7 @@ async function handleUnduh(res: ApiResponse, body: Record<string, unknown>) {
     else res.status(200).json({ ok: true, ...r });
 }
 
-/** An agent's own key, or the refusal already sent. */
-async function agenSah(res: ApiResponse, body: Record<string, unknown>): Promise<boolean> {
-    const serverId = Number(body.serverId);
-    const agenKunci = typeof body.agenKunci === "string" ? body.agenKunci : "";
-    if (!Number.isInteger(serverId) || serverId <= 0 || !agenKunci) {
-        res.status(200).json({ ok: false, kode: "format_salah" });
-        return false;
-    }
-    if (!(await verifyAgentKey(serverId, agenKunci))) {
-        res.status(401).json({ ok: false, kode: "kunci_tidak_sah" });
-        return false;
-    }
-    return true;
-}
-
-/** The TP mirror's list (2026-10-14). */
+/** The TP mirror's list. */
 async function handleCerminDaftar(res: ApiResponse, body: Record<string, unknown>) {
     if (!(await agenSah(res, body))) return;
     res.status(200).json({ ok: true, ...(await daftarCermin(getDb())) });
@@ -530,19 +520,5 @@ async function handleCerminUnduh(res: ApiResponse, body: Record<string, unknown>
     }).catch(() => res.destroy());
 }
 
-function numOrNull(value: unknown): number | null {
-    return typeof value === "number" && Number.isFinite(value) ? Math.round(value) : null;
-}
-
-function isPlainObject(value: unknown): value is Record<string, string> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isHasilPerintahMasuk(value: unknown): value is HasilPerintahMasuk {
-    if (typeof value !== "object" || value === null) return false;
-    const v = value as Record<string, unknown>;
-    return typeof v.id === "number" && (v.status === "selesai" || v.status === "gagal");
-}
-
-// Errors it logs or throws are reported (_lib/galat.ts).
+// Errors it logs or throws are reported (_lib/shared/errors.ts).
 export default denganGalat("agent", handler);

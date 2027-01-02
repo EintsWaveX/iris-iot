@@ -1,7 +1,7 @@
-/** The Live room's words (Phase 9 Stage 7e, mockup p-live). */
+/** The Live room's words. */
 import { dict } from "../../lib/app";
 import { laluLabel } from "../../lib/labels";
-import type { BoardRole } from "../../lib/serial-lines";
+import type { BoardRole } from "../../lib/live/serial-lines";
 
 export const LV = dict({
     id: {
@@ -88,7 +88,7 @@ export const LV = dict({
         csv: "Unduh CSV",
         copied: "Tabel tersalin.",
         copyFail: "Tidak bisa menyalin ke papan klip.",
-        // Data modal (mockup G2)
+        // Data modal
         openData: (l: string) => `Buka data ${l}`,
         dmTempHum: "Suhu dan Kelembapan",
         smoothedL: "RSSI Halus",
@@ -185,7 +185,7 @@ export const LV = dict({
         csv: "Download CSV",
         copied: "Table copied.",
         copyFail: "Could not copy to the clipboard.",
-        // Data modal (mockup G2)
+        // Data modal
         openData: (l: string) => `Open the ${l} data`,
         dmTempHum: "Temperature and Humidity",
         smoothedL: "Smoothed RSSI",

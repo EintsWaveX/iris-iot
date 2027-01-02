@@ -1,8 +1,8 @@
-/** Every string the console shows, in both languages (Phase 8). No dashes in copy. */
-import { SESI_CAP_MENIT } from "../../lib/jadwal";
+/** Every string the console shows, in both languages. No dashes in copy. */
+import { SESI_CAP_MENIT } from "../../lib/schedule/timetable";
 import { MODUL_NAMA, dict } from "../../lib/app";
 import { laluLabel } from "../../lib/labels";
-import { tampil } from "../../lib/nomor-tampil";
+import { tampil } from "../../lib/session/group-number";
 
 const HARI_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const HARI_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

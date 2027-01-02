@@ -1,4 +1,4 @@
-/* IRIS web v2: the holographic layer (owner, 2026-12-11): an iridescent sweep that moves only on intent. Ported from docs/design/v2/holo.css; every rule sits under .v2 (DECISIONS 42). */
+/* IRIS web v2: the holographic layer: an iridescent sweep that moves only on intent. Every rule sits under .v2. */
 
 /* every :hover effect sits behind (hover: hover) and (pointer: fine): a tap would leave it stuck on */
 .v2 {
@@ -70,8 +70,8 @@
         }
     }
 
-    /* ---------- secondary button (owner, 2026-12-19): the primary's sweep runs on its border instead of its fill, with the same lift */
-    .btn:not(.btn--primary, .btn--danger, .btn--ghost, .btn--text, .btn--text-danger) {
+    /* ---------- secondary button: the primary's sweep runs on its border instead of its fill, with the same lift */
+    .btn:not(.btn--primary, .btn--danger, .btn--ghost, .btn--text-danger) {
         transition:
             transform 0.35s var(--ease-out),
             box-shadow 0.35s var(--ease-out),
@@ -79,15 +79,10 @@
             border-color 0.2s;
     }
     @media (hover: hover) and (pointer: fine) {
-        .btn:not(
-                .btn--primary,
-                .btn--danger,
-                .btn--ghost,
-                .btn--text,
-                .btn--text-danger,
-                :disabled,
-                [aria-disabled="true"]
-            ):is(:hover, :focus-visible) {
+        .btn:not(.btn--primary, .btn--danger, .btn--ghost, .btn--text-danger, :disabled, [aria-disabled="true"]):is(
+                :hover,
+                :focus-visible
+            ) {
             transform: translateY(-2px);
             box-shadow: var(--holo-glow);
             border-color: transparent;
@@ -100,15 +95,7 @@
             animation: holo-edge 5s linear infinite;
         }
     }
-    .btn:not(
-            .btn--primary,
-            .btn--danger,
-            .btn--ghost,
-            .btn--text,
-            .btn--text-danger,
-            :disabled,
-            [aria-disabled="true"]
-        ):active {
+    .btn:not(.btn--primary, .btn--danger, .btn--ghost, .btn--text-danger, :disabled, [aria-disabled="true"]):active {
         transform: translateY(0) scale(0.98);
         transition-duration: 0.1s;
     }
@@ -189,7 +176,7 @@
 }
 
 :root {
-    /* the owner's gradient template (2026-12-20, measured from the "$125" sample): blue, mint, a white peak, pink, violet,
+    /* the owner's gradient template: blue, mint, a white peak, pink, violet,
      periwinkle, and back to blue, so a drifting fill has no seam. All light: fills behind dark ink, edges and glow, never as text. */
     --holo-b: var(--hex-459cff);
     --holo-c: var(--hex-85ffd5);

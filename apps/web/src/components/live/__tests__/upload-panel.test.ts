@@ -6,7 +6,7 @@
 import { createElement as h, act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { UploadValues } from "../../../lib/live-build";
+import type { UploadValues } from "../../../lib/live/upload-build";
 
 import { useUploadSettings, useWifiDiketik, wifiDiketik } from "../useUploadSettings";
 

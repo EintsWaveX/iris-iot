@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GET } from "../../pages/robots.txt";
-import { SITE_URL } from "../lab";
+import { SITE_URL } from "../contact";
 
 describe("robots.txt", () => {
     it("points at the sitemap on the canonical host and keeps signed-in pages out", async () => {

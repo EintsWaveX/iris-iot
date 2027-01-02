@@ -1,8 +1,8 @@
 /** The evening is over: how many came, what each part took, and on to the scores. */
-import type { Lang } from "../../../../../lib/kelas";
-import { sisaKumpul } from "../../../../../lib/recruitment/konsol";
-import { clock } from "../../../../../lib/recruitment/room";
-import type { ConsoleView, RoomLogLine } from "../../../../../lib/recruitment/room-api";
+import type { Lang } from "../../../../../lib/language";
+import { sisaKumpul } from "../../../../../lib/recruitment/exam/console";
+import { clock } from "../../../../../lib/recruitment/exam/room";
+import type { ConsoleView, RoomLogLine } from "../../../../../lib/recruitment/exam/room-api";
 import { RG } from "../ruang/ruangStrings";
 import { MENIT, pukul } from "./bantu";
 import { KO } from "./konsolStrings";

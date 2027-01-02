@@ -1,7 +1,7 @@
 /** The questions of a stage's form as a Word file. */
-import type { Lang } from "../../../../lib/kelas";
-import { unduhDocx, type DocxLine } from "../../../../lib/docx-min";
-import type { IvStage, IvTemplate } from "../../../../lib/recruitment/interview";
+import type { Lang } from "../../../../lib/language";
+import { unduhDocx, type DocxLine } from "../../../../lib/docx";
+import type { IvStage, IvTemplate } from "../../../../lib/recruitment/interview/interview";
 import { bi, IV } from "./ivStrings";
 import { TP } from "./templateStrings";
 

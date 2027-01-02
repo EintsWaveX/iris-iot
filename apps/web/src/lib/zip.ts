@@ -1,5 +1,5 @@
 /**
- * A store-only ZIP writer for the browser (Phase 13: Unduh Semua for a
+ * A store-only ZIP writer for the browser (Unduh Semua for a
  * group's TP files). PDFs are already compressed, so the files go in as
  * they are; no dependency needed for that.
  */
@@ -105,14 +105,4 @@ export async function bukaZip(z: Uint8Array<ArrayBuffer>) {
         out.push({ nama, isi });
     }
     return out;
-}
-
-export function simpanBlob(blob: Blob, nama: string): void {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = nama;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
 }

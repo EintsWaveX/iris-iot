@@ -1,12 +1,12 @@
 ---
 /**
- * /login and /en/login (Phase 9 mockup p-login): sign-in as its
+ * /login and /en/login: sign-in as its
  * own page. /masuk redirects here (vercel.json).
  */
 import { tri } from "../lib/labels";
 import Base from "../layouts/Base.astro";
 import SignInPage from "../components/SignInPage";
-import type { Lang } from "../lib/kelas";
+import type { Lang } from "../lib/language";
 
 interface Props {
     lang: Lang;

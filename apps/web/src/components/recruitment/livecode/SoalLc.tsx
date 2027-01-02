@@ -4,9 +4,9 @@
  */
 import { useState } from "react";
 import { CheckIcon, CopyIcon, SparkleIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../lib/kelas";
-import type { CProblemText, CSample } from "../../../lib/recruitment/c-problem";
-import type { Tier } from "../../../lib/recruitment/exam-types";
+import type { Lang } from "../../../lib/language";
+import type { CProblemText, CSample } from "../../../lib/recruitment/livecode/c-problem";
+import type { Tier } from "../../../lib/recruitment/exam/types";
 import Badge from "../../ui/Badge";
 import { Md } from "../exam/render/text";
 import { LCC } from "./lccStrings";

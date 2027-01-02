@@ -1,6 +1,6 @@
 /** The position and the division that follows it, and who stands in the way of a head role. Shared by one person's sheet and Tambah Asisten. */
 import { HandshakeIcon } from "@phosphor-icons/react";
-import { DIVISI, KATEGORI, divisiKepala, isKategori } from "../../lib/hak";
+import { DIVISI, KATEGORI, divisiKepala, isKategori } from "../../lib/rights";
 import { kategoriLabel } from "../../lib/labels";
 import Field from "../ui/Field";
 import { namaJabatan, tglWib, type Ctx, type Pemegang, type TimData } from "./data";

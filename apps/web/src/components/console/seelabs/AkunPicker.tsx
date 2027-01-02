@@ -3,8 +3,8 @@
  *  SeeLabs page an ended session opens from "Pilih Akun SeeLabs". */
 import { useState } from "react";
 import { kelompokLabel } from "../../../lib/labels";
-import { useDirektori } from "../../../lib/people";
-import type { Lang } from "../../../lib/kelas";
+import { useDirektori } from "../../../lib/team/people";
+import type { Lang } from "../../../lib/language";
 import { kirimSeelabs, type SeelabsData } from "./data";
 import { SL, pesanSl } from "./strings";
 

@@ -2,9 +2,9 @@
 import { useState, type ReactNode } from "react";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { postJson, tanggalPanjang } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
-import { PRAKTIKUM_SEELABS } from "../../lib/seelabs-robot";
-import { useSiaran } from "../../lib/siaran";
+import type { Lang } from "../../lib/language";
+import { PRAKTIKUM_SEELABS } from "../../lib/seelabs/robot";
+import { useSiaran } from "../../lib/live/broadcast";
 import { BC } from "../console/seelabs/bacaStrings";
 import { Paged } from "../ui/Pager";
 import Badge from "../ui/Badge";

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { TrashIcon } from "@phosphor-icons/react";
 import { localeOf } from "../../../../../../lib/app";
-import type { Lang } from "../../../../../../lib/kelas";
+import type { Lang } from "../../../../../../lib/language";
 import {
     idBaru,
     IV_ONLY,
@@ -13,7 +13,7 @@ import {
     type IvPrio,
     type IvQuestion,
     type IvTemplate,
-} from "../../../../../../lib/recruitment/interview";
+} from "../../../../../../lib/recruitment/interview/interview";
 import Field from "../../../../../ui/Field";
 import { bilang } from "../../../jadwal/bantu";
 import SetelanDialog from "../../../SetelanDialog";

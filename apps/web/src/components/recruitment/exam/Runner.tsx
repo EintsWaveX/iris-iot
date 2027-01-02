@@ -1,5 +1,5 @@
 /**
- * One written part, as the candidate works it (mockup 13-tes, EXAM-ENGINE 3, 5.2, 5.5, 5.6): the header with the clock, the
+ * One written part, as the candidate works it: the header with the clock, the
  * grid beside the question, one question at a time, Kumpulkan with what is left. Answers go to the API on every change
  * through the AnswerSaver, which keeps what the server has not taken in localStorage. Time is the server's: the caller
  * hands in `left`, counted from jamServer(), and this file arms one timer for the seat's own end so the last autosave
@@ -16,11 +16,11 @@ import {
     WarningIcon,
     WifiSlashIcon,
 } from "@phosphor-icons/react";
-import type { PartKey, Phase1Part, Value } from "../../../lib/recruitment/exam-types";
-import type { Lang } from "../../../lib/kelas";
-import { AnswerSaver, isAnswered, type SaveState } from "../../../lib/recruitment/seat-answers";
-import type { PartView, TestView } from "../../../lib/recruitment/seat-types";
-import { declinesLeft, type BonusOffer as SeatOffer } from "../../../lib/recruitment/bonus";
+import type { PartKey, Phase1Part, Value } from "../../../lib/recruitment/exam/types";
+import type { Lang } from "../../../lib/language";
+import { AnswerSaver, isAnswered, type SaveState } from "../../../lib/recruitment/exam/seat-answers";
+import type { PartView, TestView } from "../../../lib/recruitment/exam/seat-types";
+import { declinesLeft, type BonusOffer as SeatOffer } from "../../../lib/recruitment/exam/bonus";
 import StateView from "../../ui/StateView";
 import { QuestionCard } from "./render";
 import { Kepala, Simpan, Tutup, Waktu } from "./Frame";

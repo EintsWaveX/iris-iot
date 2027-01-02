@@ -3,8 +3,8 @@
  * the template). Plain wording; no em or en dashes. The template's own
  * questions and parameters are written by Panitia.
  */
-import type { Lang } from "../../../../lib/kelas";
-import type { Bi, CaseKind, IvStage } from "../../../../lib/recruitment/interview";
+import type { Lang } from "../../../../lib/language";
+import type { Bi, CaseKind, IvStage } from "../../../../lib/recruitment/interview/interview";
 
 interface IvWords {
     tab: Record<IvStage, string>;

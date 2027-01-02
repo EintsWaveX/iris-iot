@@ -1,8 +1,7 @@
 /**
- * Open Recruitment S2 (prompt 06): the envelope reveal and inbox, Pilih
+ * The envelope reveal and inbox, Pilih
  * Jadwal, the Cutting and Plotting tabs, Berkas review, the QR wall and the
- * scan page. id and en; the copy follows the signed-off mockup
- * (handoffs/05.md). Title Case on headers and buttons, sentence case in body
+ * scan page. id and en. Title Case on headers and buttons, sentence case in body
  * text, no em or en dashes.
  */
 import { dict } from "../../lib/app";

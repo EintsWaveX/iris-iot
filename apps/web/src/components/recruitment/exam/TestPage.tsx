@@ -12,21 +12,28 @@
  * keeps the recruitment shell. Layers portal into the full screen element
  * (the kit's useFullscreenEl), which is this page's root.
  */
-import { GRACE_MS } from "../../../lib/recruitment/room";
+import { GRACE_MS } from "../../../lib/recruitment/exam/room";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { pathForLang, type Lang } from "../../../lib/kelas";
+import { pathForLang, type Lang } from "../../../lib/language";
 import { saveLangPref, usePoll } from "../../../lib/hooks";
+import { href } from "../../../lib/app";
 import { signInHref } from "../../../lib/signin";
+import ErrorView from "../../ui/ErrorView";
 import { tri } from "../../../lib/labels";
 import { isFail, recGet } from "../../../lib/recruitment/client";
-import type { PesanUjian, RoomPublic } from "../../../lib/recruitment/room-relay";
-import { CADANGAN_HIDUP_MS, CADANGAN_MS, useCadanganRuang, useJamRuang } from "../../../lib/recruitment/room-client";
-import { useSeatLive } from "../../../lib/recruitment/seat-client";
-import { seatPhase, type SeatPhase } from "../../../lib/recruitment/seat-state";
-import type { TestView } from "../../../lib/recruitment/seat-types";
+import type { PesanUjian, RoomPublic } from "../../../lib/recruitment/exam/room-relay";
+import {
+    CADANGAN_HIDUP_MS,
+    CADANGAN_MS,
+    useCadanganRuang,
+    useJamRuang,
+} from "../../../lib/recruitment/exam/room-client";
+import { useSeatLive } from "../../../lib/recruitment/exam/seat-client";
+import { seatPhase, type SeatPhase } from "../../../lib/recruitment/exam/seat-state";
+import type { TestView } from "../../../lib/recruitment/exam/seat-types";
 import CheckIn from "./CheckIn";
 import { useLockdown } from "./lockdown/useLockdown";
-import { Tutup, Waktu } from "./Frame";
+import { Layar, Tutup, Waktu } from "./Frame";
 import Runner from "./Runner";
 import { Finished, Lobby, NotOpen, Notice } from "./Screens";
 import LccPage from "../livecode/LccPage";
@@ -303,17 +310,23 @@ export default function TestPage({ lang: routeLang }: { lang: Lang }) {
     } else if ("err" in data) {
         screen =
             data.err === "belum_masuk_oprec" ? (
-                <Notice
-                    lang={lang}
-                    kind="forbidden"
-                    title={t.signedOutTitle}
-                    body={t.signedOutBody}
-                    action={
-                        <a className="btn btn--primary" href={signInHref()}>
-                            {t.signIn}
-                        </a>
-                    }
-                />
+                <Layar>
+                    <ErrorView
+                        code={401}
+                        lang={lang}
+                        why={t.signedOutBody}
+                        actions={
+                            <>
+                                <a className="btn btn--primary" href={signInHref()}>
+                                    {t.signIn}
+                                </a>
+                                <a className="btn btn--ghost" href={href(lang, "/recruitment")}>
+                                    {t.back}
+                                </a>
+                            </>
+                        }
+                    />
+                </Layar>
             ) : data.err === "bukan_peserta" ? (
                 <Notice lang={lang} kind="forbidden" title={t.notCandTitle} body={t.notCandBody} />
             ) : (

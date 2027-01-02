@@ -8,10 +8,10 @@ import {
     memberStatus,
     statusCounts,
     type ScoreFilter,
-} from "../../../lib/score-entry";
+} from "../../../lib/scores/entry";
 import { unduhXlsx } from "../../../lib/xlsx";
-import { namaAsisten } from "../../../lib/people";
-import type { Lang } from "../../../lib/kelas";
+import { namaAsisten } from "../../../lib/team/people";
+import type { Lang } from "../../../lib/language";
 import Badge from "../../ui/Badge";
 import FilterBar from "../../ui/FilterBar";
 import { l1Anggota, l1DariSistem, type NilaiLive } from "../../console/data";
@@ -23,10 +23,10 @@ import ScoreCell from "./ScoreCell";
 import ScorePanel from "./ScorePanel";
 import { CellGuide, useScoreActions } from "./scoreActions";
 import { SC } from "./scoreStrings";
-import { tampil } from "../../../lib/nomor-tampil";
+import { tampil } from "../../../lib/session/group-number";
 import Switch from "../../ui/Switch";
 
-/** The session's scores as one XLSX: the columns v1 had (Stage 12); blanks live when the roster is there. */
+/** The session's scores as one XLSX: the columns v1 had; blanks live when the roster is there. */
 export function downloadScores(sesiId: number, data: NilaiData, groups: GroupRow[]) {
     const rows = data.kelompok.flatMap((k) => {
         const lk = groups.find((g) => g.id === k.id);
@@ -49,7 +49,7 @@ export function downloadScores(sesiId: number, data: NilaiData, groups: GroupRow
 }
 
 /**
- * The session score table (mockups 02 d-sesi and 03), the same in the Konsol and the Penilaian sheet. Rows of my groups
+ * The session score table, the same in the Konsol and the Penilaian sheet. Rows of my groups
  * (or free ones) can be typed in; another assistant's are bare. The card under the cell in focus explains it; the
  * group panel (Nilai, or a student's name) fills one group. Every value goes through the live score state, so the v1
  * Konsol inspector and other assistants see it at once.

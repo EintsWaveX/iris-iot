@@ -1,15 +1,15 @@
 /**
  * The written report's blocks: text blocks edit in place; data blocks show the snapshot taken when they were inserted
- * (lib/laporan.ts), so a report reads the same later.
+ * (lib/reports/reports.ts), so a report reads the same later.
  */
 import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { ArrowsLeftRightIcon, FileTextIcon, PlusIcon, WarningIcon } from "@phosphor-icons/react";
 import { localeOf, tanggalPanjang, titikDua } from "../../lib/app";
-import { rupiah } from "../../lib/bayar";
+import { rupiah } from "../../lib/team/payments";
 import { hariLabel, kelasLabel, kelompokLabel, modulLabel, slotLabel } from "../../lib/labels";
-import type { Blok } from "../../lib/laporan";
-import type { Kelas } from "../../lib/kelas";
-import { NILAI_KOMPONEN, type NilaiKomponen } from "../../lib/nilai-komponen";
+import type { Blok } from "../../lib/reports/reports";
+import type { Kelas } from "../../lib/language";
+import { NILAI_KOMPONEN, type NilaiKomponen } from "../../lib/scores/components";
 import Badge from "../ui/Badge";
 import { jamSlot, jamWib, tanggalWib } from "./data";
 import { DS } from "./dokumen/strings";
@@ -135,7 +135,6 @@ function Periksa({ v, upd, c }: { v: Tugas; upd(v: Tugas): void; c: Ctx }) {
                 <div key={i} className="blk11__c">
                     <input
                         type="checkbox"
-                        className="chk11"
                         checked={on}
                         aria-label={teks || c.t.checkPh}
                         onChange={() => upd(v.with(i, [!on, teks]))}
@@ -302,7 +301,7 @@ export function BlokIsi({ b, upd, onSlash, c }: { b: Blok; upd?(v: unknown): voi
                 <div className="blk11__cs">
                     {v.map(([on, x], i) => (
                         <label key={i} className="blk11__c">
-                            <input type="checkbox" className="chk11" checked={on} disabled />
+                            <input type="checkbox" checked={on} disabled />
                             <span>{x}</span>
                         </label>
                     ))}

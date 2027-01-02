@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Render harness (Phase 0 of the performance work): drives a real Chrome through a list of pages at a
+ * Render harness: drives a real Chrome through a list of pages at a
  * chosen device, detail level and sign-in state, runs the on-device benchmark (window.__irisPerf, loaded
  * by ?perf=1, see src/scripts/perf-bench.ts) on each page and writes one JSON report plus a readable
  * table. It is the same code a phone runs by opening any page with ?perf=1, so the two can be compared.

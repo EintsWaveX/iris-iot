@@ -1,11 +1,11 @@
 /**
- * Words for Phase 18's reports: the session's Asisten Attendance and Score
+ * Words for the attendance reports: the session's Asisten Attendance and Score
  * Input blocks (Laporan), the semester table, and the person's counts in the
  * Tim drawer and Akun. Amounts come in as "Rp8.000" strings.
  */
 import { dict } from "../../lib/app";
-import type { StatusLive } from "../../lib/hadir-mengajar";
-import { tampil } from "../../lib/nomor-tampil";
+import type { StatusLive } from "../../lib/team/teaching-attendance";
+import { tampil } from "../../lib/session/group-number";
 
 export const H = dict({
     id: {

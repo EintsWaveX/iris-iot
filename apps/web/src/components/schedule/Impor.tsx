@@ -1,9 +1,9 @@
 /** Impor, two ways: paste the sheet, or arrange the seats by hand. */
 import { useEffect, useState, type RefObject } from "react";
 import { postJson } from "../../lib/app";
-import { SLOT_MULAI } from "../../lib/jadwal";
-import type { HasilJadwal } from "../../lib/jadwal-parser";
-import type { Lang } from "../../lib/kelas";
+import { SLOT_MULAI } from "../../lib/schedule/timetable";
+import type { HasilJadwal } from "../../lib/schedule/parser";
+import type { Lang } from "../../lib/language";
 import { hariLabel, slotLabel } from "../../lib/labels";
 import Confirm from "../ui/Confirm";
 import Field from "../ui/Field";

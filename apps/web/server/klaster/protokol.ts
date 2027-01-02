@@ -1,5 +1,5 @@
 /**
- * The messages the supervisor and its workers send each other (real-time upgrade, Phase 3: several cores).
+ * The messages the supervisor and its workers send each other (several cores).
  *
  * The site runs as one supervisor (`server/supervisor.ts`) and N workers (`server/main.ts`), all on this
  * machine. Workers answer requests and hold the sockets; the supervisor holds what has to be one thing:
@@ -22,7 +22,7 @@ export interface Cincin {
 export type BarisHadir = [worker: number, ruang: string, id: number, info: InfoHadir];
 
 /** What the supervisor can ask every worker: its status, its route numbers, or to start those numbers over. */
-export type ApaTanya = "stat" | "metrik" | "ulang" | "log";
+export type ApaTanya = "stat" | "metrik" | "ulang" | "log" | "online";
 
 /** A worker's own numbers, for /api/sehat. */
 export interface StatPekerja {

@@ -2,10 +2,10 @@
 import { useState } from "react";
 import { ArrowCounterClockwiseIcon, CaretDownIcon, CopyIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { jamMenit } from "../../lib/app";
-import { useTahanPergi } from "../../lib/belum-simpan";
-import { DIVISI, type Divisi } from "../../lib/hak";
-import type { Lang } from "../../lib/kelas";
-import { pesertaTot, TOT_PER_KELOMPOK, type AturTot } from "../../lib/tot";
+import { useTahanPergi } from "../../lib/unsaved";
+import { DIVISI, type Divisi } from "../../lib/rights";
+import type { Lang } from "../../lib/language";
+import { pesertaTot, TOT_PER_KELOMPOK, type AturTot } from "../../lib/session/tot";
 import { useJaga, type Jaga } from "../schedule/fokus";
 import Badge from "../ui/Badge";
 import Confirm from "../ui/Confirm";

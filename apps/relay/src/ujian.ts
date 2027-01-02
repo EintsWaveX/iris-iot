@@ -8,7 +8,7 @@
  *
  * Fan-out only: the API holds the truth and the relay stores nothing but the
  * nonces of tickets already used. Each message reaches only the sockets
- * allowed to see it (bolehTerimaUjian, src/lib/recruitment/room-relay.ts). A
+ * allowed to see it (bolehTerimaUjian, src/lib/recruitment/exam/room-relay.ts). A
  * seat sends its progress up (display only, stamped with the seat from its
  * ticket); the Panitia send nothing. The room itself tells the Panitia who is
  * connected (`hadir`, one second after the last change).
@@ -25,7 +25,7 @@ import {
   saringNaikUjian,
   type PesanUjian,
   type TiketUjian,
-} from "../../web/src/lib/recruitment/room-relay.ts";
+} from "../../web/src/lib/recruitment/exam/room-relay.ts";
 
 export interface EnvUjian {
   UJIAN: DurableObjectNamespace;

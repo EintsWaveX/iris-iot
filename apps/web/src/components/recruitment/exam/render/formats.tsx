@@ -1,12 +1,12 @@
 /**
- * The seven formats as the candidate works them (prompt 10, mockup r3-soal,
- * EXAM-ENGINE 1.3). Each takes the View (the seat's shuffle applied, no key)
+ * The seven formats as the candidate works them.
+ * Each takes the View (the seat's shuffle applied, no key)
  * and the candidate's Value, and calls onChange with the format's own value
  * shape, which is what `checkValue` and `credit` take. 09's bank preview
  * imports these and does not fork them. No native widgets: the kit's
  * Dropdown for the fix slots and the match rows, and dnd-kit for the order.
  */
-import { Fragment, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
     DndContext,
     KeyboardSensor,
@@ -27,9 +27,9 @@ import { CSS } from "@dnd-kit/utilities";
 import { CheckIcon, DotsSixVerticalIcon, FlagIcon } from "@phosphor-icons/react";
 import Dropdown, { type DropdownOption } from "../../../ui/Dropdown";
 import { nearestRow } from "../../../../lib/nearest-row";
-import { MAX_BLANK } from "../../../../lib/recruitment/formats";
-import type { CodeLang, Value, View } from "../../../../lib/recruitment/exam-types";
-import type { Lang } from "../../../../lib/kelas";
+import { MAX_BLANK } from "../../../../lib/recruitment/exam/formats";
+import type { CodeLang, Value, View } from "../../../../lib/recruitment/exam/types";
+import type { Lang } from "../../../../lib/language";
 import { HlLine, Inl, Md, Tokens, useCodeLines } from "./text";
 import { highlightBlanks } from "./hl";
 import { RX } from "./renderStrings";
@@ -160,18 +160,14 @@ export function Lines({ view, value, onChange, disabled, lang }: FormatProps<"li
 
 /* ----------------------------------------------------------- pick the fix */
 
-/** A line of code in the list, which opens outside the page's own v2 sheet */
 const Baris = ({ text, lang, asli }: { text: string; lang: CodeLang; asli?: boolean }) => (
-    <span className="v2">
-        <span className="soal-pilihan" data-asli={asli}>
-            <HlLine text={text} lang={lang} />
-        </span>
+    <span className="soal-pilihan" data-asli={asli}>
+        <HlLine text={text} lang={lang} />
     </span>
 );
 
 export function Fix({ view, value, onChange, disabled, lang }: FormatProps<"fix">) {
     const t = RX[lang];
-    const base = useId();
     const v = rec(value);
     const picks = (v.picks && typeof v.picks === "object" ? v.picks : {}) as Record<string, string | null>;
     const toks = useCodeLines(view.code.src, view.code.lang);
@@ -213,9 +209,7 @@ export function Fix({ view, value, onChange, disabled, lang }: FormatProps<"fix"
                                     <HlLine text={text} lang={view.code.lang} />
                                 ) : (
                                     <Dropdown
-                                        id={`${base}-fix-${n}`}
                                         label={t.fixSlot(n)}
-                                        hideLabel
                                         options={options}
                                         value={cur}
                                         onChange={(id) => onChange({ picks: { ...picks, [n]: id || null } })}
@@ -340,7 +334,6 @@ export function Order({ view, value, onChange, disabled, lang }: FormatProps<"or
 
 export function Match({ view, value, onChange, disabled, lang }: FormatProps<"match">) {
     const t = RX[lang];
-    const base = useId();
     const v = rec(value);
     const pairs = (v.pairs && typeof v.pairs === "object" ? v.pairs : {}) as Record<string, string | null>;
     const [moved, setMoved] = useState<string | null>(null);
@@ -393,9 +386,7 @@ export function Match({ view, value, onChange, disabled, lang }: FormatProps<"ma
                                 </span>
                             ) : (
                                 <Dropdown
-                                    id={`${base}-m-${l.id}`}
                                     label={t.matchRow(i + 1)}
-                                    hideLabel
                                     options={options}
                                     value={cur}
                                     onChange={(rid) => pick(l.id, rid)}

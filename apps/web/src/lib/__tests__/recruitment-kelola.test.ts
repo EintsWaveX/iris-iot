@@ -1,7 +1,7 @@
 /** Kelola (phase 3l): rights that need each other, settings that follow a right, and the registration and attendance settings. */
 import { describe, expect, it } from "vitest";
 import { absensiBukaJam } from "../recruitment/gates";
-import { PENDAFTARAN_DEF, cekPendaftaran, daftarAngkatan } from "../recruitment/pendaftaran";
+import { PENDAFTARAN_DEF, cekPendaftaran, daftarAngkatan } from "../recruitment/registration";
 import { HAK_BAWAAN, cekHakConfig, hakRekrutmen, pelakuDari, ubahHak } from "../recruitment/rights";
 import { SETTINGS, SETTING_KEYS, bolehUbah, type SettingKey } from "../recruitment/settings";
 import type { CommitteeDivision } from "../recruitment/types";
@@ -60,6 +60,7 @@ describe("a setting follows a right", () => {
         penerimaan: ["ketua", "akademik", "admin"],
         qr: ["ketua", "acara", "admin"],
         kehadiran: ["ketua", "acara", "admin"],
+        codeWindow: ["ketua", "akademik", "admin"],
     };
     const DIVISI = ["ketua", "wakil", "acara", "akademik", "logistik", "admin", "pdd"] as const;
     it("covers every setting", () => expect(Object.keys(DULU).sort()).toEqual([...SETTING_KEYS].sort()));

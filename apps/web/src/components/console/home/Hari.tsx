@@ -1,11 +1,11 @@
 /** Today's four slots, one step each: its time, where it stands and who teaches it. Picking one fills the card under it. */
 import type { CSSProperties } from "react";
 import { jamMenit } from "../../../lib/app";
-import { SLOT_MULAI } from "../../../lib/jadwal";
-import type { Lang } from "../../../lib/kelas";
-import type { SlotHari } from "../../../lib/konsol-home";
+import { SLOT_MULAI } from "../../../lib/schedule/timetable";
+import type { Lang } from "../../../lib/language";
+import type { SlotHari } from "../../../lib/console/home";
 import { kelasLabel, modulLabel } from "../../../lib/labels";
-import type { GantiKursi } from "../../../lib/penugasan-minggu";
+import type { GantiKursi } from "../../../lib/schedule/week";
 import { gantiLabel } from "../../ui/PillGanti";
 import { HV } from "./homeV2Strings";
 

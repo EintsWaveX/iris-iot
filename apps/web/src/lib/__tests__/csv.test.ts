@@ -10,7 +10,7 @@ async function isi(baris: (string | number)[][]): Promise<string[]> {
         createObjectURL: (b: Blob) => ((blob = b), "blob:x"),
         revokeObjectURL() {},
     });
-    vi.stubGlobal("document", { createElement: () => ({ click() {} }) });
+    vi.stubGlobal("document", { createElement: () => ({ click() {}, remove() {} }), body: { append() {} } });
     unduhCsv("x.csv", ["a"], baris);
     return (await blob.text()).split("\n").slice(1);
 }

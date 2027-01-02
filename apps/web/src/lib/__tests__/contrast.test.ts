@@ -19,6 +19,8 @@ import { fileURLToPath } from "node:url";
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
 const tokensSource = read("../../../../../packages/kosmik/style/tokens.css");
 const themeSource = read("../../styles/theme.css");
+const paletteSource = read("../../styles/palette.css");
+const holoSource = read("../../styles/v2/holo.css");
 
 // ---------------------------------------------------------------------
 // A tiny custom-property reader. Not a general CSS parser: both files are
@@ -38,14 +40,22 @@ function extractDeclarations(css: string): Map<string, string> {
     return map;
 }
 
-function themeBlock(selector: string): string {
-    const start = themeSource.indexOf(`\n${selector} {`);
-    if (start < 0) throw new Error(`theme.css has no ${selector} block`);
-    return themeSource.slice(start, themeSource.indexOf("\n}", start));
+function themeBlock(selector: string, source = themeSource): string {
+    const start = source.indexOf(`\n${selector} {`);
+    if (start < 0) throw new Error(`no ${selector} block`);
+    return source.slice(start, source.indexOf("\n}", start));
 }
 
-const DARK = new Map([...extractDeclarations(tokensSource), ...extractDeclarations(themeBlock(":root"))]);
-const LIGHT = new Map([...DARK, ...extractDeclarations(themeBlock(':root[data-theme="light"]'))]);
+const DARK = new Map(
+    [tokensSource, themeBlock(":root"), paletteSource, themeBlock(":root", holoSource)].flatMap((css) => [
+        ...extractDeclarations(css),
+    ]),
+);
+const LIGHT = new Map([
+    ...DARK,
+    ...extractDeclarations(themeBlock(':root[data-theme="light"]')),
+    ...extractDeclarations(themeBlock('html[data-theme="light"]', holoSource)),
+]);
 const THEMES = [
     ["dark", DARK],
     ["light", LIGHT],
@@ -134,12 +144,7 @@ const TEXT_INKS = [
     "--ok",
     "--warn",
     "--danger",
-    "--gold",
     "--violet",
-    "--teal",
-    "--orange",
-    "--red",
-    "--yellow",
     ...Array.from({ length: 10 }, (_, i) => `--group-${i + 1}`),
 ];
 
@@ -169,20 +174,19 @@ describe.each(THEMES)("contrast contract, %s theme", (_name, raw) => {
         ["--sel-ink", "--sel-bg"],
         ["--accent-ink", "--accent"],
         ["--invert-ink", "--invert-bg"],
-        ["--danger-ink", "--danger-solid"],
     ])(`%s on %s clears ${AA}:1`, (ink, bg) => {
         expect(contrast(color(raw, ink), color(raw, bg))).toBeGreaterThanOrEqual(AA);
     });
 
-    it("--sweep-surface clears 4.5:1 against --accent-ink at every sampled point", () => {
-        const gradient = raw.get("sweep-surface");
-        expect(gradient, "--sweep-surface must be declared").toBeDefined();
+    it("--holo, the hovered primary button's fill, clears 4.5:1 against --accent-ink at every sampled point", () => {
+        const gradient = raw.get("holo");
+        expect(gradient, "--holo must be declared").toBeDefined();
         const inner = gradient!.replace(/^linear-gradient\(/, "").replace(/\)$/, "");
         const stops = inner
             .split(",")
             .map((p) => p.trim())
             .filter((p) => !/^-?\d+(\.\d+)?deg$/.test(p))
-            .map((p) => parseColor(resolve(raw, p)));
+            .map((p) => parseColor(resolve(raw, p.replace(/ \d+%$/, ""))));
         const ink = color(raw, "--accent-ink");
         let worst = Infinity;
         for (let i = 0; i < stops.length - 1; i++) {
@@ -195,11 +199,6 @@ describe.each(THEMES)("contrast contract, %s theme", (_name, raw) => {
             }
         }
         expect(worst).toBeGreaterThanOrEqual(AA);
-    });
-
-    it("--sweep-surface never references a --neb-* token, unlike --sweep-ring which may", () => {
-        // A text-bearing gradient must never resolve to a background-only hue.
-        expect(raw.get("sweep-surface")!).not.toMatch(/--neb-/);
     });
 
     // Matrix extension (colour 3b, Nov 2026): the module hues are written as text ("Modul 3"), and the focus ring

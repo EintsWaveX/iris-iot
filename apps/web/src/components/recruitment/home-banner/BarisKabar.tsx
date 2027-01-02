@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import type { Lang } from "../../../lib/kelas";
-import { useRevealClock } from "../../../lib/recruitment/reveal-clock";
+import type { Lang } from "../../../lib/language";
+import { useRevealClock } from "../../../lib/recruitment/admission/reveal-clock";
 import type { BannerResponse } from "../../../lib/recruitment/types";
 import { kabarOprec } from "./kabar";
 

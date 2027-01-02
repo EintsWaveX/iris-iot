@@ -1,4 +1,4 @@
-/** Home's words (Phase 9 Stage 7, mockup h-home concept A). */
+/** Home's words. */
 import { dict } from "../../lib/app";
 
 const pesanId = ["", "pesan BLE", "pesan WebSocket", "pesan MQTT", "paket LoRa"];

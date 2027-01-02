@@ -4,7 +4,7 @@
  * the header check the relay runs on a picture.
  */
 import { describe, expect, it } from "vitest";
-import { REK_AWALAN_RE, REK_BANK_RE, REK_REF_RE, awalOk, bacaTiketTp, kunciBank, kunciRef, tandaiTp } from "../tp-r2";
+import { REK_AWALAN_RE, REK_BANK_RE, REK_REF_RE, awalOk, bacaTiketTp, kunciBank, kunciRef, tandaiTp } from "../tp/r2";
 
 const RAHASIA = "r".repeat(40);
 const SHA = "c".repeat(64);

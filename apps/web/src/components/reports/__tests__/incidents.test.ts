@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { IncidentList } from "../Incidents";
 import { L } from "../home/strings";
 import { R } from "../strings";
-import { kejadianAsisten, type Kejadian } from "../../../lib/laporan";
-import type { Direktori } from "../../../lib/people";
+import { kejadianAsisten, type Kejadian } from "../../../lib/reports/reports";
+import type { Direktori } from "../../../lib/team/people";
 
 const dir: Direktori = { byNim: new Map(), nama: (n) => n ?? "" };
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { newRoomState } from "../../../src/lib/recruitment/room";
-import type { PartRun, RoomState } from "../../../src/lib/recruitment/exam-types";
-import { faseLc } from "../recruitment-lc-common";
+import { newRoomState } from "../../../src/lib/recruitment/exam/room";
+import type { PartRun, RoomState } from "../../../src/lib/recruitment/exam/types";
+import { faseLc } from "../recruitment/livecode-common";
 
 const MIN = 60_000;
 const T = 1_000_000_000;

@@ -1,11 +1,11 @@
 /** Penerimaan, the last part of the panel: the final list, the codes, confirming it, the accounts, closing the edition. One job per tab. */
 import { useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
-import { useTahanPergi } from "../../../../lib/belum-simpan";
-import type { Lang } from "../../../../lib/kelas";
-import { useRevealClock } from "../../../../lib/recruitment/reveal-clock";
-import type { PnListResponse } from "../../../../lib/recruitment/terima-api";
-import { useRecTerima } from "../../../../lib/recruitment/terima-client";
+import { useTahanPergi } from "../../../../lib/unsaved";
+import type { Lang } from "../../../../lib/language";
+import { useRevealClock } from "../../../../lib/recruitment/admission/reveal-clock";
+import type { PnListResponse } from "../../../../lib/recruitment/admission/api";
+import { useRecTerima } from "../../../../lib/recruitment/admission/client";
 import type { RecRights } from "../../../../lib/recruitment/types";
 import { useUrlState } from "../../../../lib/recruitment/url-state";
 import LoadView from "../../../ui/LoadView";
@@ -69,7 +69,7 @@ export default function Terima({ lang, rights }: { lang: Lang; rights: RecRights
                                 body={t.gagalMuatIsi}
                             />
                         </div>
-                    ) : !d.rows.length && bagian !== "tutup" ? (
+                    ) : !d.rows.length && bagian !== "tutup" && bagian !== "kode" ? (
                         <div className="pan-kosong">
                             <StateView kind="empty" title={t.kosong} body={t.kosongIsi} />
                         </div>

@@ -1,5 +1,5 @@
 /**
- * The on-device benchmark (Phase 0 of the performance work, 19 Nov 2026).
+ * The on-device benchmark.
  *
  * Open any page with ?perf=1 (Base.astro loads this file only then) and a small panel appears. "Mulai tes"
  * measures the frame rate of that very page, idle and while scrolling, then again with one kind of

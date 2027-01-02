@@ -23,7 +23,7 @@
         @apply text-[0.9rem] text-muted;
     }
     .rkq__uji {
-        @apply m-0 px-4 py-2 rounded-ctl bg-warn-soft text-text;
+        @apply px-4 py-2 rounded-ctl bg-warn-soft text-text;
     }
     .rkq__uji b {
         @apply text-warn;
@@ -35,11 +35,8 @@
     .rkq__qr svg {
         @apply block size-full;
     }
-    .rkq__sisa {
-        @apply block h-1.5 rounded-pill bg-surface-2 overflow-hidden;
-    }
     .rkq__sisa i {
-        @apply block h-full bg-accent origin-left;
+        @apply origin-left;
         animation: rkq-sisa linear forwards;
     }
 
@@ -75,13 +72,13 @@
         @apply grid gap-3 mt-auto p-5 rounded-card border border-hairline bg-surface-1;
     }
     .rkq__nama h2 {
-        @apply m-0 text-[1.1rem];
+        @apply text-[1.1rem];
     }
     .rkq__nama p {
         @apply m-0 text-muted;
     }
     .rkq__nama ul {
-        @apply grid gap-x-4 gap-y-2 m-0 p-0 list-none grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))];
+        @apply grid gap-x-4 gap-y-2 grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))];
     }
     .rkq__nama li {
         @apply flex items-baseline gap-2 min-w-0 text-[1.1rem];

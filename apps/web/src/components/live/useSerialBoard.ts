@@ -1,8 +1,8 @@
 /**
  * One board on this laptop's USB, over Web Serial (Chrome or Edge on a
- * desktop), for any module (Phase 9 Stage 7e; Module 1 only before).
+ * desktop), for any module.
  * Opens the port at the sketches' 115200 baud and hands every line, with
- * its parsed event (serial-lines.ts), to `onLine`.
+ * its parsed event (live/serial-lines.ts), to `onLine`.
  *
  * - ESP32 boards (Modules 1, 2 and 4): connecting pulses EN so the board
  *   reboots while we listen; Module 1's "waiting for PC time" prompt is
@@ -11,10 +11,10 @@
  *   Ctrl C then Ctrl D, a soft reset that runs main.py again.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LineBuffer, pcTimeString } from "../../lib/serial-modul1";
-import { parseSerialLine, type BoardRole, type SerialEvent } from "../../lib/serial-lines";
-import { jamMs } from "../../lib/live-records";
-import { urutTiba } from "../../lib/serial-ws";
+import { LineBuffer, pcTimeString } from "../../lib/live/serial-module1";
+import { parseSerialLine, type BoardRole, type SerialEvent } from "../../lib/live/serial-lines";
+import { jamMs } from "../../lib/live/records";
+import { urutTiba } from "../../lib/live/serial-workspace";
 
 // The DOM lib here has no Web Serial types yet; only what this file uses.
 export interface SerialPortLike {
@@ -39,7 +39,7 @@ export interface LogLine {
     /** Milliseconds since midnight: the line's own [HH:MM:SS:MS] stamp, or
      *  when it arrived. Used to merge sources in time order. */
     t: number;
-    /** Order of arrival on this page, and whether it was fetched afterwards (lib/serial-ws.ts) */
+    /** Order of arrival on this page, and whether it was fetched afterwards (lib/live/serial-workspace.ts) */
     n?: number;
     lama?: boolean;
 }

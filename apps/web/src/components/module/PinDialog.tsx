@@ -1,18 +1,18 @@
 /**
- * The pin settings dialog (2026-10-12), replacing Persiapan's Tabel Pin:
+ * The pin settings dialog, replacing Persiapan's Tabel Pin:
  * one module's boards and pins, set with the mouse only.
  *
  * - Board: ESP32 DevKitC, ESP32-S2, S3, C3, C6 or Pico W per board in the
  *   module (Module 1 has a Central and a Peripheral). Picking another board
  *   moves every connection onto it: a pin the new board can take stays,
- *   the rest get the first free pin that suits them (pin-kode.ts).
+ *   the rest get the first free pin that suits them (module/pin-code.ts).
  * - The jumper board (BoardJumper.tsx): drag a wire, or click it and then
  *   a pin; only the pins that suit the board and the part light up.
  * - Connections: each part's pin, the constant it sets in the code, and
  *   what changed against the built-in table.
  *
  * Saving needs the Jadwal right (Pengelola, Admin); everyone's code and
- * every Pin dan Skema card follow (api/_lib/pin.ts).
+ * every Pin dan Skema card follow (api/_lib/module/pins.ts).
  */
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { ArrowCounterClockwiseIcon, WarningIcon } from "@phosphor-icons/react";
@@ -31,13 +31,14 @@ import {
     pindahPapan,
     tautanSel,
     type BarisPin,
-} from "../../lib/pin-kode";
-import { labelPad, PAPAN, PAPAN_ID, type PapanId } from "../../lib/papan";
-import type { Lang } from "../../lib/kelas";
-import BoardJumper, { type Jumper } from "./BoardJumper";
+} from "../../lib/module/pin-code";
+import { labelPad, PAPAN, PAPAN_ID, type PapanId } from "../../lib/module/boards";
+import type { Lang } from "../../lib/language";
+import BoardJumper from "./BoardJumper";
+import type { Jumper } from "./jumperRoute";
 import { ambilPin, usePin } from "./usePin";
 import { PJ } from "./pinStrings";
-import { splitPart } from "./PinSchematic";
+import { kindOf, splitPart } from "./PinDiagram";
 
 /** The board's short name for the picker */
 const PENDEK: Record<PapanId, string> = {
@@ -48,13 +49,6 @@ const PENDEK: Record<PapanId, string> = {
     esp32c6: "C6",
     picow: "Pico W",
 };
-
-export function kindOf(pin: string): "pwr" | "gnd" | "sig" {
-    const p = pin.toUpperCase();
-    if (p.includes("GND")) return "gnd";
-    if (/3V3|5V|VCC|VIN|VBUS|VSYS/.test(p)) return "pwr";
-    return "sig";
-}
 
 /** Each board's jumpers from a table (names from `nama`, pins from `baris`).
  *  With `terpasang`, a wire it leaves out waits unplugged (label ""), and
@@ -204,9 +198,12 @@ export default function PinDialog({
                 style={{ "--mod-hue": `var(--mod-${modul})` } as CSSProperties}
             >
                 {!boleh && (
-                    <div className="banner banner--lock" role="note">
-                        <span>{t.noRight}</span>
-                    </div>
+                    <p
+                        className="m-0 py-3 px-4 rounded-ctl border border-dashed border-hairline-strong bg-surface-3"
+                        role="note"
+                    >
+                        {t.noRight}
+                    </p>
                 )}
                 {papan.map((id, p) => {
                     const k = kepala(p);
@@ -259,14 +256,16 @@ export default function PinDialog({
                 <p className="hint">{t.dragHint}</p>
 
                 <table className="pindlg__table">
-                    <caption className="label-caps">{t.links}</caption>
+                    <caption className="text-faint text-[0.75rem] font-semibold tracking-[0.12em] uppercase">
+                        {t.links}
+                    </caption>
                     <thead>
                         <tr>
                             <th scope="col">{t.part}</th>
                             <th scope="col">{t.pin}</th>
                             <th scope="col">{t.inCode}</th>
                             <th scope="col">
-                                <span className="visually-hidden">{t.changed}</span>
+                                <span className="sr">{t.changed}</span>
                             </th>
                         </tr>
                     </thead>

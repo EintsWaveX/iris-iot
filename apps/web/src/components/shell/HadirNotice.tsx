@@ -1,11 +1,11 @@
 /**
- * Attendance banner on every Asisten page (Phase 18): reminds you to start
+ * Attendance banner on every Asisten page: reminds you to start
  * or check in before the slot's base clock (the auto-start, :25), shows how
  * late you are and what it costs while the session runs, and takes the
  * check in with one press. GET /api/session/hadirku gives the slot and the
  * server's own status for you; between fetches the countdown, the ten late
  * cells and the amounts run off the page clock with the same pure rule the
- * server uses (lib/hadir-mengajar.ts).
+ * server uses (lib/team/teaching-attendance.ts).
  *
  * Starting: a plain start posts to /api/session with the module the lab
  * clock would use. Anything beyond that (the lab check list, a session
@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { CaretDownIcon, ClockIcon } from "@phosphor-icons/react";
 import { getJson, href, postJson, tanggalPanjang, type Me } from "../../lib/app";
-import { useBatas, useSiaran } from "../../lib/siaran";
+import { useBatas, useSiaran } from "../../lib/live/broadcast";
 import {
     akhirSesiMaks,
     hitungHadir,
@@ -24,14 +24,13 @@ import {
     POTONGAN_AWAL,
     type Potongan,
     rupiahSingkat,
-} from "../../lib/hadir-mengajar";
-import type { StatusLive } from "../../lib/hadir-mengajar";
-import type { Lang } from "../../lib/kelas";
+} from "../../lib/team/teaching-attendance";
+import type { StatusLive } from "../../lib/team/teaching-attendance";
+import type { Lang } from "../../lib/language";
 import Badge from "../ui/Badge";
 import Popover from "../ui/Popover";
 import NilaiBanner, { type NilaiData } from "./NilaiBanner";
 import { T } from "./hadirStrings";
-import "./HadirNotice.css";
 
 interface BarisSaya {
     izin: boolean;
@@ -105,31 +104,28 @@ function Aturan({
     potongan?: Potongan;
 }) {
     const t = T[lang];
-    const tarif = rupiahSingkat(potongan.perMenit);
+    const menit = (n: number) => jamWib(base + n * 60_000);
+    const catatan = "pt-1.5 px-2.5 pb-0.5 text-muted text-[0.8rem]";
+    const baris = [
+        [t.rTepat(jamWib(base)), t.rTepatT, "border-ok"],
+        [t.rTelat(menit(1), menit(10)), t.rTelatT(rupiahSingkat(potongan.perMenit)), "border-warn"],
+        [t.rMm(menit(11)), t.rMmT, "border-danger"],
+        [t.rMangkir, "Mangkir", "border-danger"],
+        [t.rIzin, t.rIzinT, "border-violet"],
+    ];
     return (
-        <div className="hadir-rule">
-            {jumat && <p className="hint">{t.jumat}</p>}
-            <div className="hadir-rule__row">
-                <b className="mono">{t.rTepat(jamWib(base))}</b>
-                <span>{t.rTepatT}</span>
-            </div>
-            <div className="hadir-rule__row" data-tone="warn">
-                <b className="mono">{t.rTelat(jamWib(base + 60_000), jamWib(base + 600_000))}</b>
-                <span>{t.rTelatT(tarif)}</span>
-            </div>
-            <div className="hadir-rule__row" data-tone="danger">
-                <b className="mono">{t.rMm(jamWib(base + 660_000))}</b>
-                <span>{t.rMmT}</span>
-            </div>
-            <div className="hadir-rule__row" data-tone="danger">
-                <b>{t.rMangkir}</b>
-                <span>Mangkir</span>
-            </div>
-            <div className="hadir-rule__row" data-tone="violet">
-                <b>{t.rIzin}</b>
-                <span>{t.rIzinT}</span>
-            </div>
-            <p className="hint">{t.rCatatan}</p>
+        <div className="grid gap-0.5 p-1 w-[min(342px,calc(100vw-70px))]">
+            {jumat && <p className={catatan}>{t.jumat}</p>}
+            {baris.map(([kapan, akibat, warna]) => (
+                <div
+                    key={kapan}
+                    className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-baseline gap-3 py-2 px-2.5 rounded-[6px] border-l-[3px] bg-surface-2 ${warna}`}
+                >
+                    <b className={/\d/.test(kapan) ? "mono" : undefined}>{kapan}</b>
+                    <span className="text-muted">{akibat}</span>
+                </div>
+            ))}
+            <p className={catatan}>{t.rCatatan}</p>
         </div>
     );
 }
@@ -139,7 +135,6 @@ function CaraHitung({ lang, base, jumat, potongan }: { lang: Lang; base: number;
     return (
         <Popover
             align="end"
-            className="hadir-rule__panel"
             label={t.cara}
             trigger={
                 <button type="button" className="btn btn--small">

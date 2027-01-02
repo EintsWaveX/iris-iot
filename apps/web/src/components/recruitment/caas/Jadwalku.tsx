@@ -1,11 +1,11 @@
-/** Jadwalku (mockup 13): one row for every stage with a session, picked or given, and for a makeup offer. The server decides what may be done; the row only says it. */
+/** Jadwalku: one row for every stage with a session, picked or given, and for a makeup offer. The server decides what may be done; the row only says it. */
 import { useState, type ReactNode } from "react";
 import { CalendarBlankIcon } from "@phosphor-icons/react";
-import { jamServer } from "../../../lib/jam";
-import type { Lang } from "../../../lib/kelas";
+import { jamServer } from "../../../lib/clock";
+import type { Lang } from "../../../lib/language";
 import { isFail, recPost } from "../../../lib/recruitment/client";
 import { tanggalWib } from "../../../lib/recruitment/gates";
-import type { MakeupOffer } from "../../../lib/recruitment/makeup-client";
+import type { MakeupOffer } from "../../../lib/recruitment/interview/makeup-client";
 import { perubahanTerkunci, tutupTampil } from "../../../lib/recruitment/slots";
 import type { CandidateSlotsStage, StageKey } from "../../../lib/recruitment/types";
 import Badge from "../../ui/Badge";

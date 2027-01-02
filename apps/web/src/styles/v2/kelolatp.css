@@ -1,4 +1,4 @@
-/* IRIS web v2, page 18 Kelola TP (/tp): ktp18-. The module picker, segments, fields, figures and rows are the shared ones. */
+/* IRIS web v2: Kelola TP (/tp): ktp18-. The module picker, segments, fields, figures and rows are the shared ones. */
 .v2 {
     .ktp18-panel {
         @apply grid gap-5 pt-5;
@@ -53,7 +53,7 @@
         @apply not-italic inline-grid place-items-center size-7 rounded-full bg-accent text-accent-ink font-bold text-[0.8rem];
     }
     .ktp18__list {
-        @apply m-0 p-0 list-none grid gap-1 tablet:max-desktop:grid-cols-2;
+        @apply grid gap-1 tablet:max-desktop:grid-cols-2;
     }
     .ktp18__list button {
         font: inherit;
@@ -78,10 +78,10 @@
         @apply flex flex-wrap items-center gap-3;
     }
     .ktp18__edh h3 {
-        @apply m-0 font-display text-[1.15rem];
+        @apply font-display text-[1.15rem];
     }
     .ktp18__parts {
-        @apply m-0 p-0 list-none grid gap-2;
+        @apply grid gap-2;
     }
     .ktp18__parts li {
         @apply grid grid-cols-[1.5rem_minmax(0,1fr)_auto] gap-2 items-start;
@@ -91,6 +91,9 @@
     }
     :is(.ktp18__parts, .ktp18__key) textarea {
         @apply w-full py-2.5 px-3 rounded-ctl border border-hairline-strong bg-page text-text leading-normal resize-y focus-visible:outline-2 focus-visible:outline-focus;
+    }
+    .ktp18__key textarea {
+        @apply text-[0.8333rem]/normal;
     }
     .ktp18__pil {
         @apply m-0 p-0 border-0 min-w-0 grid gap-2;
@@ -105,7 +108,7 @@
         @apply border-ok;
     }
     .ktp18__pil input {
-        @apply size-4 m-0 accent-(--ok);
+        --on: var(--ok);
     }
     .ktp18__parts textarea {
         font: inherit;
@@ -125,7 +128,7 @@
         @apply flex flex-wrap items-center justify-between gap-2;
     }
     .ktp18__imgs {
-        @apply m-0 p-0 list-none flex flex-wrap gap-3;
+        @apply flex flex-wrap gap-3;
     }
     .ktp18__imgs li {
         @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 p-2 rounded-ctl border border-hairline bg-page;
@@ -139,7 +142,7 @@
         @apply flex flex-wrap gap-2;
     }
     .ktp18__final {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .ktp18__final > li {
         @apply grid grid-cols-[2.25rem_minmax(0,1fr)_auto] gap-x-3 gap-y-2 py-4 border-t border-hairline-faint first:border-t-0 max-tablet:grid-cols-[2.25rem_minmax(0,1fr)];
@@ -154,7 +157,7 @@
         @apply m-0 leading-relaxed [overflow-wrap:anywhere];
     }
     .ktp18__final ol {
-        @apply m-0 pl-6 grid gap-1 text-muted [list-style:lower-alpha];
+        @apply pl-6 grid gap-1 text-muted [list-style:lower-alpha];
     }
     .ktp18__pick {
         @apply self-start max-tablet:col-start-2;
@@ -213,7 +216,7 @@
         @apply grid grid-cols-[minmax(0,1fr)] gap-3;
     }
     .ktp18__aturan h3 {
-        @apply m-0 font-display text-[1.1rem];
+        @apply font-display text-[1.1rem];
     }
     .ktp18__aturan h3:not(:first-child) {
         @apply mt-3 pt-5 border-t border-hairline;
@@ -261,9 +264,6 @@
     .ktp18__note p {
         @apply m-0;
     }
-    .ktp18__oto {
-        @apply m-0 p-0 list-none;
-    }
     .ktp18__oto li {
         @apply grid gap-3 py-3 border-t border-hairline-faint first:border-t-0;
     }
@@ -285,10 +285,10 @@
         @apply grid grid-cols-[minmax(0,1fr)] gap-2;
     }
     .tpteks p {
-        @apply m-0 leading-relaxed [overflow-wrap:anywhere];
+        @apply leading-relaxed [overflow-wrap:anywhere];
     }
     .tpteks ul {
-        @apply m-0 pl-5 grid gap-1 list-disc;
+        @apply pl-5 grid gap-1 list-disc;
     }
     .tpteks__bag b {
         @apply text-accent-bright;

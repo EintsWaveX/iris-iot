@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /**
- * One alert in the rail under the header (mockup 01-shell .rail__in): an icon, the point in bold, a line of detail, then
+ * One alert in the rail under the header: an icon, the point in bold, a line of detail, then
  * its actions. AlertRail shows the first in full and folds the rest behind one button. The tone colours the icon.
  */
 export default function RailRow({

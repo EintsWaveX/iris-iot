@@ -1,5 +1,5 @@
 /**
- * The recruitment pages' way to /api/recruitment/:aksi (prompt 03). Unlike
+ * The recruitment pages' way to /api/recruitment/:aksi. Unlike
  * getJson and postJson, which throw on any non-2xx, a refusal here comes back
  * as a value ({ ok:false, kode, status }) because the pages act on the kode:
  * a closed gate, a 409 that asks to confirm, a field error. A dead network
@@ -10,12 +10,12 @@
  */
 import { useEffect, useRef } from "react";
 import { usePoll, usePollBersama } from "../hooks";
-import type { Topik } from "../siaran";
+import type { Topik } from "../live/broadcast";
 import { SESI_HABIS, signInHref } from "../signin";
-import { setBebasHook } from "./bebas";
-import { modeDariCookie } from "./latihan";
+import { setBebasHook } from "./free-mode";
+import { modeDariCookie } from "./practice";
 import type { SettingKey, SettingMap } from "./settings";
-import { qrDengan, qrUntuk, type QrSetting } from "./qr-luar";
+import { qrDengan, qrUntuk, type QrSetting } from "./outside-qr";
 import type {
     AccountResponse,
     HakConfigResponse,
@@ -109,7 +109,7 @@ const TOPIK_EDITION_PLOT: Topik[] = ["recedition", "recplotting", "reccutting"];
 const TOPIK_KAL: Topik[] = ["recedition", "reccalendar"];
 
 /**
- * The oprec account signed in on this browser (2026-10-24), apart from the
+ * The oprec account signed in on this browser, apart from the
  * practicum's useMe(): one shared fetch for every island on the page.
  * `data.account` is null when nobody is signed in to oprec.
  */

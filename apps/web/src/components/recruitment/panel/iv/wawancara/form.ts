@@ -1,8 +1,8 @@
 /** The form of Wawancara or Mengajar (the setting of that name): read by the questions and the rules, changed one part at a time. */
-import { canon } from "../../../../../lib/recruitment/bank-rules";
+import { canon } from "../../../../../lib/recruitment/exam/bank-rules";
 import { isFail, ubahSetelan, useRecSettings } from "../../../../../lib/recruitment/client";
-import { checkTemplate, IV_DEFAULT, type IvTemplate } from "../../../../../lib/recruitment/interview";
-import { cekMengajar } from "../../../../../lib/recruitment/mengajar";
+import { checkTemplate, IV_DEFAULT, type IvTemplate } from "../../../../../lib/recruitment/interview/interview";
+import { cekMengajar } from "../../../../../lib/recruitment/interview/teaching";
 import type { SettingMap } from "../../../../../lib/recruitment/settings";
 
 export const sama = (a: unknown, b: unknown) => canon(a) === canon(b);

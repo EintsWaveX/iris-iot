@@ -3,8 +3,11 @@
  * or the name of the first field that failed, so the API answers
  * `data_salah` with `field` and the page can mark that input.
  */
+// ===== Imports =====
+
+import { tanggalValid } from "../team/lab-profile.js";
 import { PALETTE_KEYS } from "./calendar.js";
-import { PENDAFTARAN_DEF, daftarAngkatan } from "./pendaftaran.js";
+import { daftarAngkatan, PENDAFTARAN_DEF } from "./registration.js";
 import {
     AUDIENCES,
     EVENT_KINDS,
@@ -15,9 +18,19 @@ import {
     type Biodata,
     type EventKind,
     type GateKey,
+    type RecEvent,
     type StageKey,
 } from "./types.js";
-import { tanggalValid } from "../profil.js";
+import { TIME_RE } from "../guards.js";
+
+// ===== Types =====
+
+type Gagal = { ok: false; field: string };
+
+/** The fields an event save carries, cleaned. */
+type EventBersih = Omit<RecEvent, "id" | "sort" | "versi">;
+
+// ===== Functions =====
 
 const objek = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -27,12 +40,8 @@ function teks(v: unknown, min: number, max: number): string | null {
     return t.length >= min && t.length <= max ? t : null;
 }
 
-type Gagal = { ok: false; field: string };
-
 /** A NIM that is safe to put into an R2 key. */
 export const cekNimRek = (v: unknown): v is string => typeof v === "string" && /^[0-9A-Za-z]{4,20}$/.test(v);
-
-const JAM_RE = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 
 export function cekBiodata(raw: unknown): { ok: true; biodata: Biodata } | Gagal {
     if (!objek(raw)) return { ok: false, field: "biodata" };
@@ -56,7 +65,7 @@ export function cekBiodata(raw: unknown): { ok: true; biodata: Biodata } | Gagal
 }
 
 /**
- * The Google Form's answers (2026-10-25) as the Panitia type them in: batch,
+ * The Google Form's answers as the Panitia type them in: batch,
  * programme, class, phone, LINE, and the two IoT questions. The practicum
  * question is asked of Teknik Elektro only, so it is null for the others.
  * The class is kept as typed (upper case, no spaces), not matched against
@@ -100,22 +109,6 @@ export function cekBiodataFormulir(
     };
 }
 
-/** The fields an event save carries, cleaned. */
-interface EventBersih {
-    kind: EventKind;
-    title: string;
-    startsOn: string;
-    endsOn: string;
-    dayStart: string | null;
-    dayEnd: string | null;
-    place: string | null;
-    internal: boolean;
-    audience: Audience;
-    gates: GateKey[];
-    stage: StageKey | null;
-    color: string | null;
-}
-
 export function cekEvent(raw: unknown): { ok: true; event: EventBersih } | Gagal {
     if (!objek(raw)) return { ok: false, field: "event" };
     const r = raw;
@@ -129,10 +122,13 @@ export function cekEvent(raw: unknown): { ok: true; event: EventBersih } | Gagal
     const akhir = r.dayEnd ?? null;
     if (awal === null && akhir !== null) return { ok: false, field: "dayStart" };
     if (awal !== null && akhir === null) return { ok: false, field: "dayEnd" };
-    if (awal !== null && (typeof awal !== "string" || !JAM_RE.test(awal))) return { ok: false, field: "dayStart" };
+    if (awal !== null && (typeof awal !== "string" || !TIME_RE.test(awal))) return { ok: false, field: "dayStart" };
     // The hours of a Pilih Jadwal are its first and its last moment; every other event has its hours each day.
     const menerus = r.kind === "pick" && r.endsOn > r.startsOn;
-    if (akhir !== null && (typeof akhir !== "string" || !JAM_RE.test(akhir) || (!menerus && akhir <= (awal as string))))
+    if (
+        akhir !== null &&
+        (typeof akhir !== "string" || !TIME_RE.test(akhir) || (!menerus && akhir <= (awal as string)))
+    )
         return { ok: false, field: "dayEnd" };
 
     let place: string | null = null;

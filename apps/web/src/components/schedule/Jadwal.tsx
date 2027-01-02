@@ -14,11 +14,11 @@ import {
     UserSwitchIcon,
 } from "@phosphor-icons/react";
 import { getJson, type Me, postJson } from "../../lib/app";
-import { hakPenuh } from "../../lib/hak";
+import { hakPenuh } from "../../lib/rights";
 import { usePoll } from "../../lib/hooks";
-import { semesterDariTanggal } from "../../lib/jadwal-parser";
-import type { Lang } from "../../lib/kelas";
-import { tambahHari } from "../../lib/tp";
+import { semesterDariTanggal } from "../../lib/schedule/parser";
+import type { Lang } from "../../lib/language";
+import { tambahHari } from "../../lib/tp/tp";
 import Dialog from "../ui/Dialog";
 import PageHeader from "../ui/PageHeader";
 import StateView from "../ui/StateView";

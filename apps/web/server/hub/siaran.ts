@@ -1,5 +1,5 @@
 /**
- * The live-update hub, in this process (real-time upgrade, Phase 2): every open page keeps one socket here,
+ * The live-update hub, in this process: every open page keeps one socket here,
  * and after a write the API calls `publish(topics)`; each socket hears the topic names at once and the page
  * fetches again what it shows. It does what the Cloudflare relay's `/siaran` room did (apps/relay), without
  * the extra hop (PC, home uplink, Worker, back) and without its 1.5 s give-up: a publish is a function call.
@@ -13,7 +13,7 @@
  * Pages only listen: the one thing they send is the text "ping", answered "pong". Sockets that go quiet are
  * dropped, a socket that cannot keep up is dropped, and a socket that talks too much is dropped.
  *
- * With several workers (Phase 3) each worker has its own hub, but the numbering is the supervisor's: `urutan`
+ * With several workers each worker has its own hub, but the numbering is the supervisor's: `urutan`
  * sends the topics there, and the numbered message comes back to every worker's `terapkan`, in one order and
  * under one epoch, so a page may reconnect to any worker, or after a deploy, and still be told only what it missed.
  */
@@ -23,7 +23,7 @@ import type { Duplex } from "node:stream";
 import { WebSocket, WebSocketServer } from "ws";
 import { tolakUpgrade } from "../upgrade.js";
 
-/** The relay's rule for a topic name; the same list is shared with the pages (src/lib/siaran-topik.ts). */
+/** The relay's rule for a topic name; the same list is shared with the pages (src/lib/live/topics.ts). */
 const TOPIK_RE = /^[a-z]{2,16}$/;
 const TOPIK_MAKS_PER_SIARAN = 32;
 export const RING = 256;

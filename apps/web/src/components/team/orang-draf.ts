@@ -1,5 +1,5 @@
 /** One person's unsaved edits on the Tim page, merged with what colleagues save meanwhile. */
-import { divisiKepala, hakDasar, isKategori, type HakKey, type Orang, type StatusOrang } from "../../lib/hak";
+import { divisiKepala, hakDasar, isKategori, type HakKey, type Orang, type StatusOrang } from "../../lib/rights";
 
 type Pengecualian = Partial<Record<string, boolean>>;
 

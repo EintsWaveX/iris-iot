@@ -1,10 +1,10 @@
-/** Kelola TP › Pengaturan: the numbers of the Module 4 quiz (lib/kuis/aturan.ts). Every Asisten reads them, the TP right changes them. */
+/** Kelola TP › Pengaturan: the numbers of the Module 4 quiz (lib/quiz/rules.ts). Every Asisten reads them, the TP right changes them. */
 import { useState } from "react";
-import { ATURAN_BAWAAN, BATAS_ATURAN, type AngkaAturan, type AturanKuis } from "../../lib/kuis/aturan";
-import type { IsiBank } from "../../lib/kuis/bank";
-import { TIPE_SOAL } from "../../lib/kuis/types";
+import { ATURAN_BAWAAN, BATAS_ATURAN, type AngkaAturan, type AturanKuis } from "../../lib/quiz/rules";
+import type { IsiBank } from "../../lib/quiz/question-bank";
+import { TIPE_SOAL } from "../../lib/quiz/types";
 import { localeOf, postJson } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { TPS } from "../tp/tpStrings";
 import Dialog from "../ui/Dialog";
 import Stepper from "../ui/Stepper";

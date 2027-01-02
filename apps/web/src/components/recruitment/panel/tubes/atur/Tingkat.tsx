@@ -1,7 +1,7 @@
 /** The levels of the scores, or of the Bonus: numbers to change, add and delete; the rubric's texts go along with them. */
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../lib/kelas";
-import { gantiTingkat, TINGKAT_BANYAK, type AturTubes } from "../../../../../lib/recruitment/tubes-nilai";
+import type { Lang } from "../../../../../lib/language";
+import { gantiTingkat, TINGKAT_BANYAK, type AturTubes } from "../../../../../lib/recruitment/tubes/scores";
 import Field from "../../../../ui/Field";
 import { AT } from "./aturKata";
 import BagianDialog from "./BagianDialog";

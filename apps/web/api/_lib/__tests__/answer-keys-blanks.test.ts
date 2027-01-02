@@ -2,13 +2,13 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { parseBlanks, soalKode } from "../../../src/lib/blanks";
-import { KUNCI_V1 } from "../answer-keys";
+import { parseBlanks, soalKode } from "../../../src/lib/module/blanks";
+import { KUNCI_V1 } from "../module/answer-keys";
 
 // Stage 16: no existing test ever cross-checked that every blank a real
 // sketch carries has a matching KUNCI_V1 entry (or the reverse) --
 // Stage 14's Module 4 rework changed the underlying sketches without any
-// automated check that answer-keys.ts still lined up with what they
+// automated check that module/answer-keys.ts still lined up with what they
 // actually parse to. This one does, for all four modules and both
 // languages.
 

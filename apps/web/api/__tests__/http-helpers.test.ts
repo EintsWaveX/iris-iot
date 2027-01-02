@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { posInt, posIntTo } from "../_lib/http";
+import { posInt, posIntTo } from "../_lib/shared/http";
 
 describe("posInt", () => {
     it("reads ids from a query or a body", () => {

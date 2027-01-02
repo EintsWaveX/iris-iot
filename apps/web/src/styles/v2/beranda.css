@@ -1,4 +1,4 @@
-/* IRIS web v2: Beranda (page 09): the hero, the viewer's band, and the lab's own sections. The module cards, .langit and .kday belong to their own pages. */
+/* IRIS web v2: Beranda: the hero, the viewer's band, and the lab's own sections. The module cards, .langit and .kday belong to their own pages. */
 .v2 {
     .ber9 {
         @apply grid grid-cols-[minmax(0,1fr)] content-start pb-16;
@@ -21,10 +21,10 @@
         @apply grid grid-cols-[minmax(0,1fr)] items-center gap-10 py-10 desktop:grid-cols-[1.1fr_1fr] desktop:py-14 desktop:min-h-[min(68dvh,720px)];
     }
     .hero9 h1 {
-        @apply font-display font-bold text-[2.4rem]/[1.1] tablet:text-[3.4rem]/[1.05] wide:text-[4rem]/[1.05] tracking-[-0.02em] m-0 mb-4;
+        @apply font-display font-bold text-[2.4rem]/[1.1] tablet:text-[3.4rem]/[1.05] wide:text-[4rem]/[1.05] tracking-[-0.02em] mb-4;
     }
     .lede9 {
-        @apply text-[1.08rem]/[1.65] wide:text-[1.18rem]/[1.65] text-muted max-w-[56ch] m-0 mb-6;
+        @apply m-0 text-[1.08rem]/[1.65] wide:text-[1.18rem]/[1.65] text-muted max-w-[56ch] mb-6;
     }
     .hero9 .acts {
         @apply gap-3;
@@ -45,7 +45,7 @@
         @apply min-w-0 flex-1 basis-[22rem] max-tablet:basis-full;
     }
     .band9 h2 {
-        @apply font-display font-bold text-[1.45rem]/[1.25] m-0 mb-1.5;
+        @apply font-display font-bold text-[1.45rem]/[1.25] mb-1.5;
     }
     .band9 .badge + h2,
     .band9__tanda + h2 {
@@ -82,10 +82,10 @@
     }
     .sec9__h h2,
     .about9 h2 {
-        @apply font-display font-bold text-[1.8rem]/[1.2] tablet:text-[2.1rem]/[1.15] tracking-[-0.015em] m-0;
+        @apply font-display font-bold text-[1.8rem]/[1.2] tablet:text-[2.1rem]/[1.15] tracking-[-0.015em];
     }
     .sec9__h p {
-        @apply m-0 mt-2 text-muted;
+        @apply mt-2 text-muted;
     }
 
     .about9 {
@@ -134,7 +134,7 @@
         @apply bg-accent text-accent-ink border-accent scale-125;
     }
     .logo9__parts {
-        @apply m-0 p-2 list-none grid gap-1 rounded-card border border-hairline bg-surface-1;
+        @apply p-2 grid gap-1 rounded-card border border-hairline bg-surface-1;
     }
     .logo9__parts li {
         @apply grid;
@@ -160,7 +160,7 @@
     }
 
     .divs9 {
-        @apply m-0 p-0 list-none grid gap-4 grid-cols-[minmax(0,1fr)] tablet:grid-cols-2 desktop:grid-cols-3;
+        @apply grid gap-4 grid-cols-[minmax(0,1fr)] tablet:grid-cols-2 desktop:grid-cols-3;
     }
     .divs9 li {
         @apply grid min-w-0;
@@ -196,13 +196,13 @@
 
     /* a division opened: its photo, what it does, its people */
     .grup9 {
-        @apply block p-0 border border-hairline rounded-ctl overflow-hidden bg-surface-2 cursor-zoom-in;
+        @apply block border border-hairline rounded-ctl overflow-hidden bg-surface-2 cursor-zoom-in;
     }
     .grup9 img {
         @apply block w-full aspect-[16/9] object-cover;
     }
     .ppl9 {
-        @apply m-0 p-0 list-none grid gap-2;
+        @apply grid gap-2;
     }
     .ppl9 li > * {
         font: inherit;
@@ -229,21 +229,21 @@
         @apply m-0 text-muted;
     }
     .bersama9__foto {
-        @apply block w-full p-0 rounded-card border border-hairline overflow-hidden bg-surface-1 cursor-zoom-in;
+        @apply block w-full rounded-card border border-hairline overflow-hidden bg-surface-1 cursor-zoom-in;
     }
     .bersama9__foto img {
         @apply block w-full object-cover aspect-[21/9] max-tablet:aspect-[4/3];
     }
 
     .prs9 {
-        @apply m-0 p-0 list-none grid gap-4 grid-cols-[minmax(0,1fr)] tablet:grid-cols-2 desktop:grid-cols-3;
+        @apply grid gap-4 grid-cols-[minmax(0,1fr)] tablet:grid-cols-2 desktop:grid-cols-3;
     }
     .prs9 li {
         @apply grid min-w-0;
     }
     .pr9 {
         font: inherit;
-        @apply grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] gap-0 p-0 overflow-hidden text-left text-text cursor-pointer motion-safe:transition-[border-color] duration-150;
+        @apply p-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] gap-0 overflow-hidden text-left text-text cursor-pointer motion-safe:transition-[border-color] duration-150;
     }
     .pr9 img,
     .pr9__kosong {
@@ -299,7 +299,7 @@
         @apply flex gap-2 overflow-x-auto p-1;
     }
     .foto9__strip button {
-        @apply flex-none p-0 w-20 rounded-[8px] overflow-hidden border-2 border-transparent bg-transparent cursor-pointer max-tablet:w-14;
+        @apply flex-none w-20 rounded-[8px] overflow-hidden border-2 border-transparent bg-transparent cursor-pointer max-tablet:w-14;
     }
     .foto9__strip button[aria-current="true"] {
         @apply border-accent;

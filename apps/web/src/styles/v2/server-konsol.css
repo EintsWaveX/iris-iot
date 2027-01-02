@@ -1,11 +1,10 @@
-/* IRIS web v2: the Konsol tab of the Server page (10). Ported from docs/design/v2/server.css; every rule sits under .v2.
-   The terminal and the screen themselves (.term, .vnc*, .pkpane and what lies over it) stay in components/server/konsol/konsol.css. */
+/* IRIS web v2: the Konsol tab of the Server page. Every rule sits under .v2. */
 .v2 {
     .kpc {
         @apply grid grid-cols-[minmax(0,1fr)] gap-5 items-start desktop:grid-cols-[minmax(0,1fr)_22rem];
     }
     .kpc h2 {
-        @apply m-0 font-display font-bold text-[1.25rem]/[1.3];
+        @apply font-display font-bold text-[1.25rem]/[1.3];
     }
     .kpc p {
         @apply m-0;
@@ -29,7 +28,7 @@
 
     /* where the console stands: done, now, to come */
     .kpc-steps {
-        @apply m-0 p-0 list-none flex flex-wrap gap-x-6 gap-y-2 pb-4 border-b border-hairline-faint;
+        @apply p-0 flex flex-wrap gap-x-6 gap-y-2 pb-4 border-b border-hairline-faint;
     }
     .kpc-steps li {
         @apply flex items-center gap-2 text-muted;
@@ -70,7 +69,7 @@
         @apply font-normal;
     }
     .kpc-rules {
-        @apply m-0 p-0 list-none grid gap-2 text-[0.92rem] text-muted;
+        @apply grid gap-2 text-[0.92rem] text-muted;
     }
     .kpc-rules li {
         @apply flex items-start gap-2.5;
@@ -128,7 +127,7 @@
     /* the side */
     .kpc-told,
     .kpc-last {
-        @apply m-0 p-0 list-none grid gap-2;
+        @apply grid gap-2;
     }
     .kpc-told li {
         @apply grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3;
@@ -180,7 +179,7 @@
         @apply grid gap-1.5 py-3 px-4 rounded-ctl border border-hairline bg-page;
     }
     .kpc-notes h3 {
-        @apply m-0 t-label text-muted;
+        @apply t-label text-muted;
     }
     .kpc-room {
         @apply flex flex-wrap items-center gap-x-3 gap-y-2 min-h-9;
@@ -189,7 +188,7 @@
         @apply t-label text-muted;
     }
     .kpc-room ul {
-        @apply m-0 p-0 list-none flex flex-wrap gap-2 max-tablet:basis-full tablet:flex-1;
+        @apply flex flex-wrap gap-2 max-tablet:basis-full tablet:flex-1;
     }
     .kpc-idle {
         @apply relative overflow-hidden;
@@ -201,10 +200,162 @@
         @apply max-tablet:basis-full;
     }
 
-    /* The terminal stays dark in both themes, so its buttons take their colours from it. */
-    .term__hint {
-        @apply text-[0.85rem];
+    /* ---------- The pane: the terminal or the screen, and what lies over it ---------- */
+    .pkpane {
+        @apply relative min-w-0;
     }
+    /* Connecting, or dropped: it covers the picture from under the toolbar (--pk-bar, measured in KonsolPc), so the badges
+       stay bright and full screen can always be left with its own button. */
+    .pkpane__over {
+        @apply absolute inset-0 top-(--pk-bar) z-2 grid place-items-center p-6 rounded-card bg-[rgb(var(--rgb-5-7-11)/0.82)];
+    }
+    .pkstatus {
+        @apply grid justify-items-center gap-3 max-w-[420px] text-[color:var(--hex-e4ebf7)] text-center;
+    }
+    .pkctl {
+        @apply absolute right-3 top-3 z-3 grid gap-1.5 max-w-[min(360px,calc(100%-24px))] py-3.5 px-4 rounded-card border border-accent bg-elevated shadow-[var(--shadow-lift)];
+    }
+    .pkctl__act {
+        @apply justify-end;
+    }
+    .pkkabar {
+        @apply absolute bottom-4.5 left-1/2 z-3 max-w-[calc(100%-32px)] py-2 px-4 rounded-pill bg-[rgb(var(--rgb-0-0-0)/0.78)] text-[color:var(--hex-ffffff)] text-[0.9rem] font-semibold -translate-x-1/2;
+    }
+
+    /* ---------- The terminal, dark in both themes ---------- */
+    .term {
+        @apply overflow-hidden rounded-card border border-hairline-strong bg-[var(--hex-0b0f17)] text-[color:var(--hex-d8e1f0)];
+    }
+    .term__bar {
+        @apply flex items-center justify-between gap-2.5 py-2 pr-2.5 pl-3.5 border-b border-[rgb(var(--rgb-255-255-255)/0.1)] bg-[rgb(var(--rgb-255-255-255)/0.04)];
+    }
+    .term__who {
+        @apply inline-flex items-center gap-2 min-w-0;
+    }
+    .term__who b {
+        @apply truncate text-[color:var(--hex-f2f5fb)];
+    }
+    .term__hint {
+        @apply text-[color:var(--hex-8d99ad)] text-[0.85rem] max-[639px]:hidden;
+    }
+    :is(.term__tools, .vnc__tools) {
+        @apply inline-flex gap-1;
+    }
+    .term__xterm {
+        @apply h-[clamp(340px,60vh,620px)] pt-2.5 pr-1.5 pb-1.5 pl-3;
+    }
+    .term__xterm .xterm {
+        @apply h-full;
+    }
+
+    /* ---------- The screen ---------- */
+    /* the canvas has the PC's own width; minmax(0) keeps it from sizing the column, it scales to fit instead */
+    .vnc {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-2.5;
+    }
+    .vnc__bar {
+        @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5;
+    }
+    .vnc__frame {
+        @apply relative p-2.5 rounded-card border border-hairline-strong bg-[var(--hex-05070b)];
+    }
+    .vnc__frame[data-ctl="yes"] {
+        @apply border-accent shadow-[0_0_0_3px_var(--accent-soft)];
+    }
+    .vnc__screen {
+        @apply w-full aspect-[1280/800] overflow-hidden rounded-[8px];
+    }
+    /* KDE on Wayland: guacd's picture, scaled and centred like noVNC's */
+    .vnc__screen--guac {
+        @apply flex items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent;
+    }
+    /* Before the first picture; only after 400 ms, so a fast connection never flashes it */
+    .vnc__wait {
+        @apply absolute inset-2.5 grid content-center justify-items-center gap-1.5 p-4 text-[rgb(var(--rgb-255-255-255)/0.85)] text-[0.85rem] text-center pointer-events-none animate-[appear_200ms_400ms_both];
+    }
+    .vnc__wait > span {
+        @apply max-w-[36ch] opacity-70;
+    }
+    .vnc__wait > svg {
+        @apply animate-spin;
+    }
+    .vnc__ro {
+        @apply absolute right-5 bottom-5 inline-flex items-center gap-1.5 py-1.5 px-3 rounded-pill bg-[rgb(var(--rgb-0-0-0)/0.7)] text-[color:var(--hex-ffffff)] text-[0.85rem] font-semibold pointer-events-none;
+    }
+    .vnc__clip {
+        @apply w-full min-h-30 font-mono;
+    }
+    /* The key combinations the browser or the desktop would keep for itself */
+    .vnc__keys {
+        @apply grid gap-1;
+    }
+    .vnc__keys-h {
+        @apply text-[0.95rem];
+    }
+    .vnc__key {
+        @apply py-2 px-2.5 rounded-ctl border border-transparent text-left cursor-pointer hover:border-accent hover:bg-accent-soft focus-visible:border-accent focus-visible:bg-accent-soft focus-visible:outline-none;
+    }
+
+    /* ---------- Full screen: the whole pane goes, so a request for control and the short notes show there too ---------- */
+    .pkpane:fullscreen {
+        @apply flex flex-col p-3 bg-[var(--hex-05070b)] text-text;
+    }
+    .pkpane:fullscreen > :is(.term, .vnc) {
+        @apply flex-1 min-h-0;
+    }
+    .pkpane:fullscreen .term {
+        @apply flex flex-col;
+    }
+    .pkpane:fullscreen .term__xterm {
+        @apply flex-1 h-auto;
+    }
+    .pkpane:fullscreen .vnc {
+        @apply grid-rows-[auto_minmax(0,1fr)_auto];
+    }
+    :is(.pkpane, .vnc__frame):fullscreen .vnc__screen {
+        @apply aspect-auto h-full;
+    }
+    .vnc__frame:fullscreen {
+        @apply p-0 rounded-none;
+    }
+    /* The PC's picture on black in either theme, so the pane takes the dark palette: dark ink on black could not be read */
+    :root[data-theme="light"] & .pkpane:fullscreen {
+        color-scheme: dark;
+        --bg: var(--hex-0a0c14);
+        --bg-sunken: var(--hex-04050a);
+        --bg-elevated: var(--hex-181c2c);
+        --surface-1: var(--hex-10131f);
+        --surface-2: var(--hex-161a2b);
+        --surface-3: var(--hex-1d2238);
+        --surface-4: var(--hex-262c47);
+        --hairline-faint: rgb(var(--rgb-205-220-255) / 0.11);
+        --hairline: rgb(var(--rgb-205-220-255) / 0.22);
+        --hairline-strong: rgb(var(--rgb-205-220-255) / 0.38);
+        --control-border: rgb(var(--rgb-205-220-255) / 0.4);
+        --text: var(--hex-eef1f6);
+        --text-muted: var(--hex-b0b8c8);
+        --text-faint: var(--hex-98a1b3);
+        --accent: var(--hex-40b0ff);
+        --accent-bright: var(--hex-8ed0ff);
+        --accent-soft: rgb(var(--rgb-64-176-255) / 0.16);
+        --accent-ink: var(--hex-04121d);
+        --accent-glow: rgb(var(--rgb-64-176-255) / 0.42);
+        --focus-ring: var(--hex-8ed0ff);
+        --danger: var(--hex-ff6b6b);
+        --danger-solid: var(--hex-ff5a5a);
+        --danger-ink: var(--hex-0b0000);
+        --danger-soft: rgb(var(--rgb-255-107-107) / 0.15);
+        --warn: var(--hex-f5b544);
+        --warn-soft: rgb(var(--rgb-245-181-68) / 0.15);
+        --ok: var(--hex-5eead4);
+        --ok-soft: rgb(var(--rgb-94-234-212) / 0.15);
+        --violet: var(--hex-b9a2ff);
+        --violet-soft: rgb(var(--rgb-185-162-255) / 0.18);
+        --shadow-panel: 0 1px 0 rgb(var(--rgb-255-255-255) / 0.05) inset, 0 18px 48px rgb(var(--rgb-0-0-0) / 0.5);
+        --shadow-lift: 0 24px 70px rgb(var(--rgb-0-0-0) / 0.6);
+    }
+
+    /* its buttons take their colours from the terminal */
     .term__tools .icon-btn {
         @apply border-current/20;
     }
@@ -228,5 +379,10 @@
     /* A wide page would draw the screen taller than the window: it keeps to the window and the picture scales inside. */
     .pkpane:not(:fullscreen) .vnc__screen {
         @apply tablet:aspect-auto tablet:h-[clamp(340px,68vh,860px)];
+    }
+}
+@keyframes appear {
+    from {
+        opacity: 0;
     }
 }

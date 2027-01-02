@@ -1,5 +1,5 @@
 /**
- * A full-screen schematic viewer (Phase 8): the real wiring diagram, big,
+ * A full-screen schematic viewer: the real wiring diagram, big,
  * with pan and zoom. The app's own lightbox rather than opening the PNG in
  * a new tab.
  *
@@ -10,8 +10,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type WheelEvent } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { ArrowsOutSimpleIcon, DownloadSimpleIcon, MinusIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
-import "./SchematicViewer.css";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { dict } from "../../lib/app";
 
 const T = dict({
@@ -126,9 +125,8 @@ export default function SchematicViewer({
     return (
         <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
             <RadixDialog.Portal>
-                <RadixDialog.Overlay className="schemv__overlay" />
                 <RadixDialog.Content
-                    className="schemv"
+                    className="v2 schemv"
                     aria-describedby={undefined}
                     onKeyDown={(e) => {
                         if (e.key === "+" || e.key === "=") zoomAt(z * 1.25);
@@ -136,49 +134,52 @@ export default function SchematicViewer({
                         else if (e.key === "0") fit();
                     }}
                 >
-                    <header className="schemv__bar sweep-edge">
-                        <RadixDialog.Title className="schemv__title">{title}</RadixDialog.Title>
-                        <span className="schemv__hint">{t.hint}</span>
-                        <div className="schemv__tools">
+                    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2 px-4 border-b border-hairline bg-elevated">
+                        <RadixDialog.Title className="m-0 font-body font-bold text-[1rem]">{title}</RadixDialog.Title>
+                        <span className="flex-1 text-faint text-[0.8rem] max-[639px]:hidden">{t.hint}</span>
+                        <div className="flex items-center gap-1 ml-auto">
                             <button
                                 type="button"
-                                className="btn btn--ghost btn--icon"
+                                className="icon-btn"
                                 aria-label={t.out}
                                 onClick={() => zoomAt(z / 1.25)}
                             >
-                                <MinusIcon size={18} aria-hidden="true" />
+                                <MinusIcon aria-hidden="true" />
                             </button>
-                            <span className="schemv__pct num" aria-live="polite">
+                            <span
+                                className="min-w-14 text-muted text-[0.8rem] text-center tabular-nums"
+                                aria-live="polite"
+                            >
                                 {Math.round(z * 100)}%
                             </span>
                             <button
                                 type="button"
-                                className="btn btn--ghost btn--icon"
+                                className="icon-btn"
                                 aria-label={t.in}
                                 onClick={() => zoomAt(z * 1.25)}
                             >
-                                <PlusIcon size={18} aria-hidden="true" />
+                                <PlusIcon aria-hidden="true" />
                             </button>
-                            <button type="button" className="btn btn--ghost btn--icon" aria-label={t.fit} onClick={fit}>
-                                <ArrowsOutSimpleIcon size={18} aria-hidden="true" />
+                            <button type="button" className="icon-btn" aria-label={t.fit} onClick={fit}>
+                                <ArrowsOutSimpleIcon aria-hidden="true" />
                             </button>
                             <a
-                                className="btn btn--ghost btn--icon"
+                                className="icon-btn"
                                 href={src}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 aria-label={t.open}
                             >
-                                <DownloadSimpleIcon size={18} aria-hidden="true" />
+                                <DownloadSimpleIcon aria-hidden="true" />
                             </a>
-                            <RadixDialog.Close className="btn btn--secondary btn--icon" aria-label={t.close}>
-                                <XIcon size={18} aria-hidden="true" />
+                            <RadixDialog.Close className="icon-btn" aria-label={t.close}>
+                                <XIcon aria-hidden="true" />
                             </RadixDialog.Close>
                         </div>
                     </header>
                     <div
                         ref={stage}
-                        className="schemv__stage"
+                        className="schemv__stage relative grid place-items-center flex-1 overflow-hidden cursor-grab active:cursor-grabbing touch-none"
                         onWheel={onWheel}
                         onPointerDown={onDown}
                         onPointerMove={onMove}
@@ -192,7 +193,7 @@ export default function SchematicViewer({
                                 src={src}
                                 alt={title}
                                 draggable={false}
-                                className="schemv__img"
+                                className="schemv__img max-w-[calc(100%-48px)] max-h-[calc(100%-48px)] rounded-ctl bg-[var(--hex-ffffff)] shadow-[0_30px_80px_rgb(var(--rgb-0-0-0)/0.6)] transition-transform duration-75 ease-linear select-none"
                                 style={{ transform: `translate(${pos.x}px, ${pos.y}px) scale(${z})` }}
                             />
                         )}

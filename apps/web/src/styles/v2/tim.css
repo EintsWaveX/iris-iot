@@ -1,4 +1,4 @@
-/* IRIS web v2, page 12a Tim (/team): Orang (org-), Penugasan Slot (papan-), Pembayaran (byr-). Tables, filters, menus and the side sheet come from pages 07 and 11. */
+/* IRIS web v2: Tim (/team): Orang (org-), Penugasan Slot (papan-), Pembayaran (byr-). Tables, filters, menus and the side sheet come from pages 07 and 11. */
 .v2 {
     /* ---------- small pieces of a person ---------- */
     .chip-on {
@@ -44,7 +44,7 @@
     }
     .org-row {
         font: inherit;
-        @apply flex items-center gap-3 p-0 border-0 bg-transparent text-text text-left cursor-pointer rounded-ctl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus;
+        @apply flex items-center gap-3 border-0 bg-transparent text-text text-left cursor-pointer rounded-ctl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus;
     }
     .org-row > span:last-child {
         @apply grid gap-0.5;
@@ -59,7 +59,7 @@
         @apply m-0;
     }
     .org-hak {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .org-hak li {
         @apply py-3 border-t border-hairline-faint first:border-t-0;
@@ -154,7 +154,7 @@
         @apply size-3.5 fill-current;
     }
     .papan__butuh {
-        @apply m-0 flex items-center gap-2 text-warn font-medium;
+        @apply flex items-center gap-2 text-warn font-medium;
     }
     .papan__butuh svg {
         @apply size-[18px] flex-none fill-current;
@@ -229,10 +229,10 @@
         @apply max-tablet:col-span-2 max-tablet:justify-self-start;
     }
     .byr-besar {
-        @apply m-0 font-display font-bold text-[2.5rem] leading-none tabular-nums;
+        @apply font-display font-bold text-[2.5rem] leading-none tabular-nums;
     }
     .byr-exc {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .byr-exc li {
         @apply flex items-center gap-3 py-2 border-t border-hairline-faint first:border-t-0;
@@ -254,9 +254,6 @@
     }
     .byr-buku {
         @apply grid grid-cols-[minmax(0,1fr)] gap-3;
-    }
-    .byr-buku .card__head {
-        @apply m-0;
     }
     .byr-buku :is(th, td) {
         @apply desktop:max-wide:px-2.5;

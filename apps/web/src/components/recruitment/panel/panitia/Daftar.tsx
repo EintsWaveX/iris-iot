@@ -1,15 +1,15 @@
 /** What registration uses: the Kode CaAs of each jurusan, the links on the Rekrutmen page, the batches and the target. */
 import { useState } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost, ubahSetelan, useRecCandidates } from "../../../../lib/recruitment/client";
-import { DIGIT_MAX, DIGIT_MIN, KODE_CAAS_DEF, type KodeCaas } from "../../../../lib/recruitment/kode-caas";
+import { DIGIT_MAX, DIGIT_MIN, KODE_CAAS_DEF, type KodeCaas } from "../../../../lib/recruitment/caas-code";
 import {
     PENDAFTARAN_DEF,
     TARGET_MAKS,
     cekTautan,
     type PendaftaranSetting,
-} from "../../../../lib/recruitment/pendaftaran";
+} from "../../../../lib/recruitment/registration";
 import type { AccountCodesResponse, SettingsResponse } from "../../../../lib/recruitment/types";
 import type { RecFail } from "../../../../lib/recruitment/client";
 import Field from "../../../ui/Field";

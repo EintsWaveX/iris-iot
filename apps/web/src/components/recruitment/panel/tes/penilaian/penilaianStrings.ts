@@ -4,7 +4,7 @@
  * dashes, units spelled out. Candidates never see any of this.
  */
 import { dict } from "../../../../../lib/app";
-import type { FinalBlocker } from "../../../../../lib/recruitment/score-api";
+import type { FinalBlocker } from "../../../../../lib/recruitment/exam/score-api";
 
 type PartNames = { logika: string; fitb: string; kodingan: string; mikro: string };
 

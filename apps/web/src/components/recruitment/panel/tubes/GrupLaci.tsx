@@ -1,23 +1,28 @@
 /** One group: its members, its leader, and what can be changed about it. */
 import { useState } from "react";
 import { UserMinusIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import type {
     TubesBoard,
     TubesBoardCandidate,
     TubesBoardMember,
     TubesBoardTeam,
-} from "../../../../lib/recruitment/tubes-api";
+} from "../../../../lib/recruitment/tubes/api";
+import Badge from "../../../ui/Badge";
 import Confirm from "../../../ui/Confirm";
 import Drawer from "../../../ui/Drawer";
 import Field from "../../../ui/Field";
 import { depan } from "../jadwal/bantu";
 import SetelanDialog from "../SetelanDialog";
 import { useKirim } from "./bantu";
-import { Ukuran } from "./Kelompok";
 import { TB } from "./tubesKata";
 import Switch from "../../../ui/Switch";
 import NumberRow from "../../../ui/NumberRow";
+
+export function Ukuran({ lang, t }: { lang: Lang; t: TubesBoardTeam }) {
+    const w = TB[lang];
+    return t.problem ? <Badge tone="warn">{w.kelompok[t.problem](t.size)}</Badge> : <>{w.orang(t.size)}</>;
+}
 
 export default function GrupLaci({
     lang,

@@ -1,12 +1,12 @@
 /**
- * /recruitment/panel (mockup 14): the Panitia's side. The rail names every part this person may open: a Panitia member
+ * /recruitment/panel: the Panitia's side. The rail names every part this person may open: a Panitia member
  * gets the overview parts, the stages and, with their rights, Kandidat, Plotting and Bank Soal; another Asisten reads the
  * Kalender and works the stages they were put on. The address holds the part and a stage's tab (lib/recruitment/panel-tab.ts).
  */
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import ErrorView from "../../ui/ErrorView";
-import { useRecOrang } from "../../../lib/recruitment/latihan-client";
-import type { Lang } from "../../../lib/kelas";
+import { useRecOrang } from "../../../lib/recruitment/practice-client";
+import type { Lang } from "../../../lib/language";
 import {
     useRecAttendance,
     useRecCalendar,
@@ -19,9 +19,9 @@ import {
     recGet,
 } from "../../../lib/recruitment/client";
 import { useAlamat, type Alamat, type PanelTab } from "../../../lib/recruitment/panel-tab";
-import { LATIHAN_YEAR_GESER } from "../../../lib/recruitment/latihan";
+import { LATIHAN_YEAR_GESER } from "../../../lib/recruitment/practice";
 import { rel } from "../../../lib/recruitment/rel";
-import { useRecRooms } from "../../../lib/recruitment/room-client";
+import { useRecRooms } from "../../../lib/recruitment/exam/room-client";
 import Confirm from "../../ui/Confirm";
 import PageHeader from "../../ui/PageHeader";
 import LoadView from "../../ui/LoadView";
@@ -36,7 +36,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import Dialog from "../../ui/Dialog";
 import { usePoll } from "../../../lib/hooks";
 
-/** The browser side of Penerimaan (api/_lib/recruitment-s5.ts). */
+/** The browser side of Penerimaan (api/_lib/recruitment/admission.ts). */
 interface PnClose {
     closed: boolean;
     closedAt: string | null;

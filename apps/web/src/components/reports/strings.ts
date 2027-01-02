@@ -1,5 +1,4 @@
-/** Reports words (Phase 9 Stage 6b, mockups r-home, r-session, r-docs and
- *  r-builder). No dashes; title case for headers, tabs, buttons and menu
+/** Reports words. No dashes; title case for headers, tabs, buttons and menu
  *  items; sentence case for hints and toasts. */
 import { dict } from "../../lib/app";
 

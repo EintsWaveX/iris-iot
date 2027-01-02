@@ -26,11 +26,11 @@
                        it ships -- never set a heavier weight on it, see
                        tokens.css's own warning about synthesised bold).
      --font-body     : Inter, 400 / 500 / 600 + 400 italic.
-     --font-mono     : JetBrains Mono, 400 / 500 / 600, and 700 since
-                       2026-10-18 for a hint's bold answer and the bold
-                       mono chips that were synthesised before.
+     --font-mono     : JetBrains Mono, 400 / 500 / 600, and 700
+                       for a hint's bold answer and the bold
+                       mono chips.
 
-   Phase 9 adds:
+   And:
      --font-display  : Plus Jakarta Sans 700 / 800 (Latin and Latin Extended),
                        replacing Instrument Serif in the web app (theme.css).
                        Instrument Serif stays loaded for the few italic

@@ -2,10 +2,10 @@
 import { useState } from "react";
 import { CaretDownIcon, CheckIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { useTick } from "../../../../lib/app";
-import { selisihJam } from "../../../../lib/jam";
-import type { Lang } from "../../../../lib/kelas";
+import { selisihJam } from "../../../../lib/clock";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
-import { bukaKunciTampil, kunciTertutup, tally } from "../../../../lib/recruitment/cutting";
+import { bukaKunciTampil, kunciTertutup, tally } from "../../../../lib/recruitment/admission/cutting";
 import type { CutLock, CutRowView, CutStage, LockResponse } from "../../../../lib/recruitment/types";
 import Menu, { Baris } from "../../../reports/home/Menu";
 import Confirm from "../../../ui/Confirm";

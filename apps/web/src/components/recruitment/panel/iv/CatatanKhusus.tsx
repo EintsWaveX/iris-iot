@@ -10,12 +10,12 @@
 import { useEffect, useRef, useState } from "react";
 import Badge from "../../../ui/Badge";
 import Field from "../../../ui/Field";
-import type { Lang } from "../../../../lib/kelas";
-import { useTahanPergi } from "../../../../lib/belum-simpan";
+import type { Lang } from "../../../../lib/language";
+import { useTahanPergi } from "../../../../lib/unsaved";
 import { isFail, isFinal, recPost } from "../../../../lib/recruitment/client";
-import { endsWord, saveDelay } from "../../../../lib/recruitment/iv-sync";
-import { useCatatan, type CatatanResponse } from "../../../../lib/recruitment/iv-client";
-import { labelOf, type IvStage, type IvTag } from "../../../../lib/recruitment/interview";
+import { endsWord, saveDelay } from "../../../../lib/recruitment/interview/sheet-sync";
+import { useCatatan, type CatatanResponse } from "../../../../lib/recruitment/interview/client";
+import { labelOf, type IvStage, type IvTag } from "../../../../lib/recruitment/interview/interview";
 import { bi } from "./ivStrings";
 import { CK } from "./catatanStrings";
 

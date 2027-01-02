@@ -1,25 +1,24 @@
 /**
- * A Praktikan's way through the module's steps in a running session
- * (2026-10-12): Modul, Ringkasan, Persiapan Alat, Kode, Live (and Module 4's
+ * A Praktikan's way through the module's steps in a running session: Modul, Ringkasan, Persiapan Alat, Kode, Live (and Module 4's
  * Perburuan, which keeps its own lock).
  *
  * - Kode opens once Persiapan Alat is finished, Live once Kode is. Modul and
- *   Ringkasan hold nothing: they are finished by going further (v2, 2026-12-22).
+ *   Ringkasan hold nothing: they are finished by going further.
  * - Finished: Persiapan Alat when every checklist item is ticked, Kode when
  *   every blank is right, Live after one capture, Perburuan when the hunt is
  *   over.
  * - A finished step stays open for good, even if a tick is undone later,
  *   so a group never gets locked out mid-session.
- * - TP (Phase 13) is the week before's work: never locked, never a lock.
+ * - TP is the week before's work: never locked, never a lock.
  *
  * What was visited and finished is kept per session in localStorage.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getJson } from "../../lib/app";
-import { useSiaran } from "../../lib/siaran";
+import { useSiaran } from "../../lib/live/broadcast";
 import { readSetup, SETUP_BERUBAH } from "./SetupChecklist";
 import { KODE_PROGRES } from "./BlankFile";
-import { sudahLewat } from "../../lib/langkah-garis";
+import { sudahLewat } from "../../lib/module/step-nav";
 
 export type StepId = "modul" | "brief" | "tp" | "praktikum" | "setup" | "code" | "live" | "hunt";
 

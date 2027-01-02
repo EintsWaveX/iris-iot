@@ -6,23 +6,24 @@ import { useState, type ReactNode } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { getJson, href, postJson, useTick } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import { jamServer } from "../../lib/jam";
-import type { Lang } from "../../lib/kelas";
-import type { AturanKuis } from "../../lib/kuis/aturan";
-import type { IsiBank } from "../../lib/kuis/bank";
-import type { PolaJendela } from "../../lib/tp";
+import { jamServer } from "../../lib/clock";
+import type { Lang } from "../../lib/language";
+import type { AturanKuis } from "../../lib/quiz/rules";
+import type { IsiBank } from "../../lib/quiz/question-bank";
+import type { PolaJendela } from "../../lib/tp/tp";
 import { waktuPanjang } from "../tp/shared";
 import { TPS } from "../tp/tpStrings";
 import Badge from "../ui/Badge";
 import Beberapa from "../ui/Beberapa";
 import Confirm from "../ui/Confirm";
-import Dialog from "../ui/Dialog";
+import Dialog, { DialogActions } from "../ui/Dialog";
 import Field from "../ui/Field";
 import { KT } from "./kelolaStrings";
 import KuisAturan from "./KuisAturan";
 import LoadView from "../ui/LoadView";
 import { PT } from "./pengaturanStrings";
 import PerpanjangDialog from "./PerpanjangDialog";
+import DateInput from "../ui/DateInput";
 
 interface Orang {
     nim: string;
@@ -478,7 +479,7 @@ function BawaanDialog({
     );
     const pilihJam = (k: "jamBuka" | "jamTutup") => (
         <Field label={t[k]}>
-            <input type="time" value={p[k]} onChange={(e) => setP({ ...p, [k]: e.target.value })} />
+            <DateInput type="time" value={p[k]} onChange={(v) => setP({ ...p, [k]: v })} />
         </Field>
     );
     return (
@@ -489,20 +490,14 @@ function BawaanDialog({
             sub={t.bawaanHint}
             lang={lang}
             actions={
-                <>
-                    <button type="button" className="btn dlg__left" onClick={onClose}>
-                        {t.batal}
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn--primary"
-                        disabled={sibuk || !p.jamBuka || !p.jamTutup}
-                        aria-busy={sibuk || undefined}
-                        onClick={() => void simpan()}
-                    >
-                        {t.simpan}
-                    </button>
-                </>
+                <DialogActions
+                    no={t.batal}
+                    onNo={onClose}
+                    yes={t.simpan}
+                    onYes={() => void simpan()}
+                    busy={sibuk}
+                    disabled={!p.jamBuka || !p.jamTutup}
+                />
             }
         >
             <div className="ktp18__two">

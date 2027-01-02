@@ -3,9 +3,9 @@
  * Verifies vercel.json's Content-Security-Policy `script-src` hash allowlist
  * matches every inline <script> actually shipped in the build output.
  *
- * This exists because of a real, severe bug: the CSP has said `script-src
- * 'self'` (no 'unsafe-inline', no hashes) since the very first Phase 1
- * commit, silently blocking every inline <script> the site ships --
+ * This exists because of a real, severe bug: the CSP said `script-src
+ * 'self'` (no 'unsafe-inline', no hashes) from the first
+ * commit on, silently blocking every inline <script> the site ships --
  * including the login form handler and the tab switcher. It went
  * undetected because this project's own verification has always gone
  * through curl/API-level checks, which never load a real browser and so

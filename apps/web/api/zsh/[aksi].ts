@@ -1,19 +1,21 @@
 /**
- * /api/zsh/:aksi, the master account's one door (BUILD-PROMPT section 4). POST only. Every call passes the locks in
- * api/_lib/zsh-gerbang.ts first; `perlu` below says how many of them an action needs. A change needs a code of the
- * last ten minutes, and is written together with its audit row (api/_lib/zsh-db.ts, `ubah`).
+ * /api/zsh/:aksi, the master account's one door. POST only. Every call passes the locks in
+ * api/_lib/zsh/gate.ts first; `perlu` below says how many of them an action needs. A change needs a code of the
+ * last ten minutes, and is written together with its audit row (api/_lib/zsh/database.ts, `ubah`).
  */
-import { batalkanSemuaCache } from "../../src/lib/cache-tunggal.js";
-import { TOPIK, type Topik } from "../../src/lib/siaran-topik.js";
+import { batalkanSemuaCache } from "../../src/lib/single-cache.js";
+import { TOPIK, type Topik } from "../../src/lib/live/topics.js";
 import { eq } from "drizzle-orm";
 import { getDb } from "../../src/lib/db.js";
-import { asisten } from "../../src/lib/schema.js";
-import { clientIp, jsonBody, noStore, parseCookies, type ApiRequest, type ApiResponse } from "../_lib/http.js";
-import { keadaanPembaruan } from "../_lib/pembaruan.js";
-import { siarkan } from "../_lib/siaran.js";
-import { buatPemeriksaAkses } from "../_lib/zsh-akses.js";
+import { BATAS_PC_AWAL, batasPcSah, KUNCI_BATAS_PC } from "../../src/lib/pc/server-facts.js";
+import { asisten, pengaturan } from "../../src/lib/schema.js";
+import { clientIp, jsonBody, noStore, parseCookies, type ApiRequest, type ApiResponse } from "../_lib/shared/http.js";
+import { keadaanPembaruan } from "../_lib/pc/updates.js";
+import { siarkan } from "../_lib/shared/broadcast.js";
+import { buatPemeriksaAkses } from "../_lib/zsh/access.js";
 import {
     daftarAkun,
+    daftarOnline,
     JENIS_AKUN,
     keluarkan,
     orangZsh,
@@ -21,7 +23,7 @@ import {
     tautanSandi,
     ubahOrangZsh,
     type JenisAkun,
-} from "../_lib/zsh-akun.js";
+} from "../_lib/zsh/accounts.js";
 import {
     barisTabel,
     catatLalu,
@@ -35,10 +37,10 @@ import {
     type Baris,
     type Basis,
     type Ubahan,
-} from "../_lib/zsh-db.js";
-import { setelanZsh, tolakan, type Perlu } from "../_lib/zsh-gerbang.js";
-import { bacaLihat, buatLihat, KUE_LIHAT, LIHAT_MENIT } from "../_lib/zsh-lihat.js";
-import { server } from "../_lib/zsh-server.js";
+} from "../_lib/zsh/database.js";
+import { setelanZsh, tolakan, type Perlu } from "../_lib/zsh/gate.js";
+import { bacaLihat, buatLihat, KUE_LIHAT, LIHAT_MENIT } from "../_lib/zsh/view-as.js";
+import { server } from "../_lib/zsh/server.js";
 import {
     catatAktif,
     DIAM_MENIT,
@@ -52,17 +54,23 @@ import {
     TULIS_MENIT,
     type RahasiaZsh,
     type SesiZsh,
-} from "../_lib/zsh-sesi.js";
+} from "../_lib/zsh/session.js";
 import {
+    aturBagian,
+    aturPengumuman,
     aturPerawatan,
     aturSaklar,
+    batalTugas,
     keadaanSistem,
     mintaPembaruanZsh,
+    mintaTabel,
     mintaTugas,
     ringkasan,
-} from "../_lib/zsh-sistem.js";
-import { bacaKeadaanSitus } from "../_lib/zsh-situs.js";
-import { BANTUAN, uraiPerintah } from "../_lib/zsh-terminal.js";
+} from "../_lib/zsh/system.js";
+import { bacaKeadaanSitus } from "../_lib/zsh/site.js";
+import { readHealth } from "../../server/health.js";
+import { runningMaintenance } from "../../src/lib/site-state.js";
+import { BANTUAN, uraiPerintah } from "../_lib/zsh/terminal.js";
 
 interface Konteks {
     req: ApiRequest;
@@ -163,7 +171,7 @@ const AKSI: Record<string, Aksi> = {
                 tulisMs: Math.max(0, sesi!.kodePada.getTime() + TULIS_MENIT * 60_000 - kini),
                 lihat:
                     l && l.zid === sesi!.id && l.sampai > kini ? { nama: l.siapa.nama, sisaMs: l.sampai - kini } : null,
-                perawatan: (await bacaKeadaanSitus()).perawatan !== null,
+                perawatan: runningMaintenance((await bacaKeadaanSitus()).situs, kini) !== null,
             };
         },
     },
@@ -186,6 +194,14 @@ const AKSI: Record<string, Aksi> = {
         },
     },
     log: { perlu: "baca", jalan: async () => ({ log: await catatanServer() }) },
+    kesehatan: {
+        perlu: "baca",
+        async jalan() {
+            const limits = getDb().select({ nilai: pengaturan.nilai }).from(pengaturan);
+            const [b] = await limits.where(eq(pengaturan.kunci, KUNCI_BATAS_PC));
+            return { titik: await readHealth(), batasCpu: (batasPcSah(b?.nilai) ?? BATAS_PC_AWAL).cpu };
+        },
+    },
 
     "db-tabel": { perlu: "baca", jalan: async ({ basis }) => ({ tabel: await daftarTabel(basis) }) },
     "db-struktur": {
@@ -248,6 +264,10 @@ const AKSI: Record<string, Aksi> = {
         jalan: ({ basis, isi }) =>
             daftarAkun(basis, isi.jenis ? jenisAkun(isi.jenis) : null, teks(isi.cari ?? "", 100)),
     },
+    online: {
+        perlu: "baca",
+        jalan: async ({ basis }) => ({ orang: await daftarOnline(basis, (await server()?.online()) ?? []) }),
+    },
     lihat: {
         perlu: "baca",
         async jalan({ basis, isi, ip, sesi, res }) {
@@ -262,8 +282,9 @@ const AKSI: Record<string, Aksi> = {
             return { jenis: siapa.jenis };
         },
     },
-    // Typing in the panel counts as activity (the call itself is what is counted).
-    aktif: { perlu: "baca", jalan: async () => ({}) },
+    // The person pressed something. Nothing else moves the idle clock (a code does, too): what the panel asks for by itself,
+    // or again and again, cannot keep it open.
+    aktif: { perlu: "baca", jalan: async ({ sesi }) => (await catatAktif(sesi!), {}) },
     "lihat-selesai": {
         // Also when locked or signed out: ending a view gives nothing away.
         perlu: "akses",
@@ -297,13 +318,16 @@ const AKSI: Record<string, Aksi> = {
     },
 
     sistem: { perlu: "baca", jalan: async ({ basis }) => ({ sistem: await keadaanSistem(basis) }) },
+    situs: { perlu: "baca", jalan: async () => ({ situs: (await bacaKeadaanSitus()).situs }) },
     perawatan: {
         perlu: "tulis",
         async jalan({ basis, isi, ip }) {
-            await aturPerawatan(basis, isi.nyala === true, teks(isi.pesan ?? "", 1000), ip);
+            await aturPerawatan(basis, isi, teks(isi.pesan ?? "", 1000), ip);
             return {};
         },
     },
+    pengumuman: { perlu: "tulis", jalan: async ({ basis, isi, ip }) => (await aturPengumuman(basis, isi, ip), {}) },
+    bagian: { perlu: "tulis", jalan: async ({ basis, isi, ip }) => (await aturBagian(basis, isi, ip), {}) },
     saklar: {
         perlu: "tulis",
         siar: ["seelabs"],
@@ -334,6 +358,15 @@ const AKSI: Record<string, Aksi> = {
             return { id: await mintaTugas(basis, { aksi: "pulihkan", arg }, `Pulihkan ${arg}`, ip) };
         },
     },
+    "tabel-banding": {
+        perlu: "tulis",
+        jalan: async ({ basis, isi, ip }) => ({ id: await mintaTabel(basis, isi, false, ip) }),
+    },
+    "tabel-pulihkan": {
+        perlu: "tulis",
+        jalan: async ({ basis, isi, ip }) => ({ id: await mintaTabel(basis, isi, true, ip) }),
+    },
+    "tugas-batal": { perlu: "tulis", jalan: async ({ basis, ip }) => (await batalTugas(basis, ip), {}) },
     "uji-setel": {
         perlu: "tulis",
         jalan: async ({ basis, ip }) => ({
@@ -415,7 +448,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     try {
         if (nama === "terminal") {
             if (!lewat("baca")) return;
-            await catatAktif(sesi!);
             const h = await terminal(k);
             if (typeof h === "string") return void res.status(200).json({ ok: true, teks: h });
             nama = h.aksi;
@@ -425,8 +457,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         // The locks first: which actions exist is nobody else's business.
         if (!lewat(a?.perlu ?? "baca")) return;
         if (!a) return void res.status(404).json({ ok: false, kode: "tidak_ditemukan" });
-        // A page that refreshes by itself says so; it must not keep the panel open.
-        if (a.perlu !== "akses" && nama !== "keadaan" && k.isi.diam !== true) await catatAktif(sesi!);
         const hasil = await a.jalan(k);
         if (a.siar) {
             batalkanSemuaCache();

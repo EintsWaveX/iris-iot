@@ -1,6 +1,6 @@
 /** One Asisten's place in the lab, changed by ZSH: also for the Pencipta and for an alumnus, whom the Tim page leaves alone. */
 import { useEffect, useState } from "react";
-import { DIVISI, KATEGORI, STATUS_ORANG, divisiKepala, isKategori } from "../../lib/hak";
+import { DIVISI, KATEGORI, STATUS_ORANG, divisiKepala, isKategori } from "../../lib/rights";
 import { kategoriLabel, statusOrangLabel } from "../../lib/labels";
 import Dialog from "../ui/Dialog";
 import Field from "../ui/Field";

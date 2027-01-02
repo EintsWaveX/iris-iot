@@ -1,10 +1,9 @@
 /**
- * The lab's score rubric as the score table shows it (user ruling
- * 2026-10-17). The Indonesian level texts are the rubric's own words;
+ * The lab's score rubric as the score table shows it. The Indonesian level texts are the rubric's own words;
  * English is the translation. Level 0 is the same for all.
  */
 import { dict } from "../../lib/app";
-import type { Tingkat } from "../../lib/nilai-rubrik";
+import type { Tingkat } from "../../lib/scores/rubric";
 
 type Teks = Record<Tingkat, string>;
 

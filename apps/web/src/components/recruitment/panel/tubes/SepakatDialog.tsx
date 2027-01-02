@@ -1,7 +1,7 @@
 /** One score the examiners are too far apart on, settled by a control seat; or what was agreed, changed or taken back. */
 import { useState } from "react";
-import type { Lang } from "../../../../lib/kelas";
-import type { RekapGrupTb } from "../../../../lib/recruitment/tubes-api";
+import type { Lang } from "../../../../lib/language";
+import type { RekapGrupTb } from "../../../../lib/recruitment/tubes/api";
 import Field from "../../../ui/Field";
 import { bilang } from "../jadwal/bantu";
 import SetelanDialog from "../SetelanDialog";

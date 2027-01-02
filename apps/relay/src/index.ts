@@ -5,7 +5,7 @@
  *   GET  /pc/:kanal?tiket=...    the PC's bridge (WebSocket, it dials out)
  *   POST /tutup/:kanal           the IRIS API closes a room (cut off, reject)
  *
- * Tickets are signed by the IRIS API (src/lib/konsol.ts in apps/web) with
+ * Tickets are signed by the IRIS API (src/lib/pc/pc-console.ts in apps/web) with
  * the shared KONSOL_RELAY_SECRET: 60 seconds, one end, one room, one nonce.
  * Each room (a Durable Object per kanal) takes one PC and any number of
  * people (2026-10-05: the owner and those who joined), refuses a nonce it
@@ -46,7 +46,7 @@
  *
  * <ruang> is "sesi-<id>" or "pc" (the Server pages). The ticket names the
  * room, the role and the Praktikan's group; the room passes each message
- * only to the sockets allowed to see it (src/lib/aliran.ts in apps/web).
+ * only to the sockets allowed to see it (src/lib/live/session-stream.ts in apps/web).
  *
  *   POST /kirim    the IRIS API, signed: {"t": [topics], "r": {ruang: [...]}}
  *
@@ -70,7 +70,7 @@
  * /api/tp/detak and keeps how long it may sleep in the Jam object. (The
  * /lms pass-through to the Telkom LMS went on 2026-10-21, with the LMS.)
  */
-import { cekTiket, DIAM_MENIT } from "../../web/src/lib/konsol.ts";
+import { cekTiket, DIAM_MENIT } from "../../web/src/lib/pc/pc-console.ts";
 import {
   ALIRAN_RUANG_RE,
   ALIRAN_TIKET_DETIK,
@@ -80,12 +80,12 @@ import {
   saringNaik,
   type PesanAliran,
   type TiketAliran,
-} from "../../web/src/lib/aliran.ts";
+} from "../../web/src/lib/live/session-stream.ts";
 import {
   UJIAN_RUANG_RE,
   saringKirimanUjian,
   type PesanUjian,
-} from "../../web/src/lib/recruitment/room-relay.ts";
+} from "../../web/src/lib/recruitment/exam/room-relay.ts";
 import { tp } from "./tp.ts";
 import { kirimKeUjian, ujian, Ujian } from "./ujian.ts";
 
@@ -851,7 +851,7 @@ interface Lampiran {
  * One running session's streams (or the Server pages' `pc` room). Sockets
  * hibernate, so a quiet room costs nothing; "ping" is answered without
  * waking it. Each message reaches only the sockets allowed to see it
- * (bolehTerima, src/lib/aliran.ts). Nothing is stored but the nonces of
+ * (bolehTerima, src/lib/live/session-stream.ts). Nothing is stored but the nonces of
  * tickets already used, until they expire.
  */
 export class Aliran {

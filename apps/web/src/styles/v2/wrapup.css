@@ -1,7 +1,7 @@
-/* Numbered steps in a row (mockup 04 .wrapup): the one to do now is lit, the done ones carry a check. The Konsol after a session, and page 05's module steps. */
+/* Numbered steps in a row: the one to do now is lit, the done ones carry a check. The Konsol after a session, and page 05's module steps. */
 .v2 {
     .wrapup {
-        @apply col-span-full m-0 p-0 list-none grid grid-cols-4 gap-3 max-desktop:grid-cols-2 max-tablet:grid-cols-1;
+        @apply col-span-full list-none grid grid-cols-4 gap-3 max-desktop:grid-cols-2 max-tablet:grid-cols-1;
     }
     .wrapup li {
         @apply grid grid-cols-[auto_minmax(0,1fr)] content-start items-center gap-x-3 gap-y-1.5 p-4 rounded-card border border-hairline bg-page;

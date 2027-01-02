@@ -1,7 +1,7 @@
 /** Mode TOT, Riwayat: every finished practice session with its numbers and report; delete one, or all of them. */
 import { useState } from "react";
 import { href, tanggalPanjang } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { modulLabel } from "../../lib/labels";
 import Badge from "../ui/Badge";
 import Confirm from "../ui/Confirm";

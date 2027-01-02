@@ -45,10 +45,10 @@ const db = {
 };
 
 vi.mock("../../../src/lib/db", () => ({ getDb: () => db }));
-vi.mock("../siaran", () => ({ siarkan: async () => {} }));
+vi.mock("../shared/broadcast", () => ({ siarkan: async () => {} }));
 
 const S = await import("../../../src/lib/schema");
-const { catatLupaNilai } = await import("../jam-lab");
+const { catatLupaNilai } = await import("../session/lab-clock");
 
 // 22 October 2026 is a Thursday; "now" is just past that day's deadline.
 const SESUDAH = new Date("2026-10-23T00:00:30+07:00");

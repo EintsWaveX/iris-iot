@@ -14,13 +14,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePoll } from "../../lib/hooks";
 import { getJson, postJson } from "../../lib/app";
 import type { Laporan, NilaiData, Penugasan, RosterGroup, ServerDetail, ServerRow, SesiRunning } from "./types";
-import type { SaveState } from "../ui/Controls";
-import { dengar, useBatas, useSiaran } from "../../lib/siaran";
-import { useAliran, useCadangan } from "../../lib/aliran-ruang";
+import { dengar, useBatas, useSiaran } from "../../lib/live/broadcast";
+import { useAliran, useCadangan } from "../../lib/live/session-room";
 import { denganDenyut, useDenyutLangsung } from "../server/data";
-import { akhirSesiPada } from "../../lib/jadwal";
-import { l1Tampil, skorSah } from "../../lib/nilai-rubrik";
+import { akhirSesiPada } from "../../lib/schedule/timetable";
+import { l1Tampil, skorSah } from "../../lib/scores/rubric";
 import type { SesiBerjalan } from "./PilihSesi";
+
+type SaveState = "idle" | "saving" | "saved" | "error";
 
 /** Off until the viewer is known to be an Asisten (a guest sees the gate). */
 export function useCurrent(enabled = true) {
@@ -165,7 +166,7 @@ export function useServers(enabled: boolean, langsung = false) {
         enabled,
         ["server"],
     );
-    // The beats land as they come (Ada Masalah?, the PC drawer), Phase 12.
+    // The beats land as they come (Ada Masalah?, the PC drawer).
     useDenyutLangsung(
         enabled && langsung,
         (d) =>
@@ -196,7 +197,7 @@ export interface NilaiLive {
     /** Tidak Hadir: every field 0 (on), or the zeros removed (off). */
     setAbsen: (nim: string, on: boolean) => Promise<"ok" | "owner" | "fail">;
     /** Kirim Nilai for a complete group; `kurang` is the empty fields left,
-     *  `seelabs` whether the robot took the SeeLabs save (Phase 14). */
+     *  `seelabs` whether the robot took the SeeLabs save. */
     kirim: (kelompokId: number) => Promise<{
         r: "ok" | "owner" | "incomplete" | "akun" | "fail";
         kurang?: number;
@@ -412,30 +413,32 @@ export function useNilaiLive(
     const nilaiDari = (nim: string, komponen: string) =>
         dataRef.current?.kelompok.flatMap((k) => k.anggota).find((a) => a.nim === nim)?.skor[komponen];
 
-    /** Takes the typed L1 away from these Praktikan (the server deletes it). */
-    const hapusL1 = async (target: string[]): Promise<SaveResult> => {
-        const keys = target.map((nim) => `${nim}.L1`);
+    /** Writes one component for these Praktikan, or takes the typed one away (`null`, L1 only): shown at once, undone when it fails. */
+    const tulis = async (target: string[], komponen: string, skor: number | null): Promise<SaveResult> => {
+        const keys = target.map((nim) => `${nim}.${komponen}`);
         const mark = (st: SaveState) => setStates((s) => ({ ...s, ...Object.fromEntries(keys.map((k) => [k, st])) }));
-        const prev = new Map(target.map((nim) => [nim, nilaiDari(nim, "L1")]));
-        applyLocal(target, (s) => {
-            delete s.L1;
-        });
+        const prev = new Map(target.map((nim) => [nim, nilaiDari(nim, komponen)]));
+        const isi = (nilai: (nim: string) => number | null | undefined) =>
+            applyLocal(target, (s, a) => {
+                const v = nilai(a.nim);
+                if (v === undefined || v === null) delete s[komponen];
+                else s[komponen] = v;
+            });
+        const gagal = (hasil: SaveResult) => {
+            isi((nim) => prev.get(nim));
+            mark("error");
+            return hasil;
+        };
+        isi(() => skor);
         mark("saving");
         try {
             const r = await postJson<{ ok: boolean; kode?: string }>("/api/session/nilai", {
                 sesiId,
-                nims: target,
-                komponen: "L1",
-                hapus: true,
+                komponen,
+                ...(target.length === 1 && skor !== null ? { nim: target[0] } : { nims: target }),
+                ...(skor === null ? { hapus: true } : { skor }),
             });
-            if (!r.ok) {
-                applyLocal(target, (s, a) => {
-                    const v = prev.get(a.nim);
-                    if (v !== undefined) s.L1 = v;
-                });
-                mark("error");
-                return r.kode === "bukan_pemilik" ? "owner" : "fail";
-            }
+            if (!r.ok) return gagal(r.kode === "bukan_pemilik" ? "owner" : "fail");
             mark("saved");
             setTimeout(
                 () =>
@@ -448,71 +451,20 @@ export function useNilaiLive(
             );
             return "ok";
         } catch {
-            applyLocal(target, (s, a) => {
-                const v = prev.get(a.nim);
-                if (v !== undefined) s.L1 = v;
-            });
-            mark("error");
-            return "fail";
+            return gagal("fail");
         }
     };
 
     const saveMany: NilaiLive["saveMany"] = async (nims, komponen, raw) => {
-        // Clearing L1 takes the typed value away; the automatic one shows again.
-        if (raw === "" && komponen === "L1") {
-            const target = nims.filter((nim) => nilaiDari(nim, komponen) !== undefined);
-            if (target.length === 0) return "same";
-            return hapusL1(target);
-        }
-        if (raw === "") return "same";
-        const skor = Number(raw);
-        const keys = nims.map((nim) => `${nim}.${komponen}`);
-        const mark = (st: SaveState) => setStates((s) => ({ ...s, ...Object.fromEntries(keys.map((k) => [k, st])) }));
-        if (!skorSah(komponen, skor)) {
-            mark("error");
+        // Clearing L1 takes the typed value away; the automatic one shows again. No other component can be cleared.
+        if (raw === "" && komponen !== "L1") return "same";
+        const skor = raw === "" ? null : Number(raw);
+        if (skor !== null && !skorSah(komponen, skor)) {
+            setStates((s) => ({ ...s, ...Object.fromEntries(nims.map((nim) => [`${nim}.${komponen}`, "error"])) }));
             return "range";
         }
-        const prev = new Map(nims.map((nim) => [nim, nilaiDari(nim, komponen)]));
-        const target = nims.filter((nim) => prev.get(nim) !== skor);
-        if (target.length === 0) return "same";
-        const undo = () =>
-            applyLocal(target, (s, a) => {
-                const v = prev.get(a.nim);
-                if (v === undefined) delete s[komponen];
-                else s[komponen] = v;
-            });
-        applyLocal(target, (s) => {
-            s[komponen] = skor;
-        });
-        mark("saving");
-        try {
-            const r = await postJson<{ ok: boolean; kode?: string }>(
-                "/api/session/nilai",
-                target.length === 1
-                    ? { sesiId, nim: target[0], komponen, skor }
-                    : { sesiId, nims: target, komponen, skor },
-            );
-            if (!r.ok) {
-                undo();
-                mark("error");
-                return r.kode === "bukan_pemilik" ? "owner" : "fail";
-            }
-            mark("saved");
-            setTimeout(
-                () =>
-                    setStates((s) => {
-                        const n = { ...s };
-                        for (const k of keys) if (n[k] === "saved") n[k] = "idle";
-                        return n;
-                    }),
-                1800,
-            );
-            return "ok";
-        } catch {
-            undo();
-            mark("error");
-            return "fail";
-        }
+        const target = nims.filter((nim) => nilaiDari(nim, komponen) !== (skor ?? undefined));
+        return target.length ? tulis(target, komponen, skor) : "same";
     };
 
     const save: NilaiLive["save"] = (nim, komponen, raw) => saveMany([nim], komponen, raw);

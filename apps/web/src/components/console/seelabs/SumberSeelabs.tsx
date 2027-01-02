@@ -1,9 +1,9 @@
-/** Penilaian › Periksa SeeLabs (Phase 14; mockup 02), for Pencipta, Admin and DEV: the robot (its switch, the PC key
+/** Penilaian › Periksa SeeLabs, for Pencipta, Admin and DEV: the robot (its switch, the PC key
  *  Asisten seal their passwords to, a new one waiting for approval, reach, the SeeLabs address, the laboran suffix, Tarik
  *  Kelompok and Input Jaga), Cocokkan Nilai (what the robot read back against what IRIS sent), who is connected, and the
  *  job log. */
 import { useState } from "react";
-import { kunciBaca } from "../../../lib/abaikan";
+import { kunciBaca } from "../../../lib/ignored";
 import { LihatDiabaikan, TombolAbaikan, useAbaikan } from "../../ui/Abaikan";
 import {
     ArrowClockwiseIcon,
@@ -16,9 +16,9 @@ import {
 } from "@phosphor-icons/react";
 import { getJson, postJson, sejak } from "../../../lib/app";
 import { usePoll } from "../../../lib/hooks";
-import type { Lang } from "../../../lib/kelas";
-import type { KolomBaca } from "../../../lib/seelabs-baca";
-import { PRAKTIKUM_SEELABS, sufiksSah } from "../../../lib/seelabs-robot";
+import type { Lang } from "../../../lib/language";
+import type { KolomBaca } from "../../../lib/seelabs/readback";
+import { PRAKTIKUM_SEELABS, sufiksSah } from "../../../lib/seelabs/robot";
 import { PEN } from "../../grading/penilaianStrings";
 import { hariJam, jam, tanggalJamPendek } from "../../tp/shared";
 import { TPS } from "../../tp/tpStrings";

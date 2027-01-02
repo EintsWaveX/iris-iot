@@ -1,5 +1,5 @@
 /**
- * ETag and 304 for API JSON reads (15 Nov 2026). Every open page fetches again after a live-update topic, and
+ * ETag and 304 for API JSON reads. Every open page fetches again after a live-update topic, and
  * most of the time the answer is the same bytes as the page already has. The handler still runs (sign-in
  * checks and the database read are unchanged); what this saves is the body crossing the home uplink and
  * the compression.

@@ -9,7 +9,7 @@ import Badge from "../ui/Badge";
 import Confirm from "../ui/Confirm";
 import Lalu from "../ui/Lalu";
 import { useTick } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import {
     bacaHasilPembaruan,
     barisPembaruan,
@@ -17,7 +17,7 @@ import {
     pengelolaPaket,
     posisiPasang,
     type BarisPembaruan,
-} from "../../lib/server-shared";
+} from "../../lib/pc/server-facts";
 import { kirim, sedangBerjalan, type Detail } from "./data";
 import { bacaPerintah } from "./Enroll";
 import type { PanelProps } from "./Overview";

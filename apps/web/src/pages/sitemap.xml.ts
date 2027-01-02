@@ -3,7 +3,7 @@
  * Signed in pages are left out (they carry noindex as well).
  */
 import type { APIRoute } from "astro";
-import { SITE_URL } from "../lib/lab";
+import { SITE_URL } from "../lib/contact";
 
 const PAGES = ["/", "/modules", "/modules/1", "/modules/2", "/modules/3", "/modules/4", "/login", "/privacy", "/terms"];
 

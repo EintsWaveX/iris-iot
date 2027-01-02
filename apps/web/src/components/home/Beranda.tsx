@@ -4,11 +4,11 @@
  */
 import { getJson, href, tanggalPanjang, useMe, useSessionNow } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import { hariIniWib } from "../../lib/jadwal";
-import { jamServer } from "../../lib/jam";
-import type { Lang } from "../../lib/kelas";
-import { teksDi, type ProfilData } from "../../lib/profil";
-import { useProyektor, useTampil } from "../../lib/proyektor";
+import { hariIniWib } from "../../lib/schedule/timetable";
+import { jamServer } from "../../lib/clock";
+import type { Lang } from "../../lib/language";
+import { teksDi, type ProfilData } from "../../lib/team/lab-profile";
+import { useProyektor, useTampil } from "../../lib/session/projector";
 import { openSignIn } from "../../lib/signin";
 import KartuModul, { type ModulKartu } from "../module/KartuModul";
 import Langit, { type Lab } from "../module/Langit";

@@ -1,10 +1,10 @@
 /** Cocokkan KLP: gives each group its SeeLabs KLP number from the robot's last pull. Nothing is saved here; the roster's own save keeps it. */
 import { useMemo, useState } from "react";
 import { getJson } from "../../../lib/app";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { kelompokLabel } from "../../../lib/labels";
-import type { Grup } from "../../../lib/persiapan";
-import { bedaKlp, cocokkanKlp, type KlpSeelabs } from "../../../lib/seelabs";
+import type { Grup } from "../../../lib/session/preparation";
+import { bedaKlp, cocokkanKlp, type KlpSeelabs } from "../../../lib/seelabs/seelabs";
 import Badge from "../../ui/Badge";
 import Dialog from "../../ui/Dialog";
 import { RB } from "../seelabs/robotStrings";

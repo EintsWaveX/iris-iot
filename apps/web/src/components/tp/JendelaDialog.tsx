@@ -1,12 +1,13 @@
 /** One module's TP window: when it opens and closes, in WIB. POST /api/tp/jendela; removing it goes back to the semester's pattern. */
 import { useState } from "react";
 import { postJson } from "../../lib/app";
-import { hariIniWib } from "../../lib/jadwal";
-import type { Lang } from "../../lib/kelas";
-import { isianWib, jendelaBerikut, type PolaJendela } from "../../lib/tp";
+import { hariIniWib } from "../../lib/schedule/timetable";
+import type { Lang } from "../../lib/language";
+import { isianWib, jendelaBerikut, type PolaJendela } from "../../lib/tp/tp";
 import Dialog from "../ui/Dialog";
 import type { JendelaInfo } from "./shared";
 import { TPS } from "./tpStrings";
+import DateInput from "../ui/DateInput";
 
 /** <input type="datetime-local"> holds a WIB wall time. */
 const bagian = (v: string) => ({ tanggal: v.slice(0, 10), jam: v.slice(11, 16) });
@@ -79,11 +80,11 @@ export default function JendelaDialog({
         >
             <label className="fld">
                 <span>{t.dibuka}</span>
-                <input type="datetime-local" value={buka} onChange={(e) => setBuka(e.target.value)} />
+                <DateInput type="datetime-local" value={buka} onChange={setBuka} />
             </label>
             <label className="fld">
                 <span>{t.ditutup}</span>
-                <input type="datetime-local" value={tutup} onChange={(e) => setTutup(e.target.value)} />
+                <DateInput type="datetime-local" value={tutup} onChange={setTutup} />
             </label>
             <p className="small">{t.jendelaHint}</p>
         </Dialog>

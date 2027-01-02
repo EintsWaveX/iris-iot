@@ -1,6 +1,6 @@
-/** Which links the header (and the phone tab bar) shows, per role and side of the site (mockup 01-shell, 14-panel). Pure. */
+/** Which links the header (and the phone tab bar) shows, per role and side of the site. Pure. */
 import { href } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { SHELL, type ShellStrings } from "./shellStrings";
 
 type SessionRole = "asisten" | "praktikan";

@@ -1,6 +1,6 @@
 /** The rules of Plotting: what a new room starts from, until when a CaAs may ask for another one, and when a Susulan answer is due. */
 import { useState } from "react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, ubahSetelan } from "../../../../lib/recruitment/client";
 import { PLOTTING_BATAS, PLOTTING_DEFAULT, type PlottingSetting } from "../../../../lib/recruitment/slots";
 import Field from "../../../ui/Field";
@@ -8,6 +8,7 @@ import SetelanDialog from "../SetelanDialog";
 import { bilang } from "./bantu";
 import { PL } from "./plotStrings";
 import NumberRow from "../../../ui/NumberRow";
+import DateInput from "../../../ui/DateInput";
 
 const sama = (a: PlottingSetting, b: PlottingSetting) =>
     (Object.keys(PLOTTING_DEFAULT) as (keyof PlottingSetting)[]).every((k) => a[k] === b[k]);
@@ -42,7 +43,7 @@ export default function PlotSettings({
     );
     const jam = (key: "mulai" | "selesai", nama: string) => (
         <Field label={nama}>
-            <input type="time" value={isi[key]} onChange={(e) => setIsi((x) => ({ ...x, [key]: e.target.value }))} />
+            <DateInput type="time" value={isi[key]} onChange={(v) => setIsi((x) => ({ ...x, [key]: v }))} />
         </Field>
     );
     const h = (n: number) => `H-${n}`;

@@ -1,9 +1,9 @@
 /** My SeeLabs account name, saved through Tim (anyone may set their own). Never a password: the robot card beside it seals that. */
 import { useState } from "react";
 import { getJson, href, postJson } from "../../lib/app";
-import { useTahanPergi } from "../../lib/belum-simpan";
+import { useTahanPergi } from "../../lib/unsaved";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { SL } from "../console/seelabs/strings";
 import { useJaga, type Jaga } from "../schedule/fokus";
 import Field from "../ui/Field";

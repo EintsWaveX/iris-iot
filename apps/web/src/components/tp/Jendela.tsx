@@ -1,10 +1,10 @@
 /** A TP window as a card: its state, the time left, and the days it runs. The praktikan's and the asisten's TP step share it. */
 import type { CSSProperties, ReactNode } from "react";
 import { useDetik } from "../../lib/app";
-import { jamServer } from "../../lib/jam";
-import type { Lang } from "../../lib/kelas";
+import { jamServer } from "../../lib/clock";
+import type { Lang } from "../../lib/language";
 import { modulLabel } from "../../lib/labels";
-import type { KeadaanJendela } from "../../lib/tp";
+import type { KeadaanJendela } from "../../lib/tp/tp";
 import Badge from "../ui/Badge";
 import { WinTrack, judulJendela, waktuPanjang, type JendelaInfo } from "./shared";
 import { TPS } from "./tpStrings";

@@ -4,8 +4,8 @@
  * nudge by performance. It asks. The second ask is shorter, and says it is the last one. The same
  * words serve the written parts and Live Coding.
  */
-import type { Lang } from "../../../lib/kelas";
-import type { BonusOffer } from "../../../lib/recruitment/bonus";
+import type { Lang } from "../../../lib/language";
+import type { BonusOffer } from "../../../lib/recruitment/exam/bonus";
 
 const ASK: Record<Lang, string> = {
     id: "Mau lanjut mengerjakan beberapa soal bonus sebelum mengumpulkan?",

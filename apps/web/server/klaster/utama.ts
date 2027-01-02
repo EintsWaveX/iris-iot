@@ -1,5 +1,5 @@
 /**
- * What the supervisor keeps for the workers (real-time upgrade, Phase 3). It holds no sockets and answers no
+ * What the supervisor keeps for the workers. It holds no sockets and answers no
  * requests; it is the one place where four things are decided, so several workers behave like one server:
  *
  *  - the ORDER of live-update messages: a worker that publishes topics sends them here, they get the next

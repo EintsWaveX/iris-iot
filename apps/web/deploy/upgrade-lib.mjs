@@ -14,7 +14,7 @@ export const UPGRADE_DIR = "/var/lib/iris-web/upgrade";
 /**
  * A build can only be rolled back to if it has the upgrade button itself: this file must exist in
  * that commit. Rolling back past the button's own build would take the button, and the API it talks
- * to, away (user, 2026-11-10: roll back "only to when the button was added").
+ * to, away (only to when the button was added).
  */
 export const MARKER = "apps/web/deploy/upgrade-job.mjs";
 

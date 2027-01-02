@@ -4,13 +4,13 @@
  * `pengaturan` (key `kuis_<sesiId>`), so the game needs no migration.
  */
 import { eq } from "drizzle-orm";
-import { bacaBankKuis } from "../api/_lib/kuis-soal.js";
-import { siarkan } from "../api/_lib/siaran.js";
+import { bacaBankKuis } from "../api/_lib/quiz/question-bank.js";
+import { siarkan } from "../api/_lib/shared/broadcast.js";
 import { readSessionCookie, writeAudit } from "../src/lib/auth.js";
 import { getDb } from "../src/lib/db.js";
-import { bacaAturan, KUNCI_ATURAN_KUIS } from "../src/lib/kuis/aturan.js";
+import { bacaAturan, KUNCI_ATURAN_KUIS } from "../src/lib/quiz/rules.js";
 import { nilai as tabelNilai, pengaturan } from "../src/lib/schema.js";
-import { sesiModul4 } from "../src/lib/sesi.js";
+import { sesiModul4 } from "../src/lib/session/sessions.js";
 import type { KonteksKuis, SimpananRuang } from "./kuis.js";
 
 function kunciKuis(sesiId: number): string {
@@ -20,7 +20,7 @@ function kunciKuis(sesiId: number): string {
 export function konteksKuisDb(): KonteksKuis {
     return {
         async sesiAktif() {
-            // The Kuis is Module 4's: its session, whichever other sessions run too (src/lib/sesi-paralel.ts).
+            // The Kuis is Module 4's: its session, whichever other sessions run too (src/lib/session/parallel.ts).
             const s = await sesiModul4();
             return s ? { id: s.id, modul: s.modul, kelas: s.kelas, tot: s.jenis === "tot" } : null;
         },

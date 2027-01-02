@@ -1,5 +1,5 @@
 /** What the tabs of Plotting share. */
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { tanggalWib } from "../../../../lib/recruitment/gates";
 import type { PlotBoardResponse, StageKey } from "../../../../lib/recruitment/types";
 

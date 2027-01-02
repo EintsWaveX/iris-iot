@@ -1,9 +1,9 @@
 /**
- * Real-time fan-out load test (real-time upgrade, Phase 0): opens N listener sockets on a live-update
+ * Real-time fan-out load test: opens N listener sockets on a live-update
  * room, makes the server announce a unique topic M times, and measures how long every socket took to hear
  * each one (p50/p95/p99/max), how many deliveries went missing, and how long the sockets took to connect.
  *
- * Rooms mode (Phase 7): the same measurement on a session room (/aliran/sesi-N) or an exam room
+ * Rooms mode: the same measurement on a session room (/aliran/sesi-N) or an exam room
  * (/ujian/rec-N). Every socket enters with a ticket this script signs (KONSOL_RELAY_SECRET, from the
  * environment); socket 0 is the sender, and each round it sends one frame the room fans out to all the
  * others (a `tel` board reading in a session room, a seat's `kemajuan` in an exam room), so no API
@@ -36,7 +36,7 @@ export function topikUnik() {
 
 const b64u = (b) => Buffer.from(b).toString("base64url");
 
-/** A room ticket, as src/lib/tanda.ts signs it: base64url(JSON).base64url(HMAC-SHA256 over that part). */
+/** A room ticket, as src/lib/live/tickets.ts signs it: base64url(JSON).base64url(HMAC-SHA256 over that part). */
 export function buatTiket(isi, rahasia) {
     const badan = b64u(JSON.stringify(isi));
     return `${badan}.${createHmac("sha256", rahasia).update(badan).digest("base64url")}`;

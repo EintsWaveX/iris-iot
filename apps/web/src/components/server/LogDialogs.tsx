@@ -12,14 +12,35 @@ import StateView from "../ui/StateView";
 import Lalu from "../ui/Lalu";
 import { getJson, HttpError, localeOf, postJson } from "../../lib/app";
 import { unduhCsv } from "../../lib/csv";
-import type { Lang } from "../../lib/kelas";
-import { useSegar } from "../../lib/siaran";
+import type { Lang } from "../../lib/language";
+import { useSegar } from "../../lib/live/broadcast";
 import type { Perintah } from "../console/types";
-import { AKSI_FULL } from "../../lib/server-shared";
-import { BERJALAN, type Bisa, kejadianDari, unduhTeks, waktuPendek, type Riwayat } from "./data";
-import { labelPerintah, statusTampil, StatusBadge } from "./ops";
+import { AKSI_FULL, catatanBatal } from "../../lib/pc/server-facts";
+import { BERJALAN, type Bisa, kejadianDari, waktuPendek, type Riwayat } from "./data";
+import { simpanTeks } from "../../lib/save-file";
 import { S, pesan, type SStrings } from "./strings";
 import Pager, { Paged, useMuatHabis, usePager } from "../ui/Pager";
+
+/** The API records a cancelled command as "gagal" with a note (the status enum has no value for it); it reads as cancelled. */
+export function statusTampil(p: Pick<Perintah, "status" | "keluaran">): string {
+    return p.status === "gagal" && catatanBatal(p.keluaran) ? "batal" : p.status;
+}
+
+export function labelPerintah(t: SStrings, p: Perintah): string {
+    const { layanan, modul } = p.argumen ?? {};
+    return [t.aksi[p.aksi] ?? p.aksi, layanan && (t.svc[layanan] ?? layanan), modul && t.readyMod(modul)]
+        .filter(Boolean)
+        .join(" · ");
+}
+
+export function StatusBadge({ t, p }: { t: SStrings; p: Perintah }) {
+    const st = statusTampil(p);
+    return (
+        <Badge tone={st === "selesai" ? "ok" : st === "gagal" ? "danger" : BERJALAN(p) ? "warn" : "muted"}>
+            {t.status[st] ?? st}
+        </Badge>
+    );
+}
 
 type Filter = "all" | "selesai" | "gagal" | "kedaluwarsa" | "menunggu";
 
@@ -411,7 +432,7 @@ export function OutputDialog({
                             {t.refresh}
                         </button>
                     )}
-                    <button type="button" className="btn" disabled={!teks} onClick={() => unduhTeks(file, teks)}>
+                    <button type="button" className="btn" disabled={!teks} onClick={() => simpanTeks(file, teks)}>
                         {t.downloadLog}
                     </button>
                 </>

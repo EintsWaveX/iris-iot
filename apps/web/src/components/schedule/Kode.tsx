@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { tri } from "../../lib/labels";
 
 /** A group's colour, 1 to 10. */

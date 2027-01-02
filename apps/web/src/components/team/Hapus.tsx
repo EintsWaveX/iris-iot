@@ -1,7 +1,7 @@
 /** Removing somebody from the Team: first what is kept under them. Anything there, and only alumni is offered. */
 import { useEffect, useState } from "react";
 import { postJson } from "../../lib/app";
-import { sudahPergi } from "../../lib/kode-asisten";
+import { sudahPergi } from "../../lib/team/assistant-code";
 import Dialog from "../ui/Dialog";
 import { API, kirim, type Ctx, type OrangTim } from "./data";
 

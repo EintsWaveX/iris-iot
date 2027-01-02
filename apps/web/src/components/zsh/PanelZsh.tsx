@@ -5,6 +5,8 @@ import {
     DatabaseIcon,
     EyeIcon,
     GearSixIcon,
+    GlobeIcon,
+    HeartbeatIcon,
     LockSimpleIcon,
     ScrollIcon,
     ShieldStarIcon,
@@ -23,10 +25,13 @@ import Tabs from "../ui/Tabs";
 import AkunZsh from "./AkunZsh";
 import BasisData from "./BasisData";
 import Inspeksi from "./Inspeksi";
+import Kesehatan from "./Kesehatan";
 import { hapusLihat, sedangLihat } from "./lihat";
 import LogZsh from "./LogZsh";
+import Memuat from "./Memuat";
 import Ringkas from "./Ringkas";
 import Sistem from "./Sistem";
+import Situs from "./Situs";
 import Terminal from "./Terminal";
 import TampilanSitus from "./TampilanSitus";
 import { useLetak } from "./useLetak";
@@ -34,10 +39,12 @@ import { kirim, PanelZsh as Konteks, pesanZsh, type Isi, type Jawaban, type Pane
 
 const TAB = [
     { id: "z-ringkas", label: "Ringkas", icon: <SquaresFourIcon aria-hidden="true" /> },
+    { id: "z-situs", label: "Situs", icon: <GlobeIcon aria-hidden="true" /> },
     { id: "z-db", label: "Basis Data", icon: <DatabaseIcon aria-hidden="true" /> },
     { id: "z-inspeksi", label: "Inspeksi", icon: <CrosshairIcon aria-hidden="true" /> },
     { id: "z-akun", label: "Akun", icon: <UsersIcon aria-hidden="true" /> },
     { id: "z-log", label: "Log", icon: <ScrollIcon aria-hidden="true" /> },
+    { id: "z-kesehatan", label: "Kesehatan", icon: <HeartbeatIcon aria-hidden="true" /> },
     { id: "z-sistem", label: "Sistem", icon: <GearSixIcon aria-hidden="true" /> },
     { id: "z-terminal", label: "Terminal", icon: <TerminalWindowIcon aria-hidden="true" /> },
 ];
@@ -78,7 +85,7 @@ export default function PanelZsh({
     const kontak = useRef(0);
     const pernah = useRef(false);
 
-    /** The server counted this call as activity. */
+    /** The server counted activity: a press in the panel, or a code. */
     const hidup = useCallback(() => {
         kontak.current = Date.now();
         setHabis(Date.now() + DIAM_MS);
@@ -106,19 +113,17 @@ export default function PanelZsh({
         [],
     );
     const z = useCallback(
-        async <T,>(aksi: string, isi: Isi = {}, sunyi = false): Promise<Jawaban<T>> => {
+        async <T,>(aksi: string, isi: Isi = {}): Promise<Jawaban<T>> => {
             let r = await kirim<T>(aksi, isi);
             if (!r.ok && r.kode === "perlu_kode") {
                 setTulisSampai(0);
                 if (!(await kode())) return r;
                 r = await kirim<T>(aksi, isi);
             }
-            if (r.ok) {
-                if (!isi.diam) hidup();
-            } else if (!tolak(r.kode) && !isi.diam && !sunyi) kabar(pesanZsh(r), "danger");
+            if (!r.ok && !tolak(r.kode) && !isi.diam) kabar(pesanZsh(r), "danger");
             return r;
         },
-        [hidup, kode, tolak],
+        [kode, tolak],
     );
     const tahan = useCallback<Panel["tahan"]>((t) => new Promise((jawab) => setTanya({ ...t, jawab })), []);
     const nilai = useMemo<Panel>(
@@ -126,13 +131,16 @@ export default function PanelZsh({
         [z, tahan, kode, tulisSampai],
     );
 
-    const periksa = useCallback(async () => {
-        const r = await kirim<{ keadaan: "terbuka" | "terkunci"; diamMs: number; tulisMs: number }>("keadaan");
-        if (!r.ok) return void (tolak(r.kode) || kabar(pesanZsh(r), "danger"));
-        setHabis(Date.now() + r.diamMs);
-        setTulisSampai(r.tulisMs ? Date.now() + r.tulisMs : 0);
-        setKeadaan(r.keadaan);
-    }, [tolak]);
+    const periksa = useCallback(
+        async (isi: Isi = {}) => {
+            const r = await kirim<{ keadaan: "terbuka" | "terkunci"; diamMs: number; tulisMs: number }>("keadaan");
+            if (!r.ok) return void (tolak(r.kode) || isi.diam || kabar(pesanZsh(r), "danger"));
+            setHabis(Date.now() + r.diamMs);
+            setTulisSampai(r.tulisMs ? Date.now() + r.tulisMs : 0);
+            setKeadaan(r.keadaan);
+        },
+        [tolak],
+    );
     // Asked only once the panel is opened: a page load alone sends nothing.
     useEffect(() => {
         if (!buka) {
@@ -162,6 +170,13 @@ export default function PanelZsh({
         setTanyaKode((t) => (t?.jawab(false), null));
     }, [keadaan]);
 
+    // The server ends a view after half an hour; the page on screen is still that person's.
+    useEffect(() => {
+        if (!lihat) return;
+        const t = setTimeout(() => void selesaiLihat(), Math.max(0, lihat.sampai - Date.now()));
+        return () => clearTimeout(t);
+    }, [lihat]);
+
     const tutup = useCallback(() => setBuka(false), []);
     useEffect(() => {
         const tekan = (e: globalThis.KeyboardEvent) => {
@@ -178,15 +193,16 @@ export default function PanelZsh({
         return () => document.removeEventListener("keydown", tekan);
     }, []);
 
-    /** Typing a long query is activity too: the server hears of it once a minute at most. */
+    /** A key or a press in the panel, and only that, puts off the lock: the server hears of it once a minute at most. */
     function sentuh() {
         if (keadaan !== "terbuka" || Date.now() - kontak.current < 60_000) return;
         kontak.current = Date.now();
-        void z("aktif");
+        void z("aktif", { diam: true }).then((r) => r.ok && hidup());
     }
     function tombolPanel(e: KeyboardEvent) {
         sentuh();
-        if (e.key === "Escape" && !memilih && !(e.target as Element).closest("dialog")) tutup();
+        // Something open inside (a date's month, a dialog) takes the key for itself.
+        if (e.key === "Escape" && !memilih && !e.defaultPrevented && !(e.target as Element).closest("dialog")) tutup();
     }
     async function kunci() {
         setKeadaan("terkunci");
@@ -249,7 +265,7 @@ export default function PanelZsh({
                         <button
                             type="button"
                             className="badge badge--warn zsh__rawat"
-                            onClick={() => setTab("z-sistem")}
+                            onClick={() => setTab("z-situs")}
                         >
                             <WrenchIcon aria-hidden="true" />
                             Perawatan nyala
@@ -281,7 +297,7 @@ export default function PanelZsh({
                 </header>
                 {keadaan === "tanya" && (
                     <div className="flex-1 grid place-items-center p-5 overflow-y-auto">
-                        <p className="small">Memuat…</p>
+                        <Memuat lagi={periksa} />
                     </div>
                 )}
                 {(keadaan === "akses" || keadaan === "masuk") && (
@@ -306,6 +322,7 @@ export default function PanelZsh({
                             tabIndex={-1}
                         >
                             {tab === "z-ringkas" && <Ringkas />}
+                            {tab === "z-situs" && <Situs />}
                             {tab === "z-db" && <BasisData />}
                             {tab === "z-inspeksi" && (
                                 <Inspeksi
@@ -315,6 +332,7 @@ export default function PanelZsh({
                             )}
                             {tab === "z-akun" && <AkunZsh />}
                             {tab === "z-log" && <LogZsh />}
+                            {tab === "z-kesehatan" && <Kesehatan />}
                             {tab === "z-sistem" && <Sistem />}
                             {tab === "z-terminal" && <Terminal />}
                         </div>

@@ -1,8 +1,13 @@
 /** One scoring parameter: its name, what to look at, an example conclusion and its weight. */
 import { useState } from "react";
 import { TrashIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../../lib/kelas";
-import { hapusParameter, idBaru, type IvParam, type IvTemplate } from "../../../../../../lib/recruitment/interview";
+import type { Lang } from "../../../../../../lib/language";
+import {
+    hapusParameter,
+    idBaru,
+    type IvParam,
+    type IvTemplate,
+} from "../../../../../../lib/recruitment/interview/interview";
 import Confirm from "../../../../../ui/Confirm";
 import Field from "../../../../../ui/Field";
 import { bilang } from "../../../jadwal/bantu";

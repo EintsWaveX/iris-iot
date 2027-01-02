@@ -1,19 +1,18 @@
 /**
- * First-visit coach marks for praktikan (Phase 8, steps redone in Phase 9):
+ * First-visit coach marks for praktikan:
  * two short bubbles that point at the next step card and the Live card. Seen
  * once per browser (localStorage), skippable, and a step whose target is not
  * on the page is simply left out.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { dict } from "../../lib/app";
 import { DS } from "./dashStrings";
-import "./coach-marks.css";
 
 const KEY = "iris-coach-v2";
 
-// Phase 9 (mockup p-dash tour): the next step card and the Live card. Titles
+// The next step card and the Live card. Titles
 // and text come from the dashboard strings.
 const SEL = [".das-next", ".das-live .btn"];
 const STEPS = Object.fromEntries(
@@ -89,50 +88,63 @@ export default function CoachMarks({ lang }: { lang: Lang }) {
     const t = L[lang];
 
     return createPortal(
-        <div className="coach" role="dialog" aria-live="polite" aria-label={step.title}>
-            <span
-                className="coach__ring"
-                style={{
-                    transform: `translate(${rect.left - 6}px, ${rect.top - 6}px)`,
-                    width: rect.width + 12,
-                    height: rect.height + 12,
-                }}
-            />
+        <div className="v2">
             <div
-                className="coach__bubble sweep-edge"
-                data-side={below ? "below" : "above"}
-                style={{
-                    left,
-                    width: w,
-                    top: below ? rect.bottom + 14 : undefined,
-                    bottom: below ? undefined : window.innerHeight - rect.top + 14,
-                    ["--arrow" as string]: `${arrow}px`,
-                }}
+                className="coach fixed inset-0 z-200 pointer-events-none"
+                role="dialog"
+                aria-live="polite"
+                aria-label={step.title}
             >
-                <span className="badge badge--accent self-start">
-                    {i + 1}/{steps.length}
-                </span>
-                <b className="coach__title">{step.title}</b>
-                <p>{step.text}</p>
-                <div className="coach__foot">
-                    <span className="coach__dots" aria-hidden="true">
-                        {steps.map((_, n) => (
-                            <span key={n} data-on={n === i ? "yes" : undefined} />
-                        ))}
+                <span
+                    className="fixed top-0 left-0 rounded-ctl border-2 border-accent transition-[transform,width,height] duration-300
+                        shadow-[0_0_0_9999px_color-mix(in_srgb,var(--bg)_55%,transparent),0_0_24px_color-mix(in_srgb,var(--accent)_60%,transparent)]"
+                    style={{
+                        transform: `translate(${rect.left - 6}px, ${rect.top - 6}px)`,
+                        width: rect.width + 12,
+                        height: rect.height + 12,
+                    }}
+                />
+                <div
+                    className="fixed flex flex-col items-start gap-3 p-4 rounded-card border border-hairline-strong bg-elevated shadow-[0_18px_50px_rgb(var(--rgb-0-0-0)/45%)] pointer-events-auto animate-[rise_280ms_var(--ease-out)]"
+                    style={{
+                        left,
+                        width: w,
+                        top: below ? rect.bottom + 14 : undefined,
+                        bottom: below ? undefined : window.innerHeight - rect.top + 14,
+                    }}
+                >
+                    <i
+                        className={`absolute size-3 border-t border-l border-hairline-strong bg-elevated ${below ? "-top-[7px] rotate-45" : "-bottom-[7px] rotate-225"}`}
+                        style={{ left: arrow - 6 }}
+                    />
+                    <span className="badge">
+                        {i + 1}/{steps.length}
                     </span>
-                    {!last && (
-                        <button type="button" className="btn btn--ghost btn--sm" onClick={end}>
-                            {t.skip}
+                    <b className="text-[1.05rem]">{step.title}</b>
+                    <p>{step.text}</p>
+                    <div className="flex items-center justify-end gap-2 w-full">
+                        <span className="flex gap-[5px] mr-auto" aria-hidden="true">
+                            {steps.map((_, n) => (
+                                <span
+                                    key={n}
+                                    className={`h-1.5 rounded-pill ${n === i ? "w-4.5 bg-accent" : "w-1.5 bg-surface-3"}`}
+                                />
+                            ))}
+                        </span>
+                        {!last && (
+                            <button type="button" className="btn btn--ghost" onClick={end}>
+                                {t.skip}
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            className="btn btn--primary"
+                            onClick={() => (last ? end() : setI(i + 1))}
+                            ref={action}
+                        >
+                            {last ? t.done : t.next}
                         </button>
-                    )}
-                    <button
-                        type="button"
-                        className="btn btn--primary btn--sm"
-                        onClick={() => (last ? end() : setI(i + 1))}
-                        ref={action}
-                    >
-                        {last ? t.done : t.next}
-                    </button>
+                    </div>
                 </div>
             </div>
         </div>,

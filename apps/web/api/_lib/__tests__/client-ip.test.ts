@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { alamatJaringan, clientIp, type ApiRequest } from "../http.js";
+import { alamatJaringan, clientIp, type ApiRequest } from "../shared/http.js";
 
 const req = (headers: Record<string, string>) =>
     ({ headers, socket: { remoteAddress: "10.0.0.9" } }) as unknown as ApiRequest;

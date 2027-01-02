@@ -3,8 +3,8 @@
  * unchanged with the switch off.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { setBebasHook } from "../recruitment/bebas";
-import { submitState, teamSizeProblem, teamsLocked, tubesDibuka } from "../recruitment/tubes";
+import { setBebasHook } from "../recruitment/free-mode";
+import { submitState, teamSizeProblem, teamsLocked, tubesDibuka } from "../recruitment/tubes/tubes";
 
 const bebasOn = () => setBebasHook(() => true);
 afterEach(() => setBebasHook(() => false));

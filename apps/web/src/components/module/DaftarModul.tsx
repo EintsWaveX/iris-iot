@@ -6,10 +6,10 @@
 import { useEffect, useState } from "react";
 import { getJson, useMe, useSessionNow } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
-import { setModuleAccess } from "../../lib/module-access";
-import { useTampil } from "../../lib/proyektor";
-import { dengar } from "../../lib/siaran";
+import type { Lang } from "../../lib/language";
+import { setModuleAccess } from "../../lib/module/open-close";
+import { useTampil } from "../../lib/session/projector";
+import { dengar } from "../../lib/live/broadcast";
 import { getAksesState } from "../../scripts/modul-akses";
 import { H } from "../home/homeStrings";
 import { MK } from "../home/modulStrings";

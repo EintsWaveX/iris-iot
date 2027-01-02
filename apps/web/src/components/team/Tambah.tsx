@@ -1,7 +1,7 @@
 /** Tambah Asisten: a new person, their code checked while it is typed. A head role someone holds becomes a handover request. */
 import { useState } from "react";
-import { useTahanPergi } from "../../lib/belum-simpan";
-import { divisiKepala, isKategori } from "../../lib/hak";
+import { useTahanPergi } from "../../lib/unsaved";
+import { divisiKepala, isKategori } from "../../lib/rights";
 import { J } from "../schedule/strings";
 import Confirm from "../ui/Confirm";
 import Dialog from "../ui/Dialog";

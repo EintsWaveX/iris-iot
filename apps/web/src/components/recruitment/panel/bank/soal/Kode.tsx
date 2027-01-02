@@ -1,6 +1,6 @@
 /** The keys that point at lines of the code: which line is wrong (Klik Baris), or which text belongs on it (Perbaiki). */
 import { PlusIcon } from "@phosphor-icons/react";
-import { freshId, type Draft } from "../../../../../lib/recruitment/bank-draft";
+import { freshId, type Draft } from "../../../../../lib/recruitment/exam/bank-draft";
 import { Tokens, useCodeLines } from "../../../exam/render/text";
 import Menu, { Baris as Pilih } from "../../../../reports/home/Menu";
 import { BK } from "../../tes/bank/bankStrings";

@@ -1,10 +1,10 @@
 /** Kelola TP › Soal Akhir dan PDF: the final set as Praktikan read it, each number's variant (drawn or picked), and the formal papers in three languages. */
 import { useEffect, useState } from "react";
 import { DownloadSimpleIcon, EyeIcon, ShuffleIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../lib/kelas";
-import { BAHASA_TP, isiSoal, KODE_VARIAN, sasaranNomor, soalAkhir, tampilSoal, type BahasaTp } from "../../lib/tp";
-import type { DrafTp } from "../../lib/tp-editor";
-import { buatPdfTp, namaBerkasTp, unduhPdfTp, type TpPdfIsi } from "../../lib/tp-pdf";
+import type { Lang } from "../../lib/language";
+import { BAHASA_TP, isiSoal, KODE_VARIAN, sasaranNomor, soalAkhir, tampilSoal, type BahasaTp } from "../../lib/tp/tp";
+import type { DrafTp } from "../../lib/tp/editor";
+import { buatPdfTp, namaBerkasTp, unduhPdfTp, type TpPdfIsi } from "../../lib/tp/pdf";
 import type { PaketData } from "../tp/shared";
 import { TPS } from "../tp/tpStrings";
 import PdfViewer from "../ui/PdfViewer";

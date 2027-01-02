@@ -1,13 +1,13 @@
 ---
 import { tri } from "../lib/labels";
 /**
- * /session and /en/session (Phase 8): the assistant console. A static shell
+ * /session and /en/session: the assistant console. A static shell
  * around Console.tsx, which decides everything client-side from /api/auth/me
  * (the site is output: 'static', so there is no request-time cookie).
  */
 import Base from "../layouts/Base.astro";
 import Console from "../components/console/Console";
-import type { Lang } from "../lib/kelas";
+import type { Lang } from "../lib/language";
 
 interface Props {
     lang: Lang;
@@ -16,7 +16,7 @@ const { lang } = Astro.props;
 ---
 
 <Base noindex title={`${tri(lang, "Konsol", "Console")} · IRIS IoT`} lang={lang}>
-    <main id="main" class="page-wide page-main">
+    <main id="main" class="page-main">
         <Console client:load lang={lang} />
     </main>
 </Base>

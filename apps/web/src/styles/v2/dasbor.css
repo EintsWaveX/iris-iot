@@ -1,4 +1,4 @@
-/* The praktikan's Dasbor (page 08a): the trail, Hari Ini, Nilaiku, the summary and the feedback dialog. */
+/* The praktikan's Dasbor: the trail, Hari Ini, Nilaiku, the summary and the feedback dialog. */
 .v2 {
     .das {
         @apply pb-16;
@@ -28,7 +28,7 @@
 
     /* Jejak bintangmu: four modules on one line */
     .trail {
-        @apply m-0 p-0 list-none flex items-start max-tablet:w-full;
+        @apply flex items-start max-tablet:w-full;
     }
     .trail li {
         @apply relative flex-1 min-w-0 tablet:min-w-36;
@@ -84,7 +84,7 @@
     .das-tp > h2,
     .das-usai > h2,
     .das-nanti > h2 {
-        @apply m-0 font-display font-bold text-[1.9rem]/[1.2] tracking-[-0.01em] max-w-[52ch] max-tablet:text-[1.45rem];
+        @apply font-display font-bold text-[1.9rem]/[1.2] tracking-[-0.01em] max-w-[52ch] max-tablet:text-[1.45rem];
     }
     .das-next .acts {
         @apply gap-x-4;
@@ -111,12 +111,6 @@
     }
     .das-prog dd b {
         @apply min-w-12 text-right;
-    }
-    .das-bar {
-        @apply flex-1 h-2 rounded-pill bg-surface-2 overflow-hidden;
-    }
-    .das-bar i {
-        @apply block h-full rounded-pill bg-accent motion-safe:transition-[width] duration-300;
     }
     .das-figs {
         @apply grid-cols-2;
@@ -148,7 +142,7 @@
         @apply mt-3;
     }
     .das-tpsem {
-        @apply m-0 p-0 list-none grid;
+        @apply m-0 grid;
     }
     .das-tpsem li {
         @apply flex items-center justify-between gap-4 min-h-11 border-t border-hairline-faint first:border-t-0;
@@ -160,7 +154,7 @@
         @apply text-muted text-right;
     }
     .das-links {
-        @apply m-0 p-0 list-none grid gap-1;
+        @apply grid gap-1;
     }
     .das-links a,
     .das-links button {
@@ -178,7 +172,7 @@
         @apply text-muted;
     }
     .das-grp ul {
-        @apply m-0 p-0 list-none flex flex-wrap gap-2;
+        @apply flex flex-wrap gap-2;
     }
     .das-grp ul[data-buka] {
         @apply grid;
@@ -239,7 +233,7 @@
     }
     .das-mod {
         font: inherit;
-        @apply grid gap-0.5 p-0 border-0 bg-transparent text-text text-left;
+        @apply grid gap-0.5 border-0 bg-transparent text-text text-left;
     }
     button.das-mod {
         @apply cursor-pointer rounded-ctl;
@@ -261,10 +255,10 @@
         @apply px-2.5 py-1 rounded-ctl border border-hairline-strong bg-transparent text-text cursor-pointer;
     }
     .das-rata {
-        @apply m-0 text-muted;
+        @apply text-muted;
     }
     .das-soal {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .das-soal li {
         @apply grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-3 py-2.5 border-t border-hairline-faint first:border-t-0;
@@ -284,7 +278,7 @@
         @apply text-muted;
     }
     .das-rata10 {
-        @apply m-0 flex items-baseline gap-2;
+        @apply flex items-baseline gap-2;
     }
     .das-rata10 b {
         @apply text-[2.2rem] leading-none;
@@ -324,7 +318,7 @@
         @apply h-72;
     }
     .bintang {
-        @apply m-0 p-0 list-none grid grid-cols-5 gap-3 max-desktop:grid-cols-3 max-tablet:grid-cols-2;
+        @apply grid grid-cols-5 gap-3 max-desktop:grid-cols-3 max-tablet:grid-cols-2;
     }
     .bintang li {
         @apply grid justify-items-start gap-0.5 p-4 rounded-ctl border border-hairline bg-page;
@@ -345,13 +339,13 @@
         @apply mb-4;
     }
     .mods-h h2 {
-        @apply m-0 font-display font-bold text-[1.35rem];
+        @apply font-display font-bold text-[1.35rem];
     }
     .mods-h p {
         @apply m-0 mt-1 text-muted;
     }
     .mgrid {
-        @apply m-0 p-0 list-none grid gap-5 grid-cols-4 max-wide:grid-cols-2 max-tablet:grid-cols-1;
+        @apply grid gap-5 grid-cols-4 max-wide:grid-cols-2 max-tablet:grid-cols-1;
     }
     .mgrid li {
         @apply grid;
@@ -366,7 +360,7 @@
         @apply m-0;
     }
     .mcard :is(h2, h3) {
-        @apply m-0 font-display font-bold text-[1.3rem];
+        @apply font-display font-bold text-[1.3rem];
     }
     .mcard :is(h2, h3) a {
         @apply text-text no-underline;
@@ -395,19 +389,16 @@
         @apply relative z-[1];
     }
     .alur3 {
-        @apply m-0 p-0 list-none grid gap-5 desktop:grid-cols-3;
+        @apply grid gap-5 desktop:grid-cols-3;
     }
     .alur3 h3 {
-        @apply m-0 font-display font-bold text-[1.1rem];
+        @apply font-display font-bold text-[1.1rem];
     }
     .alur3 ul {
-        @apply m-0 pl-5 list-disc grid gap-1.5 text-muted;
+        @apply pl-5 list-disc grid gap-1.5 text-muted;
     }
 
     /* Feedback */
-    .fb-kabar {
-        @apply m-0;
-    }
     .fb-siapa,
     .fb-muka {
         @apply m-0 p-0 border-0 min-w-0 flex flex-wrap gap-2;
@@ -443,13 +434,13 @@
         @apply grid gap-3;
     }
     .fb-bag h3 {
-        @apply m-0 font-display font-bold text-[1.1rem];
+        @apply font-display font-bold text-[1.1rem];
     }
     .fb-bag .chip {
         @apply h-11 px-3 text-[0.9rem] font-medium;
     }
     .fb-salah {
-        @apply m-0 text-danger;
+        @apply text-danger;
     }
     @media (hover: hover) and (pointer: fine) {
         button.das-mod:hover b {

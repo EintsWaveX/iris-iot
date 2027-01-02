@@ -1,5 +1,5 @@
 /**
- * Live Coding in C on /recruitment/test (mockup 13-tes: undian, livecode). While the room is in the draw the seat sees its
+ * Live Coding in C on /recruitment/test. While the room is in the draw the seat sees its
  * hand; once the clock runs it gets the problems, the editor, Run Sample, Submit and the judge's answers. The code is kept on
  * the server as it is typed (AnswerSaver), and only a Submit has it judged. The server keeps the hand, the submissions and the
  * score (EXAM-ENGINE 9).
@@ -13,14 +13,14 @@ import {
     WifiSlashIcon,
 } from "@phosphor-icons/react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { usePoll } from "../../../lib/hooks";
 import { isFail, recGet, recPost } from "../../../lib/recruitment/client";
-import { declinesLeft, type BonusOffer as SeatOffer } from "../../../lib/recruitment/bonus";
-import type { LccSelf, LccSendReply, LccSub } from "../../../lib/recruitment/lcc-api";
-import { AnswerSaver, type SaveState } from "../../../lib/recruitment/seat-answers";
-import type { SeatPhase } from "../../../lib/recruitment/seat-state";
-import type { TestView } from "../../../lib/recruitment/seat-types";
+import { declinesLeft, type BonusOffer as SeatOffer } from "../../../lib/recruitment/exam/bonus";
+import type { LccSelf, LccSendReply, LccSub } from "../../../lib/recruitment/livecode/api";
+import { AnswerSaver, type SaveState } from "../../../lib/recruitment/exam/seat-answers";
+import type { SeatPhase } from "../../../lib/recruitment/exam/seat-state";
+import type { TestView } from "../../../lib/recruitment/exam/seat-types";
 import Dialog from "../../ui/Dialog";
 import StateView from "../../ui/StateView";
 import BonusOffer from "../exam/BonusOffer";

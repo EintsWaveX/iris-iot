@@ -1,7 +1,7 @@
 ---
 import { tri } from "../lib/labels";
 /**
- * /dashboard and /en/dashboard (Phase 8): the praktikan home, one island.
+ * /dashboard and /en/dashboard: the praktikan home, one island.
  * The blank totals per module are counted here at build time from the same
  * public sketch sources the Code step renders, so the dashboard's progress
  * rings never need the answer key.
@@ -10,9 +10,9 @@ import { getEntry } from "astro:content";
 import Base from "../layouts/Base.astro";
 import Dasbor from "../components/dashboard/Dasbor";
 import type { ModulInfo } from "../components/dashboard/jenis";
-import { getSketchSource } from "../lib/sketches";
-import { parseBlanks } from "../lib/blanks";
-import { bahasaKonten, type Lang } from "../lib/kelas";
+import { getSketchSource } from "../lib/module/sketches";
+import { parseBlanks } from "../lib/module/blanks";
+import { bahasaKonten, type Lang } from "../lib/language";
 
 interface Props {
     lang: Lang;

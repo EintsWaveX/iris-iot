@@ -1,4 +1,4 @@
-/* Kode Jurnal (page 06): the code with its gaps, and the panel beside it. */
+/* Kode Jurnal: the code with its gaps, and the panel beside it. */
 .v2 {
     .kver {
         @apply grid gap-3;
@@ -96,7 +96,7 @@
         @apply absolute z-10 select-none font-body;
     }
     .codearea {
-        @apply h-[70dvh] overflow-hidden p-0;
+        @apply p-0 h-[70dvh] overflow-hidden;
     }
     .codearea textarea {
         font: inherit;
@@ -110,7 +110,7 @@
         @apply max-h-[78dvh] overflow-y-auto max-desktop:max-h-none;
     }
     .gaps {
-        @apply m-0 p-0 list-none grid gap-1;
+        @apply p-0 grid gap-1;
     }
     .gaps button {
         font: inherit;
@@ -139,9 +139,6 @@
     .gapform > .switch {
         @apply justify-self-start;
     }
-    .gapform ul {
-        @apply m-0 p-0 list-none;
-    }
     .gapform .seg button {
         @apply flex-1;
     }
@@ -160,9 +157,6 @@
 
     .masalah {
         @apply m-0 mt-1.5 pl-5 list-disc grid gap-1;
-    }
-    .versi {
-        @apply m-0 p-0 list-none;
     }
     .versi li {
         @apply flex items-start justify-between gap-4 py-3 border-b border-hairline-faint last:border-b-0;

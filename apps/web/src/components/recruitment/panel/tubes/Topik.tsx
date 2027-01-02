@@ -1,8 +1,8 @@
 /** The topics with their briefs, who has each, and the way to the wheels of the Techmeet. */
 import { useState } from "react";
 import { DiceFiveIcon, PlusIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
-import type { TubesBoard, TubesBoardTopic } from "../../../../lib/recruitment/tubes-api";
+import type { Lang } from "../../../../lib/language";
+import type { TubesBoard, TubesBoardTopic } from "../../../../lib/recruitment/tubes/api";
 import Confirm from "../../../ui/Confirm";
 import Drawer from "../../../ui/Drawer";
 import Field from "../../../ui/Field";

@@ -1,17 +1,23 @@
 /**
  * One interview sheet, open on this screen. Several people write it at once, so every answer of the server is mixed in
- * (lib/recruitment/iv-sync.ts) and only what was changed here goes out. Nothing typed is dropped: a lost connection is
+ * (lib/recruitment/interview/sheet-sync.ts) and only what was changed here goes out. Nothing typed is dropped: a lost connection is
  * tried again, and what the server refuses stays on the screen to copy.
  */
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { useAutoSave } from "../../../../../../lib/belum-simpan";
+import { useAutoSave } from "../../../../../../lib/unsaved";
 import { usePoll } from "../../../../../../lib/hooks";
-import { jamServer } from "../../../../../../lib/jam";
+import { jamServer } from "../../../../../../lib/clock";
 import { isFail, isFinal, recPost } from "../../../../../../lib/recruitment/client";
-import type { IvStage } from "../../../../../../lib/recruitment/interview";
-import { fetchIvSheet, type IvSheetResponse } from "../../../../../../lib/recruitment/iv-client";
-import { baseOf, mixAll, sheetDelta, SYNC_EVERY_MS, type SheetBase } from "../../../../../../lib/recruitment/iv-sync";
+import type { IvStage } from "../../../../../../lib/recruitment/interview/interview";
+import { fetchIvSheet, type IvSheetResponse } from "../../../../../../lib/recruitment/interview/client";
+import {
+    baseOf,
+    mixAll,
+    sheetDelta,
+    SYNC_EVERY_MS,
+    type SheetBase,
+} from "../../../../../../lib/recruitment/interview/sheet-sync";
 
 type Keadaan = "diam" | "menyimpan" | "tersimpan" | "gagal" | "ditolak";
 export function useLembar(stage: IvStage, id: number, baca: boolean) {

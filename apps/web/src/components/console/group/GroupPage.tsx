@@ -1,8 +1,7 @@
-/** One group's page at the Konsol's right (mockup 04 .gp): who it is and who holds it, then its four parts. Every part opens
+/** One group's page at the Konsol's right: who it is and who holds it, then its four parts. Every part opens
  *  with the sentence its desk says. */
 import { useState, type CSSProperties, type ReactNode } from "react";
 import {
-    CheckCircleIcon,
     CheckIcon,
     CodeIcon,
     ExamIcon,
@@ -10,37 +9,30 @@ import {
     SwapIcon,
     UserCheckIcon,
     UsersIcon,
-    WarningIcon,
     WaveSineIcon,
     XIcon,
 } from "@phosphor-icons/react";
 import { jamMenit, postJson } from "../../../lib/app";
-import type { Lang } from "../../../lib/kelas";
-import type { DeskFacts, Lens, Say } from "../../../lib/konsol-room";
-import type { Part } from "../../../lib/konsol-tugas";
-import { jamServer } from "../../../lib/jam";
+import type { Part } from "../../../lib/console/tasks";
+import { jamServer } from "../../../lib/clock";
 import { kelompokLabel } from "../../../lib/labels";
-import { tampil } from "../../../lib/nomor-tampil";
-import { namaAsisten } from "../../../lib/people";
+import { tampil } from "../../../lib/session/group-number";
+import { namaAsisten } from "../../../lib/team/people";
 import Tabs from "../../ui/Tabs";
 import { usePasangan } from "../data";
-import type { Kolom, Matriks } from "../RunBoard";
-import type { NilaiLive } from "../data";
 import { ROOM } from "../roomStrings";
-import type { SeelabsData } from "../seelabs/data";
 import { SIDE } from "../sideStrings";
 import { S, pesan } from "../strings";
-import type { AsistenRef, GroupRow, SesiRunning } from "../types";
-import type { HadirSlotState } from "../useHadirSlot";
 import AnggotaPart from "./AnggotaPart";
 import BlankPart from "./BlankPart";
 import DataPart from "./DataPart";
 import GantiAsisten from "./GantiAsisten";
 import NilaiPart from "./NilaiPart";
+import type { GroupPageProps } from "./part";
 import Badge from "../../ui/Badge";
 
 /**
- * A group's SeeLabs KLP next to its name (parallel sessions, 2026-12-15): its members' own KLPs, so a
+ * A group's SeeLabs KLP next to its name: its members' own KLPs, so a
  * susulan group of students from several KLPs reads "KLP 12 · 15". Nothing when none is known.
  */
 function KlpBadge({ klp }: { klp?: string[] }) {
@@ -49,52 +41,6 @@ function KlpBadge({ klp }: { klp?: string[] }) {
         <Badge tone="muted">
             <span className="mono">{`KLP ${klp.join(" · ")}`}</span>
         </Badge>
-    );
-}
-
-export interface GroupPageProps {
-    lang: Lang;
-    sesi: SesiRunning;
-    g: GroupRow;
-    groups: GroupRow[];
-    facts: DeskFacts;
-    says: Record<Lens, Say>;
-    part: Part;
-    onPart: (p: Part) => void;
-    /** One blank to bring into view (its question code). */
-    soal: string | null;
-    kunci: boolean;
-    onKunci: (on: boolean) => void;
-    mtx: Matriks | null;
-    kolom: Kolom[];
-    /** Who holds it (NIM). */
-    owner: string | null;
-    asisten: Map<string, AsistenRef>;
-    me: { nim: string; kode: string };
-    /** I may pair assistants and move students. */
-    bolehPasang: boolean;
-    nilai: NilaiLive;
-    seelabs: SeelabsData | null;
-    slot: HadirSlotState;
-    /** The session has ended: no POV, no attendance, no board to capture from. */
-    ended: boolean;
-    onChanged: () => void;
-    onPov: () => void;
-    onAdd: () => void;
-    onClose: () => void;
-}
-
-/** The sentence a part opens with. */
-export function Lead({ tone, children }: { tone?: string; children: ReactNode }) {
-    return (
-        <p className={`lead${tone ? ` lead--${tone}` : ""}`}>
-            {tone === "warn" ? (
-                <WarningIcon weight="fill" aria-hidden="true" />
-            ) : tone === "ok" ? (
-                <CheckCircleIcon weight="fill" aria-hidden="true" />
-            ) : null}
-            <span>{children}</span>
-        </p>
     );
 }
 

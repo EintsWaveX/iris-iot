@@ -3,9 +3,9 @@
  * Free mode is the practice context, the same way the server sees it.
  */
 import { describe, expect, it } from "vitest";
-import { bisaDipindai } from "../_lib/recruitment-attendance";
-import { posisiMakeup, type MakeupCtx } from "../_lib/recruitment-makeup";
-import { jalankanLatihan, type KonteksLatihan } from "../_lib/recruitment-latihan-ctx";
+import { bisaDipindai } from "../_lib/recruitment/attendance";
+import { posisiMakeup, type MakeupCtx } from "../_lib/recruitment/makeup-offer";
+import { jalankanLatihan, type KonteksLatihan } from "../_lib/recruitment/practice-context";
 import type { RecEvent } from "../../src/lib/recruitment/types";
 
 const konteks: KonteksLatihan = {

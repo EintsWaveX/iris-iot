@@ -2,11 +2,12 @@
 import { useState } from "react";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { MODUL_NAMA } from "../../../lib/app";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { modulLabel } from "../../../lib/labels";
-import { PAPAN } from "../../../lib/papan";
-import { angkaPin, gabungPin, papanModul, tautanSel } from "../../../lib/pin-kode";
-import PinDialog, { kindOf } from "../../module/PinDialog";
+import { PAPAN } from "../../../lib/module/boards";
+import { angkaPin, gabungPin, papanModul, tautanSel } from "../../../lib/module/pin-code";
+import PinDialog from "../../module/PinDialog";
+import { kindOf } from "../../module/PinDiagram";
 import { ambilPin, usePin } from "../../module/usePin";
 import Badge from "../../ui/Badge";
 import StateView from "../../ui/StateView";

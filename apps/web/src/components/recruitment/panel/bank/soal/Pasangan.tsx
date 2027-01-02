@@ -1,7 +1,7 @@
 /** Pasangkan: each left text with its right one, and up to two decoys on the right. */
 import { ArrowRightIcon, PlusIcon } from "@phosphor-icons/react";
-import { freshId, type Draft } from "../../../../../lib/recruitment/bank-draft";
-import type { Item } from "../../../../../lib/recruitment/exam-types";
+import { freshId, type Draft } from "../../../../../lib/recruitment/exam/bank-draft";
+import type { Item } from "../../../../../lib/recruitment/exam/types";
 import { BK } from "../../tes/bank/bankStrings";
 import { BW } from "../bankKata";
 import { ganti, Hapus, idnya, type Kunci } from "./bagian";

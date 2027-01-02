@@ -1,4 +1,4 @@
-/* IRIS web v2, page 11 Laporan (/reports). Names end in 11. A bar carries one measure with its number beside it, and the
+/* IRIS web v2: Laporan (/reports). Names end in 11. A bar carries one measure with its number beside it, and the
    Per Modul pair is named on every row, so colour never carries it alone. */
 .v2 {
     .lap11 .ph {
@@ -64,8 +64,7 @@
         @apply mt-1.5 border-t border-hairline-faint;
     }
     .fld select {
-        font: inherit;
-        @apply w-full h-11 px-3 rounded-ctl border border-hairline-strong bg-page text-text font-normal focus-visible:outline-2 focus-visible:outline-focus;
+        @apply w-full;
     }
 
     .tbar11 {
@@ -492,10 +491,7 @@
     .blk11__c {
         @apply w-full flex items-center gap-2.5;
     }
-    .chk11 {
-        @apply size-5 flex-none m-0 accent-accent cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
-    }
-    .chk11:checked + * {
+    .blk11__c :checked + * {
         @apply line-through text-muted;
     }
     .blk11__call {

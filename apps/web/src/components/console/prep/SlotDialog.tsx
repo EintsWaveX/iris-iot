@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { CalendarPlusIcon } from "@phosphor-icons/react";
 import { useSusulanBaru } from "../SusulanBaru";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import Dialog from "../../ui/Dialog";
 import { batalSusulan, BS } from "../batalSusulan";
 import { HV } from "../home/homeV2Strings";

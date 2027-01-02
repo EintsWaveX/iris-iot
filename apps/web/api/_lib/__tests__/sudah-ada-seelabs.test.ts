@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { seelabsBaca, seelabsTugas, sesi, sesiKejadian } from "../../../src/lib/schema";
-import { sudahAdaDiSeelabs, tandaManual } from "../lupa-nilai";
+import { sudahAdaDiSeelabs, tandaManual } from "../reports/missing-scores";
 
 function dbDari(tugas: unknown[], baca: unknown[], lain: { sesi?: unknown[]; kejadian?: unknown[] } = {}) {
     const q = (rows: unknown[]) => {

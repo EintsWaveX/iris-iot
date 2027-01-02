@@ -4,10 +4,10 @@
  * The database is a scripted fake keyed by table.
  */
 import { describe, expect, it } from "vitest";
-import { DEFAULT_EXAM_CONFIG } from "../../../src/lib/recruitment/exam-types";
+import { DEFAULT_EXAM_CONFIG } from "../../../src/lib/recruitment/exam/types";
 import { recCProblem, recExamConfig, recExamSeat } from "../../../src/lib/schema";
-import { roomHooks } from "../recruitment-room";
-import type { Db } from "../recruitment-data";
+import { roomHooks } from "../recruitment/room-common";
+import type { Db } from "../../../src/lib/db";
 
 type Write = { table: unknown; set: Record<string, unknown> };
 

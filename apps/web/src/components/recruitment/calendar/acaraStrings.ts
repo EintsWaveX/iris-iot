@@ -1,4 +1,4 @@
-/** The panel's Kalender (mockup 14-panel, state kalender): the month, the list beside it and the event dialog. */
+/** The panel's Kalender: the month, the list beside it and the event dialog. */
 import { dict } from "../../../lib/app";
 
 export const AC = dict({

@@ -11,7 +11,7 @@
  */
 import { createReadStream, statSync, type Stats } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { extname, join, resolve, sep } from "node:path";
+import { extname, join, posix, resolve, sep } from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { BATAS_BERKAS_BYTE, MIN_BYTE, SimpanKompres, bisaDikompres, pilihKode, tambahVary } from "./kompres.js";
 
@@ -48,19 +48,24 @@ interface BerkasStatis {
     stat: Stats;
 }
 
-/** The file for a request path under `akar`, or null (never outside `akar`). */
-export function cariBerkas(akar: string, path: string): BerkasStatis | null {
-    let p: string;
+/** A request path as the files are looked up: decoded, with `.` and `..` worked out and never above `/`; null: unreadable. */
+export function jalurBerkas(path: string): string | null {
     try {
-        p = decodeURIComponent(path);
+        const p = decodeURIComponent(path);
+        return /[\0\\]/.test(p) ? null : posix.normalize(`/${p}`);
     } catch {
         return null;
     }
-    if (p.includes("\0") || p.includes("\\")) return null;
+}
+
+/** The file for a request path under `akar`, or null (never outside `akar`). */
+export function cariBerkas(akar: string, path: string): BerkasStatis | null {
+    const p = jalurBerkas(path);
+    if (p === null) return null;
     const dasar = resolve(akar);
     const calon = p.endsWith("/") ? [join(p, "index.html")] : [p, `${p}.html`, join(p, "index.html")];
     for (const c of calon) {
-        const penuh = resolve(dasar, `.${c.startsWith("/") ? c : `/${c}`}`);
+        const penuh = resolve(dasar, `.${c}`);
         if (penuh !== dasar && !penuh.startsWith(dasar + sep)) continue;
         try {
             const stat = statSync(penuh);

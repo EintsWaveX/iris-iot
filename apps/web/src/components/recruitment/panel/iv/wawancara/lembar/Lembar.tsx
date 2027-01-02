@@ -6,32 +6,29 @@
 import { useRef, useState } from "react";
 import { ArrowLeftIcon, ArrowRightIcon, PencilSimpleIcon, WarningIcon } from "@phosphor-icons/react";
 import { useTick } from "../../../../../../lib/app";
-import { adaBelumSimpan } from "../../../../../../lib/belum-simpan";
-import { selisihJam } from "../../../../../../lib/jam";
-import type { Lang } from "../../../../../../lib/kelas";
+import { adaBelumSimpan } from "../../../../../../lib/unsaved";
+import { selisihJam } from "../../../../../../lib/clock";
+import type { Lang } from "../../../../../../lib/language";
 import { isFail, recPost } from "../../../../../../lib/recruitment/client";
-import { sheetMissing, sheetScore } from "../../../../../../lib/recruitment/interview";
-import type { IvMineSlot, IvSheetResponse } from "../../../../../../lib/recruitment/iv-client";
+import { sheetMissing, sheetScore } from "../../../../../../lib/recruitment/interview/interview";
+import type { IvMineSlot, IvSheetResponse } from "../../../../../../lib/recruitment/interview/client";
 import Badge from "../../../../../ui/Badge";
 import Confirm from "../../../../../ui/Confirm";
 import HoldButton from "../../../../../ui/HoldButton";
 import Tabs from "../../../../../ui/Tabs";
-import { tgl } from "../../../../waktu";
 import { bilang, depan, wib } from "../../../jadwal/bantu";
-import { ED, fmtEdit } from "../../editedStrings";
 import { IV } from "../../ivStrings";
 import { LM } from "../../lembarStrings";
 import { RK } from "../../rekamStrings";
 import { adaCatatanBelum } from "../../CatatanKhusus";
 import VoiceRecorder from "../../VoiceRecorder";
-import { WV } from "../wawancaraStrings";
 import { grupKartu, useKartuku } from "./kartu";
 import { teksKasus } from "./Kasus";
 import Keputusan from "./Keputusan";
 import Kesimpulan from "./Kesimpulan";
 import { LB } from "./lembarKata";
 import Pertanyaan from "./Pertanyaan";
-import { Berkas, Muat, statusSimpan } from "./Rangka";
+import { Muat, SheetBack, SheetHead, statusSimpan } from "./Rangka";
 import Terkirim from "./Terkirim";
 import { useLembar } from "./useLembar";
 import type { SheetProps } from "../../TahapIv";
@@ -89,12 +86,7 @@ export default function Lembar({
         if (ok && !adaBelumSimpan()) tutup();
         else setTanya(ok && !adaCatatanBelum(W, id) ? "rekam" : "teks");
     };
-    const balik = (
-        <button type="button" className="btn btn--ghost pan-ivbalik" onClick={() => void keluar()}>
-            <ArrowLeftIcon aria-hidden="true" />
-            {kembali}
-        </button>
-    );
+    const balik = <SheetBack label={kembali} onClick={() => void keluar()} />;
     if (!d)
         return (
             <div className="pan-lw">
@@ -179,60 +171,29 @@ export default function Lembar({
     return (
         <div className="pan-lw" ref={akar}>
             {balik}
-            <header className="pan-lw__kepala">
-                <div>
-                    <h2>{d.candidate.nama}</h2>
-                    <p className="small pan-lw__siapa">
-                        {[
-                            d.candidate.kode ?? d.candidate.nim,
-                            d.candidate.kelas,
-                            ...(d.slot
-                                ? [
-                                      d.slot.room,
-                                      `${tgl(wib(d.slot.startsAt).tanggal, lang)}, ${WV[lang].jam(wib(d.slot.startsAt).jam, wib(d.slot.endsAt).jam)}`,
-                                  ]
-                                : [t.tanpaJadwal]),
-                        ].join(" · ")}
-                    </p>
-                    <p className="flex flex-wrap items-center gap-2 mt-1">
-                        {d.here && <Badge tone="ok">{L.here(wib(d.here).jam)}</Badge>}
-                        {d.pair.map((p) => (
-                            <Badge key={p.nim} tone={p.nim === d.me ? "accent" : "muted"}>
-                                {p.kode}
-                            </Badge>
-                        ))}
-                        {d.mine.editedAt && (
-                            <span className="small">
-                                {ED[lang].mark(fmtEdit(d.mine.editedAt, lang), d.mine.edits || 1)}
-                            </span>
-                        )}
-                    </p>
-                </div>
-                <div className="flex flex-wrap items-start gap-3">
-                    <Berkas lang={lang} files={d.files} />
-                    {lihat && d.penuh && !d.locked && (
-                        <button type="button" className="btn" onClick={bolehkan}>
-                            <PencilSimpleIcon aria-hidden="true" />
-                            {t.ubah}
-                        </button>
-                    )}
-                    {menilai && (
-                        <VoiceRecorder
-                            lang={lang}
-                            id={id}
-                            disabled={!tulis || usai}
-                            onStart={() => s.ubah((x) => ({ ...x, recording: true }))}
-                        />
-                    )}
-                    {d.shared?.startedAt
-                        ? !usai && !lihat && <Waktu lang={lang} mulai={d.shared.startedAt} tpl={tpl} />
-                        : tulis && (
-                              <button type="button" className="btn btn--primary" onClick={() => void mulai()}>
-                                  {L.start}
-                              </button>
-                          )}
-                </div>
-            </header>
+            <SheetHead lang={lang} d={d} marks={d.here && <Badge tone="ok">{L.here(wib(d.here).jam)}</Badge>}>
+                {lihat && d.penuh && !d.locked && (
+                    <button type="button" className="btn" onClick={bolehkan}>
+                        <PencilSimpleIcon aria-hidden="true" />
+                        {t.ubah}
+                    </button>
+                )}
+                {menilai && (
+                    <VoiceRecorder
+                        lang={lang}
+                        id={id}
+                        disabled={!tulis || usai}
+                        onStart={() => s.ubah((x) => ({ ...x, recording: true }))}
+                    />
+                )}
+                {d.shared?.startedAt
+                    ? !usai && !lihat && <Waktu lang={lang} mulai={d.shared.startedAt} tpl={tpl} />
+                    : tulis && (
+                          <button type="button" className="btn btn--primary" onClick={() => void mulai()}>
+                              {L.start}
+                          </button>
+                      )}
+            </SheetHead>
             {s.keadaan === "ditolak" && (
                 <div className="pan-catat" role="alert">
                     <WarningIcon aria-hidden="true" />

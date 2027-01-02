@@ -1,5 +1,5 @@
-/** Penilaian v2 (mockup 02): the strings the v2 overview adds; the rest stay in tp/tpStrings.ts (TPS). */
-import type { Lang } from "../../lib/kelas";
+/** Penilaian v2: the strings the v2 overview adds; the rest stay in tp/tpStrings.ts (TPS). */
+import type { Lang } from "../../lib/language";
 
 const id = {
     window: (range: string) => `Jendela ${range}`,
@@ -47,7 +47,7 @@ const id = {
     showAll: "Tampilkan Semua",
     noFiles: (m: number) => `Belum ada kiriman untuk TP Modul ${m}.`,
     noFilesLine: "Kelompok muncul di sini begitu Praktikan pertama mengunggah.",
-    reminded: (n: number) => `Pengingat terkirim ke ${n} Praktikan yang belum.`,
+    reminded: (when: string) => `Pengingat terkirim ${when}.`,
     remindFail: "Pengingat gagal dikirim. Coba lagi.",
     perSoal: "Per soal",
     loadingTp: "Memuat TP…",
@@ -178,7 +178,7 @@ const en: Strings = {
     showAll: "Show All",
     noFiles: (m) => `Nothing handed in for TP Module ${m} yet.`,
     noFilesLine: "Groups show up here as soon as the first student uploads.",
-    reminded: (n) => `Reminder sent to the ${n} students who haven't handed in.`,
+    reminded: (when) => `Reminder sent ${when}.`,
     remindFail: "The reminder wasn't sent. Try again.",
     perSoal: "Per question",
     loadingTp: "Loading the TP…",

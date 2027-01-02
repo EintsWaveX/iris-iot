@@ -1,5 +1,5 @@
 /**
- * What the server measures about itself (real-time upgrade, Phase 0): per route how many requests, how many
+ * What the server measures about itself: per route how many requests, how many
  * failed, how long they took (a histogram, so p50/p95/p99 survive without keeping every sample), and how
  * many database queries each one ran and how long those took. Plus the event-loop delay of the process and
  * the open sockets of every live hub that registers itself.
@@ -10,7 +10,7 @@
  */
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { timingSafeEqual } from "node:crypto";
-import type { Lingkup } from "../src/lib/lingkup-query.js";
+import type { Lingkup } from "../src/lib/query-count.js";
 
 /** Upper edges of the latency buckets, ms. A request lands in the first bucket it fits. */
 export const TEPI_MS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, Infinity] as const;
@@ -18,7 +18,7 @@ export const TEPI_MS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, In
 /** Most routes kept apart; anything past this is counted under "lain", so a scan of random paths cannot grow memory. */
 export const RUTE_MAKS = 400;
 
-export { catatQuery, dalamLingkup, type Lingkup } from "../src/lib/lingkup-query.js";
+export { catatQuery, dalamLingkup, type Lingkup } from "../src/lib/query-count.js";
 
 export interface Entri {
     n: number;

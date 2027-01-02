@@ -3,7 +3,7 @@
  * and the candidate drawer. Casual Indonesian, tech words in English, CaAs never CaA.
  */
 import { dict } from "../../../../lib/app";
-import type { ReasonKey } from "../../../../lib/recruitment/cutting";
+import type { ReasonKey } from "../../../../lib/recruitment/admission/cutting";
 
 type Tag = (n?: number) => string;
 

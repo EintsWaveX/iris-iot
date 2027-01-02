@@ -1,10 +1,10 @@
 /** Akun, Hak Saya: every right in plain words, where it comes from (Inti, division, DEV, Kepala, or the Admin who gave it), and each change an Admin made. */
 import { getJson, jamMenit, type Me } from "../../lib/app";
-import { HAK, asalHak, perubahanHak, type HakKey, type HakNilai } from "../../lib/hak";
+import { HAK, asalHak, perubahanHak, type HakKey, type HakNilai } from "../../lib/rights";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { hakLabel } from "../../lib/labels";
-import { useDirektori } from "../../lib/people";
+import { useDirektori } from "../../lib/team/people";
 import { tglWib } from "../team/data";
 import Badge from "../ui/Badge";
 import Beberapa from "../ui/Beberapa";

@@ -1,8 +1,8 @@
 /** Which violations count and how heavily, when a CaAs is warned, and what cut the points suggest. */
 import { Fragment, type ReactNode } from "react";
-import type { Lang } from "../../../../lib/kelas";
-import type { ViolationRules } from "../../../../lib/recruitment/exam-types";
-import { STRIKE_KINDS } from "../../../../lib/recruitment/seat-lockdown";
+import type { Lang } from "../../../../lib/language";
+import type { ViolationRules } from "../../../../lib/recruitment/exam/types";
+import { STRIKE_KINDS } from "../../../../lib/recruitment/exam/seat-lockdown";
 import { BK } from "../tes/bank/bankStrings";
 import type { Angka } from "./Atur";
 import { BW } from "./bankKata";

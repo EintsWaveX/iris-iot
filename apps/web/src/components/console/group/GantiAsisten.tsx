@@ -1,10 +1,10 @@
-/** Ganti Asisten (mockup 04 d-ganti): one search over the whole lab, this slot's assistants first, a reason, and the line Laporan will show. */
+/** Ganti Asisten: one search over the whole lab, this slot's assistants first, a reason, and the line Laporan will show. */
 import { useState } from "react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { jamMenit, postJson } from "../../../lib/app";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { kelompokLabel } from "../../../lib/labels";
-import { namaAsisten } from "../../../lib/people";
+import { namaAsisten } from "../../../lib/team/people";
 import Dialog from "../../ui/Dialog";
 import Field from "../../ui/Field";
 import type { Pasangan } from "../data";

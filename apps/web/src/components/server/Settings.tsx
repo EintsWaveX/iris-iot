@@ -5,12 +5,20 @@
  */
 import { useEffect, useState, type FormEvent } from "react";
 import { CaretRightIcon, PlayIcon, TrashIcon } from "@phosphor-icons/react";
-import Dialog from "../ui/Dialog";
+import Dialog, { DialogActions } from "../ui/Dialog";
 import Field from "../ui/Field";
 import Lalu from "../ui/Lalu";
+import Stepper from "../ui/Stepper";
 import { durasiLabel, nil } from "../../lib/labels";
-import type { Lang } from "../../lib/kelas";
-import { AP_SUMBER, apSumberValid, hotspotMenyala, type ApSumber } from "../../lib/server-shared";
+import type { Lang } from "../../lib/language";
+import {
+    AP_SUMBER,
+    apSumberValid,
+    BATAS_PC_RENTANG,
+    hotspotMenyala,
+    type ApSumber,
+    type BatasPc,
+} from "../../lib/pc/server-facts";
 import BeaconHunt from "./BeaconHunt";
 import { BERJALAN, kirim, sedangBerjalan, terakhirDari, type Detail } from "./data";
 import JaringanHunt from "./JaringanHunt";
@@ -224,6 +232,77 @@ function HotspotSource({ lang, id, data, refresh }: { lang: Lang; id: number; da
     );
 }
 
+/** From where the gauges and the chart call a reading too high; one set for every PC. */
+function BatasPeringatan({
+    lang,
+    id,
+    batas,
+    refresh,
+}: {
+    lang: Lang;
+    id: number;
+    batas: BatasPc;
+    refresh: () => void;
+}) {
+    const t = S[lang];
+    const [ubah, setUbah] = useState<Partial<BatasPc>>({});
+    const [busy, setBusy] = useState(false);
+    const isi = { ...batas, ...ubah };
+    const beda = (Object.keys(batas) as (keyof BatasPc)[]).some((k) => isi[k] !== batas[k]);
+
+    async function simpan() {
+        setBusy(true);
+        const r = await tulis(id, "PATCH", { batas: isi });
+        setBusy(false);
+        if (!r?.ok) return window.Toast?.show(r ? pesan(t, r.kode) : t.fail, "danger");
+        window.Toast?.show(t.limitsSaved, "ok");
+        refresh();
+    }
+
+    return (
+        <section className="card" aria-labelledby="bt-h">
+            <div>
+                <h2 id="bt-h" className="m-0 font-display font-bold text-[1.25rem]">
+                    {t.limits}
+                </h2>
+                <p className="small">{t.limitsSub}</p>
+            </div>
+            <div className="grid gap-4 tablet:grid-cols-3">
+                {(
+                    [
+                        ["cpu", t.cpu, "%"],
+                        ["suhu", t.temp, "°C"],
+                        ["disk", t.disk, "%"],
+                    ] as const
+                ).map(([k, label, unit]) => (
+                    <div key={k} className="grid justify-items-start gap-1" role="group" aria-label={label}>
+                        <span className="small">{label}</span>
+                        <Stepper
+                            value={isi[k]}
+                            min={BATAS_PC_RENTANG[k][0]}
+                            max={BATAS_PC_RENTANG[k][1]}
+                            unit={unit}
+                            onChange={(v) => setUbah({ ...ubah, [k]: v })}
+                            lang={lang}
+                        />
+                    </div>
+                ))}
+            </div>
+            <div className="acts justify-end">
+                <button
+                    type="button"
+                    className="btn btn--primary"
+                    disabled={busy || !beda}
+                    aria-busy={busy || undefined}
+                    onClick={() => void simpan()}
+                >
+                    {t.save}
+                </button>
+            </div>
+        </section>
+    );
+}
+
 function Hapus({ lang, id, nama, onDeleted }: { lang: Lang; id: number; nama: string; onDeleted: () => void }) {
     const t = S[lang];
     const [ask, setAsk] = useState(false);
@@ -257,20 +336,15 @@ function Hapus({ lang, id, nama, onDeleted }: { lang: Lang; id: number; nama: st
                     sub={t.delBody}
                     lang={lang}
                     actions={
-                        <>
-                            <button type="button" className="btn dlg__left" onClick={() => setAsk(false)}>
-                                {t.cancel}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn--danger"
-                                disabled={busy || ketik.trim() !== nama}
-                                aria-busy={busy || undefined}
-                                onClick={() => void hapus()}
-                            >
-                                {t.del}
-                            </button>
-                        </>
+                        <DialogActions
+                            no={t.cancel}
+                            onNo={() => setAsk(false)}
+                            yes={t.del}
+                            onYes={() => void hapus()}
+                            busy={busy}
+                            disabled={ketik.trim() !== nama}
+                            danger
+                        />
                     }
                 >
                     <Field label={t.delType(nama)}>
@@ -309,6 +383,7 @@ export default function Settings(p: PanelProps & { onDeleted: () => void }) {
                         <TokenAsisten lang={lang} kartu />
                     </section>
                     {bisa.full && <HotspotSource lang={lang} id={id} data={data} refresh={refresh} />}
+                    {bisa.full && <BatasPeringatan lang={lang} id={id} batas={data.batas} refresh={refresh} />}
                 </div>
             </div>
             {bisa.full && (

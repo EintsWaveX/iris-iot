@@ -1,4 +1,4 @@
-/** The SeeLabs strip under a sent group (Phase 14, mockup s14-kirim): where
+/** The SeeLabs strip under a sent group: where
  *  the robot's save stands, Antre, Diproses, Disimpan, Terverifikasi, or why
  *  it stopped, with Coba Lagi and the Token Khusus field. Every group of the
  *  page shares one poll of the session's robot jobs. */
@@ -7,7 +7,6 @@ import { WarningIcon } from "@phosphor-icons/react";
 import { getJson, jamMenit, pageLang, postJson } from "../../../lib/app";
 import { usePollBersama } from "../../../lib/hooks";
 import { RB } from "./robotStrings";
-import "./robot.css";
 
 interface TugasRobot {
     id: number;
@@ -70,37 +69,47 @@ export default function SeelabsStrip({ sesiId, nomor }: { sesiId: number; nomor:
     }
 
     const label = gagal ? r.job.gagal : langkah >= 4 ? r.job.selesai : r.steps[Math.min(langkah, 3)];
+    const warna = (i: number) =>
+        langkah >= 4 || i < langkah
+            ? "text-ok"
+            : i > langkah
+              ? "text-faint *:first:bg-surface-3"
+              : gagal
+                ? "text-danger"
+                : "text-accent-bright *:first:bg-accent";
     return (
-        <div className="slr-strip" role="status">
-            <div className="slr-strip__top">
-                <span className="field__label">{r.strip}</span>
+        <div
+            className="grid gap-3 p-3 min-[520px]:py-3.5 min-[520px]:px-4 rounded-ctl border border-hairline bg-surface-1"
+            role="status"
+        >
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 min-h-10">
+                <span className="t-label text-muted">{r.strip}</span>
                 <b className="min-w-0 flex-1">
                     {label}
-                    {jobs.length > 1 && <span className="hint"> · KLP {jobs.map((j) => j.klp).join(", ")}</span>}
+                    {jobs.length > 1 && (
+                        <span className="text-muted text-[0.8rem]"> · KLP {jobs.map((j) => j.klp).join(", ")}</span>
+                    )}
                 </b>
             </div>
-            <ol className="slr-prog" aria-label={label}>
+            <ol className="grid grid-cols-4 gap-1.5 min-[520px]:gap-2" aria-label={label}>
                 {r.steps.map((s, i) => (
-                    <li
-                        key={s}
-                        data-s={
-                            langkah >= 4 || i < langkah ? "done" : i === langkah ? (gagal ? "fail" : "now") : "todo"
-                        }
-                    >
-                        <i />
-                        <span>{s}</span>
+                    <li key={s} className={`grid gap-1.5 ${warna(i)}`}>
+                        <i className="block h-1.5 rounded-pill bg-current transition-colors duration-200" />
+                        <span className="text-[0.82rem] font-semibold text-center [overflow-wrap:anywhere] max-[519px]:hidden">
+                            {s}
+                        </span>
                     </li>
                 ))}
             </ol>
             {tunggu && !gagal && (
-                <span className="hint">
+                <span className="text-muted text-[0.8rem]">
                     {r.err[tunggu.galat!] ?? ""} {r.retryAt(jamMenit(tunggu.jalanPada, lang))}
                 </span>
             )}
             {gagal && (
                 <>
-                    <div className="banner banner--danger slr-note">
-                        <WarningIcon size={20} aria-hidden="true" />
+                    <div className="gbanner gbanner--danger">
+                        <WarningIcon aria-hidden="true" />
                         <span>
                             {r.err[gagal.galat ?? "bentuk_berubah"] ?? r.failed}
                             {gagal.galat === "seelabs_menolak" && gagal.rinci ? ` "${gagal.rinci}"` : ""}
@@ -109,16 +118,16 @@ export default function SeelabsStrip({ sesiId, nomor }: { sesiId: number; nomor:
                     {gagal.galat === "butuh_token" || gagal.galat === "token_salah" ? (
                         <>
                             <form
-                                className="slr-token"
+                                className="grid items-end gap-2.5 min-[520px]:grid-cols-[minmax(0,1fr)_auto]"
                                 onSubmit={(e) => {
                                     e.preventDefault();
                                     void kirim("token", gagal.id);
                                 }}
                             >
-                                <label className="field">
-                                    <span className="field__label">{r.tokenLabel}</span>
+                                <label className="fld">
+                                    <span className="t-label">{r.tokenLabel}</span>
                                     <input
-                                        className="field__input mono"
+                                        className="mono"
                                         value={token}
                                         placeholder={r.tokenPh}
                                         autoComplete="off"
@@ -135,10 +144,10 @@ export default function SeelabsStrip({ sesiId, nomor }: { sesiId: number; nomor:
                                 </button>
                             </form>
                             {/* The list opens without a token once the schedule is right. */}
-                            <div className="slr-acts">
+                            <div className="grid">
                                 <button
                                     type="button"
-                                    className="btn btn--secondary"
+                                    className="btn"
                                     disabled={busy}
                                     onClick={() => void kirim("ulang", gagal.id)}
                                 >
@@ -147,10 +156,10 @@ export default function SeelabsStrip({ sesiId, nomor }: { sesiId: number; nomor:
                             </div>
                         </>
                     ) : gagal.galat !== "ditolak" && gagal.galat !== "segel_rusak" ? (
-                        <div className="slr-acts">
+                        <div className="grid">
                             <button
                                 type="button"
-                                className="btn btn--secondary"
+                                className="btn"
                                 disabled={busy}
                                 onClick={() => void kirim("ulang", gagal.id)}
                             >

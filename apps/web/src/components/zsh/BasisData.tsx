@@ -11,9 +11,10 @@ import {
 import { unduhCsv } from "../../lib/csv";
 import Tabs from "../ui/Tabs";
 import PohonTabel, { type Tabel } from "./PohonTabel";
-import Sql from "./Sql";
+import Sql, { sebutIkut, type Ikut } from "./Sql";
 import { susunUbahan, type Baris, type Kolom, type Suntingan, type Ubahan } from "./tabel";
-import { useBerkala, usePanel } from "./zsh";
+import Memuat from "./Memuat";
+import { useBerkala, usePanel, type Isi } from "./zsh";
 
 interface Struktur {
     tabel: string;
@@ -25,11 +26,6 @@ interface Struktur {
     dipakai: { tabel: string; isi: string }[];
     hanyaBaca: boolean;
 }
-export interface Ikut {
-    tabel: string;
-    ubah: number;
-    hapus: number;
-}
 interface Halaman {
     kolom: string[];
     baris: (string | null)[][];
@@ -37,14 +33,6 @@ interface Halaman {
     struktur: Struktur;
 }
 const BANYAK = 50;
-
-export const sebutIkut = (ikut: Ikut[]): string =>
-    ikut
-        .map(
-            (i) =>
-                `${i.tabel} (${[i.ubah && `${i.ubah} berubah`, i.hapus && `${i.hapus} terhapus`].filter(Boolean).join(", ")})`,
-        )
-        .join(", ");
 
 export default function BasisData() {
     const { z } = usePanel();
@@ -55,11 +43,13 @@ export default function BasisData() {
     const [s, setS] = useState<Struktur | null>(null);
     /** Unsaved cells: another table waits until they are saved or dropped. */
     const [kotor, setKotor] = useState(0);
-    useBerkala(() => void z<{ tabel: Tabel[] }>("db-tabel").then((r) => r.ok && setTabel(r.tabel)), null);
+    const muatTabel = (isi?: Isi) => void z<{ tabel: Tabel[] }>("db-tabel", isi).then((r) => r.ok && setTabel(r.tabel));
+    const muatStruktur = (isi?: Isi) =>
+        void z<{ struktur: Struktur }>("db-struktur", { tabel: pilih, ...isi }).then((r) => r.ok && setS(r.struktur));
+    useBerkala(muatTabel, null);
     useEffect(() => setS(null), [pilih]);
     useEffect(() => {
-        if (bagian === "struktur" && !s)
-            void z<{ struktur: Struktur }>("db-struktur", { tabel: pilih }).then((r) => r.ok && setS(r.struktur));
+        if (bagian === "struktur" && !s) muatStruktur();
     }, [bagian, pilih, s, z]);
 
     return (
@@ -76,6 +66,7 @@ export default function BasisData() {
                     />
                 </label>
                 <span className="lbl">public · {tabel.length} tabel</span>
+                {!tabel.length && <Memuat lagi={muatTabel} />}
                 <PohonTabel
                     tabel={tabel}
                     cari={cari.trim().toLowerCase()}
@@ -116,7 +107,7 @@ export default function BasisData() {
                     className="zsh__pane"
                     hidden={bagian !== "struktur"}
                 >
-                    {s && <LihatStruktur s={s} />}
+                    {s ? <LihatStruktur s={s} /> : bagian === "struktur" && <Memuat lagi={muatStruktur} />}
                 </div>
                 <div
                     role="tabpanel"
@@ -205,9 +196,9 @@ function Data({ tabel, onKotor }: { tabel: string; onKotor(n: number): void }) {
     const [sibuk, setSibuk] = useState(false);
     const urutan = useRef(0);
 
-    async function muat() {
+    async function muat(isi?: Isi) {
         const n = ++urutan.current;
-        const r = await z<Halaman>("db-baris", { tabel, ...tanya, banyak: BANYAK });
+        const r = await z<Halaman>("db-baris", { tabel, ...tanya, banyak: BANYAK, ...isi });
         if (n !== urutan.current || !r.ok) return;
         setH(r);
         setSunting(new Map());
@@ -226,7 +217,7 @@ function Data({ tabel, onKotor }: { tabel: string; onKotor(n: number): void }) {
     const n = ubahan.length;
     useEffect(() => onKotor(n), [n, onKotor]);
     useEffect(() => () => onKotor(0), [onKotor]);
-    if (!h || !s) return <p className="small">Memuat…</p>;
+    if (!h || !s) return <Memuat lagi={muat} />;
     const bisa = !s.hanyaBaca && s.kunci.length > 0;
 
     const ketik = (i: number, kolom: string, v: string) =>

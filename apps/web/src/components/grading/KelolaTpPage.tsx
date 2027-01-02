@@ -6,8 +6,8 @@
 import { useState } from "react";
 import { ArrowLeftIcon, GameControllerIcon, GearSixIcon, MegaphoneIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { href, useMe } from "../../lib/app";
-import { useTahanPergi } from "../../lib/belum-simpan";
-import type { Lang } from "../../lib/kelas";
+import { useTahanPergi } from "../../lib/unsaved";
+import type { Lang } from "../../lib/language";
 import { useTanyaPergi } from "../schedule/BelumDisimpan";
 import { TPS } from "../tp/tpStrings";
 import ErrorView from "../ui/ErrorView";

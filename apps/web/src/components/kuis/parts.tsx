@@ -6,9 +6,9 @@ import gsap from "gsap";
 import { calmMotion } from "../../lib/calm-motion";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ArrowDownIcon, ArrowUpIcon, CheckCircleIcon, CrownSimpleIcon, FireIcon } from "@phosphor-icons/react";
-import type { BarisPapan } from "../../lib/kuis/engine";
-import type { SoalPublik } from "../../lib/kuis/types";
-import { warnaUntuk, type WarnaPilihan } from "../../lib/kuis/warna";
+import type { BarisPapan } from "../../lib/quiz/engine";
+import type { SoalPublik } from "../../lib/quiz/types";
+import { warnaUntuk, type WarnaPilihan } from "../../lib/quiz/colours";
 import { bunyi } from "./fx";
 import type { KuisTeks } from "./kuisStrings";
 

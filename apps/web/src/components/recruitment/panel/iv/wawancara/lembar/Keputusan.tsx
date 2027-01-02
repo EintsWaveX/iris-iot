@@ -1,8 +1,8 @@
 /** Step 3 of the sheet: the verdict, the special notes, the berita acara, who has sent, and what is still missing. */
 import { useState } from "react";
 import { CheckCircleIcon, QuestionIcon, WarningIcon, XCircleIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../../lib/kelas";
-import { SHEET_TEXT_MAX } from "../../../../../../lib/recruitment/interview";
+import type { Lang } from "../../../../../../lib/language";
+import { SHEET_TEXT_MAX } from "../../../../../../lib/recruitment/interview/interview";
 import { isFail, recPost } from "../../../../../../lib/recruitment/client";
 import Badge from "../../../../../ui/Badge";
 import Confirm from "../../../../../ui/Confirm";

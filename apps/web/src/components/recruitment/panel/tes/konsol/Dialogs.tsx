@@ -1,9 +1,9 @@
 /** The three questions behind the Master's buttons: another time for the room, a part opened again, the evening ended early. */
 import { useState } from "react";
-import type { Lang } from "../../../../../lib/kelas";
-import { roomLeft } from "../../../../../lib/recruitment/room";
-import type { ConsoleView } from "../../../../../lib/recruitment/room-api";
-import Dialog from "../../../../ui/Dialog";
+import type { Lang } from "../../../../../lib/language";
+import { roomLeft } from "../../../../../lib/recruitment/exam/room";
+import type { ConsoleView } from "../../../../../lib/recruitment/exam/room-api";
+import Dialog, { DialogActions } from "../../../../ui/Dialog";
 import Field from "../../../../ui/Field";
 import HoldButton from "../../../../ui/HoldButton";
 import { RG } from "../ruang/ruangStrings";
@@ -48,19 +48,14 @@ export function WaktuRuang({ lang, v, now, k, refresh, onClose }: P) {
             sub={w.sub}
             onClose={onClose}
             actions={
-                <>
-                    <button type="button" className="btn dlg__left" onClick={onClose}>
-                        {t.cancel}
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn--primary"
-                        disabled={!ubah || !!tolak || sibuk}
-                        onClick={() => void simpan()}
-                    >
-                        {w.simpan}
-                    </button>
-                </>
+                <DialogActions
+                    no={t.cancel}
+                    onNo={onClose}
+                    yes={w.simpan}
+                    onYes={() => void simpan()}
+                    busy={sibuk}
+                    disabled={!ubah || !!tolak}
+                />
             }
         >
             <dl className="figs figs11m pan-ubah">
@@ -140,19 +135,14 @@ export function BukaUlang({ lang, v, k, refresh, onClose }: P) {
             sub={r.body}
             onClose={onClose}
             actions={
-                <>
-                    <button type="button" className="btn dlg__left" onClick={onClose}>
-                        {t.cancel}
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn--primary"
-                        disabled={!!tolak || sibuk}
-                        onClick={() => void buka()}
-                    >
-                        {r.yes}
-                    </button>
-                </>
+                <DialogActions
+                    no={t.cancel}
+                    onNo={onClose}
+                    yes={r.yes}
+                    onYes={() => void buka()}
+                    busy={sibuk}
+                    disabled={!!tolak}
+                />
             }
         >
             <dl className="pan-dl">

@@ -1,15 +1,15 @@
 /**
  * Tim, Pembayaran, for the Tim right (Bendahara and Admins): the transfers still to make and the ones done, the uang kas,
- * the rates and cuts, the semester's ledger and the SeeLabs checks. The sums come from lib/bayar.ts, as on the server.
+ * the rates and cuts, the semester's ledger and the SeeLabs checks. The sums come from lib/team/payments.ts, as on the server.
  */
 import { useMemo, useState, type RefObject } from "react";
 import { ArrowRightIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { tanggalPanjang } from "../../lib/app";
-import { jumlahkan, namaPeriode, rupiah, statusBalik } from "../../lib/bayar";
+import { jumlahkan, namaPeriode, rupiah, statusBalik } from "../../lib/team/payments";
 import { jabatanLabel } from "../../lib/labels";
 import { unduhXlsx } from "../../lib/xlsx";
-import { semesterSelesai } from "../../lib/retensi";
-import { tambahHari } from "../../lib/tp";
+import { semesterSelesai } from "../../lib/retention";
+import { tambahHari } from "../../lib/tp/tp";
 import { hariIni } from "../schedule/tanggal";
 import type { Jaga } from "../schedule/fokus";
 import { kategoriOf, type Ctx } from "../team/data";

@@ -1,5 +1,5 @@
 /**
- * Mode TOT banner (2026-10-05): under the nav on every Asisten page while
+ * Mode TOT banner: under the nav on every Asisten page while
  * TOT is on, so nobody forgets that real Praktikan cannot join a session. Links to
  * the Mode TOT page (/tot). useTotAktif keeps the state for the nav's TOT
  * chip and this banner, refreshed on the `tot` live update.
@@ -8,8 +8,8 @@ import RailRow from "./RailRow";
 import { useCallback, useEffect, useState } from "react";
 import { ChalkboardTeacherIcon } from "@phosphor-icons/react";
 import { dict, getJson, href } from "../../lib/app";
-import { useSiaran } from "../../lib/siaran";
-import type { Lang } from "../../lib/kelas";
+import { useSiaran } from "../../lib/live/broadcast";
+import type { Lang } from "../../lib/language";
 import { usePresence } from "../ui/usePresence";
 
 /** Fired by Preparation's switch so this page's banner follows at once. */

@@ -7,9 +7,9 @@ import { useState } from "react";
 import { InfoIcon, MegaphoneIcon } from "@phosphor-icons/react";
 import { getJson, postJson, useTick } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import { jamServer } from "../../lib/jam";
-import type { Lang } from "../../lib/kelas";
-import { bagiWib, isoWib, type JendelaTp } from "../../lib/tp";
+import { jamServer } from "../../lib/clock";
+import type { Lang } from "../../lib/language";
+import { bagiWib, isoWib, type JendelaTp } from "../../lib/tp/tp";
 import {
     ISI_MAKS,
     JENIS_KABAR,
@@ -20,7 +20,7 @@ import {
     type OtoKabar,
     type SasaranKabar,
     type TeksKabar,
-} from "../../lib/tp-kabar";
+} from "../../lib/tp/notices";
 import { waktuPanjang } from "../tp/shared";
 import Beberapa from "../ui/Beberapa";
 import Confirm from "../ui/Confirm";
@@ -29,6 +29,7 @@ import { KS } from "./kabarStrings";
 import { KT } from "./kelolaStrings";
 import LoadView from "../ui/LoadView";
 import Switch from "../ui/Switch";
+import DateInput from "../ui/DateInput";
 
 /** A notice as Kelola TP lists it: who posted it, and a message's Praktikan. */
 export type KabarDiKelola = KabarSimpan & {
@@ -226,13 +227,13 @@ function Tulis({
     );
     const waktu = (w: Waktu, onUbah: (w: Waktu) => void, tanggal: string, jam: string) => (
         <div className="ktp18__dt">
-            <input
+            <DateInput
                 type="date"
                 value={w.tanggal}
                 aria-label={tanggal}
-                onChange={(e) => onUbah({ ...w, tanggal: e.target.value })}
+                onChange={(v) => onUbah({ ...w, tanggal: v })}
             />
-            <input type="time" value={w.jam} aria-label={jam} onChange={(e) => onUbah({ ...w, jam: e.target.value })} />
+            <DateInput type="time" value={w.jam} aria-label={jam} onChange={(v) => onUbah({ ...w, jam: v })} />
         </div>
     );
     const siap =

@@ -7,7 +7,7 @@ import {
     reasonsOf,
     type ReasonRow,
     usulanPenguji,
-} from "../recruitment/cutting";
+} from "../recruitment/admission/cutting";
 
 const row = (over: Partial<ReasonRow> = {}): ReasonRow => ({
     id: 1,

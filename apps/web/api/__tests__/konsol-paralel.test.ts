@@ -59,17 +59,17 @@ function chain(): unknown {
 }
 
 vi.mock("../../src/lib/db", () => ({ getDb: () => ({ select: () => chain() }) }));
-vi.mock("../_lib/siaran", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
-vi.mock("../_lib/phase8", async (orig) => ({
+vi.mock("../_lib/shared/broadcast", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
+vi.mock("../_lib/session/control-rights", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     hakKendaliSesi: async () => "ok",
 }));
-vi.mock("../../src/lib/sesi", async (orig) => ({
+vi.mock("../../src/lib/session/sessions", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     currentSesi: async () => pilihan,
     sesiBerjalanSemua: async () => berjalan,
 }));
-vi.mock("../_lib/kehadiran", async (orig) => ({
+vi.mock("../_lib/team/presence", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     tandaiAktif: async () => {},
 }));

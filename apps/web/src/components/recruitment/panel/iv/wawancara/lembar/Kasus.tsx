@@ -1,6 +1,6 @@
 /** "Catat Kasus Khusus": late, absent, ill and so on. The template's rules say what follows; a record that ends the interview asks once more. */
 import { useState } from "react";
-import type { Lang } from "../../../../../../lib/kelas";
+import type { Lang } from "../../../../../../lib/language";
 import {
     caseKindsFor,
     caseOutcome,
@@ -8,12 +8,12 @@ import {
     LATE_WHY,
     type CaseKind,
     type IvStage,
-} from "../../../../../../lib/recruitment/interview";
+} from "../../../../../../lib/recruitment/interview/interview";
 import { isFail, recPost } from "../../../../../../lib/recruitment/client";
-import type { IvSheetResponse } from "../../../../../../lib/recruitment/iv-client";
+import type { IvSheetResponse } from "../../../../../../lib/recruitment/interview/client";
 import Badge from "../../../../../ui/Badge";
 import Confirm from "../../../../../ui/Confirm";
-import Dialog from "../../../../../ui/Dialog";
+import Dialog, { DialogActions } from "../../../../../ui/Dialog";
 import Field from "../../../../../ui/Field";
 import Stepper from "../../../../../ui/Stepper";
 import { tgl } from "../../../../waktu";
@@ -77,20 +77,15 @@ export default function Kasus({
             sub={d.candidate.nama}
             lang={lang}
             actions={
-                <>
-                    <button type="button" className="btn dlg__left" onClick={onClose}>
-                        {t.cancel}
-                    </button>
-                    <button
-                        type="button"
-                        className={`btn ${out.status === "gugur" ? "btn--danger" : "btn--primary"}`}
-                        disabled={!kind || sibuk}
-                        aria-busy={sibuk || undefined}
-                        onClick={() => (out.end ? setYakin(true) : void simpan())}
-                    >
-                        {verba}
-                    </button>
-                </>
+                <DialogActions
+                    no={t.cancel}
+                    onNo={onClose}
+                    yes={verba}
+                    onYes={() => (out.end ? setYakin(true) : void simpan())}
+                    busy={sibuk}
+                    disabled={!kind}
+                    danger={out.status === "gugur"}
+                />
             }
         >
             <div className="pan-lwkasus" role="group" aria-label={LB[lang].pilihKasus}>

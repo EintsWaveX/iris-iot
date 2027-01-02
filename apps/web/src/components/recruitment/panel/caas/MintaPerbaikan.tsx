@@ -1,7 +1,7 @@
 /** What the CaAs has to fix, in a note they read on their page. */
 import { useState } from "react";
-import type { Lang } from "../../../../lib/kelas";
-import Dialog from "../../../ui/Dialog";
+import type { Lang } from "../../../../lib/language";
+import Dialog, { DialogActions } from "../../../ui/Dialog";
 import Field from "../../../ui/Field";
 import { LACI } from "./laciStrings";
 
@@ -35,20 +35,13 @@ export default function MintaPerbaikan({
             sub={t.isi(nama)}
             lang={lang}
             actions={
-                <>
-                    <button type="button" className="btn dlg__left" disabled={sibuk} onClick={onClose}>
-                        {LACI[lang].batal}
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn--primary"
-                        disabled={sibuk}
-                        aria-busy={sibuk || undefined}
-                        onClick={() => (teks.trim() ? onKirim(teks.trim()) : setKosong(true))}
-                    >
-                        {t.kirim}
-                    </button>
-                </>
+                <DialogActions
+                    no={LACI[lang].batal}
+                    onNo={onClose}
+                    yes={t.kirim}
+                    onYes={() => (teks.trim() ? onKirim(teks.trim()) : setKosong(true))}
+                    busy={sibuk}
+                />
             }
         >
             <p className="small">{berkas.length ? t.ditandai(berkas.join(", ")) : t.semua}</p>

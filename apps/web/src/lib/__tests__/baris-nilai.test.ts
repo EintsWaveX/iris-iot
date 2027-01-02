@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barisNilai } from "../praktikum-riwayat";
+import { barisNilai } from "../session/practicum-history";
 
 const p = (sesiId: number, modul: number, tanggal: string) => ({ sesiId, modul, tanggal });
 

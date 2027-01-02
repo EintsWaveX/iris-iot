@@ -1,5 +1,5 @@
 /**
- * Ganti Modul / Ubah Jenis Kelas (Ada Masalah?, 2026-10-10): fix a running
+ * Ganti Modul / Ubah Jenis Kelas: fix a running
  * session started with the wrong module or class type (POST
  * /api/session/ubah). The module changes only while no blank is right yet,
  * and its wrong answers go with it; the class type only before scores were
@@ -8,9 +8,9 @@
 import { useEffect, useState } from "react";
 import Dialog from "../ui/Dialog";
 import { dict, getJson, MODUL_NAMA, postJson } from "../../lib/app";
-import { useSegar } from "../../lib/siaran";
+import { useSegar } from "../../lib/live/broadcast";
 import { kelasLabel, modulLabel } from "../../lib/labels";
-import { KELAS, type Kelas, type Lang } from "../../lib/kelas";
+import { KELAS, type Kelas, type Lang } from "../../lib/language";
 import type { SesiRunning } from "./types";
 
 const U = dict({

@@ -20,7 +20,7 @@ For each language (id, en), copies:
 grup1 is used as Module 4's representative folder, the same way
 check_sketches.py picks one group to compile-verify: every group's file is
 identical except for GROUP_ID and LORA_SYNC_WORD, both handled at request
-time by src/lib/group-identity.ts rather than baked into the shipped
+time by src/lib/module/group-identity.ts rather than baked into the shipped
 template.
 
 Modules 1 and 3 used to `#include`/import a shared iris_waktu.h/.py helper,
@@ -77,7 +77,7 @@ MODUL4_FILES = [
 ]
 
 # Modules whose downloaded/displayed file must be personalised per group --
-# mirrors group-identity.ts's PERSONALIZE_PATTERNS, listed again here only
+# mirrors module/group-identity.ts's PERSONALIZE_PATTERNS, listed again here only
 # so identitas.json carries exactly the groups that need an entry.
 GROUP_COUNT = 5
 

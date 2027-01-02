@@ -1,7 +1,7 @@
 /**
  * The quiz game's WebSocket, `/kuis/ws` on the games host.
  *
- * One RuangKuis (src/lib/kuis/engine.ts) per running Module 4 session. A
+ * One RuangKuis (src/lib/quiz/engine.ts) per running Module 4 session. A
  * socket belongs to someone signed in on this host (the same `__Host-iris_session`
  * cookie the rest of the site uses): an Asisten hosts (the first one in; any
  * other is a spectator who can take over), a Praktikan of this session plays.
@@ -17,10 +17,11 @@ import type http from "node:http";
 import type { Duplex } from "node:stream";
 import { WebSocket, WebSocketServer, type RawData } from "ws";
 import { KUE_SESI, type SessionPayload } from "../src/lib/auth.js";
-import type { AturanKuis } from "../src/lib/kuis/aturan.js";
-import type { SoalKuis } from "../src/lib/kuis/types.js";
-import { RuangKuis, type CatatanTA, type Hasil, type Simpanan } from "../src/lib/kuis/engine.js";
-import { bahasaKonten, isLang, langForKelas, type BahasaKonten, type Kelas } from "../src/lib/kelas.js";
+import type { AturanKuis } from "../src/lib/quiz/rules.js";
+import type { SoalKuis } from "../src/lib/quiz/types.js";
+import { RuangKuis } from "../src/lib/quiz/engine.js";
+import { type CatatanTA, type Hasil, type Simpanan } from "../src/lib/quiz/room-types.js";
+import { bahasaKonten, isLang, langForKelas, type BahasaKonten, type Kelas } from "../src/lib/language.js";
 import { hostKuis } from "./kuis-host.js";
 import type { Pengarah } from "./upgrade.js";
 

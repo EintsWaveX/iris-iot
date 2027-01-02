@@ -1,12 +1,12 @@
 /** Step 1 of the sheet: one group of questions at a time, all of its cards in sight, the groups with what is left beside them. */
 import { useEffect, useRef, useState } from "react";
 import { CheckIcon, EyeIcon, PlusIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../../lib/kelas";
+import type { Lang } from "../../../../../../lib/language";
 import { useMinWidth } from "../../../../../../lib/hooks";
 import { isFail } from "../../../../../../lib/recruitment/client";
-import { SHEET_TEXT_MAX, type IvQuestion } from "../../../../../../lib/recruitment/interview";
-import { fetchIvTes, type IvSheetResponse } from "../../../../../../lib/recruitment/iv-client";
-import type { TesDetail } from "../../../../../../lib/recruitment/score-api";
+import { SHEET_TEXT_MAX, type IvQuestion } from "../../../../../../lib/recruitment/interview/interview";
+import { fetchIvTes, type IvSheetResponse } from "../../../../../../lib/recruitment/interview/client";
+import type { TesDetail } from "../../../../../../lib/recruitment/exam/score-api";
 import Badge from "../../../../../ui/Badge";
 import TesResult from "../../../cutting/TesResult";
 import { bilang } from "../../../jadwal/bantu";

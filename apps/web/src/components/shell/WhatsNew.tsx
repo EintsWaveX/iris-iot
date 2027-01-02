@@ -1,10 +1,10 @@
 /**
- * The footer's version line and its "Yang baru" notes (mockup 01-shell, shell.js d-ver): a small dialog of what this
+ * The footer's version line and its "Yang baru" notes: a small dialog of what this
  * version changed, ending with the credits the old footer carried.
  */
 import { useState } from "react";
 import { dict } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { VERSION } from "../../lib/versi";
 import Dialog from "../ui/Dialog";
 
@@ -13,13 +13,12 @@ const T = dict({
         open: "Yang baru",
         title: `Yang baru di v${VERSION}`,
         notes: [
-            "CaAs yang diterima memilih sendiri kode asistennya.",
-            "Asisten tahun keempat menjadi alumni saat akun asisten baru dibuat.",
-            "Di Tim, nama dan kode bisa diubah, dan orang tanpa riwayat bisa dihapus.",
-            "Halaman yang belum bisa kamu buka selalu menyebut sebabnya dan jalan keluarnya.",
-            "Latar bergerak kembali, jauh lebih ringan dan tanpa asap. Pilihannya ada di Tampilan.",
-            "Semua halaman muat dan rapi di layar kecil, dari ponsel sampai laptop yang pendek.",
-            "Membuka daftar pilihan tidak lagi membuat halaman macet di perangkat yang mengurangi gerakan.",
+            "Asisten bisa meminta kode baru selama waktunya dibuka, dan panitia yang memutuskan.",
+            "Pilihan, kotak centang, tanggal dan jam kini tampil seragam dan lebih mudah ditekan.",
+            "Jawaban yang diketik saat internet putus dikirim lagi sendiri begitu tersambung.",
+            "Dua orang yang menyimpan di saat yang sama tidak lagi saling menimpa: yang kedua diberi tahu.",
+            "Batas peringatan PC lab dan batas papan dianggap berhenti bisa diatur sendiri.",
+            "Di ponsel, latar lebih tipis, tombol tutup dialog tetap di sudutnya, dan dialog yang tadinya polos kini rapi.",
         ],
         credits: "Ikon Phosphor (MIT). Huruf Inter, Plus Jakarta Sans dan JetBrains Mono (SIL Open Font License).",
     },
@@ -27,13 +26,12 @@ const T = dict({
         open: "What's new",
         title: `What's new in v${VERSION}`,
         notes: [
-            "Accepted candidates choose their own assistant code.",
-            "Fourth-year assistants become alumni when the new assistants' accounts are made.",
-            "In Team, names and codes can be changed, and somebody without a past can be deleted.",
-            "A page you cannot open yet always says why, and what to do next.",
-            "The moving background is back, far lighter and without the smoke. Choose yours in Display.",
-            "Every page fits small screens, from phones to low laptops.",
-            "Opening a dropdown no longer freezes the page on devices that reduce motion.",
+            "Assistants can ask for a new code while the window is open, and the committee decides.",
+            "Dropdowns, checkboxes, dates and times now look the same everywhere and are easier to press.",
+            "An answer typed while the internet was down is sent again by itself once it is back.",
+            "Two people who save in the same moment no longer overwrite each other: the second is told.",
+            "The lab PC's warning limits, and when a board counts as stopped, can be set by you.",
+            "On phones the background is fainter, a dialog's close button keeps its corner, and dialogs that came out plain are styled.",
         ],
         credits: "Phosphor icons (MIT). Inter, Plus Jakarta Sans and JetBrains Mono typefaces (SIL Open Font License).",
     },

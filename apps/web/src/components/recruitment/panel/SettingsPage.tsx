@@ -1,7 +1,7 @@
 /** What the rules pages of the panel share: rows that open a dialog, lines that move, and the way back to the built-in rules. */
 import { useRef, useState, type ReactNode } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { isFail, recPost } from "../../../lib/recruitment/client";
 import Confirm from "../../ui/Confirm";
 import OrderButtons from "../../ui/OrderButtons";

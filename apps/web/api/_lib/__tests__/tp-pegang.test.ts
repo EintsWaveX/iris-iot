@@ -5,7 +5,7 @@
  * would overwrite that cover. Their own Per Modul seats there do not count: one Asisten often holds several groups.
  */
 import { describe, expect, it } from "vitest";
-import { pegangTolak, type Kursi } from "../tp";
+import { pegangTolak, type Kursi } from "../tp/tp";
 
 const kursi = {
     hari: 3,

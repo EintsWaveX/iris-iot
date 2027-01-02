@@ -1,4 +1,4 @@
-/* IRIS web v2: the shared primitives (PageHeader, FilterBar, Table, Badge, StateView). Ported from docs/design/v2/primitives.css; every rule sits under .v2 (DECISIONS 42). */
+/* IRIS web v2: the shared primitives (PageHeader, FilterBar, Table, Badge, StateView). Every rule sits under .v2. */
 
 .v2 {
     /* A menu's floating panel (Radix copies its z-index): over the footer and sticky bars, under dialogs. */
@@ -16,18 +16,25 @@
     .lbl {
         @apply t-label text-muted m-0 mb-2;
     }
+    .eyebrow {
+        @apply inline-flex items-center gap-3 uppercase tracking-[0.12em];
+    }
     /* v2: context reads after its heading, as a quiet meta line, never as a kicker above it */
     :is(h1, h2, h3) + .eyebrow {
         @apply mt-1 mb-0 normal-case tracking-normal font-body font-medium text-[0.9rem] text-muted;
     }
     .ph {
         @apply flex items-end justify-between gap-x-8 gap-y-4 flex-wrap mt-12 mb-6;
-    } /* mt: the mockup main's py-12 (v1 main has no top padding) */
+    } /* mt: the page's top space */
     .ph h1 {
         @apply font-display font-bold text-[1.7rem]/[1.2] tracking-[-0.015em] mt-0 mx-0 mb-1.5;
     }
     .ph p {
         @apply m-0 text-muted;
+    }
+    /* a link or a label drawn as a button takes the button's text, whatever it sits in */
+    :where(.btn) {
+        @apply relative isolate text-text font-body text-[1rem] no-underline;
     }
     .btn {
         @apply h-11 inline-flex items-center justify-center gap-2 px-4.5 rounded-ctl border border-hairline-strong bg-surface-1 font-semibold cursor-pointer whitespace-nowrap
@@ -59,26 +66,13 @@
     .btn--small {
         @apply h-9 px-3.5 text-[0.88rem];
     }
-    /* v1's global .btn (styles/controls.css) is unlayered too (DECISIONS 42): its 48px floor and its sweep ring on
-     ::before/::after reached every v2 button; the holo layer (holo.css) owns the primary's pseudo-elements. */
-    .btn {
-        @apply min-h-0;
-    }
-    .btn:not(.btn--primary)::before,
-    .btn:not(.btn--primary)::after {
-        @apply content-none;
-    }
-    .btn--primary::before,
-    .btn--primary::after {
-        @apply p-0 [mask:none];
-    }
     & a.btn {
         @apply no-underline;
     }
     & a.btn:not(.btn--primary) {
         @apply text-inherit;
     } /* a link primary keeps its ink: inherit outranked .btn--primary and left page text on the accent (2.1:1) */
-    .pdfv__state a.btn.btn--sm {
+    .pdfv__state a.btn {
         @apply text-text;
     } /* the viewer is dark in both themes, the button is not */
 
@@ -87,8 +81,8 @@
         @apply flex items-center gap-x-4 gap-y-3 flex-wrap p-3 border border-hairline rounded-t-card bg-surface-1 max-tablet:p-2.5;
     }
     .field {
-        @apply h-11 flex flex-row items-center gap-2 px-3 rounded-ctl border border-[color:var(--control-border,var(--hairline-strong))] bg-page text-muted;
-    } /* flex-row: v1 global .field is a column (DECISIONS 42) */
+        @apply h-11 flex items-center gap-2 px-3 rounded-ctl border border-[color:var(--control-border,var(--hairline-strong))] bg-page text-muted;
+    }
     .field input {
         font: inherit;
         @apply h-full flex-1 min-w-0 border-0 p-0 bg-transparent text-text outline-none appearance-none placeholder:text-muted;
@@ -111,27 +105,29 @@
     /* Seg: the pill track, for filters inside a card (design-system.md "Tabs, one style in two forms"). A filled track, a raised thumb;
      40px tall like an icon button next to it. */
     .seg {
-        @apply inline-flex items-stretch h-11 p-[3px] gap-0.5 rounded-ctl bg-surface-2 border border-hairline w-auto;
+        @apply inline-flex items-stretch h-11 p-[3px] gap-0.5 rounded-ctl bg-surface-2 border border-hairline w-auto max-w-full;
     }
     /* No room for one row (SegFit.tsx measures): two options a row, or one. */
     .seg[data-cols] {
         @apply grid grid-cols-[repeat(var(--seg-cols,2),minmax(0,1fr))] h-auto w-full;
     }
+    .seg[data-cols="1"] {
+        --seg-cols: 1;
+    }
+    .seg[data-cols="2"] > :last-child:nth-child(odd) {
+        @apply col-span-full;
+    }
     .seg[data-cols] button {
         @apply min-h-9;
     }
-    /* v1's global .seg (styles/app.css) still loads: its width, button height and sweep ring would leak in (DECISIONS 42) */
     .seg button {
-        @apply min-h-0;
-    }
-    .seg button::after {
-        @apply content-none;
-    }
-    .seg button {
-        @apply inline-flex items-center justify-center gap-1.5 border-0 bg-transparent px-3 rounded-[calc(var(--r-ctl)-4px)] cursor-pointer
-                       text-muted text-[0.9rem] font-semibold whitespace-nowrap transition-[color,background-color,box-shadow] duration-150 hover:text-text
+        @apply relative inline-flex items-center justify-center gap-1.5 min-w-0 border-0 bg-transparent px-3 rounded-[calc(var(--r-ctl)-4px)] cursor-pointer
+                       text-muted text-[0.9rem] font-semibold whitespace-nowrap transition-[color,background-color,box-shadow] duration-150 hover:bg-[var(--hairline-faint)] hover:text-text disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent
                        aria-pressed:bg-elevated aria-pressed:text-text aria-pressed:shadow-[0_0_0_1px_var(--hairline-strong),0_1px_3px_rgb(0_0_0/0.18)]
                        aria-selected:bg-elevated aria-selected:text-text aria-selected:shadow-[0_0_0_1px_var(--hairline-strong),0_1px_3px_rgb(0_0_0/0.18)];
+    }
+    :root[data-theme="light"] & .seg button:is([aria-pressed="true"], [aria-selected="true"]) {
+        @apply bg-[var(--hex-ffffff)] shadow-[0_2px_8px_rgb(var(--rgb-16-34-70)/0.14)];
     }
     .seg button svg {
         @apply size-4 fill-current flex-none;
@@ -422,7 +418,7 @@
     :is(.wrap, .page-col) > .sv:only-child {
         @apply my-12 max-tablet:my-6;
     } /* a whole page that is one message: air under the header */
-    .sv h2 {
+    .sv :is(h1, h2) {
         @apply font-display font-bold text-[1.2rem]/[1.3] mt-3 mx-0 mb-1.5;
     }
     .sv p {
@@ -434,14 +430,74 @@
     .sv--error svg:not(.btn svg) {
         @apply fill-danger;
     }
+    /* ui/ErrorView.tsx alone on a page stands off the header, and off the sides where the page has no column of its own */
+    :is(.wrap, .page-main > astro-island) > &:first-child > .errview {
+        @apply my-8;
+    }
+    .page-main > astro-island > & > .errview {
+        @apply max-w-[min(640px,calc(100%-2*var(--gutter)))];
+    }
     /* without access the controls are not offered, so the message box closes on its own */
     .sv--forbidden {
         @apply border-t border-hairline rounded-card;
     }
 
+    /* ---------- a value that is not there yet (ui/Nil.tsx), figures in a column, code in a sentence (ui/KodeTeks.tsx) ---------- */
+    .nil {
+        @apply text-faint text-[0.92em] font-medium whitespace-nowrap;
+    }
+    .nil--auto::before {
+        content: "Belum ada";
+    }
+    .nil--dot.nil--auto::before {
+        content: "·" / "Belum ada";
+    }
+    :lang(en) & .nil--auto::before {
+        content: "None yet";
+    }
+    :lang(en) & .nil--dot.nil--auto::before {
+        content: "·" / "None yet";
+    }
+    :where(.num) {
+        @apply tabular-nums;
+    }
+    :where(.hint) {
+        @apply text-muted text-[0.8rem];
+    }
+    .kode-inline {
+        @apply px-[0.25em] rounded-[4px] bg-[color-mix(in_srgb,currentColor_9%,transparent)] text-[0.92em] wrap-anywhere;
+    }
+
+    /* ---------- one view fading into the next (ui/Fade.tsx, ui/usePresence.ts hold the old one 120 ms); "backwards", because
+     a transform left behind would become the frame of every fixed child ---------- */
+    :where(.fade) {
+        @apply animate-[fade-in_260ms_var(--ease-out-expo)_backwards];
+    }
+    .fade--out {
+        @apply pointer-events-none animate-[fade-out_120ms_cubic-bezier(0.4,0,1,1)_forwards];
+    }
+
+    /* ---------- a grey shape while the page loads; its light band moves by translate, which repaints nothing ---------- */
+    .skeleton {
+        @apply relative block overflow-hidden rounded-ctl bg-surface-2;
+    }
+    .skeleton::after {
+        content: "";
+        background: linear-gradient(90deg, transparent, var(--surface-3) 50%, transparent);
+        @apply absolute inset-0 -translate-x-full motion-safe:animate-[skeleton-shimmer_1.4s_linear_infinite];
+    }
+
     /* ---------- an Asisten's or Praktikan's initials; the confirmation an action leaves in place of its button ---------- */
     .av {
         @apply size-10 grid place-items-center rounded-full border-2 border-hairline-strong bg-surface-2 font-mono font-bold text-[0.75rem];
+    }
+    /* how far along: a track with an <i> as wide as --w (or its own width), in --c */
+    .progress {
+        @apply block h-2 rounded-pill bg-surface-2 overflow-hidden;
+    }
+    .progress i {
+        @apply block h-full w-(--w) rounded-pill transition-[width] duration-300;
+        background: var(--c, var(--accent));
     }
     .fixline {
         @apply inline-flex items-center gap-2 py-1.5 px-3 rounded-ctl text-ok font-semibold text-[0.88rem];
@@ -450,7 +506,7 @@
     .fixline svg {
         @apply size-4 flex-none fill-current;
     }
-    /* a list of rows (who, what, an action), from the mockups' console.css; a disclosure button, from serial.css */
+    /* a list of rows (who, what, an action); a disclosure button */
     .rows {
         @apply m-0 p-0 list-none;
     }
@@ -476,7 +532,7 @@
     .disc[aria-expanded="true"] svg {
         @apply rotate-90;
     }
-    /* figures in a row (label over value), from the mockups' console.css */
+    /* figures in a row (label over value) */
     .figs {
         @apply m-0 grid grid-cols-4 gap-x-6 gap-y-3 py-4 border-y border-hairline-faint max-tablet:grid-cols-2;
     }
@@ -505,22 +561,24 @@
     .btn--danger {
         @apply text-danger border-danger hover:bg-danger-soft hover:border-danger;
     }
-    @media (hover: hover) and (pointer: fine) {
-        .btn--danger:hover:not(:disabled):not([aria-disabled="true"]) {
-            @apply bg-danger-soft shadow-none;
-        }
-    } /* v1 controls.css hovers .btn--danger to a solid fill under the red text */
     .btn--ghost {
-        @apply border-transparent bg-transparent;
+        @apply border-transparent bg-transparent hover:bg-[var(--hairline-faint)];
     }
     .btn--ghost:disabled {
         @apply hover:bg-transparent hover:border-transparent;
+    }
+    /* the quiet ones lift and give like the others (holo.css), without the glow */
+    .btn:is(.btn--danger, .btn--ghost, .btn--text-danger):not(:disabled, [aria-disabled="true"]) {
+        @apply hover:transform-[translateY(-2px)] active:transform-[scale(0.98)];
     }
     .btn--text-danger {
         @apply border-transparent bg-transparent text-danger px-1;
     }
     .btn:disabled {
         @apply cursor-not-allowed opacity-55;
+    }
+    .btn:not(.btn--primary)[aria-disabled="true"] {
+        @apply opacity-45;
     }
     .note {
         @apply m-0 text-muted text-[0.92rem];
@@ -543,4 +601,21 @@
 /* the page behind an open v2 dialog stays put */
 html:has(dialog.dlg:modal, dialog.ws-dlg:modal) {
     @apply overflow-hidden;
+}
+@keyframes skeleton-shimmer {
+    to {
+        translate: 100% 0;
+    }
+}
+@keyframes fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+@keyframes fade-out {
+    to {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
 }

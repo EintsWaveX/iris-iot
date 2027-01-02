@@ -1,14 +1,14 @@
 /**
- * /recruitment (v2, mockup 13): the guest's page (also an Asisten's, and a CaAs's this edition does not know), or a
+ * /recruitment: the guest's page (also an Asisten's, and a CaAs's this edition does not know), or a
  * CaAs's own journey. Who is looking decides; the calendar and the stages are the same for both.
  */
 import { useEffect, useRef } from "react";
 import { useTick } from "../../../lib/app";
-import { jamServer } from "../../../lib/jam";
-import type { Lang } from "../../../lib/kelas";
+import { jamServer } from "../../../lib/clock";
+import type { Lang } from "../../../lib/language";
 import { bukaAkun, useRecAkun, useRecCalendar, useRecEdition, useRecMe } from "../../../lib/recruitment/client";
 import { docRules } from "../../../lib/recruitment/doc-rules";
-import { useRecOrang } from "../../../lib/recruitment/latihan-client";
+import { useRecOrang } from "../../../lib/recruitment/practice-client";
 import { REC } from "../recruitmentStrings";
 import StateView from "../../ui/StateView";
 import { CAAS } from "./caasStrings";
@@ -32,7 +32,7 @@ export default function CaasPage({ lang }: { lang: Lang }) {
     const t = CAAS[lang];
     const me = useRecOrang();
     const asisten = me?.role === "asisten";
-    // The CaAs is their oprec account, never the practicum sign-in (2026-10-24).
+    // The CaAs is their oprec account, never the practicum sign-in.
     const akun = useRecAkun(me !== undefined && !asisten);
     const caas = asisten ? null : (akun.data?.account ?? null);
     const rec = useRecMe(!!caas);

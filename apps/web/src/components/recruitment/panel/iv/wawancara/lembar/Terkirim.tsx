@@ -1,9 +1,9 @@
 /** After sending: what was sent, the CaAs's video commitment to pass on, and where the examiner is needed next. */
 import { useState } from "react";
 import { CheckCircleIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../../lib/kelas";
-import { sheetScore } from "../../../../../../lib/recruitment/interview";
-import type { IvMineSlot } from "../../../../../../lib/recruitment/iv-client";
+import type { Lang } from "../../../../../../lib/language";
+import { sheetScore } from "../../../../../../lib/recruitment/interview/interview";
+import type { IvMineSlot } from "../../../../../../lib/recruitment/interview/client";
 import Field from "../../../../../ui/Field";
 import { tgl } from "../../../../waktu";
 import { bilang, depan, wib } from "../../../jadwal/bantu";
@@ -13,6 +13,7 @@ import { LM } from "../../lembarStrings";
 import { WV } from "../wawancaraStrings";
 import { LB } from "./lembarKata";
 import type { LembarKu } from "./useLembar";
+import DateInput from "../../../../../ui/DateInput";
 
 export default function Terkirim({
     lang,
@@ -104,7 +105,7 @@ export default function Terkirim({
                                     label={L.vidDeadline}
                                     hint={kelas ? L.vidAdjust : LB[lang].videoSetelah(d.template.video)}
                                 >
-                                    <input type="time" value={jam} onChange={(e) => setJam(e.target.value)} />
+                                    <DateInput type="time" value={jam} onChange={setJam} />
                                 </Field>
                                 <button
                                     type="button"

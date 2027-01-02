@@ -1,4 +1,4 @@
-/** Preparation's words (Phase 9 Stage 3, mockup c-prep). */
+/** Preparation's words. */
 import { dict } from "../../lib/app";
 
 export const P = dict({
@@ -12,7 +12,7 @@ export const P = dict({
         draftOpt: (tgl: string, jam: string) => `Praktikum Susulan · ${tgl} · ${jam}`,
         newDraft: "Praktikum Susulan Baru",
         noSlots: "Belum ada slot praktikum di jadwal semester ini.",
-        // The slot the clock is in, when it has no practicum (2026-10-05).
+        // The slot the clock is in, when it has no practicum.
         kosongTag: "Tidak Ada Praktikum",
         kosongBody: "Tidak ada praktikum di slot ini.",
         segeraBody: "Slot ini sudah diumumkan, tapi praktikumnya belum ditambahkan.",

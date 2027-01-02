@@ -1,5 +1,5 @@
 /**
- * Penilaian › Histori Praktikum (mockup 02): every session this semester where I hold a group (Sesiku), or the whole lab's
+ * Penilaian › Histori Praktikum: every session this semester where I hold a group (Sesiku), or the whole lab's
  * (Semua Sesi Lab, another's read only, narrowed to one assistant), newest first, with no three week limit (that stays on
  * the Home inbox). Four tally tiles count and filter at once; Perlu Tindakan keeps the sessions with a group still to grade
  * or send. Buka Tabel Nilai opens the session's score table, where TP cells graded in Nilai TP are read only.
@@ -9,10 +9,10 @@ import { CheckCircleIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import Dialog from "../ui/Dialog";
 import ScoreTable, { downloadScores } from "./nilai/ScoreTable";
 import { SC } from "./nilai/scoreStrings";
-import { canEditGroup } from "../../lib/score-entry";
+import { canEditGroup } from "../../lib/scores/entry";
 import { getJson, tanggalPanjang, useMe } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { kelompokLabel, modulLabel } from "../../lib/labels";
 import { useAssignment, useNilaiLive } from "../console/data";
 import { useSeelabs } from "../console/seelabs/data";
@@ -76,7 +76,7 @@ export default function PraktikumTab({ lang }: { lang: Lang }) {
                     <button type="button" aria-pressed={f.tally === "sent"} onClick={() => press("sent")}>
                         <b className="mono">{tally.sent}</b>
                         <span className="font-semibold">{t.kTerkirim}</span>
-                        <span className="tile__bar">
+                        <span className="progress h-1.5">
                             <i style={{ "--w": pct(tally.sent, tally.groups) } as React.CSSProperties} />
                         </span>
                         <small>{t.kTerkirimSub(tally.sent, tally.groups)}</small>
@@ -89,7 +89,7 @@ export default function PraktikumTab({ lang }: { lang: Lang }) {
                     >
                         <b className="mono">{tally.ready}</b>
                         <span className="font-semibold">{t.kSiap}</span>
-                        <span className="tile__bar tile__bar--ok">
+                        <span className="progress h-1.5 [--c:var(--ok)]">
                             <i style={{ "--w": pct(tally.ready, tally.ready + tally.todo) } as React.CSSProperties} />
                         </span>
                         <small>{t.kSiapSub}</small>
@@ -102,7 +102,7 @@ export default function PraktikumTab({ lang }: { lang: Lang }) {
                     >
                         <b className="mono">{tally.todo}</b>
                         <span className="font-semibold">{t.kBelum}</span>
-                        <span className="tile__bar tile__bar--warn">
+                        <span className="progress h-1.5 [--c:var(--warn)]">
                             <i style={{ "--w": pct(tally.todo, tally.ready + tally.todo) } as React.CSSProperties} />
                         </span>
                         <small>{t.kBelumSub(tally.empty)}</small>
@@ -128,12 +128,7 @@ export default function PraktikumTab({ lang }: { lang: Lang }) {
                         ))}
                     </div>
                     {f.scope === "lab" && (
-                        <select
-                            className="hbar__who"
-                            aria-label={p.asisten}
-                            value={f.who}
-                            onChange={(e) => set({ who: e.target.value })}
-                        >
+                        <select aria-label={p.asisten} value={f.who} onChange={(e) => set({ who: e.target.value })}>
                             <option value="">{p.allAsisten}</option>
                             {codes.map((c) => (
                                 <option key={c} value={c}>
@@ -221,7 +216,7 @@ function SessionCard({
             </div>
             <h3>{tanggalPanjang(s.tanggal, lang)}</h3>
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-                <span className="tile__bar">
+                <span className="progress h-1.5">
                     <i style={{ "--w": pct(sent, s.kelompok.length) } as React.CSSProperties} />
                 </span>
                 <span className="mono small">{p.sentOf(sent, s.kelompok.length)}</span>
@@ -278,7 +273,7 @@ function sessionKind(s: SesiNilai, lang: Lang): string {
         .join(" · ");
 }
 
-/** "Nilai Modul N": the session's score table (mockup 02 d-sesi), the same table as the Konsol. Groups another
+/** "Nilai Modul N": the session's score table, the same table as the Konsol. Groups another
  *  assistant holds are view only in it. */
 function SheetDialog({
     lang,

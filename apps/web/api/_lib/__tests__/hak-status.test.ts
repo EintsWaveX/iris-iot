@@ -10,7 +10,7 @@ vi.mock("../../../src/lib/db.js", () => {
     };
     return { getDb: () => q };
 });
-const { cekHak } = await import("../hak.js");
+const { cekHak } = await import("../shared/rights.js");
 
 function fakeRes() {
     const res = { code: 200, body: undefined as unknown };

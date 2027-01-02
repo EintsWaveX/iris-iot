@@ -1,8 +1,8 @@
 /** A list whose lines are written in Indonesian and English: typed in place, moved, added and deleted. A line is the text itself, or something with a `label`. */
 import { useRef, type ReactNode } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../lib/kelas";
-import { LIST_MAX, type Bi } from "../../../../../lib/recruitment/interview";
+import type { Lang } from "../../../../../lib/language";
+import { LIST_MAX, type Bi } from "../../../../../lib/recruitment/interview/interview";
 import { bi } from "../ivStrings";
 import { FK } from "./formKata";
 import OrderButtons from "../../../../ui/OrderButtons";

@@ -2,7 +2,7 @@
  *  Asisten has open in the Konsol. */
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../../src/lib/sesi", async (orig) => ({
+vi.mock("../../src/lib/session/sessions", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     currentSesi: async () => ({ id: 10, modul: 2 }),
     sesiBerjalanSemua: async () => [
@@ -11,7 +11,7 @@ vi.mock("../../src/lib/sesi", async (orig) => ({
     ],
 }));
 
-const { sesiModulBerjalan } = await import("../_lib/kode-editor");
+const { sesiModulBerjalan } = await import("../_lib/module/code-editor");
 
 describe("sesiModulBerjalan with Modul 2 and Modul 3 running", () => {
     it("locks Modul 3 even when the Asisten's Konsol shows Modul 2", async () => {

@@ -15,11 +15,13 @@
  */
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
-import { catatQuery, lingkupKini } from "./lingkup-query.js";
+import { catatQuery, lingkupKini } from "./query-count.js";
 import * as schema from "./schema.js";
 
 /** The shape every caller sees. */
 export type Db = NodePgDatabase<typeof schema>;
+/** Inside `db.transaction(async (tx) => ...)`. */
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 let cachedDb: Db | null = null;
 let kolam: pg.Pool | null = null;

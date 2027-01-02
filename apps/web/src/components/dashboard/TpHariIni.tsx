@@ -1,9 +1,9 @@
 /** The TP on Hari Ini: a card that leads outside a session, one row during it, and the semester's four windows. */
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { href } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { modulLabel } from "../../lib/labels";
-import { TP_MENUNGGU } from "../../lib/tp";
+import { TP_MENUNGGU } from "../../lib/tp/tp";
 import { Hitung } from "../tp/Jendela";
 import KabarTp from "../tp/KabarTp";
 import { hariJam, judulJendela, STATUS_TONE, waktuPanjang, type TpSaya, type TpSayaModul } from "../tp/shared";

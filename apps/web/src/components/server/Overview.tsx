@@ -13,9 +13,9 @@ import Confirm from "../ui/Confirm";
 import StateView from "../ui/StateView";
 import Lalu from "../ui/Lalu";
 import { getJson, jamMenit, tanggalPanjang } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
-import { bacaKondisi, jamServer, LAYANAN_URUT } from "../../lib/server-shared";
-import { useSegar } from "../../lib/siaran";
+import type { Lang } from "../../lib/language";
+import { bacaKondisi, jamServer, LAYANAN_URUT, type BatasPc } from "../../lib/pc/server-facts";
+import { useSegar } from "../../lib/live/broadcast";
 import type { Perintah } from "../console/types";
 import {
     isOnline,
@@ -25,15 +25,14 @@ import {
     terakhirDari,
     useDenyutLangsung,
     waktuPendek,
-    WARN_CPU,
-    WARN_TEMP,
     type Bisa,
     type Detail,
     type Riwayat,
 } from "./data";
 import { Rentang, selisih } from "./Gauges";
 import { CommandsDialog, HistoryDialog, OutputDialog, TombolPerintah } from "./LogDialogs";
-import { HotspotSwitch, labelPerintah, ServiceList, StatusBadge } from "./ops";
+import { labelPerintah, StatusBadge } from "./LogDialogs";
+import { HotspotSwitch, ServiceList } from "./ops";
 import { S } from "./strings";
 import ZoomChart, { useZoom } from "./ZoomChart";
 import { Paged } from "../ui/Pager";
@@ -47,7 +46,7 @@ export interface PanelProps {
     siapa: (nim: string | null) => string;
 }
 
-function ChartCard({ lang, id }: { lang: Lang; id: number }) {
+function ChartCard({ lang, id, batas }: { lang: Lang; id: number; batas: BatasPc }) {
     const t = S[lang];
     const [rentang, setRentang] = useState("24h");
     const [tabel, setTabel] = useState(false);
@@ -119,7 +118,7 @@ function ChartCard({ lang, id }: { lang: Lang; id: number }) {
                                 hi: 100,
                                 c: "var(--accent)",
                                 unit: "%",
-                                batas: WARN_CPU,
+                                batas: batas.cpu,
                             },
                             {
                                 k: "suhu",
@@ -129,7 +128,7 @@ function ChartCard({ lang, id }: { lang: Lang; id: number }) {
                                 hi: 90,
                                 c: "var(--warn)",
                                 unit: "°C",
-                                batas: WARN_TEMP,
+                                batas: batas.suhu,
                             },
                         ]}
                         zoom={zoom}
@@ -444,7 +443,7 @@ export default function Overview(p: PanelProps) {
     const online = isOnline(p.data.denyutTerakhir, p.data.batasLuringDetik);
     return (
         <div className="ring10">
-            {online && <ChartCard lang={p.lang} id={p.id} />}
+            {online && <ChartCard lang={p.lang} id={p.id} batas={p.data.batas} />}
             {p.data.denyutTerakhir && <ServicesCard {...p} />}
             <ActivityCard {...p} />
         </div>

@@ -1,5 +1,5 @@
 /**
- * The words only the CaAs's own pages use (mockup 13). Picking, envelopes, makeup and Tubes keep their shared tables
+ * The words only the CaAs's own pages use. Picking, envelopes, makeup and Tubes keep their shared tables
  * (s2Strings, makeupStrings, tubesStrings), stage and event names are in recruitmentStrings.
  */
 import { dict } from "../../../lib/app";
@@ -86,7 +86,7 @@ export const CAAS = dict({
                 `Pilih kodemu sebelum ${sampai}. Siapa cepat dia dapat. Kalau tidak memilih, kodemu ${kode} atau yang ditetapkan Panitia.`,
             dipilih: (kode: string, sampai: string) => `Kamu memilih ${kode}. Masih bisa diganti sebelum ${sampai}.`,
             minta: "Kode lain yang kamu minta",
-            keadaan: { free: "bisa dipakai", graduate: "bekas alumni, bisa dipakai", taken: "sudah dipakai" },
+            ditolak: (alasan: string) => `Panitia menolaknya: ${alasan}`,
             nanti: "Akun asistenmu dibuat Panitia sesudah ini. Halaman ini memberi tahu begitu akunnya aktif.",
             aktif: "Akun asistenmu sudah aktif. Panitia memberi tahu cara masuk pertamanya.",
             masuk: "Masuk sebagai Asisten",
@@ -100,6 +100,7 @@ export const CAAS = dict({
             salah: {
                 format: "Kode terdiri dari tiga huruf.",
                 dipakai: "Kode itu sudah dipakai asisten lain.",
+                ditolak: "Kode itu ditolak Panitia.",
             },
             ditutup: "Kode sudah tidak bisa dipilih lagi.",
             gagal: "Belum terkirim. Periksa sambungan internet, lalu coba lagi.",
@@ -314,7 +315,7 @@ export const CAAS = dict({
                 `Choose your code before ${sampai}. First come, first served. If you don't, it is ${kode} or the one the committee sets.`,
             dipilih: (kode: string, sampai: string) => `You chose ${kode}. You can still change it before ${sampai}.`,
             minta: "Other codes you asked for",
-            keadaan: { free: "available", graduate: "from an alumnus, available", taken: "already taken" },
+            ditolak: (alasan: string) => `The committee refused them: ${alasan}`,
             nanti: "The committee makes your assistant account after this. This page tells you once it is active.",
             aktif: "Your assistant account is active. The committee tells you how to sign in the first time.",
             masuk: "Sign In as an Assistant",
@@ -328,6 +329,7 @@ export const CAAS = dict({
             salah: {
                 format: "A code is three letters.",
                 dipakai: "Another assistant already uses that code.",
+                ditolak: "The committee refused that code.",
             },
             ditutup: "Codes can no longer be chosen.",
             gagal: "Not sent yet. Check your internet connection, then try again.",

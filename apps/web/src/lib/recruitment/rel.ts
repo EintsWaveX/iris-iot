@@ -1,5 +1,5 @@
 /**
- * The panel's rail (mockup 14-panel): where each stage stands and the one line under its name. Pure; a note is data,
+ * The panel's rail: where each stage stands and the one line under its name. Pure; a note is data,
  * the page words it. A note that needs a right (how many passed) is left out when `rows` is null.
  */
 import { funnelOf } from "./funnel.js";

@@ -1,12 +1,26 @@
 /**
- * Phase 8 shared React hooks: one poll loop, the reader's
+ * Shared React hooks: one poll loop, the reader's
  * language, and a min-width media query. Islands use these instead of each
  * re-implementing setInterval, matchMedia and localStorage handling.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { kodeGalat, type ErrorCode } from "./app.js";
-import { LANG_PREF_KEY, isLang, resolveLang, type Lang } from "./kelas.js";
-import { dengar, useSiaran, type Topik } from "./siaran.js";
+import { LANG_PREF_KEY, isLang, resolveLang, type Lang } from "./language.js";
+import { dengar, useSiaran, type Topik } from "./live/broadcast.js";
+
+/** The HTTP codes the shared error view (ui/ErrorView.tsx) knows. */
+export type ErrorCode = 400 | 401 | 403 | 404 | 408 | 409 | 413 | 429 | 500 | 503;
+
+const KODE_DIKENAL = new Set([400, 401, 403, 404, 408, 409, 413, 429, 500, 503]);
+
+/**
+ * Which error view a failed request deserves: its own status when the view knows it, 408 when it timed out or the
+ * network dropped, else 500. A failed fetch carries its status as the message (`getJson`, `leaf`).
+ */
+export function kodeGalat(e: unknown): ErrorCode {
+    if (e instanceof TypeError || (e instanceof DOMException && e.name === "AbortError")) return 408;
+    const n = e instanceof Error ? Number(e.message) : 0;
+    return (KODE_DIKENAL.has(n) ? n : 500) as ErrorCode;
+}
 
 /* ------------------------------------------------------------- tetap */
 
@@ -40,12 +54,12 @@ export interface PollState<T> {
     updatedAt: number | null;
     /** The last failure was a refusal (401/403: signed out, or another account
      *  in this browser now), not a lost connection. IdentityWatch explains
-     *  those, so "connection lost" banners stay quiet (2026-10-07). */
+     *  those, so "connection lost" banners stay quiet. */
     ditolak: boolean;
     /** What the last failure was (v2/LoadView shows it); null while all is well */
     galat: ErrorCode | null;
     refresh: () => void;
-    /** Changes the data in place, from a stream message (Phase 12) */
+    /** Changes the data in place, from a stream message */
     ubah: (f: (d: T) => T) => void;
 }
 
@@ -61,7 +75,7 @@ const refused = (galat: ErrorCode | null) => galat === 401 || galat === 403;
  * skeleton for a whole 20 s poll. A call still in flight is never doubled.
  *
  * `topik`: also fetch at once when another device changes that data
- * (live updates, lib/siaran.ts), instead of waiting for the next tick.
+ * (live updates, lib/live/broadcast.ts), instead of waiting for the next tick.
  * `jarak`: at most one such fetch per this many ms (a public view that
  * listens to a busy topic), the last change always fetched.
  * `kunci`: what `fn` asks for (a module, say). When it changes the old
@@ -139,8 +153,8 @@ export function usePoll<T>(
         }
     }, [ms]);
 
-    // With topics, lib/siaran.ts's 60 s safety net and its catch-up after a
-    // return to the tab already ask again (Phase 12): a timer of its own here
+    // With topics, lib/live/broadcast.ts's 60 s safety net and its catch-up after a
+    // return to the tab already ask again: a timer of its own here
     // only doubled every view's background refetches.
     const timerSendiri = topik.length === 0;
     useEffect(() => {
@@ -355,16 +369,6 @@ export function usePollBersama<T>(
             siarkanKeadaan(x);
         },
     };
-}
-
-/** "diperbarui 4 detik lalu" style age in whole seconds, re-rendering each second. */
-export function useAgeSeconds(since: number | null): number | null {
-    const [now, setNow] = useState(() => Date.now());
-    useEffect(() => {
-        const t = setInterval(() => setNow(Date.now()), 1000);
-        return () => clearInterval(t);
-    }, []);
-    return since === null ? null : Math.max(0, Math.round((now - since) / 1000));
 }
 
 /* ------------------------------------------------------------- useLang */

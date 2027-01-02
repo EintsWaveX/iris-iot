@@ -1,5 +1,5 @@
 /** What the marks in the week mean. */
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import Dialog from "../ui/Dialog";
 import { J } from "./strings";
 import { JS } from "./jadwalStrings";

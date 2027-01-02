@@ -7,7 +7,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { inflateSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buatPdfLembar, namaBerkasLembar, type LembarPdfIsi } from "../recruitment/iv-lembar-pdf";
+import { buatPdfLembar } from "../recruitment/interview/sheet-pdf";
+import { namaBerkasLembar, type LembarPdfIsi } from "../recruitment/interview/sheet-pdf-words";
 
 const LOGO = readFileSync(join(__dirname, "../../../public/brand/iris-logo-mark.png"));
 

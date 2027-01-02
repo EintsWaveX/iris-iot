@@ -8,7 +8,7 @@ import {
     UserCheckIcon,
 } from "@phosphor-icons/react";
 import { href } from "../../../../lib/app";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { kategoriLabel } from "../../../../lib/labels";
 import { SESI_HABIS } from "../../../../lib/signin";
 import type {
@@ -17,9 +17,9 @@ import type {
     PnListResponse,
     PnRiwayat,
     PnRow,
-} from "../../../../lib/recruitment/terima-api";
+} from "../../../../lib/recruitment/admission/api";
 import Badge from "../../../ui/Badge";
-import Dialog from "../../../ui/Dialog";
+import Dialog, { DialogActions } from "../../../ui/Dialog";
 import StateView from "../../../ui/StateView";
 import Switch from "../../../ui/Switch";
 import RollbackDialog, { ringkasPn } from "../rollback/RollbackDialog";
@@ -134,25 +134,19 @@ function ActivateDialog(props: {
             sub={[t.isi, undecided > 0 && t.usulan(undecided)].filter(Boolean).join(" ")}
             onClose={props.onNo}
             actions={
-                <>
-                    <button type="button" className="btn dlg__left" onClick={props.onNo}>
-                        {TK[lang].batal}
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn--primary"
-                        disabled={busy || noAdmin}
-                        aria-busy={busy || undefined}
-                        onClick={() =>
-                            props.onYes(
-                                leaving.map((g) => g.nim),
-                                stay,
-                            )
-                        }
-                    >
-                        {t.aktifkan(rows.length)}
-                    </button>
-                </>
+                <DialogActions
+                    no={TK[lang].batal}
+                    onNo={props.onNo}
+                    yes={t.aktifkan(rows.length)}
+                    onYes={() =>
+                        props.onYes(
+                            leaving.map((g) => g.nim),
+                            stay,
+                        )
+                    }
+                    busy={busy}
+                    disabled={noAdmin}
+                />
             }
         >
             {d.graduates.length > 0 && (

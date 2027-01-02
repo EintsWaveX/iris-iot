@@ -1,7 +1,7 @@
 /** /new-password#<token>: a new password through the 30-minute link ZSH made. The token stays in the fragment, so no server log has it. */
 import { useEffect, useState, type FormEvent } from "react";
 import { dict, postJson } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import PasswordField from "../ui/PasswordField";
 import StateView from "../ui/StateView";
 import { A } from "./akunStrings";

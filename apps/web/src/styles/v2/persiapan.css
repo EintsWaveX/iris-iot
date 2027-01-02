@@ -1,7 +1,7 @@
-/* Persiapan (page 06, docs/design/v2/06-persiapan.html): what is ready for a slot, and a tab for each part. Status colours mean state, never a group. */
+/* Persiapan: what is ready for a slot, and a tab for each part. Status colours mean state, never a group. */
 .v2 {
     .prep {
-        @apply w-full pb-12;
+        @apply flex flex-col gap-4 w-full pb-12;
     }
     .prep .ph {
         @apply mt-8 mb-5;
@@ -266,8 +266,7 @@
         @apply m-0;
     }
     .addp select {
-        font: inherit;
-        @apply w-full h-11 px-3 rounded-ctl border border-hairline-strong bg-page text-text font-normal;
+        @apply w-full;
     }
     .dropbox {
         @apply grid justify-items-center gap-1.5 p-6 rounded-card border border-dashed border-hairline-strong bg-page text-center cursor-pointer;
@@ -418,13 +417,13 @@
     .pthumb--img img {
         @apply size-full object-contain bg-[var(--hex-ffffff)];
     }
-    .deck .ctl-drop {
+    .deck .filedrop {
         @apply flex flex-wrap items-center justify-start gap-2.5 p-3 rounded-ctl border border-dashed border-hairline-strong bg-page text-left;
     }
-    .deck .ctl-drop[data-over="yes"] {
+    .deck .filedrop[data-over] {
         @apply border-accent bg-accent-soft;
     }
-    .deck .ctl-drop__error {
+    .deck .filedrop [role="alert"] {
         @apply w-full;
     }
     .deck__link {

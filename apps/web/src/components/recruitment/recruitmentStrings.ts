@@ -1,5 +1,5 @@
 /**
- * Open Recruitment, the words every area shares (prompt 03, 2026-10-23): the
+ * Open Recruitment, the words every area shares: the
  * recruitment navbar, the stage and event kind names, the candidate status
  * badges, the countdown and the common errors. Each area (banner, candidate,
  * calendar, panel) keeps its own table next to its components.

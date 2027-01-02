@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EyeIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import Badge from "../ui/Badge";
 import Dialog from "../ui/Dialog";
 import { simpanLihat } from "./lihat";
+import Memuat from "./Memuat";
+import Online from "./Online";
 import UbahAsisten from "./UbahAsisten";
-import { dariPg, usePanel, waktu } from "./zsh";
+import { dariPg, usePanel, waktu, type Isi } from "./zsh";
 import { Paged } from "../ui/Pager";
 
 interface Akun {
@@ -25,23 +27,23 @@ const JENIS = [
 
 export default function AkunZsh() {
     const { z, tahan, kabar } = usePanel();
+    const [online, setOnline] = useState(false);
     const [jenis, setJenis] = useState("");
     const [cari, setCari] = useState("");
     const [d, setD] = useState<{ akun: Akun[]; lebih: boolean } | null>(null);
     const [ubah, setUbah] = useState<Akun | null>(null);
-    const [muat, setMuat] = useState(0);
     const [tautan, setTautan] = useState<{ nama: string; alamat: string } | null>(null);
+    const urutan = useRef(0);
+
+    async function muat(isi?: Isi) {
+        const n = ++urutan.current;
+        const r = await z<{ akun: Akun[]; lebih: boolean }>("akun", { jenis, cari, ...isi });
+        if (r.ok && n === urutan.current) setD(r);
+    }
     useEffect(() => {
-        let batal = false;
-        const t = setTimeout(async () => {
-            const r = await z<{ akun: Akun[]; lebih: boolean }>("akun", { jenis, cari });
-            if (r.ok && !batal) setD(r);
-        }, 250);
-        return () => {
-            batal = true;
-            clearTimeout(t);
-        };
-    }, [jenis, cari, z, muat]);
+        const t = setTimeout(muat, 250);
+        return () => clearTimeout(t);
+    }, [jenis, cari]);
 
     async function lihat(a: Akun) {
         const r = await z("lihat", { jenis: a.jenis, nim: a.nim });
@@ -53,19 +55,28 @@ export default function AkunZsh() {
         const r = await z<{ tautan: string }>("akun-sandi", { nim: a.nim });
         if (r.ok) setTautan({ nama: a.nama, alamat: r.tautan });
     }
-    async function keluar(a: Akun) {
+    async function keluar(a: Pick<Akun, "jenis" | "nim" | "nama">): Promise<boolean> {
         const ya = await tahan({
             judul: `Keluarkan ${a.nama}?`,
             isi: "Semua perangkatnya keluar dalam beberapa detik. Akunnya tetap ada dan bisa masuk lagi.",
             tombol: "Tahan untuk Keluarkan",
         });
-        if (ya && (await z("akun-keluar", { jenis: a.jenis, nim: a.nim })).ok)
-            kabar(`${a.nama} dikeluarkan dari semua perangkat.`);
+        if (!ya || !(await z("akun-keluar", { jenis: a.jenis, nim: a.nim })).ok) return false;
+        kabar(`${a.nama} dikeluarkan dari semua perangkat.`);
+        return true;
     }
 
     return (
         <>
             <div className="fb">
+                <div className="seg" role="group" aria-label="Daftar">
+                    <button type="button" aria-pressed={!online} onClick={() => setOnline(false)}>
+                        Semua Akun
+                    </button>
+                    <button type="button" aria-pressed={online} onClick={() => setOnline(true)}>
+                        Sedang Online
+                    </button>
+                </div>
                 <div className="seg" role="group" aria-label="Peran">
                     {JENIS.map(([id, nama]) => (
                         <button key={id} type="button" aria-pressed={jenis === id} onClick={() => setJenis(id)}>
@@ -84,8 +95,10 @@ export default function AkunZsh() {
                     />
                 </label>
             </div>
-            {!d ? (
-                <p className="small">Memuat…</p>
+            {online ? (
+                <Online jenis={jenis} cari={cari} onKeluar={keluar} />
+            ) : !d ? (
+                <Memuat lagi={muat} />
             ) : d.akun.length ? (
                 <Paged items={d.akun} id="zsh-akun" size={20}>
                     {(hal) => (
@@ -160,13 +173,13 @@ export default function AkunZsh() {
             ) : (
                 <p className="small">Tidak ada akun yang cocok.</p>
             )}
-            {d?.lebih && <p className="small">Hanya 200 akun pertama yang tampil. Cari untuk sisanya.</p>}
+            {!online && d?.lebih && <p className="small">Hanya 200 akun pertama yang tampil. Cari untuk sisanya.</p>}
             {ubah && (
                 <UbahAsisten
                     a={ubah}
                     onTutup={(tersimpan) => {
                         setUbah(null);
-                        if (tersimpan) setMuat((n) => n + 1);
+                        if (tersimpan) void muat();
                     }}
                 />
             )}

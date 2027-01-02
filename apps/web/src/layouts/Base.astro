@@ -3,45 +3,15 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { tri } from "../lib/labels";
 /**
- * IRIS IoT practicum site — the one page shell.
- *
- * Every page imports this and nothing else for its <head>. tokens.css and
- * base.css are the shared design system, moved to packages/kosmik/ when web
- * and games split out of iris-iot-aso into their own repository, so both
- * apps consume one real source instead of two copies drifting apart by
- * hand. Imported by relative path rather than as an npm workspace package:
- * a real package (with its own package.json, in the root workspaces list)
- * would mean one consolidated lockfile for the whole repo, which changes
- * how CI's `npm ci` has to run for every workspace member, not just this
- * import -- more than a CSS import needs.
+ * The one page shell: every page imports this and nothing else for its <head>. The colours and sizes come from
+ * packages/kosmik (shared with apps/games) and styles/theme.css; the looks are styles/v2, over styles/base.css.
  */
 import "../styles/fonts.css";
-// Nov 2026 (colour 3a): the literals the component stylesheets used to write inline, defined once, before anything uses them.
 import "../styles/palette.css";
 import "../../../../packages/kosmik/style/tokens.css";
-// Phase 9: the web app's dark refresh and the Daylight sky light theme,
-// over kosmik's shared tokens (apps/games keeps those untouched).
 import "../styles/theme.css";
-import "../../../../packages/kosmik/style/base.css";
-import "../../../../packages/kosmik/style/motion.css";
-// Global, not a scoped Button.astro <style> block (P6.3) -- a React island
-// or a vanilla script creating a control at runtime needs the same `.btn`
-// classes Button.astro emits, and Astro's per-component scoping could never
-// have reached either one.
-import "../styles/controls.css";
-// Nov 2026: press feedback for every button that has none of its own (zero specificity).
-import "../styles/press.css";
-// Global for the same reason controls.css is (P7.1) -- ReportsView.tsx,
-// ServerCenter.tsx and SessionConsole.tsx apply these classes by hand once
-// each is rebuilt onto PageHeader in P7.4.
-// Global, promoted from Field.astro's own scoped style (P7.3) -- the login
-// dialog is a React island and needs the same `.field*` classes.
-import "../styles/field.css";
-import "../styles/app.css";
-// Nov 2026: the shared column, radius scale and section rhythm (docs/design/home-anatomy.md).
 import "../styles/layout.css";
-// Phase 8: the pill is used as a plain class all over the islands.
-import "../components/ui/Pill.css";
+import "../styles/base.css";
 import "../styles/v2/index.css";
 import { ClientRouter } from "astro:transitions";
 import PracticumHeader from "../components/shell/PracticumHeader";
@@ -50,11 +20,11 @@ import Toast from "../components/ui/Toast";
 import SegFit from "../components/shell/SegFit";
 import TipLayer from "../components/shell/TipLayer";
 import SiteFooter from "../components/SiteFooter.astro";
-import { langTag, type Lang } from "../lib/kelas";
-import { SITE_URL } from "../lib/lab";
+import { langTag, type Lang } from "../lib/language";
+import { SITE_URL } from "../lib/contact";
 // The two faces the first screen paints (body text and the display title),
 // fetched with the HTML instead of after the CSS that names them: on a slow
-// phone they used to start 1.6 s in (Phase 11 LCP). Vite gives these the
+// phone they used to start 1.6 s in. Vite gives these the
 // same hashed files the @font-face rules point at.
 import fontBody from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import fontDisplay from "@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-800-normal.woff2?url";
@@ -65,9 +35,9 @@ interface Props {
     lang?: Lang;
     /** The v2 site header (components/ui/shell) is mounted here for every page; a full-screen page opts out. */
     nav?: boolean;
-    /** Open Recruitment's pages: their own header, none of the practicum's (ruled 2026-10-23, RecruitmentHeader.tsx). */
+    /** Open Recruitment's pages: their own header, none of the practicum's. */
     shell?: "rekrutmen";
-    /** A page whose body is rebuilt in v2 (Phases 2 to 4): v2 styles reach the whole body (DECISIONS 42). */
+    /** A page whose body is rebuilt in v2 (Phases 2 to 4): v2 styles reach the whole body. */
     v2?: boolean;
     /** The 404 page: Vercel serves one built file for every missing path, so
      *  the nav reads the language from the address after hydration. */
@@ -220,7 +190,7 @@ const locale = { id: "id_ID", en: "en_US" }[lang];
             });
         </script>
         <script>
-            // The ZSH panel (mockup 19): only a browser that has opened /zsh fetches any of it.
+            // The ZSH panel: only a browser that has opened /zsh fetches any of it.
             const zsh = () => {
                 if (/^\/zsh\/?$/.test(location.pathname) || localStorage.getItem("zsh"))
                     void import("../components/zsh/pasang").then((m) => m.pasangZsh());
@@ -229,8 +199,7 @@ const locale = { id: "id_ID", en: "en_US" }[lang];
             document.addEventListener("astro:page-load", zsh);
         </script>
         <script>
-            // ?perf=1 on any page opens the on-device speed test (scripts/perf-bench.ts, Phase 0 of the performance
-            // work). It is a separate chunk, fetched only then, so nobody else downloads or runs any of it.
+            // ?perf=1 on any page opens the on-device speed test (scripts/perf-bench.ts). It is a separate chunk, fetched only then, so nobody else downloads or runs any of it.
             if (/[?&]perf=/.test(location.search)) {
                 const auto = /[?&]perf=auto\b/.test(location.search);
                 void import("../scripts/perf-bench").then((m) => m.mountPerfBench({ autorun: auto }));
@@ -252,7 +221,7 @@ const locale = { id: "id_ID", en: "en_US" }[lang];
      * attribute selectors can never reach them; this has to be global CSS,
      * hence is:global rather than a second Base.astro <style> block.
      */
-    /* Opacity only: the panels carry the movement themselves (kit-reveal in app.css), so a page change is a
+    /* Opacity only: the panels carry the movement themselves, so a page change is a
        Crossfade of the frame plus a Reveal of its cards, not two slides on top of each other. The old page
        leaves quicker than the new one arrives. */
     ::view-transition-old(root) {
@@ -275,7 +244,7 @@ const locale = { id: "id_ID", en: "en_US" }[lang];
         }
     }
 
-    /* motion.css's own global reduced-motion rule targets *, *::before and
+    /* The reduced-motion rule of styles/base.css targets *, *::before and
        *::after, which does not reach these two pseudo-element TYPES -- they
        need their own opt-out so a real "no motion" preference actually
        means no motion here too, not just everywhere else. */

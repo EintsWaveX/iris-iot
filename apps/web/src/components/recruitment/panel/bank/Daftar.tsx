@@ -1,12 +1,12 @@
 /** One tab of the bank: how far it is from its target, then its questions with a search and one filter (the format, or the difficulty of a Live Coding problem). */
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { LockSimpleIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
-import type { ExamConfigResponse, QuestionSummary } from "../../../../lib/recruitment/bank-api";
-import { problemShortfall } from "../../../../lib/recruitment/draw";
-import { dealtCount } from "../../../../lib/recruitment/exam-config";
-import { FORMATS, TIERS, type Phase1Part, type Tier } from "../../../../lib/recruitment/exam-types";
-import type { ProblemSummary } from "../../../../lib/recruitment/problem-api";
+import type { Lang } from "../../../../lib/language";
+import type { ExamConfigResponse, QuestionSummary } from "../../../../lib/recruitment/exam/bank-api";
+import { problemShortfall } from "../../../../lib/recruitment/exam/draw";
+import { dealtCount } from "../../../../lib/recruitment/exam/config";
+import { FORMATS, TIERS, type Phase1Part, type Tier } from "../../../../lib/recruitment/exam/types";
+import type { ProblemSummary } from "../../../../lib/recruitment/livecode/problem-api";
 import { useUrlText } from "../../../../lib/recruitment/url-state";
 import Menu, { Baris } from "../../../reports/home/Menu";
 import Pager, { NOUN, usePager } from "../../../ui/Pager";

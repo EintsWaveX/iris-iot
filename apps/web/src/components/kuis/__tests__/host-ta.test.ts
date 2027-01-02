@@ -6,7 +6,7 @@
 import { createElement as h, act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LihatHost } from "../../../lib/kuis/engine";
+import type { LihatHost } from "../../../lib/quiz/engine";
 import { K } from "../kuisStrings";
 import HostLayar from "../Host";
 

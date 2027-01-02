@@ -1,6 +1,6 @@
-/** The boards' card and the upload sheet (page 05, mockup 05-live). What an upload can fail with is in uploadStrings.ts. */
+/** The boards' card and the upload sheet. What an upload can fail with is in uploadStrings.ts. */
 import { dict } from "../../lib/app";
-import type { UploadProgress } from "../../lib/upload-flow";
+import type { UploadProgress } from "../../lib/live/upload-flow";
 
 export const PP = dict({
     id: {

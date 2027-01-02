@@ -7,9 +7,9 @@ import { useState } from "react";
 import Confirm from "../../../ui/Confirm";
 import HoldButton from "../../../ui/HoldButton";
 import { dict } from "../../../../lib/app";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
-import type { IvStage } from "../../../../lib/recruitment/interview";
+import type { IvStage } from "../../../../lib/recruitment/interview/interview";
 import { kasusText } from "./ivStrings";
 
 interface Count {

@@ -3,8 +3,8 @@
  * They do nothing outside a practice context.
  */
 import { describe, expect, it } from "vitest";
-import { lengkapiUsulan, pastikanHasil, pastikanTawaran } from "../_lib/recruitment-latihan-contoh";
-import { jalankanLatihan, type KonteksLatihan } from "../_lib/recruitment-latihan-ctx";
+import { lengkapiUsulan, pastikanHasil, pastikanTawaran } from "../_lib/recruitment/practice-samples";
+import { jalankanLatihan, type KonteksLatihan } from "../_lib/recruitment/practice-context";
 
 const konteks: KonteksLatihan = {
     mode: "caas",

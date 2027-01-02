@@ -1,11 +1,11 @@
 /**
- * The two pieces beside the question in a written part (mockup 13-tes): the column with the question grid, tonight's
+ * The two pieces beside the question in a written part: the column with the question grid, tonight's
  * parts and Kumpulkan, and the dialog that asks before handing in. Runner.tsx holds the state.
  */
 import { CaretDownIcon, FlagIcon, SparkleIcon } from "@phosphor-icons/react";
-import type { PartKey, Phase1Part } from "../../../lib/recruitment/exam-types";
-import type { Lang } from "../../../lib/kelas";
-import type { PlanPart } from "../../../lib/recruitment/seat-types";
+import type { PartKey, Phase1Part } from "../../../lib/recruitment/exam/types";
+import type { Lang } from "../../../lib/language";
+import type { PlanPart } from "../../../lib/recruitment/exam/seat-types";
 import Dialog from "../../ui/Dialog";
 import { TS } from "./testStrings";
 
@@ -48,7 +48,7 @@ export function KolomSoal({
                 <h2 id="tes-soal-h">{t.run.questions}</h2>
                 <span className="small">{t.run.answeredOf(terjawab(biasa), biasa.length)}</span>
             </div>
-            <span className="tes-soal__isi" aria-hidden="true">
+            <span className="progress h-1.5" aria-hidden="true">
                 <i style={{ width: `${(100 * terjawab(biasa)) / Math.max(1, biasa.length)}%` }} />
             </span>
             {bonus.length > 0 && <p className="small">{t.bonus.answered(terjawab(bonus), bonus.length)}</p>}

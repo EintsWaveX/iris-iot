@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { bisaGeser } from "../../../lib/recruitment/calendar";
 import {
     EVENT_KINDS,
@@ -15,6 +15,7 @@ import {
     type StageKey,
 } from "../../../lib/recruitment/types";
 import { cekEvent } from "../../../lib/recruitment/validate";
+import { useTahanPergi } from "../../../lib/unsaved";
 import BelumDisimpan from "../../schedule/BelumDisimpan";
 import Confirm from "../../ui/Confirm";
 import Dialog from "../../ui/Dialog";
@@ -24,6 +25,7 @@ import { REC } from "../recruitmentStrings";
 import { kapanAcara, rentangAcara } from "../waktu";
 import type { Kirim } from "../panel/KalenderTab";
 import { AC } from "./acaraStrings";
+import DateInput from "../../ui/DateInput";
 
 /** Kinds that start out internal: only the Panitia talk about them. */
 const INTERNAL: readonly EventKind[] = ["pleno", "cutting", "review"];
@@ -70,6 +72,7 @@ export default function EventDialog({
         setSalah(null);
     };
     const kotor = JSON.stringify(isi) !== JSON.stringify(isian(dasar, hariIni));
+    useTahanPergi(kotor);
 
     /** When it is now, and its place and readers when those are not what this dialog started from. */
     const beda = (kini: RecEvent) =>
@@ -262,23 +265,23 @@ export default function EventDialog({
                     </div>
                     <div className="grid tablet:grid-cols-2 gap-3 items-start">
                         <Field label={t.dari} error={salah === "startsOn" ? t.salahDari : undefined}>
-                            <input
+                            <DateInput
                                 type="date"
                                 value={isi.startsOn}
-                                onChange={(e) =>
+                                onChange={(v) =>
                                     ubah({
-                                        startsOn: e.target.value,
-                                        ...(e.target.value > isi.endsOn && { endsOn: e.target.value }),
+                                        startsOn: v,
+                                        ...(v > isi.endsOn && { endsOn: v }),
                                     })
                                 }
                             />
                         </Field>
                         <Field label={t.sampai} error={salah === "endsOn" ? t.salahSampai : undefined}>
-                            <input
+                            <DateInput
                                 type="date"
                                 min={isi.startsOn}
                                 value={isi.endsOn}
-                                onChange={(e) => ubah({ endsOn: e.target.value })}
+                                onChange={(v) => ubah({ endsOn: v })}
                             />
                         </Field>
                     </div>
@@ -297,18 +300,10 @@ export default function EventDialog({
                     {isi.berjam && (
                         <div className="grid tablet:grid-cols-2 gap-3 items-start">
                             <Field label={t.mulai} error={salah === "dayStart" ? t.salahJam : undefined}>
-                                <input
-                                    type="time"
-                                    value={isi.dayStart}
-                                    onChange={(e) => ubah({ dayStart: e.target.value })}
-                                />
+                                <DateInput type="time" value={isi.dayStart} onChange={(v) => ubah({ dayStart: v })} />
                             </Field>
                             <Field label={t.selesai} error={salah === "dayEnd" ? t.salahJam : undefined}>
-                                <input
-                                    type="time"
-                                    value={isi.dayEnd}
-                                    onChange={(e) => ubah({ dayEnd: e.target.value })}
-                                />
+                                <DateInput type="time" value={isi.dayEnd} onChange={(v) => ubah({ dayEnd: v })} />
                             </Field>
                         </div>
                     )}

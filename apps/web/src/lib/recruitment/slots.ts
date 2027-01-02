@@ -1,12 +1,11 @@
 /**
- * Pilih Jadwal, pure (PRD 6, Shifts): when a stage's picking window is open,
+ * Pilih Jadwal, pure: when a stage's picking window is open,
  * whether a pick or a change request may go through, what Auto Isi does.
  * The API calls these on every write and then does the one thing a pure
  * function cannot, counting seats inside a transaction that holds the slot's
  * row lock. The pages use the same functions for display only.
  *
- * Rulings (docs/recruitment/prompts/STATUS.md, 2026-10-23 and 2026-10-24):
- * first come first served, one open change request at a time, a change is
+ * The rules: first come first served, one open change request at a time, a change is
  * allowed until H-1 23.59 of the candidate's current slot, a requested seat
  * is not held while the request waits, Panitia may go over capacity.
  *
@@ -15,7 +14,7 @@
  * eventLive); it is not a daily window.
  */
 import { isObj } from "../guards.js";
-import { bebas } from "./bebas.js";
+import { bebas } from "./free-mode.js";
 import { addDays } from "./calendar.js";
 import { tanggalWib } from "./gates.js";
 import type { RecEvent, StageKey } from "./types.js";
@@ -32,7 +31,7 @@ export interface SlotInfo {
     capacity: number;
 }
 
-const wib = (tanggal: string, jam: string) => new Date(`${tanggal}T${jam}:00+07:00`);
+export const wib = (tanggal: string, jam: string) => new Date(`${tanggal}T${jam}:00+07:00`);
 
 type Jendela = Pick<RecEvent, "startsOn" | "endsOn" | "dayStart" | "dayEnd">;
 

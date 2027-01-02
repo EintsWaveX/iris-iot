@@ -1,9 +1,10 @@
 /** A dialog with a form in the panel: it asks before unsaved changes are left, and keeps what was typed when saving fails. */
 import { useState, type ReactNode } from "react";
-import { useTahanPergi } from "../../../lib/belum-simpan";
-import type { Lang } from "../../../lib/kelas";
+import { useTahanPergi } from "../../../lib/unsaved";
+import type { Lang } from "../../../lib/language";
 import BelumDisimpan from "../../schedule/BelumDisimpan";
 import Dialog from "../../ui/Dialog";
+import { bilang } from "./jadwal/bantu";
 
 const T = {
     id: {
@@ -21,6 +22,14 @@ const T = {
         unsaved: "The changes are not saved yet.",
     },
 } as const;
+
+/** What `kirim` answers after a change a colleague may have been ahead of. */
+export function hasilUbah(r: string, t: { disimpan: string; basi: string }, segar: () => void): boolean | string {
+    if (r !== "ok") return r === "basi" && t.basi;
+    segar();
+    bilang(t.disimpan);
+    return true;
+}
 
 export default function SetelanDialog(p: {
     lang: Lang;

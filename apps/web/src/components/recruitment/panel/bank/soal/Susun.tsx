@@ -1,9 +1,9 @@
 /** Susun Baris: the lines written in their right order, and other orders that are right as well. */
 import type { ReactNode } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../lib/kelas";
-import { freshId, moved, type Draft } from "../../../../../lib/recruitment/bank-draft";
-import type { CodeLang, Item } from "../../../../../lib/recruitment/exam-types";
+import type { Lang } from "../../../../../lib/language";
+import { freshId, moved, type Draft } from "../../../../../lib/recruitment/exam/bank-draft";
+import type { CodeLang, Item } from "../../../../../lib/recruitment/exam/types";
 import { HlLine } from "../../../exam/render/text";
 import { BK } from "../../tes/bank/bankStrings";
 import { ganti, Hapus, idnya, type Kunci } from "./bagian";

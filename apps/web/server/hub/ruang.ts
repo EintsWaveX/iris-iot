@@ -1,10 +1,10 @@
 /**
- * The session and exam rooms, in this process (real-time upgrade, Phase 2b). They did this on the Cloudflare
- * relay (apps/relay: the `Aliran` and `Ujian` Durable Objects); here a room is a set of sockets and a message
+ * The session and exam rooms, in this process. The Cloudflare relay (apps/relay) does the same with its
+ * `Aliran` and `Ujian` Durable Objects; here a room is a set of sockets and a message
  * is a function call, with the same rules:
  *
- *   /aliran/sesi-<id> and /aliran/pc   a running session's streams, or the Server pages' room (src/lib/aliran.ts)
- *   /ujian/rec-<id>                    one Open Recruitment exam room (src/lib/recruitment/room-relay.ts)
+ *   /aliran/sesi-<id> and /aliran/pc   a running session's streams, or the Server pages' room (src/lib/live/session-stream.ts)
+ *   /ujian/rec-<id>                    one Open Recruitment exam room (src/lib/recruitment/exam/room-relay.ts)
  *
  * A page enters with a ticket the API signed for one room and one role (`?tiket=`); a ticket works once and
  * is checked here with the same secret (KONSOL_RELAY_SECRET). Each message reaches only the sockets allowed
@@ -16,7 +16,7 @@
  * keep up is closed (1013), and a socket that talks too much is closed (1008). After Finish the API closes an
  * exam room with 4000 and its pages stay closed.
  *
- * With several workers (Phase 3) a room's sockets are spread over all of them. `sebar` hands what happens here
+ * With several workers a room's sockets are spread over all of them. `sebar` hands what happens here
  * to the supervisor (a message into the room, a close, who joined or left, a ticket used) and the `terima*`
  * functions take what the other workers did, so a message reaches the whole room and the presence counts
  * everybody. Without `sebar` a room is whatever is in this process, as before.
@@ -33,7 +33,7 @@ import {
     saringNaik,
     type PesanAliran,
     type TiketAliran,
-} from "../../src/lib/aliran.js";
+} from "../../src/lib/live/session-stream.js";
 import {
     UJIAN_NAIK_MAKS,
     UJIAN_RUANG_RE,
@@ -43,7 +43,7 @@ import {
     saringNaikUjian,
     type PesanUjian,
     type TiketUjian,
-} from "../../src/lib/recruitment/room-relay.js";
+} from "../../src/lib/recruitment/exam/room-relay.js";
 import type { InfoHadir } from "../klaster/protokol.js";
 import { ANTRE_MAKS_BYTE } from "./siaran.js";
 import { tolakUpgrade } from "../upgrade.js";

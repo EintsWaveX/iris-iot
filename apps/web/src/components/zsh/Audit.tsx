@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 import Badge from "../ui/Badge";
+import Memuat from "./Memuat";
 import { dariPg, useBerkala, usePanel, waktu, type BarisAudit } from "./zsh";
 import Pager, { useMuatHabis, usePager } from "../ui/Pager";
 
@@ -45,7 +46,7 @@ export default function Audit({
     const pg = usePager(baris ?? [], { id: "zsh-audit", size: 20 });
     useMuatHabis(pg, !!lanjut && lebih, () => void muat(baris!.at(-1)!.id));
 
-    if (!baris) return <p className="small">Memuat…</p>;
+    if (!baris) return <Memuat lagi={() => void muat()} />;
     if (!baris.length) return <p className="small">Belum ada catatan.</p>;
     return (
         <>

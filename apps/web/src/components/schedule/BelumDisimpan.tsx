@@ -1,6 +1,6 @@
 /** Asked before unsaved edits are left: stay, drop them, or save and go on. */
 import { useEffect, useRef, useState } from "react";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import Dialog from "../ui/Dialog";
 import { J } from "./strings";
 import type { Jaga } from "./fokus";

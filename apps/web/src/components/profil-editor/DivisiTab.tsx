@@ -5,8 +5,8 @@
 import { useEffect, useState } from "react";
 import { ImageIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { href, postJson } from "../../lib/app";
-import { DIVISI, isDivisi } from "../../lib/hak";
-import type { Lang } from "../../lib/kelas";
+import { DIVISI, isDivisi } from "../../lib/rights";
+import type { Lang } from "../../lib/language";
 import {
     INFO_DIVISI,
     KUNCI_INTI,
@@ -17,7 +17,7 @@ import {
     type NonaktifProfil,
     type OrangProfil,
     type ProfilData,
-} from "../../lib/profil";
+} from "../../lib/team/lab-profile";
 import { P } from "../home/profil/profilStrings";
 import Confirm from "../ui/Confirm";
 import { useForm } from "./draf";

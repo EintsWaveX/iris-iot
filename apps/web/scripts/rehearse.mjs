@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Production checks (2026-10-05), turned from that night's ad hoc rehearsal
+ * Production checks, turned from that night's ad hoc rehearsal
  * scripts into one tool. Node 22+, no dependencies.
  *
  *   node scripts/rehearse.mjs [base]                 smoke: read-only, no sign-in

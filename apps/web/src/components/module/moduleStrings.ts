@@ -1,6 +1,6 @@
-/** The module page's words (Phase 9 Stage 7, mockups m-browse, p-module, m-ideas). */
+/** The module page's words. */
 import { dict } from "../../lib/app";
-import { tampil } from "../../lib/nomor-tampil";
+import { tampil } from "../../lib/session/group-number";
 
 export const M = dict({
     id: {

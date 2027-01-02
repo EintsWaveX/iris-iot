@@ -1,5 +1,5 @@
 /**
- * Check-in on /recruitment/test (mockup 13-tes, EXAM-ENGINE 5.5): who you are on the left, the checks
+ * Check-in on /recruitment/test: who you are on the left, the checks
  * on the right. The checks start on their own, so nobody presses Lanjut to learn the server answered.
  * One press asks for full screen, which the browser only allows from a click, and records the three
  * steps (fullscreen, connection, name) the console's seat tile fills its dots from. A failed server
@@ -7,13 +7,13 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { ArrowsOutIcon, CheckIcon, CircleNotchIcon, ClockIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../lib/kelas";
-import { selisihJam } from "../../../lib/jam";
+import type { Lang } from "../../../lib/language";
+import { selisihJam } from "../../../lib/clock";
 import { isFail, recGet } from "../../../lib/recruitment/client";
-import type { LiveStatus } from "../../../lib/live-socket";
-import type { TestView } from "../../../lib/recruitment/seat-types";
+import type { LiveStatus } from "../../../lib/live/socket";
+import type { TestView } from "../../../lib/recruitment/exam/seat-types";
 import { tanggalWib } from "../../../lib/recruitment/gates";
-import { screenCount } from "../../../lib/recruitment/seat-lockdown";
+import { screenCount } from "../../../lib/recruitment/exam/seat-lockdown";
 import { tgl } from "../waktu";
 import { Bahasa, Layar } from "./Frame";
 import { callHelp, postCheckin, toast } from "./seatApi";
@@ -108,7 +108,7 @@ export default function CheckIn({
     const failed = rtt === false;
     const jalan = rtt !== null && !failed;
     // The live channel belongs to a seat, and the seat is made by the first check-in: until then there is
-    // nothing to connect, which is not a fault (2026-11-07: it showed "Belum tersambung" as a warning).
+    // nothing to connect, which is not a fault (It showed "Belum tersambung" as a warning).
     const noSeat = tv.seat === null;
     const liveSt: St = link === "live" ? "ok" : noSeat ? "todo" : liveWait && link !== "mati" ? "wait" : "warn";
     const ready = jalan && liveSt !== "wait";

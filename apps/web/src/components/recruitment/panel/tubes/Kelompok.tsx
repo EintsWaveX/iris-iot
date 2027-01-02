@@ -1,21 +1,13 @@
 /** Who works with whom: the CaAs still without a group, every group, and the lock that lets the CaAs see theirs. */
 import { useState } from "react";
 import { CheckCircleIcon } from "@phosphor-icons/react";
-import type { TubesBoardTeam } from "../../../../lib/recruitment/tubes-api";
 import Pager, { NOUN, usePager } from "../../../ui/Pager";
-import Badge from "../../../ui/Badge";
 import Confirm from "../../../ui/Confirm";
 import StateView from "../../../ui/StateView";
-import type { Lang } from "../../../../lib/kelas";
 import { depan } from "../jadwal/bantu";
 import { useKirim, type HalTubes } from "./bantu";
-import GrupLaci from "./GrupLaci";
+import GrupLaci, { Ukuran } from "./GrupLaci";
 import { TB } from "./tubesKata";
-
-export function Ukuran({ lang, t }: { lang: Lang; t: TubesBoardTeam }) {
-    const w = TB[lang];
-    return t.problem ? <Badge tone="warn">{w.kelompok[t.problem](t.size)}</Badge> : <>{w.orang(t.size)}</>;
-}
 
 export default function Kelompok({ lang, b, refresh, rinci, bukaRinci }: HalTubes) {
     const w = TB[lang],

@@ -1,5 +1,5 @@
 /**
- * The toast host. Phase 8: mounted once, globally, from Base.astro (it used
+ * The toast host. Mounted once, globally, from Base.astro (it used
  * to be on four pages only, so a toast raised on a module page or the
  * landing page silently went nowhere), and toasts can now carry one action,
  * normally "Urungkan" / "Undo" for a change that already applied.

@@ -1,5 +1,5 @@
 /**
- * The module page's TP step (Phase 13), between Ringkasan and the practicum
+ * The module page's TP step, between Ringkasan and the practicum
  * steps, for every signed in Praktikan and Asisten whether or not a session
  * runs: the TP is done the week before.
  *
@@ -16,9 +16,9 @@ import Badge from "../ui/Badge";
 import Drawer from "../ui/Drawer";
 import StateView from "../ui/StateView";
 import { useMe } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
-import { TP_MENUNGGU, TP_NOMOR, bahasaKelas, paritas, poinNomor, totalTp } from "../../lib/tp";
-import { unduhPdfTp } from "../../lib/tp-pdf";
+import type { Lang } from "../../lib/language";
+import { TP_MENUNGGU, TP_NOMOR, bahasaKelas, paritas, poinNomor, totalTp } from "../../lib/tp/tp";
+import { unduhPdfTp } from "../../lib/tp/pdf";
 import Jendela from "./Jendela";
 import KabarTp from "./KabarTp";
 import Soal from "./Soal";
@@ -61,7 +61,7 @@ function TpPraktikan({ lang, modul, nim }: { lang: Lang; modul: number; nim: str
             <KabarTp lang={lang} kabar={d.kabar} />
         </Jendela>
     );
-    // Phase 21 (f8): the questions and how to submit appear once the window opens.
+    // The questions and how to submit appear once the window opens.
     if (m.keadaan !== "buka" && m.keadaan !== "tutup") return <div className="mtp">{jendela}</div>;
     const berkas = m.berkas[0];
     return (

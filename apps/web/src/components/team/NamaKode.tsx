@@ -1,6 +1,6 @@
 /** The full name and the three-letter code, checked while it is typed. Shared by one person's sheet and Tambah Asisten. */
-import { kodeLepas, sudahPergi } from "../../lib/kode-asisten";
-import { KODE_RE } from "../../lib/recruitment/penerimaan";
+import { kodeLepas, sudahPergi } from "../../lib/team/assistant-code";
+import { KODE_RE } from "../../lib/recruitment/admission/admission";
 import Field from "../ui/Field";
 import type { Ctx, TimData } from "./data";
 

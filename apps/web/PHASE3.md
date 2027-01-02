@@ -172,7 +172,7 @@ of B/C, which is why it's first.
     single newest session that has a roster. Dry-run by default; `--apply`
     to write. Idempotent (`onConflictDoUpdate` on `kelompok.nomor` /
     `anggota.nim`).
-  - `src/lib/sesi.ts`'s `resolvePraktikan()`: now reads
+  - `src/lib/session/sessions.ts`'s `resolvePraktikan()`: now reads
     `anggota → kelompok`, LEFT JOIN `sesi_kelompok` for the per-session
     override (`kelompok.aktif AND COALESCE(sesi_kelompok.aktif, true)`),
     with `sesiId` dropped from the lookup itself — this is what makes one

@@ -1,15 +1,15 @@
-/** Reports data in the browser (Phase 9 Stage 6b): the session rows every
+/** Reports data in the browser: the session rows every
  *  tab reads, the incident log lines as sentences, and exports. */
 import { useCallback, useEffect, useState } from "react";
 import { getJson, postJson, tanggalPanjang } from "../../lib/app";
 import { unduhCsv } from "../../lib/csv";
-import { slotToMulai } from "../../lib/jadwal";
+import { slotToMulai } from "../../lib/schedule/timetable";
 import { kelasLabel, kelompokLabel, menitLabel, modulLabel } from "../../lib/labels";
-import type { Kejadian, SesiLaporan } from "../../lib/laporan";
-import { isKelas, type Lang } from "../../lib/kelas";
+import type { Kejadian, SesiLaporan } from "../../lib/reports/reports";
+import { isKelas, type Lang } from "../../lib/language";
 import { unduhPdf, type BagianPdf } from "../../lib/pdf";
 import { unduhXlsx } from "../../lib/xlsx";
-import { useSiaran } from "../../lib/siaran";
+import { useSiaran } from "../../lib/live/broadcast";
 
 /** `tot`: Mode TOT's practice sessions instead of the real ones; the API
  *  never mixes the two. */
@@ -260,7 +260,7 @@ export function kalimatKejadian(
     }
 }
 
-/** "13:04" (or "13:04:02") in lab time, the mockup's clock format in
+/** "13:04" (or "13:04:02") in lab time, the clock format in
  *  every language. */
 export function jamWib(iso: string | Date, detik = false): string {
     return new Date(iso).toLocaleTimeString("en-GB", {

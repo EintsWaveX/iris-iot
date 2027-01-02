@@ -7,24 +7,24 @@
  * GET  /api/server   — assistant-only. Every registered PC with its most
  *   recent heartbeat, for the server list view.
  */
-import type { ApiRequest, ApiResponse } from "../_lib/http.js";
-import { cekHak } from "../_lib/hak.js";
-import { jsonBody, noStore, pgErrorCode } from "../_lib/http.js";
-import { requireRole } from "../_lib/session.js";
+import type { ApiRequest, ApiResponse } from "../_lib/shared/http.js";
+import { cekHak } from "../_lib/shared/rights.js";
+import { jsonBody, noStore, pgErrorCode } from "../_lib/shared/http.js";
+import { requireRole } from "../_lib/shared/session.js";
 import { getDb } from "../../src/lib/db.js";
 import { server, denyut } from "../../src/lib/schema.js";
-import { generateEnrollToken, enrollTokenExpiry, sha256, batasLuringDetik } from "../../src/lib/server-lib.js";
-import { currentSesi } from "../../src/lib/sesi.js";
+import { generateEnrollToken, enrollTokenExpiry, sha256, batasLuringDetik } from "../../src/lib/pc/registry.js";
+import { currentSesi } from "../../src/lib/session/sessions.js";
 import { writeAudit } from "../../src/lib/auth.js";
 import { desc, eq } from "drizzle-orm";
-import { denganSiaran } from "../_lib/siaran.js";
+import { denganSiaran } from "../_lib/shared/broadcast.js";
 
 const KODE_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
 
 async function handlePost(req: ApiRequest, res: ApiResponse) {
     const session = requireRole(req, res, "asisten");
     if (!session) return;
-    // Phase 9: registering a PC is the full Server view (Admin and DEV).
+    // Registering a PC is the full Server view (Admin and DEV).
     if (!(await cekHak(res, session.nim, "full"))) return;
 
     const body = jsonBody(req);
@@ -86,7 +86,7 @@ async function handleGet(req: ApiRequest, res: ApiResponse) {
     const sesiMulaiPada = running ? (running.mulaiPada ?? running.dibuatPada) : null;
 
     // Latest heartbeat per server, one query per row is fine at this scale
-    // (one PC today, a handful even at full Phase 2 scope) -- a lateral join
+    // (one PC, a handful at most) -- a lateral join
     // would be the right call at a size this project will not reach.
     const daftar = await Promise.all(
         rows.map(async (s) => {
@@ -116,5 +116,5 @@ async function handler(req: ApiRequest, res: ApiResponse) {
     res.status(405).json({ ok: false, kode: "metode_tidak_diizinkan" });
 }
 
-// A successful write tells every open page what changed (_lib/siaran.ts).
+// A successful write tells every open page what changed (_lib/shared/broadcast.ts).
 export default denganSiaran("server", handler);

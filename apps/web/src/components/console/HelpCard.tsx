@@ -7,13 +7,13 @@ import { HandHeartIcon, HandWavingIcon } from "@phosphor-icons/react";
 import Dialog from "../ui/Dialog";
 import { dict, getJson, postJson, tanggalPanjang } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import { SESI_CAP_MENIT, SLOT_MULAI } from "../../lib/jadwal";
-import { menitWib } from "../../lib/jam";
+import { SESI_CAP_MENIT, SLOT_MULAI } from "../../lib/schedule/timetable";
+import { menitWib } from "../../lib/clock";
 import { hariLabel, kelasLabel, kelompokLabel, slotLabel } from "../../lib/labels";
-import type { Kelas, Lang } from "../../lib/kelas";
-import type { TugasInfo } from "../../lib/penugasan-minggu";
-import { menitDariJam } from "../../lib/sesi-mulai";
-import { kunciBantu } from "../../lib/abaikan";
+import type { Kelas, Lang } from "../../lib/language";
+import type { TugasInfo } from "../../lib/schedule/week";
+import { menitDariJam } from "../../lib/session/start-rules";
+import { kunciBantu } from "../../lib/ignored";
 import Baris from "./home/Baris";
 
 const B = dict({

@@ -1,4 +1,4 @@
-/** SeeLabs' words (Phase 9 Stage 3g, mockup c-seelabs). No dashes in copy.
+/** SeeLabs' words. No dashes in copy.
  *  SeeLabs' own labels (Input Nilai, Simpan Penilaian, Input Jaga, Daftar
  *  Kelompok Jaga Hari Ini) stay as SeeLabs writes them, in every language. */
 import { dict } from "../../../lib/app";

@@ -1,4 +1,4 @@
-/** Words for the Phase 10 instruments (mockup instruments.js): the star
+/** Words for the instruments: the star
  *  path, the session clock, the session log and the live instrument. */
 import { dict } from "../../lib/app";
 

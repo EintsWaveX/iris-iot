@@ -1,6 +1,6 @@
 /** What was changed about one person, each audit line as a sentence, newest first. */
 import { getJson, jamMenit } from "../../lib/app";
-import { STATUS_ORANG, type StatusOrang } from "../../lib/hak";
+import { STATUS_ORANG, type StatusOrang } from "../../lib/rights";
 import { usePoll } from "../../lib/hooks";
 import { statusOrangLabel } from "../../lib/labels";
 import Beberapa from "../ui/Beberapa";

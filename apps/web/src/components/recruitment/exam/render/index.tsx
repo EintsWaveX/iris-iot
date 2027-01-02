@@ -1,12 +1,12 @@
 /**
- * The question as the candidate sees it (mockup r3-soal): the card around a
+ * The question as the candidate sees it: the card around a
  * renderer, and the renderer for each format. The bank's preview (09) imports
  * `QuestionCard` and `QuestionBody` from here.
  */
 import type { Ref } from "react";
 import { FlagIcon } from "@phosphor-icons/react";
-import type { Value, View } from "../../../../lib/recruitment/exam-types";
-import type { Lang } from "../../../../lib/kelas";
+import type { Value, View } from "../../../../lib/recruitment/exam/types";
+import type { Lang } from "../../../../lib/language";
 import { Choice, Fix, Fitb, FitbPrompt, Lines, Match, Order } from "./formats";
 import { RX } from "./renderStrings";
 import { Md } from "./text";

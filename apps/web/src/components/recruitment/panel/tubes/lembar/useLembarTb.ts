@@ -4,14 +4,14 @@
  */
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { useAutoSave } from "../../../../../lib/belum-simpan";
+import { useAutoSave } from "../../../../../lib/unsaved";
 import { usePoll } from "../../../../../lib/hooks";
-import { jamServer } from "../../../../../lib/jam";
+import { jamServer } from "../../../../../lib/clock";
 import { isFail, isFinal, recPost, type RecFail } from "../../../../../lib/recruitment/client";
-import { SYNC_EVERY_MS } from "../../../../../lib/recruitment/iv-sync";
-import type { TubesLembarJawab } from "../../../../../lib/recruitment/tubes-api";
-import { bacaLembarTubes } from "../../../../../lib/recruitment/tubes-client";
-import { ISI_KOSONG, satukan, terap, type TambalTb } from "../../../../../lib/recruitment/tubes-nilai";
+import { SYNC_EVERY_MS } from "../../../../../lib/recruitment/interview/sheet-sync";
+import type { TubesLembarJawab } from "../../../../../lib/recruitment/tubes/api";
+import { bacaLembarTubes } from "../../../../../lib/recruitment/tubes/client";
+import { ISI_KOSONG, satukan, terap, type TambalTb } from "../../../../../lib/recruitment/tubes/scores";
 
 export function useLembarTb(team: number, oleh: string | null) {
     const [d, setD] = useState<TubesLembarJawab | null>(null),

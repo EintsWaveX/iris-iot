@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TP_MENUNGGU, jendelaPribadi, masukPerpanjangan, statusTp, tanpaAsisten, telatMenit } from "../tp";
+import { TP_MENUNGGU, jendelaPribadi, masukPerpanjangan, statusTp, tanpaAsisten, telatMenit } from "../tp/tp";
 
 describe("a Praktikan's own extension (2026-10-17)", () => {
     const j = { buka: "2026-10-14T18:00:00+07:00", tutup: "2026-10-17T18:00:00+07:00" };

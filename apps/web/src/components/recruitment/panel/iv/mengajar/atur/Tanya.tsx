@@ -2,15 +2,15 @@
 import { useRef, useState, type ReactNode } from "react";
 import { DownloadSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 import { useMinWidth } from "../../../../../../lib/hooks";
-import type { Lang } from "../../../../../../lib/kelas";
+import type { Lang } from "../../../../../../lib/language";
 import {
     idBaru,
     sortByGroups,
     type IvGroup,
     type IvQuestion,
     type IvTemplate,
-} from "../../../../../../lib/recruitment/interview";
-import type { Ajar, IsiModul } from "../../../../../../lib/recruitment/mengajar";
+} from "../../../../../../lib/recruitment/interview/interview";
+import type { Ajar, IsiModul } from "../../../../../../lib/recruitment/interview/teaching";
 import { useUrlText } from "../../../../../../lib/recruitment/url-state";
 import StateView from "../../../../../ui/StateView";
 import { bilang } from "../../../jadwal/bantu";

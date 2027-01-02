@@ -1,5 +1,5 @@
 /* Signs in to SeeLabs. The NIM and password are sealed here, for a key made for this one page, because Cloudflare can
-   read what passes. The other half is bukaLogin in api/_lib/gerbang-kripto.ts. */
+   read what passes. The other half is bukaLogin in api/_lib/seelabs/gate-crypto.ts. */
 const { teks, ...awal } = document.body.dataset;
 let kunci = { pub: awal.pub, segel: awal.segel };
 const kata = JSON.parse(teks);

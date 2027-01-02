@@ -1,13 +1,12 @@
 /**
- * Sign-in, its own page at /login (Phase 9 mockup p-login; a dialog over
- * any page until then).
+ * Sign-in, its own page at /login .
  *
  * - One card, two roles: a praktikan types only the NIM (shown in big
  *   monospace digits), an assistant types their three-letter code in three
- *   boxes (2026-10-09) and a password. While a session runs
+ *   boxes and a password. While a session runs
  *   the server first asks a praktikan why (perlu_tujuan): joining goes on
  *   to the 4-digit code dialog (perlu_kode) and the other-session gate;
- *   looking around signs in at once, with no attendance (2026-10-07).
+ *   looking around signs in at once, with no attendance.
  *   `?ikut=1` (a "join" button elsewhere) already means joining.
  * - Validation is the page's own (no browser "please fill in this field"
  *   bubbles): the form is noValidate and errors sit under their field.
@@ -21,7 +20,7 @@
  *   the page it was pressed on, see lib/signin.ts), otherwise the role's
  *   home (Dasbor or Konsol). A student in the International class with no
  *   language choice of their own lands on the English pages.
- * - "Saya CaAs" (DECISIONS 30, only while an Open Recruitment is on; `?caas=1` turns it on): NIM and Kode CaAs, a
+ * - "Saya CaAs" (only while an Open Recruitment is on; `?caas=1` turns it on): NIM and Kode CaAs, a
  *   sign-in of its own that lands on the recruitment side.
  * - Someone already signed in who opens /login goes straight on.
  */
@@ -30,7 +29,6 @@ import KodeSesiDialog from "./KodeSesiDialog";
 import TujuanMasukDialog from "./TujuanMasukDialog";
 import PasswordField from "./ui/PasswordField";
 import {
-    dict,
     getJson,
     href,
     KELOMPOK_NAMA,
@@ -40,232 +38,32 @@ import {
     tanggalPanjang,
     type SesiNow,
 } from "../lib/app";
-import { langForKelas, pathForLang, type Lang } from "../lib/kelas";
+import { langForKelas, pathForLang, type Lang } from "../lib/language";
 import { readLangPref } from "../lib/hooks";
-import { sesiSekarang } from "../lib/sesi-sekarang";
-import { namaAsisten } from "../lib/people";
-import { jamServer } from "../lib/jam";
+import { sesiSekarang } from "../lib/session/now";
+import { namaAsisten } from "../lib/team/people";
+import { jamServer } from "../lib/clock";
 import { tujuanMasuk } from "../lib/signin";
-import { aturKelompokDari, tampil } from "../lib/nomor-tampil";
+import { aturKelompokDari, tampil } from "../lib/session/group-number";
 import Badge from "./ui/Badge";
 import Field from "./ui/Field";
 import KodeBox from "./ui/KodeBox";
 import { isFail, recGet, recPost } from "../lib/recruitment/client";
-import { KODE_CAAS_DEF, rapikanKode } from "../lib/recruitment/kode-caas";
+import { KODE_CAAS_DEF, rapikanKode } from "../lib/recruitment/caas-code";
 import type { AccountResponse, EditionResponse } from "../lib/recruitment/types";
+import { T } from "./signInStrings";
 
 type Role = "praktikan" | "asisten";
+
 /** What a Kode CaAs looks like this edition; the default while the answer is on its way. */
 type BentukKode = NonNullable<EditionResponse["kodeCaas"]>;
-type Stage = "login" | "set-password" | "welcome";
 
-const T = dict({
-    id: {
-        title: "Masuk",
-        consent: "Dengan masuk, kehadiran dan pekerjaan praktikummu dicatat untuk penilaian. Baca",
-        consentLink: "Kebijakan Privasi",
-        setTitle: "Setel kata sandi asli",
-        role: "Peran",
-        praktikan: "Praktikan",
-        asisten: "Asisten",
-        nim: "NIM",
-        nimPh: "2311102001",
-        kodeA: "Kode asisten",
-        huruf: (i: number) => `Huruf ke-${i}`,
-        needKode: "Isi tiga huruf kode asistenmu dulu.",
-        salahA: "Kode asisten atau kata sandi tidak cocok.",
-        pwLabel: "Kata sandi",
-        caas: {
-            saya: "Saya CaAs",
-            sayaD: "Peserta Open Recruitment masuk dengan Kode CaAs dari Panitia.",
-            kode: "Kode CaAs",
-            kotak: (i: number) => (i === 1 ? "Huruf jurusan" : `Angka ke-${i - 1}`),
-            bentuk: (n: number, jur: string, contoh: string) =>
-                `Huruf jurusan lalu ${["", "", "dua", "tiga", "empat"][n]} angka: ${jur}. Contoh ${contoh}.`,
-            format: (n: number, huruf: string) =>
-                `Kode CaAs berisi huruf jurusan (${huruf}) lalu ${["", "", "dua", "tiga", "empat"][n]} angka.`,
-            atau: " atau ",
-            salah: "NIM atau Kode CaAs tidak cocok.",
-            ramai: (d: number) =>
-                `Terlalu banyak kode salah dari jaringan ini, bukan hanya darimu. Coba lagi dalam ${Math.ceil(d / 60)} menit, pakai jaringan lain, atau minta Panitia membuka kuncimu.`,
-            tunggu: (d: number) =>
-                `Terlalu banyak kode salah. Coba lagi dalam ${d < 60 ? `${d} detik` : `${Math.ceil(d / 60)} menit`}.`,
-            kunci: "Akunmu terkunci karena kodenya terlalu sering salah. Minta Panitia membukanya.",
-            tutup: "Open Recruitment sedang tidak dibuka.",
-            consent: "Dengan masuk, kehadiran, berkas dan hasil tesmu dicatat untuk seleksi. Baca",
-        },
-        submit: "Masuk",
-        needNim: "Isi NIM dulu.",
-        needPw: "Isi kata sandi dulu.",
-        kodeD: {
-            title: "Kode Sesi",
-            desc: "Sesi sedang berjalan. Ketik 4 angka yang tampil di layar depan kelas.",
-            digit: (i: number) => `Angka ke-${i}`,
-            submit: "Masuk",
-            cancel: "Batal",
-            checking: "Memeriksa…",
-            triesLeft: (n: number) => (n === 1 ? "Sisa 1 kali coba." : `Sisa ${n} kali coba.`),
-            locked: (w: string) => `Dua kode salah. Coba lagi dalam ${w}.`,
-            lockedNote:
-                "Lihat lagi angkanya di layar depan. Tiap kali salah dua kali, waktu tunggunya jadi dua kali lipat.",
-        },
-        tujuanD: {
-            title: "Sesi Sedang Berjalan",
-            desc: "Mau ikut praktikum, atau cuma lihat-lihat?",
-            ikut: "Ikut Praktikum",
-            ikutD: "Pakai kode sesi dari layar depan. Kehadiranmu tercatat.",
-            lihat: "Lihat-lihat Saja",
-            lihatD: "Ringkasan modul, riwayat jurnal dan nilai. Tidak tercatat hadir.",
-            cancel: "Batal",
-        },
-        bukanSesimu: (tgl: string, jam: string) =>
-            `Sesi yang berjalan sekarang bukan sesimu. Kamu bisa masuk mulai ${tgl} pukul ${jam.replace(":", ".")}.`,
-        lihatSaja: "Lihat-lihat Saja",
-        lihatBanner:
-            "Kamu masuk untuk lihat-lihat, jadi tidak tercatat hadir. Ringkasan, riwayat jurnal dan nilaimu ada di Dasbor.",
-        setLede:
-            "Kata sandi awal akun ini mudah ditebak. Setel kata sandi asli sekali di sini, dan kata sandi awal berhenti berlaku.",
-        newPw: "Kata sandi baru",
-        newPw2: "Ulangi kata sandi baru",
-        min8: "Minimal 8 karakter.",
-        mismatch: "Kedua kata sandi belum sama.",
-        later: "Nanti saja",
-        setBtn: "Setel kata sandi",
-        welcome: (nama: string) => `Halo, ${nama}`,
-        inSession: "Kamu masuk ke sesi",
-        noSession: "Belum ada sesi berjalan. Kamu tetap bisa melihat nilai dan jurnal yang sudah kamu kerjakan.",
-        modul: (m: number) => `Modul ${m}`,
-        group: (n: number, nama?: string) => `Kelompok ${tampil(n)}${nama ? ` · ${nama}` : ""}`,
-        asistenL: (n: string) => `Asisten: ${n}`,
-        belumAda: "belum ada",
-        go: "Masuk ke Praktikum",
-        goDash: "Ke Dasbor",
-        lanjut: "Lanjut",
-        offline: "Tidak dapat menghubungi server.",
-        codes: {
-            format_salah: "Formatnya belum benar. Periksa kembali isiannya.",
-            terkunci: "Terlalu banyak percobaan gagal. Tunggu beberapa menit lalu coba lagi.",
-            tidak_cocok: "NIM atau kata sandi tidak cocok.",
-            perlu_kode: "Sesi sedang berjalan. Masukkan juga kode sesi dari layar depan.",
-            kode_salah: "Kode sesinya belum cocok. Lihat lagi di layar depan.",
-            tidak_ada_sesi:
-                "Belum ada sesi yang berjalan. Masuk bisa dilakukan begitu asisten memulai sesi di jam praktikummu.",
-            tidak_terdaftar: "NIM ini tidak ada di roster sesi yang berjalan. Tanyakan ke asistenmu.",
-            mode_tot: "Akun latihan ini hanya bisa dipakai saat Mode TOT menyala.",
-            nonaktif:
-                "Akunmu ditandai Nonaktif, jadi belum bisa masuk. Kalau keliru, minta Admin mengubahnya di halaman Tim.",
-            alumni: "Kamu sudah menjadi alumni IRIS, jadi akun ini tidak bisa masuk lagi. Datamu tetap tersimpan. Kalau keliru, hubungi Admin.",
-            terlalu_pendek: "Kata sandi minimal 8 karakter.",
-            sudah_diatur: "Kata sandi aslimu sudah diatur. Ganti lewat halaman Akun.",
-            galat_server: "Server sedang bermasalah. Coba lagi sesaat lagi.",
-        } as Record<string, string>,
-        fallback: "Masuk gagal. Coba lagi.",
-    },
-    en: {
-        title: "Sign in",
-        consent: "Signing in records your attendance and practicum work for scoring. Read the",
-        consentLink: "Privacy Notice",
-        setTitle: "Set your own password",
-        role: "Role",
-        praktikan: "Student",
-        asisten: "Assistant",
-        nim: "NIM",
-        nimPh: "2311102001",
-        kodeA: "Assistant code",
-        huruf: (i: number) => `Letter ${i}`,
-        needKode: "Enter your three-letter assistant code first.",
-        salahA: "The assistant code or password does not match.",
-        pwLabel: "Password",
-        caas: {
-            saya: "I am a CaAs",
-            sayaD: "Open Recruitment candidates sign in with the CaAs code from the committee.",
-            kode: "CaAs code",
-            kotak: (i: number) => (i === 1 ? "Programme letter" : `Digit ${i - 1}`),
-            bentuk: (n: number, jur: string, contoh: string) =>
-                `Your programme's letter, then ${["", "", "two", "three", "four"][n]} digits: ${jur}. For example ${contoh}.`,
-            format: (n: number, huruf: string) =>
-                `A CaAs code is your programme's letter (${huruf}), then ${["", "", "two", "three", "four"][n]} digits.`,
-            atau: " or ",
-            salah: "The NIM or the CaAs code does not match.",
-            ramai: (d: number) =>
-                `Too many wrong codes from this network, not only from you. Try again in ${Math.ceil(d / 60)} m, use another network, or ask the committee to open your account.`,
-            tunggu: (d: number) =>
-                `Too many wrong codes. Try again in ${d < 60 ? `${d} s` : `${Math.ceil(d / 60)} m`}.`,
-            kunci: "Your account is locked after too many wrong codes. Ask the committee to open it.",
-            tutup: "Open Recruitment is not open right now.",
-            consent: "Signing in records your attendance, documents and test results for the selection. Read the",
-        },
-        submit: "Sign in",
-        needNim: "Enter your NIM first.",
-        needPw: "Enter your password first.",
-        kodeD: {
-            title: "Session Code",
-            desc: "A session is running. Type the 4 digits on the screen at the front of the class.",
-            digit: (i: number) => `Digit ${i}`,
-            submit: "Sign In",
-            cancel: "Cancel",
-            checking: "Checking…",
-            triesLeft: (n: number) => (n === 1 ? "1 try left." : `${n} tries left.`),
-            locked: (w: string) => `Two wrong codes. Try again in ${w}.`,
-            lockedNote: "Check the digits on the front screen again. Each time two tries fail, the wait doubles.",
-        },
-        tujuanD: {
-            title: "A Session Is Running",
-            desc: "Joining the practicum, or just looking around?",
-            ikut: "Join the Practicum",
-            ikutD: "Use the session code on the front screen. Your attendance counts.",
-            lihat: "Just Look Around",
-            lihatD: "Module briefs, journal history and scores. Not counted as attendance.",
-            cancel: "Cancel",
-        },
-        bukanSesimu: (tgl: string, jam: string) =>
-            `The session running now isn't yours. You can sign in from ${tgl} at ${jam}.`,
-        lihatSaja: "Just Look Around",
-        lihatBanner:
-            "You signed in to look around, so this doesn't count as attendance. Your module briefs, journal history and scores are on the Dashboard.",
-        setLede:
-            "This account's starting password is easy to guess. Set your own once here and the starting one stops working.",
-        newPw: "New password",
-        newPw2: "Repeat the new password",
-        min8: "At least 8 characters.",
-        mismatch: "The two passwords do not match yet.",
-        later: "Later",
-        setBtn: "Set password",
-        welcome: (nama: string) => `Hi, ${nama}`,
-        inSession: "You are in the session",
-        noSession: "No session is running. You can still see your scores and the journals you have done.",
-        modul: (m: number) => `Module ${m}`,
-        group: (n: number, nama?: string) => `Group ${tampil(n)}${nama ? ` · ${nama}` : ""}`,
-        asistenL: (n: string) => `Assistant: ${n}`,
-        belumAda: "not yet",
-        go: "Go to the Practicum",
-        goDash: "To the Dashboard",
-        lanjut: "Continue",
-        offline: "Could not reach the server.",
-        codes: {
-            format_salah: "That format is not right. Check what you typed.",
-            terkunci: "Too many failed attempts. Wait a few minutes and try again.",
-            tidak_cocok: "The NIM or password does not match.",
-            perlu_kode: "A session is running. Also enter the session code from the front screen.",
-            kode_salah: "That session code doesn't match. Check the front screen again.",
-            tidak_ada_sesi:
-                "No session is running yet. You can sign in once an assistant starts the session for your slot.",
-            tidak_terdaftar: "This NIM isn't on the running session's roster. Ask your assistant.",
-            mode_tot: "This practice account only works while TOT Mode is on.",
-            nonaktif:
-                "Your account is marked Inactive, so you can't sign in. If that is a mistake, ask an Admin to change it on the Team page.",
-            alumni: "You are an IRIS alumnus now, so this account can't sign in any more. Your data is kept. If that is a mistake, contact an Admin.",
-            terlalu_pendek: "The password needs at least 8 characters.",
-            sudah_diatur: "You already set your own password. Change it on the Account page.",
-            galat_server: "The server is having trouble. Try again in a moment.",
-        } as Record<string, string>,
-        fallback: "Sign-in failed. Try again.",
-    },
-});
+type Stage = "login" | "set-password" | "welcome";
 
 /** "E, T atau B" */
 const daftarAtau = (x: string[], atau: string) =>
     x.length > 1 ? x.slice(0, -1).join(", ") + atau + x[x.length - 1] : (x[0] ?? "");
+
 /** An example with the second jurusan's letter: T07 (T007 with three digits). */
 const contohKode = (b: BentukKode) => (b.jurusan[1] ?? b.jurusan[0]).huruf + "7".padStart(b.digit, "0");
 
@@ -291,9 +89,9 @@ export default function SignInPage({ lang = "id" }: { lang?: Lang }) {
         msg: string;
     } | null>(null);
     // The session code dialog, once the server says a session runs
-    // (perlu_kode), with the server's count of tries and lock (2026-10-07).
+    // (perlu_kode), with the server's count of tries and lock.
     const [kodeBuka, setKodeBuka] = useState(false);
-    // Why they sign in while a session runs (perlu_tujuan, 2026-10-07): asked
+    // Why they sign in while a session runs: asked
     // once per visit; a "join" button elsewhere sends ?ikut=1 instead.
     const [tujuanBuka, setTujuanBuka] = useState(false);
     const [tujuan, setTujuan] = useState<"praktikum" | "lihat" | null>(() =>
@@ -502,7 +300,7 @@ export default function SignInPage({ lang = "id" }: { lang?: Lang }) {
                 ),
             ]);
             const mine = now.sesi && now.sesi.milikSaya !== false ? now.sesi : null;
-            aturKelompokDari(mine?.kelompokDari); // their group's number from 1 (src/lib/nomor-tampil.ts)
+            aturKelompokDari(mine?.kelompokDari); // their group's number from 1 (src/lib/session/group-number.ts)
             setWelcome({
                 nama: data.nama ?? n,
                 kelompok: data.kelompok,

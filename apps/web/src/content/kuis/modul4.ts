@@ -6,7 +6,7 @@
  * believable. Five questions per type set are Benar/Salah instead.
  * `penjelasan` is the answer key's own wording.
  */
-import type { SoalKuis } from "../../lib/kuis/types.js";
+import type { SoalKuis } from "../../lib/quiz/types.js";
 
 export const SOAL_MODUL4: readonly SoalKuis[] = [
     // ---------- Tipe A ----------

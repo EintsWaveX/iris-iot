@@ -1,4 +1,4 @@
-/** The words of the question template tab (mockup r4-template): the cards, the parameters, the rules. */
+/** The words of the question template tab: the cards, the parameters, the rules. */
 import { dict } from "../../../../lib/app";
 
 interface TpWords {

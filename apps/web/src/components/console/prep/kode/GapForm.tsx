@@ -1,8 +1,14 @@
 /** One gap beside the code: its answer, other spellings, number, answer per group, and its texts in one language at a time. */
 import { useEffect, useRef, useState } from "react";
 import { XIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
-import { BAHASA_KODE, kanonikCelah, type BahasaKode, type Celah, type Masalah } from "../../../../lib/kode-jurnal";
+import type { Lang } from "../../../../lib/language";
+import {
+    BAHASA_KODE,
+    kanonikCelah,
+    type BahasaKode,
+    type Celah,
+    type Masalah,
+} from "../../../../lib/module/journal-code";
 import Field from "../../../ui/Field";
 import Stepper from "../../../ui/Stepper";
 import { K } from "../kodeStrings";

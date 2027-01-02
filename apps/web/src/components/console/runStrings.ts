@@ -1,4 +1,4 @@
-/** The Phase 10 running board's words (mockup c12-run): the session head,
+/** The running board's words: the session head,
  *  the group workspace, the room feed and Ada Masalah?. */
 import { dict } from "../../lib/app";
 

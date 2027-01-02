@@ -3,8 +3,8 @@
  * the server's grace after it, and the end of a hold. What an earlier page left in storage comes back through `onBack`.
  */
 import { useEffect, useRef } from "react";
-import { jamServer, pada } from "../../../lib/jam";
-import type { AnswerSaver } from "../../../lib/recruitment/seat-answers";
+import { jamServer, pada } from "../../../lib/clock";
+import type { AnswerSaver } from "../../../lib/recruitment/exam/seat-answers";
 
 export function useKirimSisa<V>(
     saver: AnswerSaver<V>,

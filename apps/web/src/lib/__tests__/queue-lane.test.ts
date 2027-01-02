@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LCC } from "../../components/recruitment/livecode/lccStrings";
-import { LANE_MAX, laneOf } from "../recruitment/queue-lane";
+import { LANE_MAX, laneOf } from "../recruitment/livecode/queue-lane";
 
 describe("laneOf: the Live Coding queue as a row of squares", () => {
     it("puts the seat's own job at its place, with the rest of the queue behind it", () => {

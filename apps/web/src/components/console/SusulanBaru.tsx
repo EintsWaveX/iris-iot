@@ -1,16 +1,17 @@
 /** The form of a new makeup draft (date, start, module, groups), shared by the Konsol home and Persiapan. */
 import { useState } from "react";
 import { HttpError, postJson, tanggalPanjang } from "../../lib/app";
-import { KELOMPOK_MAKS } from "../../lib/jadwal";
-import { useMenitWib } from "../../lib/jam";
-import type { Lang } from "../../lib/kelas";
-import { tambahHari } from "../../lib/konsol-home";
-import { menitDariJam } from "../../lib/sesi-mulai";
+import { KELOMPOK_MAKS } from "../../lib/schedule/timetable";
+import { useMenitWib } from "../../lib/clock";
+import type { Lang } from "../../lib/language";
+import { tambahHari } from "../../lib/console/home";
+import { menitDariJam } from "../../lib/session/start-rules";
 import Field from "../ui/Field";
 import Stepper from "../ui/Stepper";
 import { HV } from "./home/homeV2Strings";
 import { ModulPick } from "./home/Luncur";
 import { pesan, S } from "./strings";
+import DateInput from "../ui/DateInput";
 
 export function useSusulanBaru({
     lang,
@@ -60,10 +61,10 @@ export function useSusulanBaru({
                 <ModulPick lang={lang} terbuka={terbuka} modul={modul} onModul={setModul} />
                 <div className="kopt__two">
                     <Field label={v.susDate}>
-                        <input type="date" min={hariIni} value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
+                        <DateInput type="date" min={hariIni} value={tanggal} onChange={setTanggal} />
                     </Field>
                     <Field label={v.susTime}>
-                        <input type="time" value={jam} onChange={(e) => setJam(e.target.value)} />
+                        <DateInput type="time" value={jam} onChange={setJam} />
                     </Field>
                 </div>
                 {/* the browser writes the date its own way (12/04 or 04/12) */}

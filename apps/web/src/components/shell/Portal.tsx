@@ -1,11 +1,11 @@
 /**
- * The door between the two sides of the site (DECISIONS 28, mockups 09 and 13): on Beranda, while Oprec is shown, it
+ * The door between the two sides of the site: on Beranda, while Oprec is shown, it
  * leads into Rekrutmen; on every recruitment page it leads back to the practicum.
  */
 import { lazy, Suspense } from "react";
 import { ArrowLeftIcon, MegaphoneIcon } from "@phosphor-icons/react";
 import { dict, href } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { useRecBanner } from "../../lib/recruitment/client";
 
 const T = dict({

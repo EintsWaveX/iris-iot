@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { XIcon } from "@phosphor-icons/react";
 import { CLOSE, useModal } from "./Dialog";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 
 /** A side panel over the page (full screen on the phone), on a native modal dialog: Esc closes it, focus stays inside. */
 export default function Drawer(props: {

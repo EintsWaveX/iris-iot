@@ -1,4 +1,4 @@
-/* The Panitia's panel (mockup 14): the practice bar, the head with "Oprec tampil", the rail and the head of a part. */
+/* The Panitia's panel: the practice bar, the head with "Oprec tampil", the rail and the head of a part. */
 .v2 {
     /* ---------- Mode Latihan: the bar under the header ---------- */
     .wrap:has(> .pan-lat) {
@@ -104,7 +104,7 @@
         @apply flex flex-wrap items-center justify-between gap-3;
     }
     .pan-tahap h2 {
-        @apply t-section m-0;
+        @apply t-section;
     }
     .pan-tahap > .small {
         @apply m-0 mt-1 text-muted;
@@ -199,7 +199,7 @@
         @apply hidden;
     }
     .pan-kunci {
-        @apply m-0 mt-4 p-0 list-none flex flex-wrap gap-x-5 gap-y-2 text-muted;
+        @apply m-0 p-0 mt-4 flex flex-wrap gap-x-5 gap-y-2 text-muted;
     }
     .pan-kunci[hidden] {
         @apply hidden;
@@ -208,7 +208,7 @@
         @apply inline-flex items-center gap-2;
     }
     .pan-kunci .pan-bar {
-        @apply mx-0 size-6 min-h-0 p-0 justify-center max-tablet:size-6;
+        @apply p-0 mx-0 size-6 min-h-0 justify-center max-tablet:size-6;
     }
     .pan-kunci .pan-bar svg {
         @apply max-tablet:block;
@@ -237,7 +237,7 @@
         @apply grid gap-x-10 gap-y-6 wide:grid-cols-2;
     }
     .pan-agenda h3 {
-        @apply t-part m-0 mb-2;
+        @apply t-part mb-2;
     }
     .pan-acara {
         @apply grid gap-4;
@@ -295,7 +295,7 @@
     }
     .pan-tbl button.row11 {
         font: inherit;
-        @apply w-full p-0 border-0 bg-transparent text-left cursor-pointer;
+        @apply w-full border-0 bg-transparent text-left cursor-pointer;
     }
     .pan-tbl td {
         @apply tablet:py-3;
@@ -362,7 +362,7 @@
         @apply grid gap-4 content-start min-w-0;
     }
     .pan-laci h3 {
-        @apply t-part m-0;
+        @apply t-part;
     }
     .pan-laci .sv {
         @apply border-t rounded-card;
@@ -383,7 +383,7 @@
         @apply size-4 fill-current;
     }
     .pan-catat {
-        @apply m-0 flex items-start gap-2.5 py-2.5 px-3.5 rounded-ctl border border-warn/40 text-[0.92rem];
+        @apply flex items-start gap-2.5 py-2.5 px-3.5 rounded-ctl border border-warn/40 text-[0.92rem];
         background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg);
     }
     .pan-catat svg {
@@ -397,14 +397,14 @@
         @apply text-accent-bright;
     }
     .pan-cek {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .pan-cek li {
         @apply flex items-center justify-between gap-3 min-h-14 border-t border-hairline-faint first:border-t-0;
     }
     .pan-cek__n {
         font: inherit;
-        @apply flex flex-1 items-center gap-2.5 min-w-0 min-h-11 p-0 border-0 bg-transparent text-text text-left cursor-pointer rounded-ctl focus-visible:outline-2 focus-visible:outline-focus;
+        @apply flex flex-1 items-center gap-2.5 min-w-0 min-h-11 border-0 bg-transparent text-text text-left cursor-pointer rounded-ctl focus-visible:outline-2 focus-visible:outline-focus;
     }
     .pan-cek__n svg {
         @apply size-5 flex-none fill-current text-muted;
@@ -461,9 +461,6 @@
     .pan-rinci .card {
         @apply grid gap-4 content-start;
     }
-    .pan-rinci .card__head {
-        @apply m-0;
-    }
     .pan-rinci .small {
         @apply m-0;
     }
@@ -510,7 +507,7 @@
         @apply text-[1.2rem];
     }
     .pan-riwayat {
-        @apply m-0 p-0 list-none grid max-w-2xl;
+        @apply grid max-w-2xl;
     }
     .pan-riwayat li {
         @apply relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3 pb-5;
@@ -553,7 +550,7 @@
         @apply grid gap-3;
     }
     .pan-ikut ul {
-        @apply m-0 py-2.5 px-3.5 list-none grid gap-1.5 rounded-ctl border border-hairline bg-surface-1;
+        @apply py-2.5 px-3.5 grid gap-1.5 rounded-ctl border border-hairline bg-surface-1;
     }
     .pan-ikut li {
         @apply flex items-baseline gap-2.5;
@@ -564,7 +561,7 @@
 
     /* ---------- Tambah CaAs, Atur Berkas ---------- */
     .pan-langkah {
-        @apply m-0 p-0 list-none grid grid-cols-3 gap-2;
+        @apply grid grid-cols-3 gap-2;
     }
     .pan-langkah li {
         @apply flex items-center gap-2 py-2 border-b-2 border-hairline text-muted text-[0.9rem] max-tablet:text-[0.8rem];
@@ -591,7 +588,7 @@
         @apply text-muted bg-surface-1;
     }
     .pan-unggah {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .pan-unggah li {
         @apply flex items-center justify-between gap-3 py-2.5 border-t border-hairline-faint first:border-t-0;
@@ -609,13 +606,13 @@
         @apply grid gap-2 justify-items-center py-6 text-center;
     }
     .pan-siap h3 {
-        @apply t-section m-0;
+        @apply t-section;
     }
     .pan-kode {
         @apply py-2 px-6 rounded-ctl bg-surface-2 font-mono text-[2rem]/[1.3] tracking-[0.12em] select-all;
     }
     .pan-dok {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .pan-dok li {
         @apply grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-4 py-2 border-t border-hairline-faint first:border-t-0 max-tablet:grid-cols-[auto_auto] max-tablet:justify-between max-tablet:gap-y-2;
@@ -672,7 +669,7 @@
         @apply size-4 fill-current;
     }
     .pan-alur {
-        @apply m-0 p-0 list-none flex flex-wrap items-center gap-y-2;
+        @apply flex flex-wrap items-center gap-y-2;
     }
     .pan-alur li {
         @apply inline-flex items-center gap-2 text-muted;
@@ -700,7 +697,7 @@
         @apply border-accent bg-accent-soft text-accent-bright;
     }
     .pan-sisa {
-        @apply m-0 p-0 list-none grid gap-1;
+        @apply grid gap-1;
     }
     .pan-garis {
         @apply grid gap-x-10 gap-y-5 items-start py-5 border-y border-hairline-faint wide:grid-cols-[minmax(0,1fr)_32rem];
@@ -709,7 +706,7 @@
         @apply grid gap-3 justify-items-start min-w-0;
     }
     .pan-garis h3 {
-        @apply t-part m-0 flex flex-wrap items-center gap-3;
+        @apply t-part flex flex-wrap items-center gap-3;
     }
     .pan-garis .small {
         @apply m-0 text-muted;
@@ -801,7 +798,7 @@
         @apply grid gap-4 content-start;
     }
     .pan-lcut h4 {
-        @apply m-0 font-semibold;
+        @apply font-semibold;
     }
     .pan-lcut .small,
     .pan-tes .small {
@@ -814,7 +811,7 @@
         @apply size-4 fill-current;
     }
     .pan-kenapa {
-        @apply m-0 pl-5 grid gap-1.5 list-disc marker:text-muted;
+        @apply pl-5 grid gap-1.5 list-disc marker:text-muted;
     }
     .pan-tes {
         @apply grid gap-4;
@@ -823,7 +820,7 @@
         @apply grid-cols-3;
     }
     .pan-baris {
-        @apply m-0 p-0 list-none grid;
+        @apply m-0 grid;
     }
     .pan-baris > li {
         @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 border-t border-hairline-faint first:border-t-0;
@@ -865,7 +862,7 @@
         @apply grid gap-1.5 p-4 rounded-ctl border border-hairline bg-surface-1;
     }
     .pan-amplop__lihat p {
-        @apply m-0 text-muted;
+        @apply text-muted;
     }
     .pan-amplop__lihat[data-h="lolos"] b {
         @apply text-ok;
@@ -924,7 +921,7 @@
         @apply gap-x-10 gap-y-5 items-center desktop:grid-cols-[minmax(0,1fr)_auto];
     }
     .pan-jendela h3 {
-        @apply t-part m-0 mb-1 flex flex-wrap items-center gap-3;
+        @apply t-part mb-1 flex flex-wrap items-center gap-3;
     }
     .pan-jendela .figs {
         @apply grid-cols-3 border-y-0 py-0 gap-x-10;
@@ -951,7 +948,7 @@
         @apply ml-auto;
     }
     .pan-malam h3 {
-        @apply t-part m-0;
+        @apply t-part;
     }
     .pan-malam .acts {
         @apply flex-nowrap;
@@ -975,7 +972,7 @@
         @apply grid gap-3;
     }
     .pan-atur h3 {
-        @apply t-part m-0;
+        @apply t-part;
     }
     .pan-atur h3:not(:first-child) {
         @apply mt-3 pt-4 border-t border-hairline;
@@ -987,7 +984,7 @@
         @apply grid gap-6 min-w-0;
     }
     .pan-papan h3 {
-        @apply t-part m-0;
+        @apply t-part;
     }
     .pan-papan section > h3 {
         @apply mb-3;
@@ -996,7 +993,7 @@
         @apply flex-nowrap;
     }
     .pan-papan .card__head h4 {
-        @apply m-0 font-semibold text-[1.05rem] break-words;
+        @apply font-semibold text-[1.05rem] break-words;
     }
     .pan-kolom {
         @apply grid gap-4 items-start grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))];
@@ -1012,7 +1009,7 @@
         box-shadow: inset 0 0 0 1px var(--accent);
     }
     .pan-kol > ul {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .pan-orang {
         @apply flex items-center gap-2.5 min-h-12 py-1 border-t border-hairline-faint first:border-t-0 cursor-grab;
@@ -1039,7 +1036,7 @@
         @apply border-transparent;
     }
     .pan-minta {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .pan-minta > li {
         @apply grid gap-x-8 gap-y-3 items-center py-4 border-t border-hairline-faint first:border-t-0 first:pt-0 tablet:grid-cols-2 desktop:gap-x-6 desktop:grid-cols-[9rem_minmax(0,1.3fr)_minmax(0,1fr)_auto] wide:gap-x-8 wide:grid-cols-[13rem_minmax(0,1.1fr)_minmax(0,1fr)_auto];
@@ -1096,7 +1093,7 @@
         @apply flex flex-wrap items-center gap-x-3 gap-y-1 flex-1 min-w-60;
     }
     .pan-ruang__nama h3 {
-        @apply t-part m-0 break-words min-w-0;
+        @apply t-part break-words min-w-0;
     }
     .pan-ruang__nama .small {
         @apply basis-full;
@@ -1126,7 +1123,7 @@
         @apply grid gap-4 content-start;
     }
     .pan-siaga h4 {
-        @apply t-part m-0;
+        @apply t-part;
     }
     .pan-siaga .lbl {
         @apply m-0 mt-2;
@@ -1197,7 +1194,7 @@
         @apply grid gap-0.5 flex-1 min-w-52;
     }
     .pan-jam__isi h4 {
-        @apply t-part m-0;
+        @apply t-part;
     }
     .pan-jam__acts {
         @apply max-tablet:w-full;
@@ -1206,7 +1203,7 @@
         @apply max-tablet:flex-auto;
     }
     .pan-master {
-        @apply m-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-2;
+        @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2;
     }
     .pan-master > span:first-child {
         @apply text-muted;
@@ -1241,7 +1238,7 @@
     .pan-kursi__atas h4,
     .pan-akt h4,
     .pan-lembar h4 {
-        @apply t-part m-0;
+        @apply t-part;
     }
     .pan-kursi__atas p {
         @apply m-0;
@@ -1253,7 +1250,7 @@
         @apply mb-0;
     }
     .pan-krss {
-        @apply m-0 p-0 list-none grid gap-2.5 grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))];
+        @apply grid gap-2.5 grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))];
     }
     .pan-krss > li {
         @apply grid min-w-0;
@@ -1310,7 +1307,7 @@
         @apply grid gap-3;
     }
     .pan-akt ol {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .pan-akt li {
         @apply grid grid-cols-[3rem_minmax(0,1fr)] gap-2 py-2 border-t border-hairline-faint first:border-t-0 text-[0.92rem];
@@ -1365,7 +1362,7 @@
         @apply text-muted;
     }
     .pan-usai h4 {
-        @apply t-part m-0;
+        @apply t-part;
     }
     .pan-usai .figs dd {
         @apply text-[1.4rem] tabular-nums;
@@ -1417,7 +1414,7 @@
     }
     .pan-nilai__halang ul,
     .pan-nilai__daftar {
-        @apply m-0 pl-5 list-disc grid gap-1.5 flex-1 min-w-60 max-w-[130ch] marker:text-warn;
+        @apply pl-5 list-disc grid gap-1.5 flex-1 min-w-60 max-w-[130ch] marker:text-warn;
     }
     .pan-nilai [data-lihat] {
         @apply justify-self-start max-tablet:w-full;
@@ -1447,7 +1444,7 @@
         @apply max-wide:hidden;
     }
     .pan-nilai__hp {
-        @apply tablet:hidden whitespace-normal m-0 mt-1 p-0 list-none text-[0.85rem] text-muted tabular-nums;
+        @apply m-0 tablet:hidden whitespace-normal mt-1 list-none text-[0.85rem] text-muted tabular-nums;
     }
     .pan-nilai ul.pan-nilai__hp {
         @apply max-tablet:flex max-tablet:flex-wrap gap-x-3 gap-y-0.5;
@@ -1465,10 +1462,10 @@
         @apply grid gap-3 content-start min-w-0;
     }
     .pan-sebar h4 {
-        @apply t-part m-0;
+        @apply t-part;
     }
     .pan-sebar ul {
-        @apply m-0 p-0 list-none grid grid-cols-10;
+        @apply grid grid-cols-10;
     }
     .pan-sebar__b {
         @apply flex flex-col justify-end items-center h-48 min-w-0;
@@ -1532,7 +1529,7 @@
     }
     .pan-impor h3,
     .pan-setel h3 {
-        @apply t-part m-0;
+        @apply t-part;
     }
     .pan-impor__l > li {
         @apply flex-nowrap items-start;
@@ -1598,10 +1595,10 @@
         @apply grid grid-cols-[minmax(0,1fr)] gap-5 content-start;
     }
     .pan-tulis h3 {
-        @apply t-part m-0;
+        @apply t-part;
     }
     .pan-tulis h4 {
-        @apply m-0 font-semibold;
+        @apply font-semibold;
     }
     .pan-tulis .small {
         @apply m-0 text-muted;
@@ -1648,7 +1645,7 @@
         @apply focus-visible:outline-2 focus-visible:outline-focus;
     }
     .pan-tulis__beres ul {
-        @apply m-0 mt-3 pl-5 grid gap-2 list-disc;
+        @apply mt-3 pl-5 grid gap-2 list-disc;
     }
     .pan-tulis__beda {
         @apply m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2;
@@ -1667,7 +1664,7 @@
     }
     .pan-tulis__pilih .row11 {
         font: inherit;
-        @apply w-full p-0 border-0 bg-transparent text-left cursor-pointer;
+        @apply w-full border-0 bg-transparent text-left cursor-pointer;
     }
     .pan-tulis__pilih .row11::after {
         @apply absolute inset-0;
@@ -1677,7 +1674,7 @@
         @apply text-accent-bright;
     }
     .pan-jawab {
-        @apply m-0 p-0 list-none grid grid-cols-[minmax(0,1fr)] gap-2.5;
+        @apply list-none grid grid-cols-[minmax(0,1fr)] gap-2.5;
     }
     .pan-jawab__b {
         @apply flex items-center gap-3;
@@ -1693,10 +1690,6 @@
     }
     .pan-jawab__b > .mono {
         @apply w-6 flex-none text-right text-muted;
-    }
-    .pan-jawab :is([type="radio"], [type="checkbox"]),
-    .pan-jawab__kode [type="checkbox"] {
-        @apply size-5 flex-none m-0 accent-accent cursor-pointer disabled:cursor-not-allowed;
     }
     .pan-jawab__b--dua {
         @apply grid grid-cols-[minmax(0,1fr)_1.25rem_minmax(0,1fr)_auto] max-tablet:grid-cols-[minmax(0,1fr)_auto];
@@ -1750,7 +1743,7 @@
         @apply inline-flex items-center gap-1.5 min-h-9 px-3 border border-hairline-strong bg-elevated text-text text-[0.9rem] whitespace-pre;
     }
     .pan-jawab__terima .tag button {
-        @apply grid place-items-center size-7 -mr-2 p-0 border-0 bg-transparent text-muted cursor-pointer rounded-ctl focus-visible:outline-2 focus-visible:outline-focus;
+        @apply p-0 grid place-items-center size-7 -mr-2 border-0 bg-transparent text-muted cursor-pointer rounded-ctl focus-visible:outline-2 focus-visible:outline-focus;
     }
     .pan-jawab__terima .tag svg {
         @apply size-4 fill-current;
@@ -1806,7 +1799,7 @@
         @apply m-0 p-3 rounded-ctl border border-hairline bg-page font-mono text-[0.85rem] overflow-x-auto;
     }
     .pan-tulis__hasil > ul {
-        @apply m-0 p-0 list-none flex flex-wrap gap-2;
+        @apply flex flex-wrap gap-2;
     }
 
     /* ---------- Wawancara (3k): the schedule with its examiners, and one's own hours ---------- */
@@ -1815,7 +1808,7 @@
     }
     .pan-ivjam h3,
     .pan-ivhari h3 {
-        @apply t-part m-0;
+        @apply t-part;
     }
     .pan-ivhari {
         @apply flex flex-wrap items-center gap-2;
@@ -1875,7 +1868,7 @@
         @apply text-muted text-[0.82rem];
     }
     :is(.pan-iv, .pan-ivtim) > ul {
-        @apply m-0 p-0 list-none flex flex-wrap gap-1.5;
+        @apply flex flex-wrap gap-1.5;
     }
     .pan-kol > .pan-ivkolam {
         @apply grid-cols-3 gap-1.5;
@@ -1908,7 +1901,7 @@
         @apply text-muted text-[0.82rem];
     }
     .pan-ivk button {
-        @apply grid place-items-center size-8 max-desktop:size-9 -mr-2.5 p-0 border-0 bg-transparent text-muted cursor-pointer rounded-ctl focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2;
+        @apply p-0 grid place-items-center size-8 max-desktop:size-9 -mr-2.5 border-0 bg-transparent text-muted cursor-pointer rounded-ctl focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2;
     }
     .pan-ivk button svg {
         @apply size-3.5 fill-current;
@@ -1947,16 +1940,13 @@
         @apply border-t-0 pt-0;
     }
     .pan-ivtugas {
-        @apply m-0 pl-5 list-disc grid gap-1.5;
+        @apply pl-5 list-disc grid gap-1.5;
     }
     .pan-ivsiap {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .pan-ivsiap label {
         @apply flex items-center gap-3 min-h-11 cursor-pointer;
-    }
-    .pan-ivsiap input {
-        @apply size-5 flex-none m-0 accent-accent cursor-pointer;
     }
     .pan-ivlewat {
         @apply border-t-0;
@@ -1970,7 +1960,7 @@
         @apply col-span-full flex flex-wrap items-center gap-2;
     }
     .pan-mgpasang > ul {
-        @apply m-0 p-0 list-none flex flex-wrap gap-1.5;
+        @apply flex flex-wrap gap-1.5;
     }
     .pan-mgpasang > ul:empty {
         @apply hidden;
@@ -1985,7 +1975,7 @@
         @apply grid gap-6 content-start grid-cols-[repeat(auto-fill,minmax(min(100%,32rem),1fr))];
     }
     .pan-mgdatang {
-        @apply inline-flex items-center min-h-9 max-desktop:min-h-11 p-0 border-0 bg-transparent cursor-pointer rounded-ctl focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2;
+        @apply inline-flex items-center min-h-9 max-desktop:min-h-11 border-0 bg-transparent cursor-pointer rounded-ctl focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2;
     }
     .pan-mghuruf {
         @apply grid place-items-center size-9 rounded-ctl border border-hairline-strong bg-surface-2 text-text font-mono text-[0.95rem] font-bold;
@@ -2031,13 +2021,13 @@
     }
     .pan-lmdua h3,
     .pan-lmkasus h3 {
-        @apply t-part m-0;
+        @apply t-part;
     }
     .pan-lmdua h4 {
         @apply font-semibold text-[1rem] leading-snug;
     }
     .pan-lmtanya {
-        @apply m-0 p-0 list-none grid grid-cols-[minmax(0,1fr)] gap-3.5;
+        @apply grid grid-cols-[minmax(0,1fr)] gap-3.5;
         counter-reset: tanya;
     }
     .pan-lmtanya li {
@@ -2052,7 +2042,7 @@
         @apply m-0 p-3 rounded-ctl border border-hairline bg-surface-2 text-text font-mono text-[0.85rem] leading-relaxed overflow-x-auto;
     }
     .pan-lmrencana {
-        @apply m-0 px-5 py-4 list-none flex gap-1.5 rounded-card border border-hairline bg-elevated;
+        @apply px-5 py-4 flex gap-1.5 rounded-card border border-hairline bg-elevated;
     }
     .pan-lmrencana li {
         @apply grid content-start gap-0.5 min-w-0 basis-0 pt-2.5 border-t-[3px] border-hairline-strong;
@@ -2065,7 +2055,7 @@
     }
     /* The recap, and what a sent sheet says */
     .pan-mgbaris {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .pan-mgbaris li {
         @apply flex items-start justify-between gap-5 py-2.5 border-t border-hairline-faint first:border-t-0;
@@ -2083,7 +2073,7 @@
         @apply px-5 rounded-card border border-hairline bg-elevated;
     }
     .pan-lmnotes {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .pan-lmnotes li {
         @apply flex items-start gap-3 py-2 border-t border-hairline first:border-t-0;
@@ -2131,7 +2121,7 @@
         @apply mb-5 break-inside-avoid;
     }
     .pan-lmsoal {
-        @apply m-0 p-0 list-none grid gap-1 [overflow-wrap:anywhere];
+        @apply grid gap-1 [overflow-wrap:anywhere];
     }
     .pan-lmsoal label {
         @apply flex items-start gap-3 py-1.5 min-h-11 leading-normal cursor-pointer;
@@ -2140,13 +2130,13 @@
         @apply cursor-default;
     }
     .pan-lmsoal input {
-        @apply flex-none size-5 mt-0.5 accent-accent;
+        @apply mt-0.5;
     }
     .pan-lmsoal small {
         @apply block text-muted text-[0.9rem];
     }
     .pan-lmkurang ul {
-        @apply m-0 mt-1.5 pl-5 list-disc grid gap-1;
+        @apply mt-1.5 pl-5 list-disc grid gap-1;
     }
     .pan-lmkasus {
         @apply justify-items-start max-w-3xl;
@@ -2168,7 +2158,7 @@
     }
     .pan-mgada,
     .pan-mgakibat {
-        @apply m-0 flex flex-wrap items-center gap-3;
+        @apply flex flex-wrap items-center gap-3;
     }
 
     /* ---------- the interview sheet (3k B): one CaAs, three steps ---------- */
@@ -2182,7 +2172,7 @@
         @apply grid gap-1.5 min-w-0 flex-1 basis-80;
     }
     .pan-lw__kepala h2 {
-        @apply t-section m-0 break-words;
+        @apply t-section break-words;
     }
     .pan-lw__kepala p {
         @apply m-0;
@@ -2228,7 +2218,7 @@
         @apply gap-3 p-3 desktop:sticky desktop:top-20;
     }
     .pan-lwdaf ul {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .pan-lwdaf li button {
         font: inherit;
@@ -2263,7 +2253,7 @@
         @apply flex flex-wrap items-baseline gap-x-4 gap-y-1;
     }
     .pan-lwgrup__h h3 {
-        @apply t-part m-0 outline-none;
+        @apply t-part outline-none;
     }
     .pan-lwq {
         @apply flex flex-col gap-3;
@@ -2272,7 +2262,7 @@
         @apply flex-1;
     }
     .pan-lwq h4 {
-        @apply m-0 font-semibold text-[1.1rem] leading-snug flex-1 min-w-48;
+        @apply font-semibold text-[1.1rem] leading-snug flex-1 min-w-48;
     }
     .pan-lwq p {
         @apply m-0;
@@ -2299,7 +2289,7 @@
     .pan-lwpar h3,
     .pan-lwputus h3,
     .pan-lwusai h3 {
-        @apply t-part m-0;
+        @apply t-part;
     }
     .pan-lwpar p,
     .pan-lwusai p {
@@ -2360,7 +2350,7 @@
         @apply h-auto min-h-9 py-1.5 text-left whitespace-normal;
     }
     .pan-lwcek {
-        @apply m-0 p-0 list-none grid gap-2.5;
+        @apply grid gap-2.5;
     }
     .pan-lwcek li {
         @apply flex items-start gap-2.5;
@@ -2376,9 +2366,6 @@
     }
     .pan-lwkasus {
         @apply flex flex-wrap gap-2;
-    }
-    .pan-lwkasus__out {
-        @apply m-0;
     }
     .pan-lwkasus__out .badge {
         @apply mr-1.5;
@@ -2424,14 +2411,11 @@
     .pan-ck__kol label {
         @apply flex items-center gap-3 min-h-11 cursor-pointer;
     }
-    .pan-ck__kol input {
-        @apply size-5 flex-none m-0 accent-accent cursor-pointer;
-    }
     .pan-ck__lain {
         @apply grid gap-1.5;
     }
     .pan-ck__lain h4 {
-        @apply m-0 font-semibold;
+        @apply font-semibold;
     }
     .dlg .pan-ck {
         @apply p-0 border-0 bg-transparent;
@@ -2468,7 +2452,7 @@
         @apply m-0;
     }
     .pan-nilper {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .pan-nilper li {
         @apply grid grid-cols-[3rem_1fr_auto_3.25rem] items-baseline gap-2 py-2.5 border-t border-hairline-faint first:border-t-0 tabular-nums;
@@ -2480,14 +2464,14 @@
         @apply grid grid-cols-[minmax(0,1fr)] gap-4 content-start;
     }
     .pan-nilrinci h3 {
-        @apply t-part m-0;
+        @apply t-part;
     }
     .pan-nilrinci p {
         @apply m-0;
     }
     .pan-nillbr,
     .pan-nilpar {
-        @apply m-0 p-0 list-none grid tabular-nums;
+        @apply grid tabular-nums;
     }
     .pan-nillbr li,
     .pan-nilpar li {
@@ -2540,14 +2524,14 @@
     }
     .pan-tny .card h3,
     .pan-atr .card h3 {
-        @apply t-part m-0;
+        @apply m-0 t-part;
     }
     .pan-tny__s {
         @apply relative flex items-center gap-4 py-3 border-t border-hairline-faint first:border-t-0 first:pt-0 last:pb-0;
     }
     .pan-tny__s .row11 {
         font: inherit;
-        @apply flex-1 min-w-0 p-0 border-0 bg-transparent text-left;
+        @apply flex-1 min-w-0 border-0 bg-transparent text-left;
     }
     .pan-tny__s button.row11 {
         @apply cursor-pointer;
@@ -2595,9 +2579,6 @@
     .pan-atr__pilih label {
         @apply inline-flex items-center gap-2.5;
     }
-    .pan-atr__pilih input {
-        @apply size-5 accent-accent;
-    }
     .pan-angka > .switch {
         @apply py-3 border-t border-hairline-faint first:border-t-0;
     }
@@ -2624,7 +2605,7 @@
         @apply grid grid-cols-[minmax(0,1fr)] gap-3 justify-items-start font-normal;
     }
     .pan-dwi ul {
-        @apply w-full m-0 p-0 list-none grid gap-2.5;
+        @apply w-full grid gap-2.5;
     }
     .pan-dwi li {
         @apply grid gap-2 items-center tablet:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] max-tablet:pb-3 max-tablet:border-b max-tablet:border-hairline-faint;
@@ -2651,7 +2632,7 @@
     }
     .pan-atr__kel h4,
     .pan-tny .pan-lwdaf h3 {
-        @apply m-0 text-[0.92rem] font-semibold text-muted;
+        @apply text-[0.92rem] font-semibold text-muted;
     }
     .pan-tny .pan-lwdaf h3 {
         @apply px-3 pt-1;
@@ -2695,7 +2676,7 @@
         @apply grid gap-3 p-5 rounded-card border border-hairline bg-elevated;
     }
     .pan-tbbebas ul {
-        @apply m-0 p-0 list-none grid gap-x-10 grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))];
+        @apply grid gap-x-10 grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))];
     }
     .pan-tbbebas li {
         @apply flex items-center justify-between gap-4 py-2.5 border-t border-hairline-faint;
@@ -2759,7 +2740,7 @@
         @apply opacity-55;
     }
     .pan-tbroda h3 {
-        @apply t-part m-0 justify-self-start desktop:col-span-2;
+        @apply t-part justify-self-start desktop:col-span-2;
     }
     .pan-tbroda svg {
         @apply w-full max-w-80 h-auto max-tablet:max-w-40 desktop:row-span-2;
@@ -2802,7 +2783,7 @@
         @apply text-accent-bright;
     }
     .pan-tbroda ol {
-        @apply relative m-0 p-0 list-none w-full max-h-52 desktop:max-h-36 wide:max-h-52 max-tablet:max-h-20 overflow-y-auto grid content-start;
+        @apply relative w-full max-h-52 desktop:max-h-36 wide:max-h-52 max-tablet:max-h-20 overflow-y-auto grid content-start;
     }
     .pan-tbroda li {
         @apply grid grid-cols-[2.5ch_minmax(0,1fr)] gap-2.5 px-2.5 py-1.5 rounded-ctl text-muted;
@@ -2829,7 +2810,7 @@
         @apply flex flex-wrap items-center gap-x-6 gap-y-3 py-3 px-5 rounded-card border border-hairline bg-elevated;
     }
     .pan-tbatur .acts {
-        @apply items-center m-0;
+        @apply m-0 items-center;
     }
     .pan-tbatur .lbl {
         @apply m-0;
@@ -2856,22 +2837,22 @@
         @apply ml-0;
     }
     .pan-tbmasalah h2 {
-        @apply t-part m-0;
+        @apply t-part;
     }
     .pan-tbmasalah ul {
-        @apply m-0 p-0 list-none grid gap-1;
+        @apply grid gap-1;
     }
     .pan-tbmasalah .btn {
         @apply self-center;
     }
     .pan-tbtanpa h2 {
-        @apply t-part m-0;
+        @apply t-part;
     }
     .pan-tbmeja h2 {
-        @apply t-section m-0;
+        @apply t-section;
     }
     .pan-tbmeja ol {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .pan-tbmeja li {
         @apply grid gap-x-4 gap-y-2 items-center py-3 border-t border-hairline-faint grid-cols-[3rem_minmax(0,1fr)_auto] tablet:grid-cols-[3.5rem_minmax(0,1fr)_minmax(9rem,auto)_auto];
@@ -2898,7 +2879,7 @@
         @apply grid grid-cols-[minmax(0,1fr)] gap-3;
     }
     .pan-tbjam h2 {
-        @apply t-section m-0 flex items-center gap-3 tabular-nums;
+        @apply t-section flex items-center gap-3 tabular-nums;
     }
     .pan-tbjam[data-kini] .card {
         @apply border-accent;
@@ -2939,7 +2920,7 @@
         @apply grid gap-3 py-4 border-t border-hairline first-of-type:border-t-0 first-of-type:pt-0;
     }
     .pan-tbsoal .acts {
-        @apply justify-between m-0;
+        @apply m-0 justify-between;
     }
     .pan-tbgkepala .acts {
         @apply m-0 flex-none max-tablet:grid;
@@ -3005,7 +2986,7 @@
         @apply m-0;
     }
     .pan-tbrekap .card h3 {
-        @apply t-part m-0;
+        @apply m-0 t-part;
     }
     .pan-tbrekap .figs {
         @apply tablet:grid-cols-3;
@@ -3056,7 +3037,7 @@
         @apply flex-1 max-w-48;
     }
     .pan-tbrinci h4 {
-        @apply m-0 font-semibold;
+        @apply font-semibold;
     }
 
     /* ---------- Penerimaan ---------- */
@@ -3114,11 +3095,8 @@
     .pan-pnalasan label {
         @apply flex items-center gap-3 min-h-12 px-3 rounded-ctl cursor-pointer has-checked:bg-accent-soft;
     }
-    .pan-pnalasan input {
-        @apply size-5 accent-accent;
-    }
     .pan-pnkodes {
-        @apply grid gap-x-12 m-0 p-0 list-none desktop:grid-cols-2;
+        @apply grid gap-x-12 desktop:grid-cols-2;
     }
     .pan-pnkodes > li {
         @apply flex flex-wrap items-center gap-x-3 gap-y-2 min-h-18 py-3 border-t border-hairline-faint;
@@ -3140,7 +3118,7 @@
         @apply contents;
     }
     .pan-pnkodes .fld > p.small {
-        @apply order-1 w-full m-0;
+        @apply m-0 order-1 w-full;
     }
     .pan-pnkodes > li > .mono {
         @apply text-[1.15rem] tracking-[0.12em];
@@ -3155,7 +3133,7 @@
         @apply min-h-14;
     }
     .pan-pnkode {
-        @apply grid gap-x-8 m-0 p-0 list-none grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))];
+        @apply grid gap-x-8 grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))];
     }
     .pan-pnkode li {
         @apply flex items-center gap-4 min-h-12 border-t border-hairline-faint;
@@ -3191,13 +3169,13 @@
         @apply relative grid content-center justify-items-center gap-5 h-dvh min-h-0 py-10 px-5 text-center grid-rows-[auto_auto_minmax(0,auto)_auto];
     }
     .pan-ray h2 {
-        @apply m-0 font-display font-bold tracking-[-0.02em] text-[clamp(2rem,5vw,3.6rem)] leading-tight;
+        @apply font-display font-bold tracking-[-0.02em] text-[clamp(2rem,5vw,3.6rem)] leading-tight;
     }
     .pan-ray p {
         @apply m-0 text-[1.15rem];
     }
     .pan-ray ul {
-        @apply flex flex-wrap justify-center gap-3 m-0 p-1 list-none w-full max-w-6xl overflow-y-auto;
+        @apply flex flex-wrap justify-center gap-3 p-1 w-full max-w-6xl overflow-y-auto;
     }
     .pan-ray li {
         @apply grid gap-1 min-w-36 py-3.5 px-5 rounded-card;

@@ -1,9 +1,9 @@
 /** Feedback on one ended session: the asisten who helped, then the lab. Anonymous to every asisten. */
 import { useState } from "react";
 import { getJson, postJson, dict } from "../../lib/app";
-import { useTahanPergi } from "../../lib/belum-simpan";
+import { useTahanPergi } from "../../lib/unsaved";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { modulLabel } from "../../lib/labels";
 import {
     CHIPS_ASISTEN,
@@ -12,7 +12,7 @@ import {
     kurangAlasan,
     LABEL_CHIP,
     RATING_BUTUH_ALASAN,
-} from "../../lib/umpan-balik";
+} from "../../lib/session/feedback";
 import Confirm from "../ui/Confirm";
 import Dialog from "../ui/Dialog";
 import { DS } from "./dashStrings";

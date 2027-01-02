@@ -6,10 +6,10 @@
  * members, an Asisten already made) shows in words and keeps the button off.
  */
 import { useEffect, useMemo, useState } from "react";
-import Dialog from "../../../ui/Dialog";
+import Dialog, { DialogActions } from "../../../ui/Dialog";
 import Field from "../../../ui/Field";
 import { tri } from "../../../../lib/labels";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
 import {
     HITUNGAN_KOSONG,
@@ -162,25 +162,15 @@ export default function RollbackDialog({
                 sub={intro}
                 lang={lang}
                 actions={
-                    <>
-                        <button
-                            type="button"
-                            className="btn dlg__left"
-                            disabled={sibuk}
-                            onClick={() => onOpenChange(false)}
-                        >
-                            {tri(lang, "Batal", "Cancel")}
-                        </button>
-                        <button
-                            type="button"
-                            className="btn btn--danger"
-                            aria-busy={sibuk || undefined}
-                            disabled={!bolehJalan}
-                            onClick={() => void jalan()}
-                        >
-                            {jalankan}
-                        </button>
-                    </>
+                    <DialogActions
+                        no={tri(lang, "Batal", "Cancel")}
+                        onNo={() => onOpenChange(false)}
+                        yes={jalankan}
+                        onYes={() => void jalan()}
+                        busy={sibuk}
+                        disabled={!bolehJalan}
+                        danger
+                    />
                 }
             >
                 {muat.s === "load" && (

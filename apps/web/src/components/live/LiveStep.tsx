@@ -1,16 +1,16 @@
-/** The module's Live step (page 05, mockup 05-live): the boards on this laptop, then the Serial workspace in the page.
+/** The module's Live step: the boards on this laptop, then the Serial workspace in the page.
  *  - A praktikan, and an asisten acting for the group they hold: that group's boards, saved to the session.
  *  - An asisten looking at another group: its laptop's mirror, nothing to press.
  *  - An asisten on the module itself: practice on any group, nothing saved, example rows until real ones come. */
 import { useMemo, useState, type ComponentProps } from "react";
 import { StackIcon } from "@phosphor-icons/react";
 import { useMe, useSessionNow } from "../../lib/app";
-import { KELOMPOK_DEFAULT } from "../../lib/jadwal";
-import type { Lang } from "../../lib/kelas";
+import { KELOMPOK_DEFAULT } from "../../lib/schedule/timetable";
+import type { Lang } from "../../lib/language";
 import { kelompokLabel } from "../../lib/labels";
-import { tampil } from "../../lib/nomor-tampil";
-import { useProyektor } from "../../lib/proyektor";
-import { barisPc, catatan, peranDari } from "../../lib/serial-ws";
+import { tampil } from "../../lib/session/group-number";
+import { useProyektor } from "../../lib/session/projector";
+import { barisPc, catatan, peranDari } from "../../lib/live/serial-workspace";
 import Dialog from "../ui/Dialog";
 import BoardsCard, { useSerialAda } from "./BoardsCard";
 import { PP } from "./boardStrings";

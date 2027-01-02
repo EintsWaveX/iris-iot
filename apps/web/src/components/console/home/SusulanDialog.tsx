@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { getJson, tanggalPanjang } from "../../../lib/app";
 import { usePoll } from "../../../lib/hooks";
-import { SESI_CAP_MENIT } from "../../../lib/jadwal";
-import type { Kelas, Lang } from "../../../lib/kelas";
-import type { Beranda } from "../../../lib/konsol-home";
+import { SESI_CAP_MENIT } from "../../../lib/schedule/timetable";
+import type { Kelas, Lang } from "../../../lib/language";
+import type { Beranda } from "../../../lib/console/home";
 import { kelompokLabel, modulLabel } from "../../../lib/labels";
 import Dialog from "../../ui/Dialog";
 import { batalSusulan, BS } from "../batalSusulan";

@@ -2,7 +2,7 @@
 // "juga"). The rig e2e checked it with a student after the session; since
 // 2026-10-06 history is read only, so it lives here.
 import { describe, expect, it } from "vitest";
-import { cekCelah, kodeBawaan } from "../_lib/kode-aktif";
+import { cekCelah, kodeBawaan } from "../_lib/module/active-code";
 
 describe("Kode Jurnal other spellings", () => {
     it("accepts a spelling listed in juga, and only then", () => {

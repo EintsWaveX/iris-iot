@@ -1,12 +1,12 @@
 /**
- * Everything about one CaAs in one drawer (mockup 14 Kandidat; v1 had a review sheet and two more drawers): Berkas, Rincian and Tahapan, and in front
+ * Everything about one CaAs in one drawer (v1 had a review sheet and two more drawers): Berkas, Rincian and Tahapan, and in front
  * of them Cutting when it was opened from there.
  * What is typed here saves itself; closing, or going to the next CaAs, first waits for it. When a save fails the drawer stays and says so.
  */
 import { useEffect, useRef, useState } from "react";
 import { CaretLeftIcon, CaretRightIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
-import { useTahanPergi } from "../../../../lib/belum-simpan";
-import type { Lang } from "../../../../lib/kelas";
+import { useTahanPergi } from "../../../../lib/unsaved";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost, useRecCandidate, type RecFail } from "../../../../lib/recruitment/client";
 import { useDocRules } from "../../../../lib/recruitment/doc-rules";
 import type {

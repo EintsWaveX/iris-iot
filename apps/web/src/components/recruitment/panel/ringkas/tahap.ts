@@ -1,4 +1,4 @@
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import type { StageKey } from "../../../../lib/recruitment/types";
 import { REC } from "../../recruitmentStrings";
 import { LK } from "./langkahKata";

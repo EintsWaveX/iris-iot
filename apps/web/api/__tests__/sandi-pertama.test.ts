@@ -23,7 +23,7 @@ vi.mock("../../src/lib/db", () => ({
         insert: () => ({ values: async (v: { aksi: string }) => void catatan.push(v.aksi) }),
     }),
 }));
-vi.mock("../_lib/siaran", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
+vi.mock("../_lib/shared/broadcast", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
 vi.mock("../../src/lib/auth", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     readSessionCookie: () => ({ nim: "A1", role: "asisten", nama: "Asisten" }),

@@ -1,12 +1,12 @@
-/** Picking a session and asking for another (mockup 13, d-pilih and d-ubah). Seats are counts only, live; the server decides who was first. */
+/** Picking a session and asking for another. Seats are counts only, live; the server decides who was first. */
 import { useId, useState } from "react";
-import { jamServer } from "../../../lib/jam";
-import type { Lang } from "../../../lib/kelas";
+import { jamServer } from "../../../lib/clock";
+import type { Lang } from "../../../lib/language";
 import { isFail, recPost } from "../../../lib/recruitment/client";
 import { tanggalWib } from "../../../lib/recruitment/gates";
 import { seatsLeft, slotTerkunci } from "../../../lib/recruitment/slots";
 import type { CandidateSlotsStage, SlotSeat } from "../../../lib/recruitment/types";
-import Dialog from "../../ui/Dialog";
+import Dialog, { DialogActions } from "../../ui/Dialog";
 import { REC } from "../recruitmentStrings";
 import { S2 } from "../s2Strings";
 import { tgl } from "../waktu";
@@ -106,20 +106,14 @@ export function DialogPilih({ lang, data, onClose, onBerubah }: Isi) {
             sub={t.pilihSub}
             lang={lang}
             actions={
-                <>
-                    <button type="button" className="btn dlg__left" onClick={onClose}>
-                        {t.batal}
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn--primary"
-                        disabled={!s || !!habis || busy}
-                        aria-busy={busy || undefined}
-                        onClick={ambil}
-                    >
-                        {t.ambil}
-                    </button>
-                </>
+                <DialogActions
+                    no={t.batal}
+                    onNo={onClose}
+                    yes={t.ambil}
+                    onYes={ambil}
+                    busy={busy}
+                    disabled={!s || !!habis}
+                />
             }
         >
             <Kursi
@@ -168,22 +162,7 @@ export function DialogUbah({ lang, data, onClose, onBerubah }: Isi) {
             title={p.changeTitle}
             sub={milik && t.ubahSub(`${milik.room}, ${hariSlot(milik, lang)}`)}
             lang={lang}
-            actions={
-                <>
-                    <button type="button" className="btn dlg__left" onClick={onClose}>
-                        {t.batal}
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn--primary"
-                        disabled={busy}
-                        aria-busy={busy || undefined}
-                        onClick={kirim}
-                    >
-                        {t.kirim}
-                    </button>
-                </>
-            }
+            actions={<DialogActions no={t.batal} onNo={onClose} yes={t.kirim} onYes={kirim} busy={busy} />}
         >
             <Kursi
                 lang={lang}

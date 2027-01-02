@@ -1,4 +1,4 @@
-/* One module (page 08b, mockup 08-modul-3): head, step cards, and the steps Modul, Ringkasan, Persiapan Alat, Kode, Tangkapan dan Nilai. */
+/* One module: head, step cards, and the steps Modul, Ringkasan, Persiapan Alat, Kode, Tangkapan dan Nilai. */
 .v2 {
     .modv {
         @apply pb-16;
@@ -85,7 +85,7 @@
         @apply border-dashed;
     }
     .stp__msg {
-        @apply min-h-6 m-0 my-2 text-warn;
+        @apply m-0 min-h-6 my-2 text-warn;
     }
 
     .modnext {
@@ -118,7 +118,7 @@
         @apply size-[18px] fill-current;
     }
     .modtodo {
-        @apply m-0 p-0 list-none grid gap-2.5 [counter-reset:langkah];
+        @apply grid gap-2.5 [counter-reset:langkah];
     }
     .modtodo li {
         @apply grid grid-cols-[2rem_minmax(0,1fr)] items-baseline [counter-increment:langkah];
@@ -133,9 +133,6 @@
     .modfakta p {
         @apply m-0 flex flex-wrap gap-2;
     }
-    .modfakta h2 {
-        @apply m-0;
-    }
 
     /* Persiapan Alat: needs beside the pins, the wiring under them at full width, then the checklist */
     .modalat {
@@ -145,7 +142,7 @@
         @apply col-span-full;
     }
     .modbutuh {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .modbutuh li {
         @apply flex items-baseline justify-between gap-4 py-2.5 border-b border-hairline-faint;
@@ -178,13 +175,10 @@
         @apply m-0 text-muted max-w-[80ch];
     }
     .cek {
-        @apply m-0 p-0 list-none grid grid-cols-2 gap-x-8 max-desktop:grid-cols-1;
+        @apply grid grid-cols-2 gap-x-8 max-desktop:grid-cols-1;
     }
     .cek label {
         @apply flex items-center gap-3 min-h-12 py-2 border-b border-hairline-faint cursor-pointer h-full;
-    }
-    .cek input {
-        @apply size-5 flex-none accent-accent cursor-pointer;
     }
     .cek input:checked + span {
         @apply text-muted;
@@ -255,12 +249,6 @@
     .kprog {
         @apply grid gap-2 max-w-lg;
     }
-    .kprog > span {
-        @apply h-2 rounded-pill bg-surface-2 overflow-hidden;
-    }
-    .kprog i {
-        @apply block h-full rounded-pill bg-accent transition-[width] duration-200;
-    }
     .kode7 .gaps button {
         @apply border border-transparent;
     }
@@ -292,13 +280,13 @@
         @apply text-muted;
     }
     .bdet h3 {
-        @apply m-0 text-[1rem];
+        @apply text-[1rem];
     }
     .bdet code {
         @apply font-mono text-text break-all;
     }
     .knote {
-        @apply m-0 max-w-[80ch] leading-relaxed;
+        @apply max-w-[80ch] leading-relaxed;
     }
     .knote > b:first-child {
         @apply text-warn;

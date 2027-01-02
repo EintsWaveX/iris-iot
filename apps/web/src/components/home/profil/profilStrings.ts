@@ -1,6 +1,6 @@
-/** The Lab Profile's words on Home (Phase 23, mockup p23-home). */
+/** The Lab Profile's words on Home. */
 import { dict } from "../../../lib/app";
-import type { JenisAcara } from "../../../lib/profil";
+import type { JenisAcara } from "../../../lib/team/lab-profile";
 
 /** The parts of the logo its philosophy explains, in reading order. */
 export const BAGIAN_LOGO = ["awan", "wifi", "warna", "huruf"] as const;

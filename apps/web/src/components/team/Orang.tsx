@@ -2,8 +2,8 @@
 import { useMemo, useState } from "react";
 import { ArrowRightIcon, HandshakeIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { jamMenit } from "../../lib/app";
-import { jumlahkan, rupiah } from "../../lib/bayar";
-import { DIVISI, isPencipta, KATEGORI, STATUS_ORANG, TIER, type StatusOrang, type Tier } from "../../lib/hak";
+import { jumlahkan, rupiah } from "../../lib/team/payments";
+import { DIVISI, isPencipta, KATEGORI, STATUS_ORANG, TIER, type StatusOrang, type Tier } from "../../lib/rights";
 import { jabatanLabel, kategoriLabel, statusOrangLabel, tierLabel } from "../../lib/labels";
 import { potonganDari, type BayarData } from "../bayar/data";
 import Menu, { Baris } from "../reports/home/Menu";

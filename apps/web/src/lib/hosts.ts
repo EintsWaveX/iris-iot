@@ -1,12 +1,12 @@
 /**
- * Every host the web answers on or points at (DECISIONS 15). A host change is
+ * Every host the web answers on or points at. A host change is
  * an edit in this file and nowhere else: the CSP (server/rules.ts), the
- * canonical links and sitemap (lab.ts), the live-update socket (siaran.ts,
- * penyiar.ts), the quiz and the hunt links all read it.
+ * canonical links and sitemap (contact.ts), the live-update socket (live/broadcast.ts,
+ * shared/broadcast-bridge.ts), the quiz and the hunt links all read it.
  */
 
 /** The site answers on each of these; the first is canonical (links, sitemap,
- *  previews). shortcut: the campus host does not resolve yet (2026-12-20); move
+ *  previews). shortcut: the campus host does not resolve yet; move
  *  it to the front the day it answers, 2027. */
 export const SITE_HOSTS = ["irisiotlab.com", "irisiotlab.telkomuniversity.ac.id"] as const;
 
@@ -20,7 +20,7 @@ const HOST_RELAY_FALLBACK = "iris-konsol.iris-iot-relay.workers.dev";
 
 /** SeeLabs itself. The name resolves on the campus network only. */
 export const HOST_SEELABS = "seelabs.telkomuniversity.ac.id";
-/** IRIS's own gate to it (server/gerbang, DECISIONS 54). A name under the first site host, so its cookies can be Strict. */
+/** IRIS's own gate to it (server/gerbang). A name under the first site host, so its cookies can be Strict. */
 export const HOST_GERBANG = "seelabs.irisiotlab.com";
 /** A colleague's gate, until IRIS's own is proven on the real SeeLabs; then it goes. */
 export const HOST_ATHENA = "athena.ptrkr.moe";

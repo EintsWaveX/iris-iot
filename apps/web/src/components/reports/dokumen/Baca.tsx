@@ -3,7 +3,8 @@ import { useState } from "react";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { tanggalPanjang } from "../../../lib/app";
 import { modulLabel } from "../../../lib/labels";
-import { blokValid, KOMENTAR_MAKS, langkahDokumen, type SesiLaporan } from "../../../lib/laporan";
+import { blokValid, KOMENTAR_MAKS, langkahDokumen, type SesiLaporan } from "../../../lib/reports/reports";
+import { useTahanPergi } from "../../../lib/unsaved";
 import Badge from "../../ui/Badge";
 import Field from "../../ui/Field";
 import { BlokIsi } from "../blocks";
@@ -34,6 +35,7 @@ export default function Baca({
     const [tulis, setTulis] = useState("");
     const [balas, setBalas] = useState(doc.balasan ?? "");
     const [busy, setBusy] = useState(false);
+    useTahanPergi(!!tulis.trim());
     const kapan = (iso: string) => `${tanggalPanjang(tanggalWib(iso), lang)} ${jamWib(iso)}`;
     const sesi = rows.find((r) => r.id === doc.konteks.sesiId);
     const sebut = doc.konteks.sebut ?? [];

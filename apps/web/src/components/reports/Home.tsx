@@ -14,8 +14,15 @@ import {
     WarningIcon,
 } from "@phosphor-icons/react";
 import { href, tanggalPanjang } from "../../lib/app";
-import { cocok, isiTampilan, terapkan, type FilterLaporan, type SesiLaporan } from "../../lib/laporan";
-import { TAB_LAPORAN, type TabLaporan } from "../../lib/laporan-tab";
+import {
+    cocok,
+    isiTampilan,
+    jumlahSaringan,
+    terapkan,
+    type FilterLaporan,
+    type SesiLaporan,
+} from "../../lib/reports/reports";
+import { TAB_LAPORAN, type TabLaporan } from "../../lib/reports/tabs";
 import PageHeader from "../ui/PageHeader";
 import StateView from "../ui/StateView";
 import Tabs from "../ui/Tabs";
@@ -151,7 +158,11 @@ export default function Home(p: {
                                 c={c}
                                 buat={buat}
                                 onOpen={p.onOpen}
-                                onClear={() => setF({ ...isiTampilan("", f, c.me), preset: "sem" })}
+                                onClear={
+                                    jumlahSaringan(f, f.tot) || f.preset !== "sem"
+                                        ? () => setF({ ...isiTampilan("", f, c.me), preset: "sem" })
+                                        : undefined
+                                }
                             />
                         )}
                         {tab === "ring" && <Ringkasan rows={shown} c={c} />}

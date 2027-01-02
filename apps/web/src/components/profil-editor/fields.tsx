@@ -1,7 +1,7 @@
 /** The editor's parts: a text in three languages, the photo button, the save bar, and the list beside each form. */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CircleNotchIcon, PlusIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import {
     BAHASA_TEKS,
     FOTO_TIPE_MASUK,
@@ -11,18 +11,18 @@ import {
     FOTO_MAKS_MASUK,
     FOTO_SISI_BESAR,
     FOTO_SISI_KECIL,
-} from "../../lib/profil";
+} from "../../lib/team/lab-profile";
 import type { Jaga } from "../schedule/fokus";
 import Badge from "../ui/Badge";
 import SaveBar from "../ui/SaveBar";
 import type { Form } from "./draf";
 import { E } from "./editorStrings";
-import { unggahBerkas } from "../../lib/unggah";
+import { unggahBerkas } from "../../lib/send-file";
 
 /**
  * A Lab Profile photo goes up in two sizes the browser makes itself: long
  * edge 1600 and 480, WebP where the browser can write it (JPEG otherwise),
- * each sent to /api/profil/unggah (stored in the database, api/_lib/berkas.ts). Nothing larger than FOTO_MAKS_MASUK is read at all.
+ * each sent to /api/profil/unggah (stored in the database, api/_lib/shared/files.ts). Nothing larger than FOTO_MAKS_MASUK is read at all.
  */
 type GagalFoto = "terlaluBesar" | "bukanFoto" | "gagalUnggah";
 

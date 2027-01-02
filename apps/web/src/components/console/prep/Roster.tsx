@@ -20,11 +20,21 @@ import {
     XIcon,
 } from "@phosphor-icons/react";
 import { KELOMPOK_NAMA, sejak } from "../../../lib/app";
-import { KELOMPOK_MAKS } from "../../../lib/jadwal";
-import { jamServer } from "../../../lib/jam";
-import type { Lang } from "../../../lib/kelas";
+import { KELOMPOK_MAKS } from "../../../lib/schedule/timetable";
+import { jamServer } from "../../../lib/clock";
+import type { Lang } from "../../../lib/language";
 import { hariLabel, kelompokLabel } from "../../../lib/labels";
-import { acak, isi, jumlah, kursiKosong, masuk, pindah, taruh, type Anggota, type Grup } from "../../../lib/persiapan";
+import {
+    acak,
+    isi,
+    jumlah,
+    kursiKosong,
+    masuk,
+    pindah,
+    taruh,
+    type Anggota,
+    type Grup,
+} from "../../../lib/session/preparation";
 import DragLayer from "../../ui/DragLayer";
 import Dialog from "../../ui/Dialog";
 import Stepper from "../../ui/Stepper";

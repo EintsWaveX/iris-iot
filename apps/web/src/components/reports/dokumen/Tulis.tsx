@@ -34,7 +34,7 @@ import {
     type Blok,
     type JenisBlok,
     type JenisDokumen,
-} from "../../../lib/laporan";
+} from "../../../lib/reports/reports";
 import Badge from "../../ui/Badge";
 import Confirm from "../../ui/Confirm";
 import { BlokIsi } from "../blocks";

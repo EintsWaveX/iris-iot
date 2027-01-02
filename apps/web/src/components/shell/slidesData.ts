@@ -6,8 +6,8 @@
  */
 import { useEffect, useState } from "react";
 import { getJson } from "../../lib/app";
-import { dengar } from "../../lib/siaran";
-import { bahasaKonten, langOfPath, type Lang } from "../../lib/kelas";
+import { dengar } from "../../lib/live/broadcast";
+import { bahasaKonten, langOfPath, type Lang } from "../../lib/language";
 
 export type Deck = {
     url: string;

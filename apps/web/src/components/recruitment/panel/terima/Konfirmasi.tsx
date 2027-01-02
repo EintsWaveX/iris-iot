@@ -1,9 +1,9 @@
 /** Confirming the final list: what is ready, the codes as they will be read, and taking it back while nobody knows yet. */
 import { useState } from "react";
 import { CheckCircleIcon, WarningIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { bukaBagian } from "../../../../lib/recruitment/panel-tab";
-import type { PnConfirmResponse, PnRow } from "../../../../lib/recruitment/terima-api";
+import type { PnConfirmResponse, PnRow } from "../../../../lib/recruitment/admission/api";
 import Badge from "../../../ui/Badge";
 import Confirm from "../../../ui/Confirm";
 import { diterima, drafKotor, jamWib, periksaKode, susulan, useKirim, type HalPn } from "./bantu";

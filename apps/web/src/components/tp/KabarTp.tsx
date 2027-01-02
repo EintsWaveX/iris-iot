@@ -1,13 +1,13 @@
 /**
- * The TP notices a Praktikan sees (2026-10-21, the LMS Pengumuman's, inside
+ * The TP notices a Praktikan sees (the LMS Pengumuman's, inside
  * IRIS now): on the Dasbor's TP card and in the module's TP step, newest
  * first. Tutup hides one in this browser only.
  */
 import { useState } from "react";
 import { MegaphoneIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { modulLabel } from "../../lib/labels";
-import type { KabarTampil } from "../../lib/tp-kabar";
+import type { KabarTampil } from "../../lib/tp/notices";
 import { TPS } from "./tpStrings";
 import { waktuPanjang } from "./shared";
 

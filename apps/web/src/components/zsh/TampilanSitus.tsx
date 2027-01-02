@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { FadersHorizontalIcon } from "@phosphor-icons/react";
 import { saveLangPref } from "../../lib/hooks";
-import { langOfPath, pathForLang, type Lang } from "../../lib/kelas";
+import { langOfPath, pathForLang, type Lang } from "../../lib/language";
 import Dialog from "../ui/Dialog";
 import DisplayRows from "../shell/DisplayRows";
 import { BUKA_LAGI } from "./zsh";

@@ -1,4 +1,4 @@
-/** The Konsol room's words (mockup 04, page 04b): the desks, the lenses and one blank across every group. */
+/** The Konsol room's words: the desks, the lenses and one blank across every group. */
 import { dict } from "../../lib/app";
 
 export const ROOM = dict({

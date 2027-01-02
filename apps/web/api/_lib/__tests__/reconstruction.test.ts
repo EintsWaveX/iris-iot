@@ -2,9 +2,9 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { parseBlanks } from "../../../src/lib/blanks";
-import { kanonik, kodeBawaan } from "../kode-aktif";
-import { personalize } from "../../../src/lib/group-identity";
+import { parseBlanks } from "../../../src/lib/module/blanks";
+import { kanonik, kodeBawaan } from "../module/active-code";
+import { personalize } from "../../../src/lib/module/group-identity";
 
 /**
  * Simulates exactly what api/modul/[aksi].ts's handleUnduh() does -- parse

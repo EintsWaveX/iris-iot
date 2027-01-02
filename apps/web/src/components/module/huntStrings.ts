@@ -1,6 +1,6 @@
-/** The Module 4 Perburuan step's words (ruled 2026-10-04). */
+/** The Module 4 Perburuan step's words. */
 import { dict, localeOf } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 
 const jam = (at: number, lang: Lang) =>
     new Date(at * 1000).toLocaleTimeString(localeOf(lang), {

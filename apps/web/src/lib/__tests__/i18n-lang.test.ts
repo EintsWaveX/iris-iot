@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { isLang, langOfPath, pathForLang } from "../kelas";
+import { isLang, langOfPath, pathForLang } from "../language";
 import { href, localeOf } from "../app";
 
 describe("the site's two languages", () => {

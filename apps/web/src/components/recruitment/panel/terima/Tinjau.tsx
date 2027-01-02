@@ -1,12 +1,12 @@
 /** The final list: everybody who passed Mengajar with what each stage came to, and who is not accepted after all. */
 import { useState } from "react";
 import { CaretDownIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
-import { ragu } from "../../../../lib/recruitment/penerimaan";
-import type { PnAlasan, PnRow } from "../../../../lib/recruitment/terima-api";
+import type { Lang } from "../../../../lib/language";
+import { ragu } from "../../../../lib/recruitment/admission/admission";
+import type { PnAlasan, PnRow } from "../../../../lib/recruitment/admission/api";
 import { useUrlText } from "../../../../lib/recruitment/url-state";
 import Badge from "../../../ui/Badge";
-import Dialog from "../../../ui/Dialog";
+import Dialog, { DialogActions } from "../../../ui/Dialog";
 import StateView from "../../../ui/StateView";
 import CaasLaci from "../caas/CaasLaci";
 import { angka, NADA_VONIS } from "../cutting/CutTabel";
@@ -316,19 +316,15 @@ function TolakDialog({
             sub={umum ? t.tolakUmum : t.tolakIsi}
             lang={lang}
             actions={
-                <>
-                    <button type="button" className="btn dlg__left" onClick={tutup}>
-                        {TK[lang].batal}
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn--danger"
-                        disabled={!alasan || sibuk}
-                        onClick={() => kirim(alasan!)}
-                    >
-                        {t.tolak}
-                    </button>
-                </>
+                <DialogActions
+                    no={TK[lang].batal}
+                    onNo={tutup}
+                    yes={t.tolak}
+                    onYes={() => kirim(alasan!)}
+                    busy={sibuk}
+                    disabled={!alasan}
+                    danger
+                />
             }
         >
             {!umum && (

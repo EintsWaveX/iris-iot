@@ -1,11 +1,11 @@
 /**
  * The words for the practicum's units, written out in full in each
- * interface language (Phase 9: no abbreviations such as K1, G1, M3,
+ * interface language (no abbreviations such as K1, G1, M3,
  * INTER, Prep or mnt anywhere in the interface). Browser-safe.
  */
-import type { Kelas, Lang } from "./kelas.js";
-import { divisiKepala, type HakKey, type Inti, type Kategori, type StatusOrang, type Tier } from "./hak.js";
-import { tampil } from "./nomor-tampil.js";
+import type { Kelas, Lang } from "./language.js";
+import { divisiKepala, type HakKey, type Inti, type Kategori, type StatusOrang, type Tier } from "./rights.js";
+import { tampil } from "./session/group-number.js";
 
 /** "Modul 2", "Module 2" */
 export function modulLabel(n: number, lang: Lang): string {

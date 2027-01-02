@@ -1,10 +1,10 @@
 /**
- * Tubes (R5) words, Indonesian and English. One dict for the CaAs's
+ * Tubes words, Indonesian and English. One dict for the CaAs's
  * cards and one for the Panitia's tab. Plain everyday copy; tech words stay
  * English (zip, link, upload).
  */
 import { dict } from "../../../lib/app";
-import type { TubesGalat } from "../../../lib/recruitment/tubes-api";
+import type { TubesGalat } from "../../../lib/recruitment/tubes/api";
 
 type Err = Partial<
     Record<

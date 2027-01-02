@@ -1,5 +1,5 @@
-/** Shapes the console reads from the API (api/session/[aksi].ts, api/_lib/phase8.ts, api/server). */
-import type { Kelas } from "../../lib/kelas";
+/** Shapes the console reads from the API (api/session/[aksi].ts, api/_lib/session/assignment.ts, api/server). */
+import type { Kelas } from "../../lib/language";
 import type { Denyut } from "../server/data"; // the same /api/server/:id heartbeat the Server page reads
 
 export interface SesiRunning {
@@ -14,10 +14,10 @@ export interface SesiRunning {
     kelas?: Kelas;
     pengumuman?: string | null;
     pengumumanPada?: string | null;
-    /** Phase 9: this session's own length (30 to 150) and group count. */
+    /** This session's own length (30 to 150) and group count. */
     durasiMenit?: number;
     jumlahKelompok?: number;
-    /** Where its groups are stored from; shown from 1 (src/lib/nomor-tampil.ts). */
+    /** Where its groups are stored from; shown from 1 (src/lib/session/group-number.ts). */
     kelompokDari?: number;
     jenis?: "reguler" | "susulan" | "tot";
     /** The hand-over's kit count (c-next), once someone set it. */
@@ -27,7 +27,7 @@ export interface SesiRunning {
     /** May this Asisten end, extend and announce (its slot, a held group,
      *  Pengelola or Admin; anyone in TOT)? Others only watch. */
     kendali?: boolean;
-    /** Module 4: the Asisten's Mulai/Selesai Perburuan (2026-10-08). */
+    /** Module 4: the Asisten's Mulai/Selesai Perburuan. */
     perburuan?: { mulai: string | null; selesai: string | null; oleh: string | null } | null;
 }
 
@@ -81,6 +81,8 @@ export interface GroupRow {
         terakhir?: string | null;
         /** When its first message arrived (ISO). */
         pertama?: string | null;
+        /** Silent minutes after which its board counts as stopped. */
+        silence?: number;
     };
 }
 
@@ -199,9 +201,9 @@ export interface NilaiData {
     pemilik: Record<string, string>;
     /** Groups whose scores were sent (Kirim Nilai), by group number. */
     terkirim: Record<string, { pada: string; oleh: string }>;
-    /** Phase 13: NIMs whose TP comes from TP grading (read only here). */
+    /** NIMs whose TP comes from TP grading (read only here). */
     tpDari?: string[];
-    /** Phase 18: may I hand a group of this ended session to another Asisten? */
+    /** May I hand a group of this ended session to another Asisten? */
     bolehAlih?: boolean;
 }
 

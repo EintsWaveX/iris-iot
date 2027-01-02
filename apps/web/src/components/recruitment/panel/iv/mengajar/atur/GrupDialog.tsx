@@ -1,9 +1,8 @@
 /** The rule of one group of Tahap Kedua: how much of it a sheet owes, for whom, and what the examiner reads with it. */
 import { useState } from "react";
-import type { Lang } from "../../../../../../lib/kelas";
-import type { Bi, IvGroup, IvTemplate } from "../../../../../../lib/recruitment/interview";
-import { bilang } from "../../../jadwal/bantu";
-import SetelanDialog from "../../../SetelanDialog";
+import type { Lang } from "../../../../../../lib/language";
+import type { Bi, IvGroup, IvTemplate } from "../../../../../../lib/recruitment/interview/interview";
+import SetelanDialog, { hasilUbah } from "../../../SetelanDialog";
 import { bi } from "../../ivStrings";
 import DwiBahasa from "../../wawancara/DwiBahasa";
 import { sama, tahapDari, ubahForm } from "../../wawancara/form";
@@ -56,11 +55,7 @@ export default function GrupDialog({
                 ? { ...k, groups: k.groups.map((x) => (x.key === g.key ? jadi : x)) }
                 : null,
         );
-        if (r === "ok") {
-            segar();
-            bilang(t.disimpan);
-        }
-        return r === "ok" || (r === "basi" ? t.basi : false);
+        return hasilUbah(r, t, segar);
     }
     return (
         <SetelanDialog

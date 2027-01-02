@@ -1,11 +1,11 @@
 /**
- * A seat that isn't the default pairing that date (user, 2026-10-21): a
+ * A seat that isn't the default pairing that date: a
  * cover's badge (violet like the Schedule's cover chips, dashed for a
  * Volunteer) saying whose seat it is, or a Regular's own seat handed over
  * (grey) or excused with nobody covering (amber).
  */
-import type { Lang } from "../../lib/kelas";
-import type { GantiKursi, KursiSaya } from "../../lib/penugasan-minggu";
+import type { Lang } from "../../lib/language";
+import type { GantiKursi, KursiSaya } from "../../lib/schedule/week";
 
 const S = {
     id: {

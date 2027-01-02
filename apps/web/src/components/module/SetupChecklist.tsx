@@ -1,11 +1,11 @@
 /**
- * The Persiapan checklist, tickable (P8.6). Saved per student and module in
+ * The Persiapan checklist, tickable. Saved per student and module in
  * localStorage (a personal to-do, not something an assistant needs to see),
  * counted toward the dashboard's "next step", and when every item is ticked
  * it offers the jump to the Kode step.
  */
 import { useEffect, useState } from "react";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { dict } from "../../lib/app";
 
 const T = dict({

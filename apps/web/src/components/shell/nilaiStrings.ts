@@ -1,5 +1,5 @@
 /**
- * Words for Lupa Input Nilai (Phase 18): the score reminder banner, the
+ * Words for Lupa Input Nilai: the score reminder banner, the
  * Konsol home's inbox rows, the session end's list and Alihkan Penilaian.
  * Groups come in already named ("Kelompok 4 dan 5").
  */

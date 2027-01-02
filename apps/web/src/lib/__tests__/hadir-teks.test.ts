@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { daftarNomor, nilaiUntukTeks, ringkasHadir, teksLaporanHadir, type TeksHadirMasukan } from "../hadir-mengajar";
+import {
+    daftarNomor,
+    nilaiUntukTeks,
+    ringkasHadir,
+    teksLaporanHadir,
+    type TeksHadirMasukan,
+} from "../team/teaching-attendance";
 
 /** The mockup's sample session: Thursday 1 October 2026, Session 3. */
 const contoh = (lang: "id" | "en"): TeksHadirMasukan => ({

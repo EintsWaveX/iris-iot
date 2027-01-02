@@ -1,6 +1,5 @@
 /**
- * A Live value card's detail (Phase 9, mockup G2 "data cards open a detail
- * modal sized to their data"): the numbers behind the card over every
+ * A Live value card's detail: the numbers behind the card over every
  * message this page still holds, as stats, a time chart with one crosshair
  * (ZoomChart, one panel per measure, never two scales on one plot) and the
  * newest readings, with a CSV of the same rows.
@@ -11,8 +10,8 @@ import Dialog from "../ui/Dialog";
 import ZoomChart, { useZoom, type Panel, type Titik } from "../server/ZoomChart";
 import { localeOf } from "../../lib/app";
 import { unduhCsv } from "../../lib/csv";
-import type { Lang } from "../../lib/kelas";
-import { jamMs, type LiveRecord } from "../../lib/live-records";
+import type { Lang } from "../../lib/language";
+import { jamMs, type LiveRecord } from "../../lib/live/records";
 import { LV } from "./liveStrings";
 import Nil from "../ui/Nil";
 import { Paged } from "../ui/Pager";

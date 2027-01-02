@@ -1,8 +1,8 @@
 /** The seat itself: how it stands, a message, holding it, more time, signing in by hand; what is rare sits under "Lainnya". */
 import { useState } from "react";
-import type { Lang } from "../../../../../lib/kelas";
-import { roomView, seatLeft } from "../../../../../lib/recruitment/room";
-import type { ConsoleSeat, ConsoleView, RerollReason } from "../../../../../lib/recruitment/room-api";
+import type { Lang } from "../../../../../lib/language";
+import { roomView, seatLeft } from "../../../../../lib/recruitment/exam/room";
+import type { ConsoleSeat, ConsoleView, RerollReason } from "../../../../../lib/recruitment/exam/room-api";
 import Confirm from "../../../../ui/Confirm";
 import Field from "../../../../ui/Field";
 import { RB } from "../../rollback/rollbackStrings";

@@ -1,6 +1,6 @@
-/** The Code step's words (Phase 9 Stage 7d, mockup p-module › Code). */
+/** The Code step's words. */
 import { dict } from "../../lib/app";
-import { tampil } from "../../lib/nomor-tampil";
+import { tampil } from "../../lib/session/group-number";
 
 export const C = dict({
     id: {

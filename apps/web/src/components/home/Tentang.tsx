@@ -1,6 +1,6 @@
 /** The two parts of Beranda that never change: what the lab is, and what its logo means. */
 import { useState, type CSSProperties } from "react";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import Badge from "../ui/Badge";
 import { BAGIAN_LOGO, P, type BagianLogo } from "./profil/profilStrings";
 import Kepala from "./Kepala";

@@ -1,5 +1,5 @@
 /**
- * The screens around the questions on /recruitment/test (mockup 13-tes): the room that is not open
+ * The screens around the questions on /recruitment/test: the room that is not open
  * yet (it keeps the site's menu), the waiting room before and between the parts, and the end. The end
  * lists what was handed in, never a score.
  */
@@ -13,10 +13,10 @@ import {
     SealCheckIcon,
     TimerIcon,
 } from "@phosphor-icons/react";
-import type { PartKey } from "../../../lib/recruitment/exam-types";
-import type { Lang } from "../../../lib/kelas";
-import type { SeatPhase } from "../../../lib/recruitment/seat-state";
-import type { TestView } from "../../../lib/recruitment/seat-types";
+import type { PartKey } from "../../../lib/recruitment/exam/types";
+import type { Lang } from "../../../lib/language";
+import type { SeatPhase } from "../../../lib/recruitment/exam/seat-state";
+import type { TestView } from "../../../lib/recruitment/exam/seat-types";
 import { tanggalWib } from "../../../lib/recruitment/gates";
 import RecruitmentHeader from "../../shell/RecruitmentHeader";
 import StateView from "../../ui/StateView";
@@ -216,7 +216,7 @@ export function Lobby({
 export function Finished({ lang, tv, hilang }: { lang: Lang; tv: TestView; hilang: number }) {
     const t = TS[lang];
     const f = t.fin;
-    // The test is over: there has to be a way off this screen (2026-11-07, "no back? or close?")
+    // The test is over: there has to be a way off this screen
     const [fs, setFs] = useState(false);
     useEffect(() => {
         const on = () => setFs(!!document.fullscreenElement);

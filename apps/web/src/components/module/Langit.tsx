@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { KELOMPOK_NAMA, MODUL_NAMA } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { modulLabel } from "../../lib/labels";
 import { H } from "../home/homeStrings";
 import { MK } from "../home/modulStrings";

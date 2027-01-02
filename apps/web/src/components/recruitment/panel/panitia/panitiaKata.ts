@@ -1,5 +1,5 @@
 /** The words of Panitia: the seats, Hak Akses, and registration. */
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import type { RecRights } from "../../../../lib/recruitment/types";
 
 export type Kotak = "inti" | "acara" | "akademik" | "logistik" | "admin" | "pdd";

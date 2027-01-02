@@ -1,10 +1,10 @@
 /** Moves a CaAs to another session that is not over; a full one says so before it takes one more. */
 import { useState } from "react";
 import { ArrowsLeftRightIcon } from "@phosphor-icons/react";
-import { jamServer } from "../../../../../lib/jam";
-import type { Lang } from "../../../../../lib/kelas";
+import { jamServer } from "../../../../../lib/clock";
+import type { Lang } from "../../../../../lib/language";
 import { isFail, recPost } from "../../../../../lib/recruitment/client";
-import type { JadwalSlot } from "../../../../../lib/recruitment/iv-jadwal";
+import type { JadwalSlot } from "../../../../../lib/recruitment/interview/shifts";
 import { bilang, hariSingkat, wib } from "../../jadwal/bantu";
 import SetelanDialog from "../../SetelanDialog";
 import { MG } from "./mengajarStrings";

@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { LockSimpleIcon } from "@phosphor-icons/react";
 import { meChanged, postJson } from "../../lib/app";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import PasswordField from "../ui/PasswordField";
 import { A } from "./akunStrings";
 

@@ -1,9 +1,9 @@
 /** The filters of one tab: only what that tab obeys, so no filter stands above a list that ignores it. */
 import { useEffect, useState } from "react";
 import { tanggalPanjang } from "../../../lib/app";
-import type { Kelas } from "../../../lib/kelas";
+import type { Kelas } from "../../../lib/language";
 import { kelasLabel, modulLabel } from "../../../lib/labels";
-import { SLOT_MULAI } from "../../../lib/jadwal";
+import { SLOT_MULAI } from "../../../lib/schedule/timetable";
 import {
     isiTampilan,
     jumlahSaringan,
@@ -11,10 +11,11 @@ import {
     tampilanKini,
     terapkan,
     type FilterLaporan,
-} from "../../../lib/laporan";
+} from "../../../lib/reports/reports";
 import Field from "../../ui/Field";
 import Menu, { Baris } from "./Menu";
 import type { Ctx } from "./umum";
+import DateInput from "../../ui/DateInput";
 
 const PRESET = ["7", "30", "sem", "all"] as const;
 
@@ -64,15 +65,10 @@ function Rentang({ f, setF, hariIni, c }: Props) {
                         }}
                     >
                         <Field label={t.from}>
-                            <input type="date" max={hariIni} value={dari} onChange={(e) => setDari(e.target.value)} />
+                            <DateInput type="date" max={hariIni} value={dari} onChange={setDari} />
                         </Field>
                         <Field label={t.to}>
-                            <input
-                                type="date"
-                                max={hariIni}
-                                value={sampai}
-                                onChange={(e) => setSampai(e.target.value)}
-                            />
+                            <DateInput type="date" max={hariIni} value={sampai} onChange={setSampai} />
                         </Field>
                         <button type="submit" className="btn btn--small" disabled={!dari || !sampai}>
                             {t.useRange}

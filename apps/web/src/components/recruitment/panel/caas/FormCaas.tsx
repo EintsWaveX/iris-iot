@@ -1,19 +1,19 @@
 /**
- * Tambah CaAs (mockup 14): what somebody wrote on another form, then their PDFs, then the code to send them. With `edit` it corrects a CaAs who
+ * Tambah CaAs: what somebody wrote on another form, then their PDFs, then the code to send them. With `edit` it corrects a CaAs who
  * is already there: the first step alone, and the code stays.
  */
 import { useState, type FormEvent } from "react";
 import { CheckIcon, TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
-import { adaBelumSimpan, useTahanPergi } from "../../../../lib/belum-simpan";
-import type { Lang } from "../../../../lib/kelas";
-import { cekNama, cekNimOprec, NAMA_MAX } from "../../../../lib/recruitment/akun";
+import { adaBelumSimpan, useTahanPergi } from "../../../../lib/unsaved";
+import type { Lang } from "../../../../lib/language";
+import { cekNama, cekNimOprec, NAMA_MAX } from "../../../../lib/recruitment/accounts";
 import { isFail, recPost, useRecCandidate, useRecEdition } from "../../../../lib/recruitment/client";
 import { useDocRules } from "../../../../lib/recruitment/doc-rules";
-import { PENDAFTARAN_DEF, daftarAngkatan } from "../../../../lib/recruitment/pendaftaran";
+import { PENDAFTARAN_DEF, daftarAngkatan } from "../../../../lib/recruitment/registration";
 import { cekBiodataFormulir } from "../../../../lib/recruitment/validate";
 import { PRODI, type Biodata, type CandidateAddResponse, type Prodi } from "../../../../lib/recruitment/types";
 import BelumDisimpan from "../../../schedule/BelumDisimpan";
-import Dialog from "../../../ui/Dialog";
+import Dialog, { DialogActions } from "../../../ui/Dialog";
 import Field from "../../../ui/Field";
 import { PN } from "../panelStrings";
 import { KodeBesar } from "./KodeCaas";
@@ -253,18 +253,12 @@ export default function FormCaas({
                             </button>
                         </>
                     ) : langkah === 1 ? (
-                        <>
-                            <button type="button" className="btn dlg__left" onClick={() => tunggu() || setLangkah(0)}>
-                                {t.kembali}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn--primary"
-                                onClick={() => tunggu() || setLangkah(2)}
-                            >
-                                {t.selesai}
-                            </button>
-                        </>
+                        <DialogActions
+                            no={t.kembali}
+                            onNo={() => tunggu() || setLangkah(0)}
+                            yes={t.selesai}
+                            onYes={() => tunggu() || setLangkah(2)}
+                        />
                     ) : (
                         <button type="button" className="btn btn--primary" onClick={onClose}>
                             {t.tutup}

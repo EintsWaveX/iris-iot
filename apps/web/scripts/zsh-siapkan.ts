@@ -11,8 +11,8 @@ import { chmodSync, chownSync, readFileSync, renameSync, rmSync, statSync, write
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import qrcode from "qrcode-generator";
-import { setAksesDari } from "../api/_lib/zsh-akses.js";
-import { alamatOtp, base32, cocokKode } from "../api/_lib/zsh-totp.js";
+import { setAksesDari } from "../api/_lib/zsh/access.js";
+import { alamatOtp, base32, cocokKode } from "../api/_lib/zsh/totp.js";
 import { hashPassword } from "../src/lib/auth.js";
 
 const PANJANG = 12;

@@ -3,11 +3,11 @@
  * browser tab's id, check-in, saving an answer, Kumpulkan and the phone
  * hotspot. Reads come from usePoll in the page; these are the writes.
  */
-import type { Value } from "../../../lib/recruitment/exam-types";
-import type { BonusOffer } from "../../../lib/recruitment/bonus";
+import type { Value } from "../../../lib/recruitment/exam/types";
+import type { BonusOffer } from "../../../lib/recruitment/exam/bonus";
 import { isFail, recPost } from "../../../lib/recruitment/client";
-import type { SaveBody, SaveResult } from "../../../lib/recruitment/seat-answers";
-import type { CheckinBody, SeatSelf } from "../../../lib/recruitment/seat-types";
+import type { SaveBody, SaveResult } from "../../../lib/recruitment/exam/seat-answers";
+import type { CheckinBody, SeatSelf } from "../../../lib/recruitment/exam/seat-types";
 
 /** Told apart per browser tab, so a second tab or device is noticed (7: ganda) */
 function makeTab(): string {

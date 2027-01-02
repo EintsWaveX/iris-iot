@@ -1,6 +1,6 @@
 /**
- * The SeeLabs gate (DECISIONS 54): on its own host name, IRIS passes an Asisten's browser on to SeeLabs, which only
- * the campus network can reach. One person at a time; the turn (api/_lib/seelabs-giliran.ts) is read again for every
+ * The SeeLabs gate: on its own host name, IRIS passes an Asisten's browser on to SeeLabs, which only
+ * the campus network can reach. One person at a time; the turn (api/_lib/seelabs/gate-turns.ts) is read again for every
  * request, so when it ends, the next one is refused and what is still running is cut.
  *
  * What it may never do: reach any other address, keep or log a password, a cookie or a page, or let IRIS answer on
@@ -20,17 +20,17 @@ import {
     bukaLogin,
     kunciLogin,
     segel,
-} from "../../api/_lib/gerbang-kripto.js";
-import { pakaiSekali } from "../../api/_lib/bersama.js";
-import type { GiliranBuka, KeadaanGerbang } from "../../api/_lib/seelabs-giliran.js";
+} from "../../api/_lib/seelabs/gate-crypto.js";
+import { pakaiSekali } from "../../api/_lib/shared/workers.js";
+import type { GiliranBuka, KeadaanGerbang } from "../../api/_lib/seelabs/gate-turns.js";
 import { HOST_GERBANG, HOST_SEELABS, SITE_HOSTS } from "../../src/lib/hosts.js";
-import type { Lang } from "../../src/lib/kelas.js";
-import { paksaBerakhir, type CaraSelesai } from "../../src/lib/seelabs-gerbang.js";
+import type { Lang } from "../../src/lib/language.js";
+import { paksaBerakhir, type CaraSelesai } from "../../src/lib/seelabs/gate.js";
 import { halamanBilah, halamanMasuk, halamanPesan } from "./halaman.js";
 import { TEKS } from "./teks.js";
 import { halamanMasukSeelabs, tanpaSandi, tokenMasuk, untukPeramban, untukSeelabs } from "./tulis.js";
 
-/** Where the turns live. The real one is api/_lib/seelabs-giliran.ts. */
+/** Where the turns live. The real one is api/_lib/seelabs/gate-turns.ts. */
 export interface Toko {
     keadaan(): Promise<KeadaanGerbang>;
     denyut(id: number, aktif: boolean): Promise<void>;

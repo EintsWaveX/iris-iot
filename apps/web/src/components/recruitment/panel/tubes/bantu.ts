@@ -1,9 +1,9 @@
 /** What the pages of Tubes share: sending a change and saying how it went, and WIB hours in a form. */
 import { useState } from "react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recPost, type RecFail } from "../../../../lib/recruitment/client";
-import type { TubesBoard } from "../../../../lib/recruitment/tubes-api";
-import { isoWib } from "../../../../lib/tp";
+import type { TubesBoard } from "../../../../lib/recruitment/tubes/api";
+import { isoWib } from "../../../../lib/tp/tp";
 import { bilang, hariSingkat, wib } from "../jadwal/bantu";
 import { TB } from "./tubesKata";
 

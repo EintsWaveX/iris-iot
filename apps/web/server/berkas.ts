@@ -1,5 +1,5 @@
 /**
- * GET /f/<id>/<name>: an uploaded file out of the database (api/_lib/berkas.ts).
+ * GET /f/<id>/<name>: an uploaded file out of the database (api/_lib/shared/files.ts).
  * The id is random and never reused, so the address is the capability and the
  * answer can be cached; the name after the id is only for the browser's
  * "save as". The stored type was checked on upload (PNG, JPEG, WebP or PDF,

@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { ApiHandler } from "../../api/_lib/http.js";
+import type { ApiHandler } from "../../api/_lib/shared/http.js";
 import { BATAS_BADAN, BATAS_BERKAS, batasBadan, buatApp } from "../app.js";
 import type { VercelConfig } from "../rules.js";
 

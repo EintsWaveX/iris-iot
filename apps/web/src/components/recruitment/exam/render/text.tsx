@@ -6,8 +6,8 @@
  * is wrong in an exam.
  */
 import { Fragment, useMemo, type ReactNode } from "react";
-import type { Token } from "../../../../lib/highlight";
-import type { CodeLang, Image } from "../../../../lib/recruitment/exam-types";
+import type { Token } from "../../../../lib/module/highlight";
+import type { CodeLang, Image } from "../../../../lib/recruitment/exam/types";
 import { highlightLines } from "./hl";
 import { parseInline, parseMd } from "./md";
 

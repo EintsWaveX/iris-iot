@@ -1,5 +1,5 @@
 /**
- * The v2 site header (mockup 01-shell): brand, the role's links, the Asisten's Lab menu, a centred way in for a visitor,
+ * The v2 site header: brand, the role's links, the Asisten's Lab menu, a centred way in for a visitor,
  * and the util area (TOT pill, timer, account or Tampilan menu). HeaderFrame only draws; the practicum and recruitment
  * headers (PracticumHeader, RecruitmentHeader) bring the data. Menus: one open at a time; Esc, an outside click, a link
  * inside, or a page change closes them; a control marked data-keep (Keluar's first press) leaves its menu open.
@@ -18,7 +18,7 @@ import {
     ListNumbersIcon,
     SquaresFourIcon,
 } from "@phosphor-icons/react";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 import { isActive, type LabRow, type NavLink } from "./nav";
 import { SHELL } from "./shellStrings";
 import { OPEN_DISPLAY } from "./DisplayRows";
@@ -26,7 +26,7 @@ import type { ComponentType } from "react";
 import type { IconProps } from "@phosphor-icons/react";
 
 /**
- * The phone's bottom bar (mockup 01-shell .tabbar): below 700px the header's links move here, each with an icon, and Lab
+ * The phone's bottom bar: below 700px the header's links move here, each with an icon, and Lab
  * opens the Lab menu as a sheet above it. HeaderFrame renders it, so it shares the header's links and open menu.
  */
 const ICON: Record<string, ComponentType<IconProps>> = {
@@ -158,7 +158,7 @@ function usePop(displayMenu: string) {
 function Mark({ link, t }: { link: NavLink; t: (typeof SHELL)["id"] }) {
     if (link.badge)
         return (
-            <span className="nav__n" aria-label={link.note ?? t.tpWaiting(link.badge)}>
+            <span className="nav__n" role="img" aria-label={link.note ?? t.tpWaiting(link.badge)}>
                 {link.badge}
             </span>
         );

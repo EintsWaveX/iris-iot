@@ -29,8 +29,8 @@ import {
     recStrike,
 } from "../../src/lib/schema";
 import { EVENT_SEED, PICK_SEED } from "../../src/lib/recruitment/seed";
-import { newRoomState } from "../../src/lib/recruitment/room";
-import type { RoomState } from "../../src/lib/recruitment/exam-types";
+import { newRoomState } from "../../src/lib/recruitment/exam/room";
+import type { RoomState } from "../../src/lib/recruitment/exam/types";
 
 type Rows = Record<string, unknown[] | ((sel: unknown) => unknown[])>;
 const tabelNama = new Map<unknown, string>([
@@ -109,7 +109,7 @@ vi.mock("../../src/lib/db", () => {
     };
     return { getDb: () => db };
 });
-vi.mock("../_lib/siaran", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
+vi.mock("../_lib/shared/broadcast", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
 vi.mock("../../src/lib/auth", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     readSessionCookie: () => cookie,
@@ -117,7 +117,7 @@ vi.mock("../../src/lib/auth", async (orig) => ({
 }));
 // A candidate is signed in by their oprec account (2026-10-24), apart from the practicum cookie.
 let oprec: Record<string, unknown> | null = null;
-vi.mock("../_lib/recruitment-akun", async (orig) => ({
+vi.mock("../_lib/recruitment/accounts", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     sesiOprec: async () => oprec,
     wajibOprec: async (_q: unknown, res: { status: (n: number) => { json: (b: unknown) => void } }) => {
@@ -128,7 +128,7 @@ vi.mock("../_lib/recruitment-akun", async (orig) => ({
 
 // The `qr` setting as the Panitia saved it (the db mock above has no settings table)
 let qrSetting: Record<string, unknown> | undefined;
-vi.mock("../_lib/recruitment-settings", async (orig) => {
+vi.mock("../_lib/recruitment/settings", async (orig) => {
     const asli = await orig<Record<string, unknown>>();
     return {
         ...asli,
@@ -140,9 +140,9 @@ vi.mock("../_lib/recruitment-settings", async (orig) => {
 });
 
 const { default: handler } = await import("../recruitment/[aksi]");
-const { buatToken, bacaToken, kodeKetik } = await import("../_lib/recruitment-attendance");
+const { buatToken, bacaToken, kodeKetik } = await import("../_lib/recruitment/qr-token");
 const { periodAt } = await import("../../src/lib/recruitment/qr");
-const latihanCtx = await import("../_lib/recruitment-latihan-ctx");
+const latihanCtx = await import("../_lib/recruitment/practice-context");
 
 const SEMBUNYI = "x".repeat(40);
 const EDISI = { id: 1, year: 2026, title: "Open Recruitment Asisten IRIS 2026", status: "live" };

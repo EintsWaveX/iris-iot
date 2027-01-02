@@ -1,9 +1,9 @@
-/** SeeLabs data for the console (Phase 9 Stage 3g): one session's groups as
+/** SeeLabs data for the console: one session's groups as
  *  /api/session/seelabs reports them, and the action that picks a borrowed
  *  account. The scores themselves go through the robot. */
 import { getJson, postJson } from "../../../lib/app";
 import { usePoll } from "../../../lib/hooks";
-import type { KelompokSeelabs, PemberiTolak, SesiSeelabs } from "../../../lib/seelabs";
+import type { KelompokSeelabs, PemberiTolak, SesiSeelabs } from "../../../lib/seelabs/seelabs";
 
 export type { KelompokSeelabs };
 

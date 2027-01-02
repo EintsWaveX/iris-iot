@@ -1,5 +1,5 @@
 /** Akun's SeeLabs robot card: connect my own SeeLabs account once, so Kirim Nilai also saves to SeeLabs. The password is sealed in this
- *  browser to the robot PC's key (seelabs-segel.ts) and only that seal leaves the page. The Laboran's default password is the starting
+ *  browser to the robot PC's key (seelabs/seal.ts) and only that seal leaves the page. The Laboran's default password is the starting
  *  choice; an Asisten who changed theirs types it instead. */
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -12,8 +12,8 @@ import {
 } from "@phosphor-icons/react";
 import { getJson, jamMenit, postJson, tanggalPanjang } from "../../../lib/app";
 import { usePoll } from "../../../lib/hooks";
-import type { Lang } from "../../../lib/kelas";
-import { sandiBawaanSeelabs, segelSandi, sidikKunci } from "../../../lib/seelabs-segel";
+import type { Lang } from "../../../lib/language";
+import { sandiBawaanSeelabs, segelSandi, sidikKunci } from "../../../lib/seelabs/seal";
 import { A } from "../../account/akunStrings";
 import Badge from "../../ui/Badge";
 import Confirm from "../../ui/Confirm";

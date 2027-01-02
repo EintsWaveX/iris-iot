@@ -1,4 +1,4 @@
-/* IRIS web v2: the TP step on the module page (page 08c): the window, the questions, what IRIS has of mine, how to submit, and the asisten's side. */
+/* IRIS web v2: the TP step on the module page: the window, the questions, what IRIS has of mine, how to submit, and the asisten's side. */
 
 .v2 {
     .mtp {
@@ -118,10 +118,10 @@
         @apply flex-wrap;
     }
     .mtp-nim {
-        @apply m-0 text-muted max-w-[80ch];
+        @apply text-muted max-w-[80ch];
     }
     .mtp-daftar {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .mtp-daftar > li {
         @apply grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 py-5 border-t border-hairline-faint;
@@ -136,7 +136,7 @@
         @apply text-[1.35rem] leading-tight font-bold text-accent-bright;
     }
     .mtp-daftar ol {
-        @apply m-0 pl-6 grid gap-1.5 text-muted [list-style:lower-alpha];
+        @apply pl-6 grid gap-1.5 text-muted [list-style:lower-alpha];
     }
     .mtp-daftar > li[data-mine="false"] :is(.mtp-daftar__no, p, ol) {
         @apply text-muted;
@@ -150,13 +150,13 @@
 
     /* Mine: the score, the file, the history */
     .mtp-total {
-        @apply m-0 flex items-baseline gap-2;
+        @apply flex items-baseline gap-2;
     }
     .mtp-total b {
         @apply text-[2.6rem] leading-none;
     }
     .mtp-skor {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .mtp-skor li {
         @apply grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-baseline gap-2 py-2 border-b border-hairline-faint;
@@ -186,7 +186,7 @@
         @apply py-2 cursor-pointer text-muted;
     }
     .mtp-riw ol {
-        @apply m-0 mt-1 p-0 list-none grid gap-3;
+        @apply mt-1 grid gap-3;
     }
     .mtp-riw li {
         @apply grid gap-0.5 [overflow-wrap:anywhere];
@@ -220,7 +220,7 @@
         @apply justify-center;
     }
     .tpup__list {
-        @apply m-0 p-0 list-none grid gap-2;
+        @apply grid gap-2;
     }
     .tpup__item {
         @apply relative grid grid-cols-[1.75rem_2.75rem_minmax(0,1fr)_auto] items-center gap-2 py-1.5 pr-2 pl-1 rounded-ctl border border-hairline bg-surface-2 touch-manipulation;
@@ -258,17 +258,17 @@
     .tpup__terima svg {
         @apply fill-current;
     }
-    .tpup .ctl-drop {
+    .tpup .filedrop {
         @apply rounded-ctl border-hairline-strong bg-surface-2;
         background-image: none;
     }
-    .tpup .ctl-drop__hint {
+    .tpup .filedrop__hint {
         @apply text-muted;
     }
 
     /* The asisten's side column */
     .mtp-kelas ul {
-        @apply m-0 p-0 list-none grid gap-3;
+        @apply grid gap-3;
     }
     .mtp-kelas li {
         @apply grid grid-cols-[5rem_minmax(0,1fr)_auto] items-center gap-3;
@@ -296,7 +296,7 @@
 
     /* Module 4: the strip over the steps, then Perburuan from waiting to the result */
     .hari4 {
-        @apply grid grid-flow-col auto-cols-fr gap-0 p-0 mb-5 max-desktop:grid-flow-row;
+        @apply p-0 grid grid-flow-col auto-cols-fr gap-0 mb-5 max-desktop:grid-flow-row;
     }
     .hari4 > div {
         @apply grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3.5 px-4.5;
@@ -320,7 +320,7 @@
         @apply m-0;
     }
     .buru-siap {
-        @apply p-0 list-none grid gap-4;
+        @apply grid gap-4;
     }
     .buru-siap li {
         @apply relative grid gap-0.5 pl-6;
@@ -360,7 +360,7 @@
         @apply py-3;
     }
     .buru-kru ul {
-        @apply m-0 p-0 list-none grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-x-8;
+        @apply p-0 list-none grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-x-8;
     }
     .buru-kru li {
         @apply flex items-center justify-between gap-4 py-2.5 border-b border-hairline-faint;
@@ -369,7 +369,7 @@
         @apply text-ok;
     }
     .buru-panas {
-        @apply m-0 p-0 list-none grid grid-cols-5 gap-1.5 max-tablet:grid-cols-[minmax(0,1fr)];
+        @apply grid grid-cols-5 gap-1.5 max-tablet:grid-cols-[minmax(0,1fr)];
     }
     .buru-panas li {
         @apply py-3 px-3 rounded-ctl border border-hairline text-muted text-center max-tablet:py-2;
@@ -390,7 +390,7 @@
         @apply m-0 flex flex-wrap gap-2;
     }
     .buru-riwayat {
-        @apply m-0 p-0 list-none grid;
+        @apply grid;
     }
     .buru-riwayat li {
         @apply grid grid-cols-[4rem_minmax(0,1fr)] items-baseline gap-3 py-2 border-b border-hairline-faint;

@@ -5,11 +5,11 @@
 import { useRef, useState } from "react";
 import { PlusIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react";
 import { getJson, postJson } from "../../lib/app";
-import { useTahanPergi } from "../../lib/belum-simpan";
-import { bahasaKonten, type BahasaKonten, type Lang } from "../../lib/kelas";
-import { BATAS_TEKS, cekSoal, isiBank, MAKS_SOAL } from "../../lib/kuis/bank";
+import { useTahanPergi } from "../../lib/unsaved";
+import { bahasaKonten, type BahasaKonten, type Lang } from "../../lib/language";
+import { BATAS_TEKS, cekSoal, isiBank, MAKS_SOAL } from "../../lib/quiz/question-bank";
 import { usePoll } from "../../lib/hooks";
-import { TIPE_SOAL, type SoalKuis, type TipeSoal } from "../../lib/kuis/types";
+import { TIPE_SOAL, type SoalKuis, type TipeSoal } from "../../lib/quiz/types";
 import { useJaga, type Jaga } from "../schedule/fokus";
 import { waktuPanjang } from "../tp/shared";
 import { TPS } from "../tp/tpStrings";

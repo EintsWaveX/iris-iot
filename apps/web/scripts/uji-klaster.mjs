@@ -37,8 +37,8 @@ Object.assign(process.env, {
 
 const muat = (p) => import(pathToFileURL(join(akar, p)).href);
 const { jalankanSupervisor } = await muat("server/klaster/jalankan.ts");
-const { tandaTiketUjian } = await muat("src/lib/recruitment/room-relay.ts");
-const { tandaTiketAliran } = await muat("src/lib/aliran.ts");
+const { tandaTiketUjian } = await muat("src/lib/recruitment/exam/room-relay.ts");
+const { tandaTiketAliran } = await muat("src/lib/live/session-stream.ts");
 
 let gagalSemua = 0;
 const ok = (b, t) => {

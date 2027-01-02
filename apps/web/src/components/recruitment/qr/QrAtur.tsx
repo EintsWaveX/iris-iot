@@ -3,12 +3,12 @@
  * for the last four who scanned), and the test mode. The test switch saves at once and follows the saved QR, not the draft.
  */
 import { useMemo, useState } from "react";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { isFail, recPost, ubahQr } from "../../../lib/recruitment/client";
-import { bacaSheet, cekLinkQr } from "../../../lib/recruitment/qr-luar";
+import { bacaSheet, cekLinkQr } from "../../../lib/recruitment/outside-qr";
 import type { QrEventsResponse, QrTestResetResponse } from "../../../lib/recruitment/types";
 import Confirm from "../../ui/Confirm";
-import Dialog from "../../ui/Dialog";
+import Dialog, { DialogActions } from "../../ui/Dialog";
 import Field from "../../ui/Field";
 import { judulAcara } from "../judul";
 import { S2 } from "../s2Strings";
@@ -95,14 +95,7 @@ export default function QrAtur({
             sub={judulAcara(acara, lang)}
             lang={lang}
             actions={
-                <>
-                    <button type="button" className="btn dlg__left" disabled={sibuk} onClick={onClose}>
-                        {t.cancel}
-                    </button>
-                    <button type="button" className="btn btn--primary" disabled={sibuk} onClick={() => void simpan()}>
-                        {t.save}
-                    </button>
-                </>
+                <DialogActions no={t.cancel} onNo={onClose} yes={t.save} onYes={() => void simpan()} busy={sibuk} />
             }
         >
             <span className="seg" role="group" aria-label={t.title}>

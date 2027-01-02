@@ -1,11 +1,10 @@
 /**
- * Open Recruitment S3 (prompt 09): the question bank tab. id and en; the
- * copy follows the signed-off mockup r3-bank (handoffs/08c.md). Title Case on
+ * The question bank tab, id and en. Title Case on
  * headers, tabs and buttons, sentence case in body text, no em or en dashes,
  * units spelled out. A question's title is for the Panitia only.
  */
 import { dict } from "../../../../../lib/app";
-import type { FieldError, Format, Lang, Phase1Part } from "../../../../../lib/recruitment/exam-types";
+import type { FieldError, Format, Lang, Phase1Part } from "../../../../../lib/recruitment/exam/types";
 
 type Parts = Record<Phase1Part, string>;
 type Formats = Record<Format, string>;

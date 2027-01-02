@@ -2,13 +2,13 @@
 import { useState, type ReactNode } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { usePoll } from "../../../../../lib/hooks";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import { isFail, recGet, recPost } from "../../../../../lib/recruitment/client";
-import type { ExamConfig } from "../../../../../lib/recruitment/exam-types";
+import type { ExamConfig } from "../../../../../lib/recruitment/exam/types";
 import { tanggalWib } from "../../../../../lib/recruitment/gates";
-import type { LccJudge, LccRoom } from "../../../../../lib/recruitment/lcc-api";
+import type { LccJudge, LccRoom } from "../../../../../lib/recruitment/livecode/api";
 import { bukaBagian } from "../../../../../lib/recruitment/panel-tab";
-import type { ConsoleView } from "../../../../../lib/recruitment/room-api";
+import type { ConsoleView } from "../../../../../lib/recruitment/exam/room-api";
 import Badge from "../../../../ui/Badge";
 import Stepper from "../../../../ui/Stepper";
 import SetelanDialog from "../../SetelanDialog";

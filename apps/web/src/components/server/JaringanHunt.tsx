@@ -1,18 +1,18 @@
 /**
- * The Module 4 network switch (2026-11-11): IRIS_IOT (the PC's hotspot) or
+ * The Module 4 network switch: IRIS_IOT (the PC's hotspot) or
  * the internet (phone hotspots, hunt.irisiotlab.com). One control, two homes:
  * the Server page's Pengaturan and the Konsol's Mulai Perburuan dialog, so the Asisten sees and can change it right where the
  * hunt starts (the guided fallback when the internet side isn't ready).
- * Changing it is refused once the hunt has started (api/_lib/jaringan-api.ts).
+ * Changing it is refused once the hunt has started (api/_lib/hunt/network.ts).
  */
 import { useState } from "react";
 import { getJson, postJson } from "../../lib/app";
 import { usePoll } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
-import { jaringanValid, type Jaringan } from "../../lib/jaringan";
+import type { Lang } from "../../lib/language";
+import { jaringanValid, type Jaringan } from "../../lib/hunt/network";
 
 /**
- * Strings for the Module 4 network switch (JaringanHunt.tsx), 2026-11-11.
+ * Strings for the Module 4 network switch (JaringanHunt.tsx).
  * Indonesian first, then English.
  */
 interface JaringanTeks {

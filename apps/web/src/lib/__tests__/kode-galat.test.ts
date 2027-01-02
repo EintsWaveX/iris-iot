@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { HttpError, kodeGalat } from "../app";
+import { HttpError } from "../app";
+import { kodeGalat } from "../hooks";
 
 describe("kodeGalat", () => {
     it("reads the status of a failed fetch, whoever threw it", () => {

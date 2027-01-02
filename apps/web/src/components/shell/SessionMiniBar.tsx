@@ -1,5 +1,5 @@
 /**
- * The praktikan's session mini-bar (Phase 8), under the nav on every page
+ * The praktikan's session mini-bar, under the nav on every page
  * while a session runs: which module, time left, the announcement bell and
  * the way into the session for someone who has not joined it.
  *
@@ -15,8 +15,8 @@ import { BellIcon, PresentationChartIcon, SignInIcon } from "@phosphor-icons/rea
 import * as RadixPopover from "@radix-ui/react-popover";
 import type { PollState } from "../../lib/hooks";
 import { MODUL_SINGKAT, dict, href, jamMenit, menitBerjalan, useTick, type SesiNow } from "../../lib/app";
-import { durasiSesi } from "../../lib/jadwal";
-import type { Lang } from "../../lib/kelas";
+import { durasiSesi } from "../../lib/schedule/timetable";
+import type { Lang } from "../../lib/language";
 import { kelompokLabel, modulLabel } from "../../lib/labels";
 import KodeMasuk from "./KodeMasuk";
 import { useSlides } from "./slidesData";
@@ -105,7 +105,7 @@ export default function SessionMiniBar({
     const [seen, setSeen] = useState<string | null>(null);
     const [pulse, setPulse] = useState(false);
     const first = useRef(true);
-    // The slides, reachable from every page during a session (2026-10-06).
+    // The slides, reachable from every page during a session.
     const slides = useSlides(s?.modul, s !== null);
     const [slidesOpen, setSlidesOpen] = useState(false);
     // The dialog (and the PDF viewer inside it) is fetched at the first look
@@ -176,7 +176,7 @@ export default function SessionMiniBar({
     }, [left, s, t.warn10, t.warn30]);
 
     if (!s) return null;
-    // Not signed in to this session (2026-10-07): another slot's is none of
+    // Not signed in to this session: another slot's is none of
     // their business; their own offers to join it.
     const belumIkut = s.milikSaya === false;
     if (belumIkut && s.bisaIkut === false) return null;

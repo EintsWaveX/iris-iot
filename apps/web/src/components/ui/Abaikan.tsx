@@ -1,12 +1,12 @@
 /**
- * Abaikan for every list of things that wait for a person (src/lib/abaikan.ts): the hook with what I put aside, the button on
+ * Abaikan for every list of things that wait for a person (src/lib/ignored.ts): the hook with what I put aside, the button on
  * a row, and the quiet line under the list that brings the put-aside rows back into view.
  */
 import { createContext } from "react";
 import { ArrowCounterClockwiseIcon, EyeSlashIcon } from "@phosphor-icons/react";
 import { dict, getJson, postJson } from "../../lib/app";
 import { usePollBersama } from "../../lib/hooks";
-import type { Lang } from "../../lib/kelas";
+import type { Lang } from "../../lib/language";
 
 const T = dict({
     id: {

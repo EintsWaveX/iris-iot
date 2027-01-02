@@ -1,6 +1,6 @@
 /** Hak Akses: what each seat may do, one seat at a time. Only the Ketua's seat and the Pencipta change it; the server checks again. */
 import { useState } from "react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import { isFail, recGet, recPost } from "../../../../lib/recruitment/client";
 import { PERAN, ubahHak, type HakConfig, type Peran } from "../../../../lib/recruitment/rights";
 import { RIGHTS_KEYS, type HakConfigResponse, type RecRights } from "../../../../lib/recruitment/types";

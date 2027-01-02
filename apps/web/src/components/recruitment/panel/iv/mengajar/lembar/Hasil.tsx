@@ -1,7 +1,7 @@
 /** The last part of the sheet: the conclusion, whether the CaAs passes, and what the pair must not forget to say. */
 import { useEffect, useRef, useState } from "react";
 import { CheckCircleIcon, QuestionIcon, WarningIcon, XCircleIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../../lib/kelas";
+import type { Lang } from "../../../../../../lib/language";
 import { bi } from "../../ivStrings";
 import { LM } from "../../lembarStrings";
 import ResetSheet from "../../ResetSheet";

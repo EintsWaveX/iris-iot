@@ -3,10 +3,10 @@
  * the rules, and the sheet that opens over all of them. What only one of the two has comes in as `parts`.
  */
 import type { ReactNode } from "react";
-import type { Lang } from "../../../../lib/kelas";
-import { useIvCrew, useIvMine } from "../../../../lib/recruitment/iv-client";
-import { kurang } from "../../../../lib/recruitment/iv-jadwal";
-import { alamatCutting, bukaBagian, PANEL_TAB_EVENT } from "../../../../lib/recruitment/panel-tab";
+import type { Lang } from "../../../../lib/language";
+import { useIvCrew, useIvMine } from "../../../../lib/recruitment/interview/client";
+import { kurang } from "../../../../lib/recruitment/interview/shifts";
+import { alamatCutting, bukaBagian, keAlamat, useDariAlamat } from "../../../../lib/recruitment/panel-tab";
 import type { RecRights, CutStage } from "../../../../lib/recruitment/types";
 import { useUrlText } from "../../../../lib/recruitment/url-state";
 import LoadView from "../../../ui/LoadView";
@@ -18,7 +18,6 @@ import { useForm, type Form, type Tahap } from "./wawancara/form";
 import { FK } from "./wawancara/formKata";
 import Jadwal from "./wawancara/Jadwal";
 import Slotku from "./wawancara/Slotku";
-import { useEffect, useState } from "react";
 import { CUT_STAGES } from "../../../../lib/recruitment/types";
 
 /** The open interview sheet in the panel's address: whose, which step, to read only, and from which Cutting. */
@@ -44,18 +43,8 @@ function baca(): BukaLembar | null {
         : null;
 }
 
-/** The state is null on purpose: Astro's router then leaves Back to us. */
 function useLembarTerbuka(): [BukaLembar | null, (x: Partial<BukaLembar> | null) => void] {
-    const [kini, setKini] = useState(baca);
-    useEffect(() => {
-        const on = () => setKini(baca());
-        window.addEventListener(PANEL_TAB_EVENT, on);
-        window.addEventListener("popstate", on);
-        return () => {
-            window.removeEventListener(PANEL_TAB_EVENT, on);
-            window.removeEventListener("popstate", on);
-        };
-    }, []);
+    const kini = useDariAlamat(baca);
     /** Another sheet (or none) is a new entry for Back; a step of the same sheet is not. */
     const buka = (x: Partial<BukaLembar> | null) => {
         const u = new URL(location.href),
@@ -68,8 +57,7 @@ function useLembarTerbuka(): [BukaLembar | null, (x: Partial<BukaLembar> | null)
         }))
             if (v) u.searchParams.set(k, String(v));
             else u.searchParams.delete(k);
-        if (u.href !== location.href) history[nu?.id === kini?.id ? "replaceState" : "pushState"](null, "", u);
-        window.dispatchEvent(new Event(PANEL_TAB_EVENT));
+        keAlamat(u, nu?.id === kini?.id);
     };
     return [kini, buka];
 }

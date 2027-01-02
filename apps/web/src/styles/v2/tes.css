@@ -1,4 +1,4 @@
-/* IRIS web v2: the test room of a CaAs, /recruitment/test (mockup 13-tes): the frame around the questions. Prefix tes-. */
+/* IRIS web v2: the test room of a CaAs, /recruitment/test: the frame around the questions. Prefix tes-. */
 .v2 {
     /* The room owns the screen and scrolls by itself; the page behind it stands still */
     .tes-ruang {
@@ -17,7 +17,7 @@
         @apply justify-center;
     }
     .tes h1 {
-        @apply m-0 font-display font-bold tracking-[-0.02em] text-[clamp(1.9rem,3.4vw,2.9rem)] leading-tight;
+        @apply font-display font-bold tracking-[-0.02em] text-[clamp(1.9rem,3.4vw,2.9rem)] leading-tight;
     }
     .tes h2,
     .tes p {
@@ -53,7 +53,7 @@
         @apply m-0 mt-1 text-[1.2rem] font-semibold;
     }
     .tes-cek {
-        @apply grid m-0 p-0 list-none;
+        @apply grid;
     }
     .tes-cek li {
         @apply grid grid-cols-[2rem_minmax(0,1fr)] gap-3 items-start py-3 border-t border-hairline-faint first:border-t-0;
@@ -119,7 +119,7 @@
         @apply size-2.5 rounded-full bg-warn motion-safe:animate-pulse;
     }
     .tes-malam {
-        @apply grid gap-5 m-0 p-0 list-none tablet:grid-cols-4;
+        @apply grid gap-5 tablet:grid-cols-4;
     }
     .tes-malam li {
         @apply grid gap-1 content-start;
@@ -135,7 +135,7 @@
         @apply bg-warn;
     }
     .tes-aturan {
-        @apply grid gap-6 m-0 pt-6 px-0 pb-0 list-none border-t border-hairline-faint tablet:grid-cols-3;
+        @apply grid gap-6 pt-6 px-0 pb-0 border-t border-hairline-faint tablet:grid-cols-3;
     }
     .tes-aturan li {
         @apply flex items-start gap-3;
@@ -233,12 +233,6 @@
     .tes-soal {
         @apply grid-cols-[minmax(0,1fr)] gap-5 max-desktop:order-2 desktop:sticky desktop:top-28;
     }
-    .tes-soal__isi {
-        @apply h-1.5 rounded-full bg-surface-2 overflow-hidden;
-    }
-    .tes-soal__isi i {
-        @apply block h-full bg-accent transition-[width] duration-300;
-    }
     .tes-soal > p {
         @apply m-0;
     }
@@ -262,7 +256,7 @@
         @apply border-2 border-solid border-accent;
     }
     .tes-kunci {
-        @apply flex flex-wrap gap-x-4 gap-y-1.5 m-0 p-0 list-none;
+        @apply m-0 p-0 flex flex-wrap gap-x-4 gap-y-1.5;
     }
     .tes-kunci li {
         @apply flex items-center gap-1.5;
@@ -286,7 +280,7 @@
         @apply rotate-180;
     }
     .tes-bagian ol {
-        @apply grid gap-2 m-0 mt-2 p-0 list-none;
+        @apply grid gap-2 mt-2;
     }
     .tes-bagian li {
         @apply flex justify-between gap-3;

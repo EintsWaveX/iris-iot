@@ -1,16 +1,16 @@
 /**
- * Live Upload for one board row (2026-11-13): the click, the port, and
- * lib/upload-flow.ts's steps with the real network and the real USB behind
+ * Live Upload for one board row: the click, the port, and
+ * lib/live/upload-flow.ts's steps with the real network and the real USB behind
  * them. The row's own useSerialBoard supplies the port: it is chosen in the
  * click (a browser opens its chooser only from one), closed just before the
  * flash, and opened again as Hubungkan afterwards.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { validateUploadValues, type UploadValues } from "../../lib/live-build";
-import { runUpload, type UploadApi, type UploadProgress } from "../../lib/upload-flow";
-import type { UploadLihat } from "../../lib/upload-tahap";
-import { flashEsp32, writeMain, type PortLike } from "../../lib/upload-serial";
-import type { BoardRole } from "../../lib/serial-lines";
+import { validateUploadValues, type UploadValues } from "../../lib/live/upload-build";
+import { runUpload, type UploadApi, type UploadProgress } from "../../lib/live/upload-flow";
+import type { UploadLihat } from "../../lib/live/upload-stages";
+import { flashEsp32, writeMain, type PortLike } from "../../lib/live/upload-serial";
+import type { BoardRole } from "../../lib/live/serial-lines";
 import { LV } from "./liveStrings";
 import { uploadError } from "./uploadStrings";
 import { writing, type BoardStatus, type SerialPortLike } from "./useSerialBoard";
@@ -50,7 +50,7 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 const hex4 = (n: unknown) => (typeof n === "number" ? n.toString(16).padStart(4, "0") : "");
 
-/** Tells the site how a flash went (api/_lib/unggah-catat.ts keeps it as one audit row), so Reports
+/** Tells the site how a flash went (api/_lib/module/upload-log.ts keeps it as one audit row), so Reports
  *  shows which laptops cannot upload and why. Never throws, never waits: a lost report costs nothing.
  *  Sends no value the person typed (no Wi-Fi password, no key), only the outcome and what esptool said. */
 function laporkanUnggah(

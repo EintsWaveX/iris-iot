@@ -6,7 +6,7 @@ import { isFail, recPost } from "../../../../lib/recruitment/client";
 import { bukaBagian } from "../../../../lib/recruitment/panel-tab";
 import { tutupTampil } from "../../../../lib/recruitment/slots";
 import type { RecEvent } from "../../../../lib/recruitment/types";
-import { jamServer } from "../../../../lib/jam";
+import { jamServer } from "../../../../lib/clock";
 import Badge from "../../../ui/Badge";
 import Confirm from "../../../ui/Confirm";
 import Field from "../../../ui/Field";
@@ -15,6 +15,7 @@ import { saat, tgl } from "../../waktu";
 import SetelanDialog from "../SetelanDialog";
 import { bilang, perHari, wib, type Slot, type TabProps } from "./bantu";
 import { PL } from "./plotStrings";
+import DateInput from "../../../ui/DateInput";
 
 type Kirim = { ok: true; endsOn?: string };
 
@@ -322,14 +323,10 @@ function RuangDialog({
             </Field>
             <div className="grid grid-cols-2 gap-3 items-start">
                 <Field label={r.mulai}>
-                    <input type="time" value={isi.mulai} onChange={(e) => setIsi({ ...isi, mulai: e.target.value })} />
+                    <DateInput type="time" value={isi.mulai} onChange={(v) => setIsi({ ...isi, mulai: v })} />
                 </Field>
                 <Field label={r.selesai}>
-                    <input
-                        type="time"
-                        value={isi.selesai}
-                        onChange={(e) => setIsi({ ...isi, selesai: e.target.value })}
-                    />
+                    <DateInput type="time" value={isi.selesai} onChange={(v) => setIsi({ ...isi, selesai: v })} />
                 </Field>
             </div>
             <div className="pan-grup">

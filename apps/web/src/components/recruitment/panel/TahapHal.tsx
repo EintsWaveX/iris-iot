@@ -1,5 +1,5 @@
 /** The head of a part: its name; for a stage also its dates, where it stands, and its sides (the work, the scores of Tes Tulis, its Cutting). */
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { localeOf } from "../../../lib/app";
 import { bisaGeser } from "../../../lib/recruitment/calendar";
 import { bukaBagian, type Alamat } from "../../../lib/recruitment/panel-tab";

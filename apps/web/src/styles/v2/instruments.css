@@ -1,0 +1,277 @@
+/* The live instruments, drawn in SVG (shared/Instruments.tsx), and the chart over time (server/ZoomChart.tsx).
+   --m is the module's colour, --c the colour of one line or gauge. */
+.v2 {
+    /* ---------- The trace ---------- */
+    .trace {
+        @apply grid gap-1.5 m-0;
+    }
+    .trace canvas {
+        @apply block w-full h-(--h,72px) rounded-ctl border border-hairline bg-[color-mix(in_srgb,var(--bg-sunken)_85%,transparent)];
+    }
+    .trace figcaption {
+        @apply flex justify-between gap-2 text-faint text-[0.78rem];
+    }
+
+    /* ---------- The constellation: who talks to whom ---------- */
+    .cst {
+        @apply block w-full overflow-visible;
+    }
+    .cst__link {
+        fill: none;
+        stroke: color-mix(in srgb, var(--m) 82%, var(--text));
+        stroke-linecap: round;
+        stroke-width: 0.85;
+    }
+    .cst__link--dash {
+        stroke-dasharray: 1.6 1.6;
+    }
+    .cst__via {
+        fill: var(--text-muted);
+        font: 600 3.9px var(--font-mono);
+        letter-spacing: 0.04em;
+    }
+    .cst__pkt {
+        fill: var(--m);
+        filter: drop-shadow(0 0 1.2px var(--m));
+    }
+    .cst__halo {
+        fill: color-mix(in srgb, var(--m) 30%, transparent);
+    }
+    .cst__core {
+        fill: var(--m);
+        filter: drop-shadow(0 0 1.6px var(--m));
+    }
+    .cst__star[data-kind="hub"] .cst__core {
+        fill: var(--surface-1);
+        stroke: var(--m);
+        stroke-width: 0.9;
+    }
+    .cst__star[data-kind="via"] .cst__core {
+        fill: var(--text-faint);
+        filter: none;
+    }
+    .cst__star[data-kind="via"] .cst__halo {
+        fill: none;
+    }
+    .cst__name {
+        fill: var(--text);
+        font: 600 4.3px var(--font-body);
+    }
+    .cst__ring {
+        fill: none;
+        stroke: color-mix(in srgb, var(--m) 70%, transparent);
+        stroke-dasharray: 1 1.4;
+        stroke-width: 0.55;
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+    .cst__ring[data-moving="yes"] {
+        animation: cst-ring 2.4s ease-out infinite;
+    }
+
+    /* ---------- The log ---------- */
+    .elog {
+        @apply grid gap-0.5;
+    }
+    .elog__row {
+        @apply grid grid-cols-[auto_auto_minmax(0,1fr)] items-baseline gap-2.5 py-[7px] px-2 rounded-[6px] odd:bg-[color-mix(in_srgb,var(--surface-2)_60%,transparent)];
+    }
+    .elog__row[data-fresh="yes"] {
+        animation: log-in 0.6s var(--ease-out-expo) both;
+    }
+    .elog__row time {
+        @apply text-faint text-[0.8rem];
+    }
+    .elog__tag {
+        @apply py-0.5 px-1.5 rounded-[5px] border border-current/50 text-[0.75rem] font-bold tracking-[0.08em];
+    }
+    .elog__tag[data-tone="ok"] {
+        @apply bg-ok-soft text-ok;
+    }
+    .elog__tag[data-tone="warn"] {
+        @apply bg-warn-soft text-warn;
+    }
+    .elog__tag[data-tone="accent"] {
+        @apply bg-accent-soft text-accent-bright;
+    }
+    .elog__tag[data-tone="violet"] {
+        @apply bg-[var(--violet-soft)] text-violet;
+    }
+    .elog__text {
+        @apply min-w-0 text-[0.92rem] wrap-anywhere;
+    }
+
+    /* ---------- Gauges ---------- */
+    .arcg {
+        @apply relative w-full max-w-[150px];
+    }
+    .arcg svg {
+        @apply block w-full;
+    }
+    :is(.arcg__track, .arcg__val) {
+        fill: none;
+        stroke: var(--hairline-strong);
+        stroke-linecap: round;
+        stroke-width: 7;
+    }
+    .arcg__val {
+        filter: drop-shadow(0 0 3px var(--c));
+        stroke: var(--c);
+        transition: stroke-dasharray 0.8s var(--ease-out-expo);
+    }
+    .arcg__in {
+        @apply absolute inset-x-0 top-[22%] grid justify-items-center;
+    }
+    .arcg__in b {
+        @apply text-[1.25rem];
+    }
+    .arcg__in b small {
+        @apply text-muted text-[0.6em];
+    }
+    .arcg__in span {
+        @apply text-faint text-[0.74rem];
+    }
+    .arcpair {
+        @apply grid grid-cols-2 items-center justify-items-center gap-1.5;
+    }
+    .servo {
+        @apply block w-full max-w-60 mx-auto overflow-visible;
+    }
+    .servo__track {
+        fill: none;
+        stroke: var(--hairline-strong);
+        stroke-linecap: round;
+        stroke-width: 4;
+    }
+    .servo__tick {
+        stroke: var(--text-faint);
+        stroke-width: 1.2;
+    }
+    .servo__arm {
+        transform-origin: 60px 62px;
+        transition: transform 0.8s var(--ease-out-expo);
+    }
+    .servo__arm line {
+        filter: drop-shadow(0 0 3px var(--mod-3));
+        stroke: var(--mod-3);
+        stroke-linecap: round;
+        stroke-width: 3.2;
+    }
+    .servo__arm circle {
+        fill: var(--mod-3);
+    }
+    .servo__hub {
+        fill: var(--surface-3);
+        stroke: var(--mod-3);
+        stroke-width: 1.6;
+    }
+    .servo__lab {
+        fill: var(--text-faint);
+        font: 600 6px var(--font-mono);
+    }
+    .radar {
+        @apply block w-full max-w-[210px] mx-auto;
+    }
+    .radar__ring {
+        fill: none;
+        stroke: color-mix(in srgb, var(--mod-4) 40%, transparent);
+        stroke-width: 0.6;
+    }
+    .radar__lab {
+        fill: var(--text-faint);
+        font: 600 3.4px var(--font-mono);
+    }
+    .radar__axis {
+        stroke: var(--hairline);
+        stroke-width: 0.4;
+    }
+    .radar__sweep {
+        transform-origin: 50px 50px;
+    }
+    .radar__sweep path {
+        fill: color-mix(in srgb, var(--mod-4) 30%, transparent);
+    }
+    .radar__sweep[data-moving="yes"] {
+        animation: spin 3.2s linear infinite;
+    }
+    .radar__blip {
+        fill: var(--mod-4);
+        filter: drop-shadow(0 0 3px var(--mod-4));
+        transition:
+            cx 0.8s var(--ease-out-expo),
+            cy 0.8s var(--ease-out-expo);
+    }
+    .radar__me {
+        fill: var(--text);
+    }
+
+    /* ---------- The chart over time ---------- */
+    .zchart {
+        @apply relative min-w-0 h-[270px] cursor-grab select-none touch-pan-y data-[drag=yes]:cursor-grabbing;
+    }
+    .zchart--sm {
+        @apply h-55;
+    }
+    .zchart svg {
+        @apply block size-full overflow-visible;
+    }
+    .zchart svg line,
+    .zchart__line {
+        vector-effect: non-scaling-stroke;
+    }
+    .zchart__grid {
+        @apply stroke-hairline-faint;
+    }
+    .zchart__line {
+        fill: none;
+        stroke: var(--c);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 2;
+    }
+    .zchart__area {
+        fill: var(--c);
+        opacity: 0.1;
+    }
+    .zchart__limit {
+        fill: var(--warn);
+        opacity: 0.08;
+    }
+    .zchart__limitline {
+        stroke: var(--warn);
+        stroke-dasharray: 4 4;
+    }
+    .zchart__cross {
+        @apply stroke-muted;
+    }
+    .zchart__panel {
+        @apply absolute left-2.5 py-1 px-1.5 rounded-[6px] bg-[color-mix(in_srgb,var(--bg-sunken)_80%,transparent)] text-muted text-[0.76rem] leading-[normal] font-bold tracking-[0.06em] uppercase pointer-events-none;
+    }
+    .zchart__x {
+        @apply flex justify-between mt-1 text-faint text-[0.78rem] tabular-nums;
+    }
+    .zchart__tip {
+        @apply absolute top-2 z-2 grid gap-0.5 py-2 px-2.5 rounded-ctl border border-hairline-strong bg-surface-3 shadow-panel text-[0.86rem] whitespace-nowrap pointer-events-none translate-x-2.5
+               data-[side=left]:translate-x-[calc(-100%-10px)];
+    }
+    .zchart__empty {
+        @apply flex items-center justify-center h-full text-muted;
+    }
+}
+
+@keyframes cst-ring {
+    from {
+        transform: scale(0.7);
+    }
+    to {
+        opacity: 0.15;
+        transform: scale(1.15);
+    }
+}
+@keyframes log-in {
+    from {
+        background: var(--accent-soft);
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+}

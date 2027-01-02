@@ -7,7 +7,7 @@ import {
     ListBulletsIcon,
     MagnifyingGlassIcon,
 } from "@phosphor-icons/react";
-import type { Lang } from "../../../../../lib/kelas";
+import type { Lang } from "../../../../../lib/language";
 import { pergi } from "../../../../../lib/recruitment/panel-tab";
 import { BK } from "../../tes/bank/bankStrings";
 import { BW } from "../bankKata";

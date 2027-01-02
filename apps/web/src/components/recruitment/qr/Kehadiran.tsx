@@ -5,9 +5,9 @@
 import { useState } from "react";
 import { DownloadSimpleIcon, MagnifyingGlassIcon, QrCodeIcon } from "@phosphor-icons/react";
 import { href } from "../../../lib/app";
-import type { Lang } from "../../../lib/kelas";
-import { jamServer } from "../../../lib/jam";
-import { bebas } from "../../../lib/recruitment/bebas";
+import type { Lang } from "../../../lib/language";
+import { jamServer } from "../../../lib/clock";
+import { bebas } from "../../../lib/recruitment/free-mode";
 import { isFail, recPost, useRecAttendance, useRecEdition } from "../../../lib/recruitment/client";
 import { eventEnded, tanggalWib } from "../../../lib/recruitment/gates";
 import type { AttendanceRow, AttendManualRequest, RecEvent } from "../../../lib/recruitment/types";

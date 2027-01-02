@@ -1,13 +1,13 @@
 /** GET /api/session/bayar, shared by Tim › Pembayaran, the Account page and
- *  the Console home (Phase 9 Stage 6). */
+ *  the Console home. */
 import { useCallback, useEffect, useState } from "react";
 import { getJson, postJson } from "../../lib/app";
-import { hariIniWib } from "../../lib/jadwal";
-import { jamServer } from "../../lib/jam";
-import type { Kelas, PotonganBaris, TarifUnit } from "../../lib/bayar";
-import type { Potongan, StatusHadir } from "../../lib/hadir-mengajar";
-import type { NilaiTersimpan } from "../../lib/seelabs-baca";
-import { useSiaran } from "../../lib/siaran";
+import { hariIniWib } from "../../lib/schedule/timetable";
+import { jamServer } from "../../lib/clock";
+import type { Kelas, PotonganBaris, TarifUnit } from "../../lib/team/payments";
+import type { Potongan, StatusHadir } from "../../lib/team/teaching-attendance";
+import type { NilaiTersimpan } from "../../lib/seelabs/readback";
+import { useSiaran } from "../../lib/live/broadcast";
 
 export interface UnitRow {
     id: number;
@@ -90,7 +90,7 @@ export interface BayarData {
     units: UnitRow[];
     transfer: TransferRow[];
     sisa: SisaRow[];
-    /** The SeeLabs read-back's flags (2026-10-17), Admins only. */
+    /** The SeeLabs read-back's flags, Admins only. */
     bedaBap?: {
         id: number;
         akunNim: string;
@@ -129,7 +129,7 @@ export function useBayar(enabled = true) {
     useEffect(() => {
         if (enabled) void load();
     }, [enabled, load]);
-    // Pay follows ended sessions, covers and rates (2026-10-07: it loaded once).
+    // Pay follows ended sessions, covers and rates.
     useSiaran(["bayar", "jadwal", "laporan", "tim"], () => void load(), enabled);
     return { data, fail, load };
 }

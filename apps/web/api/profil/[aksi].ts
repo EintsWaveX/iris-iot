@@ -1,20 +1,20 @@
 /**
- * /api/profil/:aksi — the Lab Profile on Home (Phase 23). Its data and
- * writes live in api/_lib/profil.ts.
+ * /api/profil/:aksi — the Lab Profile on Home. Its data and
+ * writes live in api/_lib/team/lab-profile.ts.
  *
  * GET  /api/profil/baca    — anyone. The whole profile.
  * POST /api/profil/unggah  — the "profil" right. The upload of one photo the
  *                            browser already shrank (WebP, or JPEG/PNG where
  *                            the browser can't write WebP): its bytes as the
- *                            body, stored by api/_lib/berkas.ts.
- * POST /api/profil/<write> — the "profil" right; see api/_lib/profil.ts.
+ *                            body, stored by api/_lib/shared/files.ts.
+ * POST /api/profil/<write> — the "profil" right; see api/_lib/team/lab-profile.ts.
  */
-import { terimaUnggah } from "../_lib/berkas.js";
-import type { ApiRequest, ApiResponse } from "../_lib/http.js";
-import { noStore, requireMethod } from "../_lib/http.js";
-import { requireRole } from "../_lib/session.js";
-import { cekHak } from "../_lib/hak.js";
-import { denganSiaran } from "../_lib/siaran.js";
+import { terimaUnggah } from "../_lib/shared/files.js";
+import type { ApiRequest, ApiResponse } from "../_lib/shared/http.js";
+import { noStore, requireMethod } from "../_lib/shared/http.js";
+import { requireRole } from "../_lib/shared/session.js";
+import { cekHak } from "../_lib/shared/rights.js";
+import { denganSiaran } from "../_lib/shared/broadcast.js";
 import {
     handleAcaraHapus,
     handleAcaraSimpan,
@@ -26,14 +26,14 @@ import {
     handleNonaktif,
     handleTampilAsisten,
     type Post,
-} from "../_lib/profil.js";
+} from "../_lib/team/lab-profile.js";
 import type { SessionPayload } from "../../src/lib/auth.js";
-import { FOTO_TIPE_MASUK } from "../../src/lib/profil.js";
+import { FOTO_TIPE_MASUK } from "../../src/lib/team/lab-profile.js";
 
 // A 1600 px WebP is well under 1 MB; this leaves room for a JPEG fallback.
 const UNGGAH_MAKS = 6 * 1024 * 1024;
 
-/** One photo's bytes in the body (see api/_lib/berkas.ts). */
+/** One photo's bytes in the body (see api/_lib/shared/files.ts). */
 async function handleUnggah(req: ApiRequest, res: ApiResponse, session: SessionPayload) {
     try {
         await terimaUnggah(req, res, session.nim, {
@@ -79,5 +79,5 @@ async function handler(req: ApiRequest, res: ApiResponse) {
     res.status(404).json({ ok: false, kode: "tidak_ditemukan" });
 }
 
-// A successful write tells every open Home (_lib/siaran.ts).
+// A successful write tells every open Home (_lib/shared/broadcast.ts).
 export default denganSiaran("profil", handler);

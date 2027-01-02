@@ -1,7 +1,7 @@
 /** The drawer's Berkas: the open PDF on the left; on the right every document with Sesuai or Perbaiki, each mark saved as it is made. */
 import { useEffect, useRef, useState } from "react";
 import { CheckIcon, FileTextIcon, TrashIcon, UploadSimpleIcon, WarningIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
+import type { Lang } from "../../../../lib/language";
 import type { DocRules } from "../../../../lib/recruitment/doc-rules";
 import type { BerkasFile, CandidateDetailResponse, DocKind, DocVerdict } from "../../../../lib/recruitment/types";
 import PdfViewer from "../../../ui/PdfViewer";

@@ -1,20 +1,31 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowClockwiseIcon, FloppyDiskIcon } from "@phosphor-icons/react";
+/** ZSH's Sistem tab: what runs on the lab PC. The web only leaves a request; a job on the PC carries it out and answers
+ *  (deploy/zsh-job.mjs), so this tab always says where that stands, also after a reload. */
+
+// ===== Imports =====
+import { useMemo, useRef, useState } from "react";
+import { ArrowClockwiseIcon, FloppyDiskIcon, TableIcon } from "@phosphor-icons/react";
+import { jamServer } from "../../lib/clock";
 import WebUpgrade, { type Jalur } from "../server/WebUpgrade";
 import Badge from "../ui/Badge";
-import { lama, ukuran, useBerkala, usePanel, waktu } from "./zsh";
 import { Paged } from "../ui/Pager";
 import Switch from "../ui/Switch";
+import PulihkanTabel from "./PulihkanTabel";
+import { lama, ukuran, useBerkala, usePanel, waktu } from "./zsh";
 
-interface Tugas {
+// ===== Types =====
+/** Where the job on the PC stands (api/_lib/zsh/system.ts, keadaanTugas). */
+export interface Tugas {
     id: string | null;
-    keadaan: "jalan" | "ok" | "gagal";
+    aksi?: string;
+    arg?: string;
+    tabel?: string;
+    keadaan: "menunggu" | "jalan" | "macet" | "ok" | "gagal";
+    sejak: number | null;
     alasan?: string;
     pesan?: string;
-    cadangan?: string;
+    hasil?: { hilang: number; beda: number; baru: number };
 }
 interface KeadaanSistem {
-    perawatan: { nyala: boolean; pesan: string };
     saklar: { nama: string; nyala: boolean }[];
     layanan: { nama: string; detik: number | null }[];
     cadangan: { nama: string; ukuran: number; pada: number }[];
@@ -23,6 +34,7 @@ interface KeadaanSistem {
     uji: boolean;
 }
 
+// ===== Constants =====
 const LAYANAN: Record<string, string> = {
     "iris-web": "Situs IRIS",
     postgresql: "PostgreSQL 18",
@@ -31,6 +43,14 @@ const LAYANAN: Record<string, string> = {
 const SAKLAR: Record<string, string> = {
     ROBOT_SEELABS: "Robot SeeLabs menerima tugas",
     GERBANG_SEELABS: "Asisten membuka SeeLabs lewat IRIS",
+};
+const TUGAS: Record<string, string> = {
+    cadang: "Cadangan",
+    pulihkan: "Pemulihan",
+    "mulai-ulang": "Mulai ulang",
+    "uji-setel": "Setel ulang salinan uji",
+    "tabel-banding": "Perbandingan tabel",
+    "tabel-pulihkan": "Pemulihan tabel",
 };
 const ALASAN: Record<string, string> = {
     permintaan: "Permintaannya tidak dikenal.",
@@ -43,86 +63,111 @@ const ALASAN: Record<string, string> = {
     pulihkan: "Pemulihan gagal. Basis data tetap seperti sebelumnya.",
     hak: "Data sudah pulih, tetapi hak ZSH belum terpasang lagi. Jalankan zsh-peran.sql di PC Server.",
     perintah: "Perintahnya ditolak di PC Server.",
+    terlarang:
+        "Tabel itu tidak bisa dipulihkan sendiri: ada isinya yang disembunyikan dari ZSH, atau tabelnya tidak ada.",
+    tanpa_kunci: "Tabel itu tidak punya kunci utama, jadi barisnya tidak bisa dicocokkan.",
+    tabel: "Tabel gagal dipulihkan. Isinya tetap seperti sebelumnya.",
 };
-const PESAN_AWAL = "IRIS sedang diperbarui sebentar. Coba lagi dalam 10 menit.";
+/** The PC takes a request within a second; longer means that nobody there is looking. */
+const LAMBAT_MS = 20_000;
 
+// ===== Helpers =====
+const alasanGagal = (t: Tugas) => ALASAN[t.alasan ?? ""] ?? "Tugasnya gagal.";
+
+/** One line: what the PC does now, or how the last request ended. */
+function StatusTugas({ t, terputus, onBatal }: { t: Tugas | null; terputus: boolean; onBatal(): void }) {
+    if (terputus)
+        return (
+            <p className="small" role="status">
+                Situs belum menjawab. Panel ini mencoba lagi sendiri.
+            </p>
+        );
+    if (!t) return null;
+    const nama = TUGAS[t.aksi ?? ""] ?? "Permintaan";
+    const sejak = t.sejak ? waktu(new Date(t.sejak)) : "–";
+    if (t.keadaan === "menunggu" && jamServer() - (t.sejak ?? 0) > LAMBAT_MS)
+        return (
+            <div className="zsh__err flex-wrap" role="alert">
+                <span className="flex-1 min-w-60">
+                    PC Server belum mengambil permintaan dari {sejak} ({nama}). Penjalan tugasnya mungkin mati; di PC
+                    Server: <span className="mono">sudo systemctl enable --now iris-zsh.path</span>
+                </span>
+                <button type="button" className="btn btn--small" onClick={onBatal}>
+                    Batalkan Permintaan
+                </button>
+            </div>
+        );
+    if (t.keadaan === "menunggu" || t.keadaan === "jalan")
+        return (
+            <p className="small" role="status" aria-busy="true">
+                PC Server sedang mengerjakan: {nama}, sejak {sejak}…
+            </p>
+        );
+    if (t.keadaan === "ok")
+        return (
+            <p className="small" role="status">
+                Terakhir: {nama} selesai {sejak}.
+            </p>
+        );
+    return (
+        <p className="zsh__err" role="status">
+            {nama} ({sejak}):{" "}
+            {t.keadaan === "macet"
+                ? "berhenti tanpa kabar. Lihat journalctl -u iris-zsh di PC Server."
+                : [alasanGagal(t), t.pesan].filter(Boolean).join(" ")}
+        </p>
+    );
+}
+
+// ===== Component =====
 export default function Sistem() {
-    const { z, tahan, kabar, rawat } = usePanel();
+    const { z, tahan, kabar } = usePanel();
     const [s, setS] = useState<KeadaanSistem | null>(null);
-    const [pesan, setPesan] = useState<string | null>(null);
-    /** The request that is being carried out, and what to say when it is done. */
-    const [jalan, setJalan] = useState<{ id: string; ok: string } | null>(null);
+    const [terputus, setTerputus] = useState(false);
     const [sibuk, setSibuk] = useState(false);
-    const mulai = useRef(0);
+    const [tabel, setTabel] = useState(false);
+    /** The request of this tab, and what to say when it is done. */
+    const ditunggu = useRef<{ id: string; ok: string } | null>(null);
+    const berjalan = s?.tugas?.keadaan === "menunggu" || s?.tugas?.keadaan === "jalan";
 
     async function muat() {
         const r = await z<{ sistem: KeadaanSistem }>("sistem", { diam: true });
-        if (r.ok) {
-            setS(r.sistem);
-            rawat(r.sistem.perawatan.nyala);
-        }
-        return r.ok ? r.sistem : null;
+        setTerputus(!r.ok && r.kode === "jaringan");
+        if (!r.ok) return;
+        setS(r.sistem);
+        const t = r.sistem.tugas;
+        if (!t || t.id !== ditunggu.current?.id || t.keadaan === "menunggu" || t.keadaan === "jalan") return;
+        if (t.keadaan === "ok") kabar(ditunggu.current.ok);
+        else kabar(alasanGagal(t), "danger");
+        ditunggu.current = null;
     }
-    useBerkala(() => void muat(), 30_000);
-    const periksa = useRef(async () => {});
-    periksa.current = async () => {
-        const t = (await muat())?.tugas;
-        if (jalan && t?.id === jalan.id && t.keadaan !== "jalan") {
-            kabar(
-                t.keadaan === "ok" ? jalan.ok : (ALASAN[t.alasan ?? ""] ?? "Tugasnya gagal."),
-                t.keadaan === "ok" ? "ok" : "danger",
-            );
-            setJalan(null);
-        } else if (Date.now() - mulai.current > 15 * 60_000) {
-            kabar("Belum ada kabar dari penjalan tugas di PC Server setelah 15 menit.", "danger");
-            setJalan(null);
-        }
-    };
-    useEffect(() => {
-        if (!jalan) return;
-        mulai.current = Date.now();
-        const t = setInterval(() => void periksa.current(), 2_000);
-        return () => clearInterval(t);
-    }, [jalan]);
+    useBerkala(() => void muat(), berjalan ? 2_000 : 30_000);
 
-    async function ubah(aksi: string, isi: Record<string, unknown>, ok: string) {
+    async function saklar(nama: string, nyala: boolean) {
         setSibuk(true);
-        if ((await z(aksi, isi)).ok) kabar(ok);
+        if ((await z("saklar", { nama, nyala })).ok) kabar(`${nama} ${nyala ? "nyala" : "mati"}.`);
         await muat();
         setSibuk(false);
     }
     async function tugas(aksi: string, isi: Record<string, unknown>, ok: string) {
         const r = await z<{ id: string }>(aksi, isi);
-        if (r.ok) setJalan({ id: r.id, ok });
+        if (r.ok) ditunggu.current = { id: r.id, ok };
+        await muat();
+    }
+    async function batal() {
+        if ((await z("tugas-batal")).ok) kabar("Permintaan dibatalkan.");
+        await muat();
     }
     const jalurPembaruan = useMemo<Jalur>(
         () => ({
             status: () => z("pembaruan", { diam: true }),
-            minta: (aksi, ref) => z("pembaruan-minta", { aksi, ref }, true),
+            minta: (aksi, ref) => z("pembaruan-minta", { aksi, ref, diam: true }),
         }),
         [z],
     );
-    if (!s) return <p className="small">Memuat…</p>;
-    const isiPesan = pesan ?? (s.perawatan.pesan || PESAN_AWAL);
-    const tutup = !s.pasang || !!jalan;
+    if (!s) return <p className="small">{terputus ? "Situs belum menjawab. Mencoba lagi sendiri…" : "Memuat…"}</p>;
+    const tutup = !s.pasang || berjalan;
 
-    async function perawatan(nyala: boolean) {
-        if (
-            nyala &&
-            !(await tahan({
-                judul: "Nyalakan Mode Perawatan?",
-                isi: "Semua orang selain ZSH langsung melihat pesan ini, juga yang sedang praktikum. Tidak ada yang bisa mengubah data.",
-                sql: isiPesan,
-                tombol: "Tahan untuk Nyalakan",
-            }))
-        )
-            return;
-        await ubah(
-            "perawatan",
-            { nyala, pesan: isiPesan },
-            nyala ? "Mode Perawatan nyala. Selain ZSH melihat pesannya." : "Mode Perawatan mati.",
-        );
-    }
     async function mulaiUlang(nama: string) {
         if (
             await tahan({
@@ -142,59 +187,8 @@ export default function Sistem() {
                     sini (DEPLOY bagian 12).
                 </p>
             )}
-            {jalan && (
-                <p className="small" role="status" aria-busy="true">
-                    PC Server sedang mengerjakannya…
-                </p>
-            )}
+            <StatusTugas t={s.tugas} terputus={terputus} onBatal={() => void batal()} />
             <div className="zsh__cols">
-                <section className="card">
-                    <div className="card__head">
-                        <div>
-                            <h2>Mode Perawatan</h2>
-                            <p className="small">
-                                Semua orang selain ZSH melihat pesan ini, dan tidak ada yang bisa mengubah data.
-                            </p>
-                        </div>
-                        <Switch
-                            aria-label="Mode Perawatan"
-                            checked={s.perawatan.nyala}
-                            disabled={sibuk}
-                            onChange={(on) => void perawatan(on)}
-                        >
-                            <span>{s.perawatan.nyala ? "Nyala" : "Mati"}</span>
-                        </Switch>
-                    </div>
-                    <label className="fld">
-                        <span>Pesan</span>
-                        <textarea
-                            rows={2}
-                            value={isiPesan}
-                            maxLength={300}
-                            onChange={(e) => setPesan(e.target.value)}
-                        />
-                    </label>
-                    {s.perawatan.nyala && (
-                        <p className="small">
-                            Anda tetap melihat situs karena ZSH terbuka di peramban ini. Di jendela samaran tampil
-                            seperti bagi orang lain.
-                        </p>
-                    )}
-                    {s.perawatan.nyala && isiPesan !== s.perawatan.pesan && (
-                        <div className="acts">
-                            <button
-                                type="button"
-                                className="btn"
-                                disabled={sibuk}
-                                onClick={() =>
-                                    void ubah("perawatan", { nyala: true, pesan: isiPesan }, "Pesan diganti.")
-                                }
-                            >
-                                Ganti Pesan
-                            </button>
-                        </div>
-                    )}
-                </section>
                 <section className="card">
                     <div className="card__head">
                         <h2>Bendera Fitur</h2>
@@ -205,17 +199,7 @@ export default function Sistem() {
                                 <span className="flex-1 min-w-0">
                                     <b className="mono">{f.nama}</b> <span className="small">{SAKLAR[f.nama]}</span>
                                 </span>
-                                <Switch
-                                    checked={f.nyala}
-                                    disabled={sibuk}
-                                    onChange={(on) =>
-                                        void ubah(
-                                            "saklar",
-                                            { nama: f.nama, nyala: on },
-                                            `${f.nama} ${on ? "nyala" : "mati"}.`,
-                                        )
-                                    }
-                                >
+                                <Switch checked={f.nyala} disabled={sibuk} onChange={(on) => void saklar(f.nama, on)}>
                                     <span className="sr">{f.nama}</span>
                                 </Switch>
                             </li>
@@ -300,6 +284,19 @@ export default function Sistem() {
                     ) : (
                         <p className="small">Belum ada cadangan yang terlihat dari web.</p>
                     )}
+                    {s.cadangan.length > 0 && (
+                        <div className="acts">
+                            <button
+                                type="button"
+                                className="btn btn--small"
+                                disabled={!s.pasang}
+                                onClick={() => setTabel(true)}
+                            >
+                                <TableIcon aria-hidden="true" />
+                                Pulihkan Satu Tabel
+                            </button>
+                        </div>
+                    )}
                 </section>
                 <section className="card">
                     <div className="card__head">
@@ -335,6 +332,15 @@ export default function Sistem() {
                     )}
                 </section>
             </div>
+            {tabel && (
+                <PulihkanTabel
+                    cadangan={s.cadangan.map((c) => c.nama)}
+                    tugas={s.tugas}
+                    sibuk={berjalan}
+                    onMinta={tugas}
+                    onTutup={() => setTabel(false)}
+                />
+            )}
             <WebUpgrade lang="id" jalur={jalurPembaruan} />
         </>
     );

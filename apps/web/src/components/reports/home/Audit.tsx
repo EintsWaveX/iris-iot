@@ -1,10 +1,10 @@
 /** Laporan, tab Audit, for the audit right: who did what, newest first; the server hands over 100 at a time, as the pages reach them. */
 import { useEffect, useRef, useState } from "react";
 import { getJson, tanggalPanjang } from "../../../lib/app";
-import { isJenisAudit, JENIS_AUDIT, type JenisAudit } from "../../../lib/audit-jenis";
-import { SLOT_MULAI } from "../../../lib/jadwal";
-import type { FilterLaporan } from "../../../lib/laporan";
-import { useSegar } from "../../../lib/siaran";
+import { isJenisAudit, JENIS_AUDIT, type JenisAudit } from "../../../lib/reports/audit-types";
+import { SLOT_MULAI } from "../../../lib/schedule/timetable";
+import type { FilterLaporan } from "../../../lib/reports/reports";
+import { useSegar } from "../../../lib/live/broadcast";
 import Dialog from "../../ui/Dialog";
 import Pager, { useMuatHabis, usePager } from "../../ui/Pager";
 import StateView from "../../ui/StateView";

@@ -2,8 +2,8 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { WebSocket } from "ws";
-import { tandaTiketAliran, type TiketAliran } from "../../src/lib/aliran.js";
-import { tandaTiketUjian, type TiketUjian } from "../../src/lib/recruitment/room-relay.js";
+import { tandaTiketAliran, type TiketAliran } from "../../src/lib/live/session-stream.js";
+import { tandaTiketUjian, type TiketUjian } from "../../src/lib/recruitment/exam/room-relay.js";
 import { buatHubRuang, TUTUP_AKHIR, TUTUP_SUNYI } from "../hub/ruang.js";
 import { buatPengarah } from "../upgrade.js";
 

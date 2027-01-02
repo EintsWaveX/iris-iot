@@ -12,7 +12,7 @@
  * - gateLive: the date and the event's daily window (First Meet's QR is
  *   only live 18.30 to 21.00). An event without a window is live all day.
  */
-import { bebas } from "./bebas.js";
+import { bebas } from "./free-mode.js";
 import { addDays } from "./calendar.js";
 import type {
     CandidateSlotsStage,
@@ -47,7 +47,7 @@ export function eventLive(e: Jendela, now: Date): boolean {
 
 /**
  * How many days ahead an Asisten may prepare an event (the QR wall, the form link),
- * instead of only while it runs (user, 2026-11-03). Candidates never get this window.
+ * instead of only while it runs. Candidates never get this window.
  */
 const ASISTEN_LEAD_DAYS = 3;
 
@@ -66,7 +66,7 @@ export const eventHadir = (e: Pick<RecEvent, "kind" | "gates" | "internal">): bo
     !e.internal && (KIND_HADIR.includes(e.kind) || e.gates.includes("qr"));
 
 /**
- * Attendance at the END of a gathering (the user, 4 Nov 2026: "absensi di akhir acara, bukan di awal").
+ * Attendance at the END of a gathering ("absensi di akhir acara, bukan di awal").
  * First Meet and the other open gatherings take their QR in the last minutes (the `kehadiran` setting) of each
  * day's window, or sooner when Panitia open it by hand. Exams, interviews, teaching and Tubes
  * evenings are unchanged: there the check-in is also how a person gets in.
@@ -236,7 +236,7 @@ export function showsNextCard(status: CandidateStatus | null | undefined): boole
 
 /**
  * Has this event's stage begun? Then editing or deleting it needs a
- * confirmation and is written to rec_event_log (PRD 3). True once the event's
+ * confirmation and is written to rec_event_log. True once the event's
  * own first day came, or once its stage left "before".
  */
 export function tahapSudahMulai(
@@ -250,7 +250,7 @@ export function tahapSudahMulai(
 
 /**
  * The stages a candidate already picked a slot in. Their Pilih Jadwal window has nothing left to tell
- * them, so the Berikutnya card skips it (2026-11-07: it kept offering "Pilih Jadwal Tes Tulis" after a pick).
+ * them, so the Berikutnya card skips it.
  */
 export function pickedStages(stages: readonly Pick<CandidateSlotsStage, "stage" | "mine">[]): Set<StageKey> {
     return new Set(stages.filter((x) => x.mine).map((x) => x.stage));

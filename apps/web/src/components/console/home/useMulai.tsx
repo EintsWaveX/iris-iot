@@ -1,9 +1,9 @@
 /** Starting a session, for a slot, a makeup and a TOT alike: the server's answers (the lab check, a session already there) and the questions they need. */
 import { useState, type ReactNode } from "react";
 import { HttpError, postJson } from "../../../lib/app";
-import type { Lang } from "../../../lib/kelas";
+import type { Lang } from "../../../lib/language";
 import { modulLabel } from "../../../lib/labels";
-import { bolehParalel } from "../../../lib/sesi-paralel";
+import { bolehParalel } from "../../../lib/session/parallel";
 import Dialog from "../../ui/Dialog";
 import type { SesiBerjalan } from "../PilihSesi";
 import StartCheck, { type BelumSiap } from "../StartCheck";

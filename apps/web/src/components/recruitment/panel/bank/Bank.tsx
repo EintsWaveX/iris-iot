@@ -1,14 +1,14 @@
 /**
- * Bank Soal (mockup 14): the three written parts, Live Coding, and the exam's settings. The open tab and question are in the
+ * Bank Soal: the three written parts, Live Coding, and the exam's settings. The open tab and question are in the
  * address (?bank=fitb&soal=12, or soal=baru), so Back and a shared link both work.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { DotsThreeIcon, ExamIcon, GearIcon, LightningIcon, PlusIcon } from "@phosphor-icons/react";
-import type { Lang } from "../../../../lib/kelas";
-import { useBankConfig, useBankQuestions, useProblems } from "../../../../lib/recruitment/bank-client";
+import type { Lang } from "../../../../lib/language";
+import { useBankConfig, useBankQuestions, useProblems } from "../../../../lib/recruitment/exam/bank-client";
 import { isFail, recPost } from "../../../../lib/recruitment/client";
-import { PHASE1_PARTS, type Phase1Part } from "../../../../lib/recruitment/exam-types";
-import { PANEL_TAB_EVENT, pergi } from "../../../../lib/recruitment/panel-tab";
+import { PHASE1_PARTS, type Phase1Part } from "../../../../lib/recruitment/exam/types";
+import { pergi, keAlamat, useDariAlamat } from "../../../../lib/recruitment/panel-tab";
 import Menu, { Baris } from "../../../reports/home/Menu";
 import LoadView from "../../../ui/LoadView";
 import Tabs from "../../../ui/Tabs";
@@ -38,18 +38,8 @@ function baca(): Tempat {
     };
 }
 
-/** The state is null on purpose: Astro's router then leaves Back to us. */
 function useTempat(): [Tempat, (ke: Partial<Tempat>, ganti?: boolean) => void] {
-    const [kini, setKini] = useState(baca);
-    useEffect(() => {
-        const on = () => setKini(baca());
-        window.addEventListener(PANEL_TAB_EVENT, on);
-        window.addEventListener("popstate", on);
-        return () => {
-            window.removeEventListener(PANEL_TAB_EVENT, on);
-            window.removeEventListener("popstate", on);
-        };
-    }, []);
+    const kini = useDariAlamat(baca);
     const buka = (ke: Partial<Tempat>, ganti = false) => {
         const dari = baca(),
             x = { ...dari, ...ke },
@@ -60,8 +50,7 @@ function useTempat(): [Tempat, (ke: Partial<Tempat>, ganti?: boolean) => void] {
         else u.searchParams.set("bank", x.bank);
         if (x.soal === null) u.searchParams.delete("soal");
         else u.searchParams.set("soal", String(x.soal));
-        if (u.href !== location.href) history[ganti ? "replaceState" : "pushState"](null, "", u);
-        window.dispatchEvent(new Event(PANEL_TAB_EVENT));
+        keAlamat(u, ganti);
     };
     return [kini, buka];
 }

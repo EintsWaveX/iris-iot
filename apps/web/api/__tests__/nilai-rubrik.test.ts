@@ -79,13 +79,13 @@ vi.mock("../../src/lib/db", () => ({
         update: () => chain({ jenis: "insert", tabel: null }),
     }),
 }));
-vi.mock("../_lib/session", async (orig) => ({
+vi.mock("../_lib/shared/session", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     requireRole: () => ({ nim: "1010", role: "asisten" }),
     tolakPraktikanTot: async () => false,
 }));
-vi.mock("../_lib/l1-otomatis", () => ({ l1PerKelompok: async () => new Map([[1, 63]]) }));
-vi.mock("../_lib/siaran", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
+vi.mock("../_lib/reports/automatic-l1", () => ({ l1PerKelompok: async () => new Map([[1, 63]]) }));
+vi.mock("../_lib/shared/broadcast", () => ({ denganSiaran: (_r: string, h: unknown) => h }));
 vi.mock("../../src/lib/auth", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     writeAudit: async () => {},
