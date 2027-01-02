@@ -87,7 +87,7 @@ export default function Sesi({
                         .map((n) => dir.nama(n))
                         .join(", "),
                 ],
-                hadir: (s) => [`${s.hadir[0]}/${s.hadir[1]}`],
+                hadir: (s) => [t.ofN(s.hadir[0], s.hadir[1])], // "3/5" opens as a date in Excel
                 nilai: (s) => [t.st[statusLaporan(s)]],
                 lab: (s) => [s.lab.n ? Math.round((s.lab.jumlah / s.lab.n) * 10) / 10 : null],
             };

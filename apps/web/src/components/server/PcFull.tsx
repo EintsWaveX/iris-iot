@@ -38,6 +38,8 @@ interface Props {
 }
 
 const SEGAR_MS = 5 * 60_000;
+/** An answer comes with the next heartbeat; after this long the PC is not answering. */
+const LAMA_MS = 60_000;
 const pct = (u: number, t: number) => (t > 0 ? Math.round((u / t) * 100) : 0);
 
 function Meter({ l, p, txt, tone }: { l: ReactNode; p: number; txt: string; tone?: string }) {
@@ -180,7 +182,14 @@ export default function PcFull({ lang, id, data, refresh }: Props) {
     const pada = last ? (last.selesaiPada ?? last.dimintaPada) : null;
     const r = bacaRinci(last?.keluaran);
     const jalan = sedangBerjalan(data, "diag.rinci");
-    const minta = () => void kirim(id, "diag.rinci", {}, lang, false).then(refresh);
+    const diminta1 = data.perintah.find((p) => p.aksi === "diag.rinci")?.dimintaPada;
+    const lama = jalan && !!diminta1 && now - Date.parse(diminta1) > LAMA_MS;
+    const [ditolak, setDitolak] = useState(false);
+    const minta = () =>
+        void kirim(id, "diag.rinci", {}, lang, false).then((ok) => {
+            setDitolak(!ok);
+            refresh();
+        });
 
     const diminta = useRef(false);
     useEffect(() => {
@@ -232,7 +241,11 @@ export default function PcFull({ lang, id, data, refresh }: Props) {
         return (
             <>
                 {kabar}
-                {(jalan || !last) && <StateView kind="loading" title={t.loading} />}
+                {lama || (ditolak && !jalan) ? (
+                    <StateView kind="error" title={t.fullLate} body={lama ? t.fullLateBody : t.notSent} />
+                ) : (
+                    (jalan || !last) && <StateView kind="loading" title={t.loading} />
+                )}
                 <Journal lang={lang} id={id} data={data} refresh={refresh} galat={null} />
             </>
         );

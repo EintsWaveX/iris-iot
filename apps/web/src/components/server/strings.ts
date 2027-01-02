@@ -184,6 +184,8 @@ export const S = dict({
         // full
         fullWait: "Data lengkap diminta dari PC Server. Muncul setelah denyut berikutnya.",
         fullAt: (w: string) => `Data dari PC Server ${w}`,
+        fullLate: "PC Server belum menjawab",
+        fullLateBody: "Data lengkap muncul sendiri begitu PC Server mengirim denyut lagi.",
         fullOld: "Agen di PC Server ini belum mengenal data lengkap. Perbarui bundelnya dulu.",
         cpuMemDisk: "Prosesor, Memori, Penyimpanan",
         core: "Inti",
@@ -642,6 +644,8 @@ export const S = dict({
         } as Record<string, string>,
         fullWait: "Full data requested from the PC Server. It arrives after the next heartbeat.",
         fullAt: (w: string) => `Data from the PC Server ${w}`,
+        fullLate: "The PC Server hasn't answered yet",
+        fullLateBody: "The full data appears by itself once the PC Server sends a heartbeat again.",
         fullOld: "The agent on this PC Server doesn't know the full data yet. Update its bundle first.",
         cpuMemDisk: "CPU, Memory, Storage",
         core: "Core",

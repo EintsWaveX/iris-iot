@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
 import Badge from "../ui/Badge";
+import StateView from "../ui/StateView";
 import { VERSION } from "../../lib/versi";
 import HoldButton from "../ui/HoldButton";
 import { dict, titikDua } from "../../lib/app";
@@ -18,6 +19,7 @@ import type { Lang } from "../../lib/language";
 import { samaSha } from "../../../deploy/upgrade-lib.mjs";
 import type { Release, UpgradeLatest, UpgradeStatus } from "../../../deploy/upgrade-lib.mjs";
 import { Paged } from "../ui/Pager";
+import { S } from "./strings";
 
 interface Answer {
     ok: true;
@@ -201,7 +203,22 @@ export default function WebUpgrade({ lang, jalur = JALUR_SERVER }: { lang: Lang;
 
     // The log of the last job stays open when it ends: a failure is read there.
     const pernah = useRef(false);
-    if (!d) return <section className="card web10" aria-busy="true" />;
+    if (!d)
+        return (
+            <section className="card web10">
+                <StateView
+                    kind={poll.errors ? "error" : "loading"}
+                    title={poll.errors ? S[lang].fail : t.title}
+                    action={
+                        poll.errors > 0 && (
+                            <button type="button" className="btn btn--small" onClick={poll.refresh}>
+                                {S[lang].retry}
+                            </button>
+                        )
+                    }
+                />
+            </section>
+        );
 
     const st = d.status;
     const running = d.busy && st?.state === "running";

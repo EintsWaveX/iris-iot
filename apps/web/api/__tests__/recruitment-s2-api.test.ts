@@ -744,6 +744,16 @@ describe("QR attendance", () => {
         expect(tulis.some((w) => w.tabel === "attendance")).toBe(false);
     });
 
+    it("an older token still says recorded when that scan counted and only its answer was lost", async () => {
+        malam();
+        lolosBerkas();
+        const token = buatToken(FIRST_MEET, periodAt(Date.now()) - 2);
+        rows.attendance = [{ id: 1, candidateId: 7, eventId: FIRST_MEET, via: "qr" }];
+        const r = await panggil("POST", "attend", { body: { token } });
+        expect(r.body).toMatchObject({ ok: true, sudah: true });
+        expect(tulis.some((w) => w.tabel === "attendance")).toBe(false);
+    });
+
     it("refuses a token from an older period, and accepts the one just before", async () => {
         malam();
         lolosBerkas();

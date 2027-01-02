@@ -279,14 +279,15 @@ type Baris = { pada: string } & ({ k: "ev"; teks: string } | { k: "cmd"; p: Peri
 function ActivityCard({ lang, id, data, refresh, bisa, siapa }: PanelProps) {
     const t = S[lang];
     const [h, setH] = useState<Riwayat | null>(null);
+    const [galat, setGalat] = useState(false);
     const [f, setF] = useState<"all" | "cmd" | "ev">("all");
     const [buka, setBuka] = useState<"hist" | "cmd" | null>(null);
     const segar = useSegar(["server"]);
     useEffect(() => {
         let alive = true;
         getJson<{ ok: boolean } & Riwayat>(`/api/server/${id}?aksi=riwayat&rentang=7d`)
-            .then((d) => alive && d.ok && setH(d))
-            .catch(() => {});
+            .then((d) => alive && (d.ok ? setH(d) : setGalat(true)))
+            .catch(() => alive && setGalat(true));
         return () => {
             alive = false;
         };
@@ -317,7 +318,17 @@ function ActivityCard({ lang, id, data, refresh, bisa, siapa }: PanelProps) {
                 </div>
             </div>
             {rows.length === 0 ? (
-                <p className="note">{f === "ev" ? t.noHistory : f === "cmd" ? t.noCommands : t.actEmpty}</p>
+                <p className="note" role="status">
+                    {f === "cmd"
+                        ? t.noCommands
+                        : !h
+                          ? galat
+                              ? t.fail
+                              : t.histLoad
+                          : f === "ev"
+                            ? t.noHistory
+                            : t.actEmpty}
+                </p>
             ) : (
                 <Paged items={rows} id="server-kejadian" reset={[f]} size={5} lang={lang}>
                     {(hal) => (
