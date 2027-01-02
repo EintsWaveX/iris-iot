@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftIcon, GearIcon, TrashIcon } from "@phosphor-icons/react";
 import type { Lang } from "../../../../../lib/language";
 import { isFail, recPost } from "../../../../../lib/recruitment/client";
-import { coalesce } from "../../../../../lib/recruitment/coalesce";
 import { tanggalWib } from "../../../../../lib/recruitment/gates";
 import { roomView } from "../../../../../lib/recruitment/exam/room";
 import {
@@ -27,6 +26,42 @@ import { TS } from "../tesStrings";
 import AturRuang from "./AturRuang";
 import Persiapan from "./Persiapan";
 import { keadaan, type Orang } from "./bantu";
+
+/**
+ * Turns a burst of calls into few. The first call after a quiet
+ * spell runs at once, so a lone message is as quick as before; calls that come
+ * while the window is open are folded into ONE run when it closes (so the
+ * latest message is never lost), and that run opens the next window. A steady
+ * stream therefore runs at most once per `ms`. Pure apart from the timers.
+ */
+export function coalesce(run: () => void, ms: number): { call: () => void; cancel: () => void } {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let pending = false;
+    const close = () => {
+        if (pending) {
+            pending = false;
+            timer = setTimeout(close, ms);
+            run();
+        } else {
+            timer = null;
+        }
+    };
+    return {
+        call() {
+            if (timer) {
+                pending = true;
+                return;
+            }
+            timer = setTimeout(close, ms);
+            run();
+        },
+        cancel() {
+            if (timer) clearTimeout(timer);
+            timer = null;
+            pending = false;
+        },
+    };
+}
 
 const wib = (iso: string) => tanggalWib(new Date(iso));
 

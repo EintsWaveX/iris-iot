@@ -260,7 +260,7 @@ function Kerja({
             code,
         });
         setSending(false);
-        if (isFail(r)) return toast(t.err[r.kode] ?? t.err.other, "warn");
+        if (isFail(r)) return toast(t.err[r.kode] ?? TS[lang].reason[r.kode] ?? t.err.other, "warn");
         if (r.replaced) toast(t.replaced);
         refresh();
     }
@@ -315,7 +315,7 @@ function Kerja({
         const r = await recPost<{ ok: true }>("lcc-bonus", {});
         setFinBusy(false);
         if (isFail(r)) {
-            toast((r.kode as string) === "bonus_telat" ? t.bonus.late : t.bonus.fail, "warn");
+            toast(TS[lang].reason[r.kode] ?? t.bonus.fail, "warn");
             sayNo(lcc.bonus.tanya);
             return;
         }
@@ -439,7 +439,7 @@ function Kerja({
                                 key={p.id}
                                 value={code}
                                 onChange={(v) => edit(p.id, v)}
-                                ariaLabel={`${t.file}: ${p.title}`}
+                                ariaLabel={`${t.file}: ${p.title}. ${t.leave}`}
                             />
                         </Suspense>
                         <div role="status">

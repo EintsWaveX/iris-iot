@@ -293,7 +293,7 @@ export default function Runner({
         const r = await askBonus(key);
         setBusy(false);
         if (!r.ok) {
-            toast(r.kode === "bonus_telat" ? t.bonus.late : t.bonus.fail, "warn");
+            toast(t.reason[r.kode ?? ""] ?? t.bonus.fail, "warn");
             saySkip(tanya);
             return;
         }

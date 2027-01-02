@@ -8,10 +8,10 @@
  *               server resolves it
  *               against the currently running session and returns the
  *               group it found — the group is never something the client
- *               asserts, mirroring cari_nim() in apps/modul4/server.py.
+ *               asserts, mirroring cari_nim() in iris-iot-modul4/server.py.
  *
  *   asisten     a lab assistant. Types their NIM plus a password that is
- *               their own NIM with "1715" appended. This is NOT a secret:
+ *               their own NIM with the server's IRIS_SANDI_AWAL appended. This is NOT a secret:
  *               the 25 NIMs are printed in the handbook, so anyone holding
  *               one can compute anyone else's assistant password. The mitigations here are therefore about ACCOUNTABILITY, not prevention
  *               — see writeAudit() and the rate limiter below.
@@ -37,10 +37,10 @@ import { praktikanBolehMasuk, praktikanHanyaLihat } from "./session/tot.js";
 import { sesiBerikutnya, type SesiBerikutnya } from "./session/sign-in-gate.js";
 
 export { SESSION_TTL_SEC };
-const ASSISTANT_PASSWORD_SUFFIX = "1715";
+const ASSISTANT_PASSWORD_SUFFIX = process.env.IRIS_SANDI_AWAL || "1715";
 
 // Rate limiting thresholds. Named after, and set to the same values as,
-// the WebSocket-connection limits in apps/modul4/server.py — MAX_GAGAL_TOKEN (5)
+// the WebSocket-connection limits in iris-iot-modul4/server.py — MAX_GAGAL_TOKEN (5)
 // and MAX_GAGAL_MASUK (12) — so the two auth surfaces fail at the same
 // point rather than one being quietly more permissive than the other.
 const MAX_GAGAL_ASISTEN = 5;
@@ -248,7 +248,7 @@ export interface SessionPayload {
     kelompokId?: number;
     kelompokNomor?: number;
     /** Only set for a praktikan; which session this resolution belongs to,
-     *  so a rollover can invalidate a stale cookie the same way apps/modul4/'s
+     *  so a rollover can invalidate a stale cookie the same way iris-iot-modul4's
      *  identity.js compares its stored `sesi` against the live frame. */
     sesiId?: number;
     /** Only set for a praktikan who signed in to look around while a session
@@ -365,7 +365,7 @@ export function clearSessionCookieHeader(): string {
  * Has this NIM or this IP failed too many times recently? Checked BEFORE
  * the password comparison runs, so a locked-out caller never even reaches
  * the timing-safe compare — matching the "close the connection" behaviour
- * in apps/modul4/server.py rather than continuing to answer a client that has
+ * in iris-iot-modul4/server.py rather than continuing to answer a client that has
  * already used up its attempts.
  */
 async function isLockedOut(nim: string, ip: string, jenis: "asisten" | "praktikan"): Promise<boolean> {
@@ -428,7 +428,7 @@ async function recordAttempt(
     await db.insert(percobaanMasuk).values({ nim, ip, jenis, berhasil, sesiId });
 }
 
-// Same shape apps/modul4/server.py's NIM_RE uses: alphanumeric, 4-20 characters.
+// Same shape iris-iot-modul4/server.py's NIM_RE uses: alphanumeric, 4-20 characters.
 // Kept as one constant so the login route's format check and any future
 // roster-paste validator agree on exactly what counts as a NIM.
 export const NIM_PATTERN = /^[A-Za-z0-9]{4,20}$/;
@@ -533,7 +533,7 @@ export async function statusKode(nim: string, sesiId: number): Promise<{ sisaPer
 
 /**
  * Resolve a student's NIM against the running session. Trimmed and
- * upper-cased first, matching apps/modul4/'s cleanNim() — a NIM copy-pasted from
+ * upper-cased first, matching iris-iot-modul4's cleanNim() — a NIM copy-pasted from
  * a spreadsheet cell routinely carries stray whitespace or inconsistent
  * case, and rejecting it on that basis would be a self-inflicted support
  * ticket, not a security measure.
@@ -568,7 +568,7 @@ export async function verifyPraktikanLogin(
     if (!lihatSaja && !praktikanBolehMasuk(nim, tot)) return { ok: false, kode: "mode_tot" };
 
     // Checked separately from resolvePraktikan() so the two refusal reasons
-    // apps/modul4/SETUP.md already distinguishes for students -- "belum ada sesi
+    // iris-iot-modul4/SETUP.md already distinguishes for students -- "belum ada sesi
     // yang berjalan" versus "NIM ini tidak terdaftar" -- stay distinguishable
     // here too, rather than collapsing back into one generic failure.
     if (!running || tujuan === "lihat" || lihatSaja) {
@@ -687,7 +687,7 @@ export type AsistenLoginResult =
  * there is no reason to make probing it any easier than it already is.
  *
  * Once an assistant has a `passwordHash` set (see setAsistenPassword()),
- * that hash is the ONLY thing checked for them — the derived nim+"1715"
+ * that hash is the ONLY thing checked for them — the starting password's
  * scheme stops working entirely, which is the point of moving off it. An
  * unknown NIM or an assistant who hasn't set one yet still compares against
  * the derived scheme, and the timing-safe
@@ -740,7 +740,7 @@ export async function nimForKode(kode: string): Promise<string | null> {
     return rows.length === 1 ? rows[0].nim : null;
 }
 
-/** Sets an assistant's real password, ending their eligibility for the derived nim+"1715" scheme from this call onward.
+/** Sets an assistant's real password, ending their eligibility for the starting password from this call onward.
  *  The caller has already authenticated the assistant and length-checked against MIN_PASSWORD_LEN. With `hanyaPertama` it
  *  only sets the first one and answers false when a password is already there: an open session alone must not replace it. */
 export async function setAsistenPassword(nim: string, password: string, hanyaPertama = false): Promise<boolean> {

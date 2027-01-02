@@ -319,7 +319,7 @@ async function dariRosterHidup(nim: string): Promise<Omit<ResolvedPraktikan, "se
 }
 
 /**
- * Today's Module 4 slots, in the exact shape apps/modul4/server.py's own
+ * Today's Module 4 slots, in the exact shape iris-iot-modul4/server.py's own
  * jadwal_set()/jadwal_muat() already expect (`{hari, sesi: [{id, mulai,
  * regu}]}`) -- so the PC-side import can hand each slot straight
  * to that same validated write path rather than re-deriving it. Includes
@@ -370,7 +370,7 @@ export async function jadwalModul4Hari(tanggal: string): Promise<JadwalModul4 | 
 
     const sesiOut: JadwalModul4["sesi"] = [];
     for (const s of semua) {
-        // `regu` is apps/modul4's own wire format (jadwal_set()/jadwal_muat()):
+        // `regu` is iris-iot-modul4's own wire format (jadwal_set()/jadwal_muat()):
         // renaming the key would break the import on the PC.
         const kelompokSesi: JadwalModul4["sesi"][number]["regu"] = {};
         // An ended session hands its slot back empty: the PC's hunt

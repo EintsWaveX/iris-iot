@@ -3,7 +3,8 @@ umqtt.simple, through `wrangler dev` and the lab bridge, into a small stand-in
 MQTT broker (Mosquitto itself is only on the lab PC).
 
     python test/test_mqtt.py        (from apps/ws; needs websockets>=13, the
-                                     IRIS ASO checkout (IRIS_ASO) and the
+                                     checkouts of iris-iot-aso (IRIS_ASO) and
+                                     iris-iot-server (IRIS_SERVER), and the
                                      umqtt.simple source (UMQTT_DIR))
 
 The wrapper is cut out of kunci_jawaban/id/modul3_mqtt_subscribe.py between its
@@ -22,6 +23,7 @@ import types
 import urllib.request
 
 ASO = pathlib.Path(os.environ.get("IRIS_ASO", pathlib.Path(__file__).resolve().parents[3] / "aso"))
+SERVER = pathlib.Path(os.environ.get("IRIS_SERVER", pathlib.Path(__file__).resolve().parents[4] / "iris-iot-server"))
 UMQTT_DIR = os.environ.get("UMQTT_DIR", "")
 GATEWAY_PORT = 8791
 BROKER_PORT = 18830
@@ -202,7 +204,7 @@ def main() -> None:
             IRIS_WS_KEY=str(key_file),
             PYTHONUNBUFFERED="1",
         )
-        children.append(subprocess.Popen([sys.executable, str(ASO / "pc" / "modul3" / "modul3_bridge.py")], env=env))
+        children.append(subprocess.Popen([sys.executable, str(SERVER / "modul3" / "modul3_bridge.py")], env=env))
         check("the bridge connects", until(lambda: "server: connected" in status()))
 
         got: list[tuple[bytes, bytes]] = []

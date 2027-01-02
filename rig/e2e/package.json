@@ -1,0 +1,9 @@
+{
+  "name": "iris-rig-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Route sweep and screenshots for the IRIS rig. Drives the Chrome already installed on the machine; downloads no browser.",
+  "devDependencies": {
+    "playwright-core": "1.65.1"
+  }
+}

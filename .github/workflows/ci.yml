@@ -6,10 +6,9 @@ name: CI
 #            build, CSP hash check
 #   secrets  a repo-wide scan for anything that looks like a credential
 #
-# The other three suites live in their own workflows and run only when their
+# The other two suites live in their own workflows and run only when their
 # own folder (or what they build from) changes, to save Actions minutes:
-# games.yml (apps/games), relay.yml (apps/relay) and modul4.yml (apps/modul4,
-# the same job IRIS ASO ran before Stage 15 moved this directory here).
+# games.yml (apps/games) and relay.yml (apps/relay).
 # A run that a newer push to the same branch makes stale is cancelled.
 #
 # Deploying is not a job here. The site runs on the PC Server and is
@@ -17,10 +16,8 @@ name: CI
 # apps/web/deploy/DEPLOY.md). A merge to main alone changes nothing live.
 #
 # This repo is the web-development half of a larger project split out of
-# Documents/Downloads/IRIS ASO into Documents/WebApps/iris-iot. Stage 15
-# moved apps/modul4 here from that repo's modul4/ (it runs on the Orange
-# PC, but building and testing it needs no hardware). What's left in the
-# other repo is Typst journals, Arduino/Python practicum sources, and the
+# Documents/Downloads/IRIS ASO into Documents/WebApps/iris-iot. Module 4's hunt
+# has its own repository, iris-iot-modul4. What's left in the other repo is Typst journals, Arduino/Python practicum sources, and the
 # pc/ folder that provisions and bundles the PC itself -- both bound
 # to physical hardware paths this repo has no reason to know about. See
 # each app's own README/PHASE3.md for more history.

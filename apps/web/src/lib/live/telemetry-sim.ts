@@ -2,7 +2,7 @@ import type { Lang } from "../language";
 /**
  * The simulator: plausible per-group message traffic for all four
  * modules, generated entirely client-side. Modelled on the RSSI-with-noise,
- * occasional-loss approach `apps/modul4/tools/fake_hunt.py` already uses to drive
+ * occasional-loss approach `iris-iot-modul4/tools/fake_hunt.py` already uses to drive
  * the PC scoreboard without real boards, generalized here across
  * BLE/WebSocket/MQTT/LoRa rather than LoRa alone. Nothing in this file talks
  * to a server, and every page that uses it says plainly that what it shows is simulated.
@@ -163,7 +163,7 @@ export function nextReading(modul: number, group: number): Reading {
 
 /** The live value passing through each of the five layers right now, in the
  * same order as a module's content `lapisan` array (application, transport,
- * network, data link, physical). Generalizes apps/modul4/src/ui-layers.js's
+ * network, data link, physical). Generalizes iris-iot-modul4/src/ui-layers.js's
  * per-layer composition across all four modules, per the plan's own table
  * of what each layer means for each protocol. */
 export function describeLayers(reading: Reading, lang: Lang = "id"): string[] {

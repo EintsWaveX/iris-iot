@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { coalesce } from "../recruitment/coalesce.js";
+import { coalesce } from "../../components/recruitment/panel/tes/malam/RuangHal.js";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());

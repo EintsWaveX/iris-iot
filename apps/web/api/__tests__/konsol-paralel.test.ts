@@ -69,7 +69,7 @@ vi.mock("../../src/lib/session/sessions", async (orig) => ({
     currentSesi: async () => pilihan,
     sesiBerjalanSemua: async () => berjalan,
 }));
-vi.mock("../_lib/team/presence", async (orig) => ({
+vi.mock("../_lib/session/now", async (orig) => ({
     ...(await orig<Record<string, unknown>>()),
     tandaiAktif: async () => {},
 }));

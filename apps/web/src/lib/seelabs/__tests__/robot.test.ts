@@ -169,8 +169,8 @@ describe("the PC's key and the browser seal", () => {
 
 describe("the Laboran default password's suffix", () => {
     it("follows the NIM, whatever Sumber SeeLabs says it is", () => {
-        expect(sandiBawaanSeelabs("101022300172", "1715")).toBe("1010223001721715");
-        expect(sandiBawaanSeelabs("101022300172", "2026")).toBe("1010223001722026");
+        expect(sandiBawaanSeelabs("999000000172", "1715")).toBe("9990000001721715");
+        expect(sandiBawaanSeelabs("999000000172", "2026")).toBe("9990000001722026");
     });
 
     it("takes 1 to 16 letters or digits only", () => {

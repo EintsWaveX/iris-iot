@@ -58,7 +58,6 @@ import BriefStep from "./BriefStep";
 import HuntStep, { Hari4, usePerburuan } from "./HuntStep";
 import { H } from "./huntStrings";
 import TpStep from "../tp/TpStep";
-import { kunciPanel } from "../../lib/module/panel-key";
 import { TPS } from "../tp/tpStrings";
 import { getJson, href, tanggalPanjang, useMe, useSessionNow } from "../../lib/app";
 import { getAksesState, type AksesState } from "../../scripts/modul-akses";
@@ -73,6 +72,16 @@ import { useAliranAtauTopik } from "../../lib/live/session-room";
 import Switch from "../ui/Switch";
 import { useWakil } from "./useStandIn";
 import { Hands, Done } from "./LastStep";
+
+/**
+ * The key of the module page's step panel (ModuleSteps' Fade). A new key
+ * rebuilds everything inside, which is the fade between steps, but the TP
+ * step holds a Praktikan's picked pages and a running send, so it must
+ * not be rebuilt when the mode flips (their session starting or ending).
+ */
+export function kunciPanel(step: string, mode: string): string {
+    return step === "tp" ? step : `${step}-${mode}`;
+}
 
 type Mode = "browse" | "now" | "done" | "asisten";
 

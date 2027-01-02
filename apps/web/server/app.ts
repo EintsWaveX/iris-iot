@@ -19,7 +19,6 @@ import { currentSession } from "../api/_lib/shared/session.js";
 import { dalamKonteksSesi } from "../src/lib/session/context.js";
 import type { PenanyaSesi } from "../src/lib/session/parallel.js";
 import { statusKolam } from "../src/lib/db.js";
-import { routedPath } from "./address.js";
 import { compileRules, type VercelConfig } from "./rules.js";
 import { cocokkanRute, petaRute, type Rute } from "./routes.js";
 import { akhiriJson } from "./kompres.js";
@@ -42,6 +41,23 @@ import {
     type Lingkup,
     type Mentah,
 } from "./metrik.js";
+import { dekode, segmenApi } from "./routes.js";
+import { jalurBerkas } from "./static.js";
+
+/**
+ * The address a request really means. One page or call can be written in many ways (`/tp`, `/%74p`, `/tp.html`,
+ * `/api/sesi/rekap`), and the guard must decide on what the router will answer, not on how it was written. So this reads
+ * an address with the router's own parts: the games host, the rewrites, routes.ts and static.ts.
+ */
+
+/** `rewrite` is vercel.json's (server/rules.ts). A page comes back without `.html` or `/index`. */
+export function routedPath(host: string | undefined, path: string, rewrite: (path: string) => string): string {
+    if (path.startsWith("/f/")) return path;
+    const quiz = aturKuis(host, path);
+    const to = quiz?.jenis === "tulis" ? quiz.path : rewrite(path);
+    if (to === "/api" || to.startsWith("/api/")) return ["/api", ...segmenApi(to).map(dekode)].join("/");
+    return (jalurBerkas(to) ?? to).replace(/(\/index)?(\.html)?\/?$/, "") || "/";
+}
 
 /** Vercel's own body limit, kept so a handler sees what it sees there (JSON and forms). */
 export const BATAS_BADAN = 4.5 * 1024 * 1024;

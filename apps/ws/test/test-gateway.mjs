@@ -1,7 +1,7 @@
 // Module 2 gateway check: starts `wrangler dev` (local workerd), the real
 // Module 2 answer-key server and the lab bridge, then walks a board through
-// the whole path. Needs python with websockets>=13 on PATH and the IRIS ASO
-// checkout next to this repo (or IRIS_ASO set).
+// the whole path. Needs python with websockets>=13 on PATH and the
+// iris-iot-server checkout beside this repository (or IRIS_SERVER set).
 //
 //   npm test            (reads PC_KEY from .dev.vars)
 import { spawn } from "node:child_process";
@@ -11,7 +11,7 @@ import { join } from "node:path";
 const PORT = 8790;
 const BASE = `http://127.0.0.1:${PORT}`;
 const WS = `ws://127.0.0.1:${PORT}`;
-const ASO = process.env.IRIS_ASO ?? join(import.meta.dirname, "../../../aso");
+const SERVER = process.env.IRIS_SERVER ?? join(import.meta.dirname, "../../../../iris-iot-server");
 const key = /PC_KEY=(.+)/.exec(readFileSync(".dev.vars", "utf8"))?.[1]?.trim();
 if (!key) throw new Error("PC_KEY missing in .dev.vars");
 
@@ -73,9 +73,9 @@ try {
   check("the bridge route refuses a wrong key", (await fetch(`${BASE}/pc`, { headers: { Authorization: "Bearer nope" } })).status === 401);
   check("the bridge route refuses no key", (await fetch(`${BASE}/pc`)).status === 401);
 
-  start("python", [join(ASO, "kunci_jawaban", "id", "modul2_websocket_server.py")]);
+  start("python", [join(SERVER, "modul2", "modul2_websocket_server.py")]);
   await sleep(1000);
-  const dir = join(ASO, "pc", "modul2");
+  const dir = join(SERVER, "modul2");
   const keyFile = join(process.cwd(), ".wrangler", "test-key");
   (await import("node:fs")).mkdirSync(join(process.cwd(), ".wrangler"), { recursive: true });
   (await import("node:fs")).writeFileSync(keyFile, key);

@@ -27,7 +27,7 @@ import { jadwal } from "./schedule.js";
 
 /**
  * One practicum session: a single module, on a single day, at a single
- * start time. Mirrors the shape apps/modul4/server.py already proved out for
+ * start time. Mirrors the shape iris-iot-modul4/server.py already proved out for
  * Module 4 (JADWAL_MULAI, SESI_DURASI_SEC), generalised to any module so
  * the same table serves Modules 1-3 as well once their content phase lands.
  *

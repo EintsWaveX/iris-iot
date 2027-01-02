@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entryYear, graduates, studyYear } from "../graduates";
+import { entryYear, graduates, studyYear } from "../../../../api/_lib/recruitment/admission-data";
 
 describe("the year of entry, digits 6 and 7 of a NIM", () => {
     it.each([

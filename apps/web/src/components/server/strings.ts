@@ -245,8 +245,8 @@ export const S = dict({
         updChecking: "Agen mengirim versinya pada denyut berikutnya.",
         updRow: {
             agen: "Agen iris-agent",
-            bundel: "Bundel PC Server (IRIS ASO)",
-            modul4: "Server Modul 4 dan hunt (iris-iot)",
+            bundel: "Bundel PC Server (iris-iot-server)",
+            modul4: "Server Modul 4 dan hunt (iris-iot-modul4)",
         },
         /** pm: the PC's package manager (apt, dnf, pacman, zypper), from the agent. */
         updPkg: (pm: string) => `Paket sistem (${pm})`,
@@ -272,7 +272,7 @@ export const S = dict({
         updAskBundle: "Perbarui Bundel PC Server?",
         updAskApt: "Perbarui Paket Sistem?",
         updBundleBody: (aso: string, iot: string) =>
-            `PC Server mengunduh bundel IRIS ASO ${aso} dan iris-iot ${iot}, mengecek tanda tangannya, lalu memasangnya. Agen, skrip dan server Modul 4 diperbarui sekaligus. Layanan berhenti sekitar satu menit.`,
+            `PC Server mengunduh bundel ${aso} dengan Modul 4 ${iot}, mengecek tanda tangannya, lalu memasangnya. Agen, skrip dan server Modul 4 diperbarui sekaligus. Layanan berhenti sekitar satu menit.`,
         updAptBody: (pm: string) =>
             `PC Server memperbarui semua paket sistem lewat ${pm}. Ini bisa makan beberapa menit.`,
         updSent: "PC Server mulai memperbarui pada denyut berikutnya.",
@@ -703,8 +703,8 @@ export const S = dict({
         updChecking: "The agent sends its versions on the next heartbeat.",
         updRow: {
             agen: "iris-agent",
-            bundel: "PC Server bundle (IRIS ASO)",
-            modul4: "Module 4 server and hunt (iris-iot)",
+            bundel: "PC Server bundle (iris-iot-server)",
+            modul4: "Module 4 server and hunt (iris-iot-modul4)",
         },
         updPkg: (pm: string) => `System packages (${pm})`,
         updSt: {
@@ -729,7 +729,7 @@ export const S = dict({
         updAskBundle: "Update the PC Server Bundle?",
         updAskApt: "Update System Packages?",
         updBundleBody: (aso: string, iot: string) =>
-            `The PC Server downloads bundle IRIS ASO ${aso} with iris-iot ${iot}, checks its signature, then installs it. The agent, the scripts and the Module 4 server update together. Services stop for about a minute.`,
+            `The PC Server downloads bundle ${aso} with Module 4 ${iot}, checks its signature, then installs it. The agent, the scripts and the Module 4 server update together. Services stop for about a minute.`,
         updAptBody: (pm: string) =>
             `The PC Server updates every system package through ${pm}. It can take a few minutes.`,
         updSent: "The PC Server starts updating on its next heartbeat.",
